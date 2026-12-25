@@ -25,6 +25,7 @@
 - **Our own pictures,** painted by a script in the repository, so there are no rights to ask for and a picture can be made again in any size. A tall version for phones.
 - **Calm where one reads.** Headings stand on the quiet part of the sky. Sheets are more solid than on the sky themes. In exercises and exams the picture is blurred.
 - **Contrast is measured on the picture itself:** the tests take the brightest and the darkest spot behind each glass panel and each heading, frosted and clear, by day and by night.
+- **The bars keep their frost.** With Clear glass on, the bar at the bottom and at the top keeps its frosted fill and takes only the thinner blur, because dark content scrolls under it; the left menu and its panel are clear.
 - **Weight.** At most 350 KB a picture; only the chosen one is loaded; the first paint shows a tiny blurred version, never another colour.
 - **Adding one later** takes two pictures, two names and a small set of colours in one place, and the tests check it by themselves.
 

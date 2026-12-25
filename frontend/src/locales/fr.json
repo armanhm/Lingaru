@@ -97,7 +97,11 @@
     "side": {
       "open": "Ouvrir le menu",
       "close": "Fermer le menu",
-      "pages": "{{place}} : pages"
+      "search": "Chercher un mot",
+      "pageCount_one": "{{count}} page",
+      "pageCount_other": "{{count}} pages",
+      "overview": "Vue d'ensemble",
+      "overviewOf": "{{place}} : vue d'ensemble"
     },
     "searchDictionary": "Chercher dans le dictionnaire",
     "search": "Chercher",
@@ -122,6 +126,26 @@
       "myNotes": "Tes propres notes, privées ou partagées.",
       "settings": "Ton compte, le ciel, ton mode et ta langue.",
       "logout": "Te déconnecter de Lingaru sur cet appareil."
+    },
+    "hints": {
+      "examPrep": "Avec ou sans chronomètre",
+      "dictation": "Écoute et écris",
+      "pronunciation": "Dis-le à voix haute",
+      "conjugation": "Verbes et temps",
+      "flashcards": "Une petite série par jour",
+      "miniGames": "De courtes parties",
+      "grammar": "De courts exercices",
+      "news": "À ton niveau",
+      "discover": "Du nouveau chaque jour",
+      "topics": "Des leçons par thème",
+      "ourNotes": "Des mots et des exemples",
+      "assistant": "Pose tes questions",
+      "agents": "Un tuteur par compétence",
+      "progress": "Niveau, série et mots",
+      "report": "Ton objectif TCF",
+      "mistakes": "À revoir",
+      "myNotes": "Ce que tu as noté",
+      "settings": "Compte et apparence"
     }
   },
 
@@ -917,6 +941,10 @@
         "top": "En haut",
         "left": "À gauche",
         "errorToast": "Impossible d'enregistrer la position du menu."
+      },
+      "clearGlass": {
+        "label": "Verre clair",
+        "hint": "Moins de givre sur le menu, pour mieux voir le fond. Gardé sur cet appareil."
       }
     },
     "appearance": {

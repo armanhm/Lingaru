@@ -10,6 +10,7 @@ import GlassMenu from "./shell/GlassMenu";
 import SideMenu from "./shell/SideMenu";
 import DictionarySearch from "./shell/DictionarySearch";
 import { FOCUS_SKIP_TARGET, ShellChromeProvider } from "./shell/surfaceContext";
+import { useMenuGlass } from "../hooks/useMenuGlass";
 import { useMenuPosition } from "../hooks/useMenuPosition";
 import { useSideMenu } from "../hooks/useSideMenu";
 import { useSendFlashcardAnswers } from "../hooks/useFlashcardOutbox";
@@ -73,6 +74,8 @@ export default function Layout() {
   const { t } = useTranslation();
   const mainRef = useRef(null);
   const menuPosition = useMenuPosition();
+  // Puts the Clear glass choice on the root, on every page.
+  useMenuGlass();
   const onLeft = menuPosition === "left";
   // One dictionary search, opened by the round button and by the left menu.
   const [searching, setSearching] = useState(false);

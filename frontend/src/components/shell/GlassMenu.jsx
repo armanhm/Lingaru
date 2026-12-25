@@ -17,7 +17,7 @@ import { PLACES, PLACE_ICONS, placeFor } from "./places";
  *   top     the same bar in the header row, centred between the wordmark and
  *           the search button, its middle on the header's middle
  * On the left the menu is another component, the panel of SideMenu.jsx, with
- * the same five places, the same glass and the same light.
+ * the same five places, the same glass and a white light of its own.
  *
  * It has its own glass (glass-menu in index.css, sky.menu in tokens.json),
  * so it stands apart from the panels: liquid glass on the light skies, the

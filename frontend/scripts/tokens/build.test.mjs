@@ -277,3 +277,60 @@ test('the list of themes is generated: the living sky, then light, then dark', a
   assert.equal(THEMES[3].skies[0].field, tokens.sky.themes.garden.field);
   assert.ok(!text.includes(String.fromCodePoint(0x2014)));
 });
+
+// The first block whose selector is exactly `selector`.
+const blockOf = (selector) => {
+  const at = css.indexOf(`\n${selector} {\n`);
+  assert.ok(at >= 0, `no block for ${selector}`);
+  return css.slice(at, css.indexOf('}', at));
+};
+
+test('the white light and the panel backing are variables of both looks', () => {
+  for (const [selector, fill, backing] of [[':root', '#FFFFFF', '62%'], ['.dark', '#EEF1FC', '78%']]) {
+    const block = blockOf(selector);
+    assert.ok(block.includes(`--menu-light: ${fill};`), selector);
+    assert.ok(block.includes('--menu-light-label: #14181F;'), selector);
+    assert.match(block, /--menu-light-shadow: [^;]+;/);
+    assert.ok(block.includes(`--menu-panel-backing: ${backing};`), selector);
+  }
+});
+
+test('clear glass swaps the left menu\'s fill and the blur of every menu, by day and by night', () => {
+  const day = blockOf(':root[data-menu-glass="clear"]');
+  assert.ok(day.includes('--menu-fill-left: linear-gradient(180deg, rgba(220, 232, 247, 0.24), rgba(220, 232, 247, 0.12));'));
+  assert.ok(day.includes('--menu-blur: 6px;'));
+  const night = blockOf(':root.dark[data-menu-glass="clear"]');
+  assert.ok(night.includes('--menu-fill-left: linear-gradient(180deg, rgba(6, 10, 22, 0.5), rgba(6, 10, 22, 0.5));'));
+  assert.ok(night.includes('--menu-blur: 10px;'));
+});
+
+// The page scrolls on behind the bars at the bottom and the top, and dark
+// content there would swallow the labels on a thinner fill.
+test('the fill of the bars is the same with and without clear glass, in every theme', () => {
+  const blocks = [...css.matchAll(/^(:root[^{\n]*\[data-menu-glass="clear"\]) \{\n([^}]*)\}/gm)];
+  assert.equal(blocks.length, 2 + Object.values(tokens.sky.themes).filter((theme) => theme.mode === 'dark').length);
+  for (const [, selector, body] of blocks) assert.doesNotMatch(body, /--menu-fill:/, selector);
+  // Without it the left menu has the bars' fill, wherever a look brings one.
+  const fills = [...css.matchAll(/--menu-fill: ([^;]+);\n\s*--menu-fill-left: ([^;]+);/g)];
+  assert.equal(fills.length, css.match(/--menu-fill: /g).length);
+  for (const [, bars, left] of fills) assert.equal(left, bars);
+});
+
+test('a dark theme keeps its own colour in clear glass, a light one takes the day\'s', () => {
+  const night = css.indexOf(':root.dark[data-menu-glass="clear"] {');
+  for (const [id, theme] of Object.entries(tokens.sky.themes)) {
+    const selector = `:root[data-sky-phase="${id}"][data-menu-glass="clear"]`;
+    if (theme.mode === 'light') {
+      assert.ok(!css.includes(selector), id);
+      continue;
+    }
+    // Later than the night's, which has the same specificity.
+    assert.ok(css.indexOf(selector) > night, id);
+    const { fill } = lookOf(tokens, id).menu;
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(fill.slice(i, i + 2), 16));
+    assert.ok(
+      blockOf(selector).includes(`--menu-fill-left: linear-gradient(180deg, rgba(${r}, ${g}, ${b}, 0.5), rgba(${r}, ${g}, ${b}, 0.5));`),
+      id,
+    );
+  }
+});

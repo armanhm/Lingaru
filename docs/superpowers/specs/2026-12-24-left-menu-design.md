@@ -1,5 +1,7 @@
 # The left side as the menu
 
+> The lists that fold open inside the menu, and the search at its foot, were replaced on 25 December 2026: a place opens its pages in [a panel beside the menu](2026-12-25-glass-menu-and-scenes-design.md).
+
 **Why.** On a wide screen the owner keeps the menu on the left, as a small rail, and wants more from that side: a menu that opens and closes, with the whole left side as liquid glass. Chosen on 24 December 2026 from three ideas drawn on the real first page (from the logo; full side closing to a strip; full side closing into the logo): the second. It replaces today's "Left" position. Bottom and Top stay as they are, and a phone keeps the menu at the bottom.
 
 **Open.** One glass panel over the full height, 264 px wide, a small gap from the edges. From the top: the Lingaru wordmark with the language, and the button that closes; the five places; at the bottom, Search the dictionary.

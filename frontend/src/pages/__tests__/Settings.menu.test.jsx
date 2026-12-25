@@ -139,3 +139,33 @@ describe("Settings menu position", () => {
     expect(en.settings.menu.position.hint).toBe("On a phone, the menu stays at the bottom.");
   });
 });
+
+describe("Settings clear glass", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    root.removeAttribute("data-menu-glass");
+  });
+
+  it("the switch changes the menu's glass, on this device alone", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    const toggle = screen.getByRole("switch", { name: en.settings.menu.clearGlass.label });
+    expect(toggle).not.toBeChecked();
+    expect(screen.getByText(en.settings.menu.clearGlass.hint)).toBeInTheDocument();
+
+    await user.click(toggle);
+    expect(toggle).toBeChecked();
+    expect(root.getAttribute("data-menu-glass")).toBe("clear");
+
+    await user.click(toggle);
+    expect(root.hasAttribute("data-menu-glass")).toBe(false);
+    expect(client.patch).not.toHaveBeenCalled();
+  });
+
+  it("has its words in French", () => {
+    expect(fr.settings.menu.clearGlass).toEqual({
+      label: "Verre clair",
+      hint: "Moins de givre sur le menu, pour mieux voir le fond. Gardé sur cet appareil.",
+    });
+  });
+});

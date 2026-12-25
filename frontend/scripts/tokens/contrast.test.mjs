@@ -263,43 +263,40 @@ test('menu labels pass over every sky, in both looks', () => {
   assert.deepEqual(failures, []);
 });
 
-// The left menu (shell/SideMenu.jsx) lies on the same glass. The page one is on
-// has the fill --item-chosen (src/index.css by day and by night, the dark
-// themes' own in tokens.json) with the chosen label on it, and every page has
-// its icon in the accent: a mark, 3:1, at rest, under the pointer and chosen.
-test('the left menu: the chosen page and the accent icons pass over every sky and in every theme', () => {
-  const css = readFileSync(new URL('../../src/index.css', import.meta.url), 'utf8');
-  const inCss = (selector) => new RegExp(`${selector}\\s*\\{[^}]*--item-chosen:\\s*([^;]+);`).exec(css)?.[1];
+// The two ends of the clear glass (sky.menu.*.clear).
+const clearEnds = (m) => [['top', m.clear.alphaTop], ['bottom', m.clear.alphaBottom]];
+
+// The fill of a chosen page in a list on glass, --item-chosen (src/index.css by
+// day and by night, the dark themes' own in tokens.json).
+function chosenPageFill(look) {
+  const source = readFileSync(new URL('../../src/index.css', import.meta.url), 'utf8');
+  const inCss = (selector) => new RegExp(`${selector}\\s*\\{[^}]*--item-chosen:\\s*([^;]+);`).exec(source)?.[1];
   assert.equal(inCss(':root'), 'var(--sheet-fill)');
-  const chosenOf = (look) => {
-    const value = look.extras['item-chosen'] ?? (look.mode === 'dark' ? inCss('\\.dark') : null);
-    if (!value) return look.sheet;
-    const [r, g, b, alpha] = value.match(/[\d.]+/g).map(Number);
-    return { fill: `#${[r, g, b].map((n) => n.toString(16).padStart(2, '0')).join('')}`, alpha };
-  };
-  const failures = [];
-  const check = (label, fg, bg, min) => {
+  const value = look.extras['item-chosen'] ?? (look.mode === 'dark' ? inCss('\\.dark') : null);
+  if (!value) return look.sheet;
+  const [r, g, b, alpha] = value.match(/[\d.]+/g).map(Number);
+  return { fill: `#${[r, g, b].map((n) => n.toString(16).padStart(2, '0')).join('')}`, alpha };
+}
+
+// The pages of a place on the glass `bar` (shell/SidePanel.jsx). The page one is
+// on has the chosen fill with the chosen label on it; every page has its icon in
+// the accent, a mark, 3:1, on a tile in the hover tint: at rest and under the
+// pointer (tint on tint). The chosen page's tile has no tint.
+function onPageRows(failures, label, look, bar) {
+  const { menu: m, semantic } = look;
+  const check = (what, fg, bg, min) => {
     const ratio = contrastRatio(fg, bg);
-    if (ratio < min) failures.push(`${label}: ${ratio.toFixed(2)} < ${min}`);
+    if (ratio < min) failures.push(`${label} ${what}: ${ratio.toFixed(2)} < ${min}`);
   };
-  const gate = (label, look, bar) => {
-    const { menu: m, semantic } = look;
-    const c = chosenOf(look);
-    const chosen = composite(c.fill, c.alpha, bar);
-    check(`${label} chosen page`, m.labelOn, chosen, AA);
-    check(`${label} icon`, semantic.accent, bar, 3);
-    check(`${label} icon hovered`, semantic.accent, composite(m.hover.fill, m.hover.alpha, bar), 3);
-    check(`${label} icon chosen`, semantic.accent, chosen, 3);
-  };
-  for (const sky of skyBackgrounds()) {
-    const m = sky.look.menu;
-    for (const [end, alpha] of [['top', m.alphaTop], ['bottom', m.alphaBottom]]) {
-      gate(`${sky.label} ${end}`, sky.look, composite(m.fill, alpha, sky.hex));
-    }
-  }
-  for (const look of LOOKS) gate(`${look.name} solid`, look, look.menu.solid);
-  assert.deepEqual(failures, []);
-});
+  const tint = (bg) => composite(m.hover.fill, m.hover.alpha, bg);
+  const c = chosenPageFill(look);
+  const chosen = composite(c.fill, c.alpha, bar);
+  check('chosen page', m.labelOn, chosen, AA);
+  check('icon', semantic.accent, bar, 3);
+  check('icon hovered', semantic.accent, tint(bar), 3);
+  check('icon chosen', semantic.accent, chosen, 3);
+  check('icon on its tile, hovered', semantic.accent, tint(tint(bar)), 3);
+}
 
 // The news front page's paper (--newsprint in src/index.css) is a fixed
 // colour outside the tokens, by day (:root) and by night (.dark): the text
@@ -422,4 +419,108 @@ test('a hovered button is readable and visible in the dark themes', () => {
     }
   }
   assert.deepEqual(failures, []);
+});
+
+// The left menu, the panel beside it and Clear glass. In the left menu the
+// chosen place lies on a white light with its own label. The panel has the solid
+// fill behind its glass, since a picture may lie under it: it is gated over pure
+// black and pure white. Clear glass is a thinner fill for these two alone: their
+// labels and accent icons are gated on it over every sky. The bars at the bottom
+// and the top keep the frosted fill (gated above) and take only its blur.
+test('the label on the white light passes in every look', () => {
+  const failures = [];
+  for (const { name, menu: m } of LOOKS) {
+    const ratio = contrastRatio(m.chosenLight.label, m.chosenLight.fill);
+    if (ratio < AA) failures.push(`${name}: ${ratio.toFixed(2)} < ${AA}`);
+  }
+  assert.deepEqual(failures, []);
+});
+
+// What may lie on the glass `bar` of the left menu and its panel: the labels,
+// plain and hovered, and the accent icons.
+function onMenuGlass(failures, label, look, bar) {
+  const { menu: m, semantic } = look;
+  const check = (what, fg, bg, min) => {
+    const ratio = contrastRatio(fg, bg);
+    if (ratio < min) failures.push(`${label} ${what}: ${ratio.toFixed(2)} < ${min}`);
+  };
+  const hovered = composite(m.hover.fill, m.hover.alpha, bar);
+  check('label', m.label, bar, AA);
+  check('labelOn', m.labelOn, bar, AA);
+  check('hovered', m.labelOn, hovered, AA);
+  check('icon', semantic.accent, bar, 3);
+  check('icon hovered', semantic.accent, hovered, 3);
+}
+
+// So that the gates measure what is drawn: glass-menu draws --menu-fill, which
+// Clear glass never touches (build.test.mjs), and only the left menu and its
+// panel put their own in its place. Both fallbacks draw no fill at all.
+test('clear glass reaches the fill of the left menu and its panel alone', () => {
+  const rule = (selector) => css.slice(css.indexOf(`\n${selector} {`), css.indexOf('\n}', css.indexOf(`\n${selector} {`)));
+  assert.match(rule('@utility glass-menu'), /background-image: var\(--menu-fill\);/);
+  for (const left of ['.side-menu', '.side-panel']) assert.match(rule(left), /--menu-fill: var\(--menu-fill-left\);/, left);
+  assert.equal(css.match(/var\(--menu-fill-left\)/g).length, 2);
+  const solid = css.match(/\.glass-menu \{\s*background-image: none;\s*background-color: var\(--menu-solid\);/g);
+  assert.equal(solid?.length, 2);
+});
+
+test('clear glass passes over every sky on the left menu, in every look', () => {
+  const failures = [];
+  for (const sky of skyBackgrounds()) {
+    const m = sky.look.menu;
+    for (const [end, alpha] of clearEnds(m)) {
+      const bar = composite(m.fill, alpha, sky.hex);
+      onMenuGlass(failures, `${sky.label} ${end}`, sky.look, bar);
+    }
+  }
+  assert.deepEqual(failures, []);
+});
+
+test('the panel beside the menu, its labels and its page rows, passes over pure black and pure white, frosted and clear, and on its solid fill', () => {
+  const failures = [];
+  for (const look of LOOKS) {
+    const m = look.menu;
+    onMenuGlass(failures, `${look.name} solid`, look, m.solid);
+    onPageRows(failures, `${look.name} solid`, look, m.solid);
+    for (const picture of ['#000000', '#FFFFFF']) {
+      const backing = composite(m.solid, m.panelBacking, picture);
+      onMenuGlass(failures, `${look.name} ${picture} backing`, look, backing);
+      onPageRows(failures, `${look.name} ${picture} backing`, look, backing);
+      for (const [end, alpha] of [['top', m.alphaTop], ['bottom', m.alphaBottom], ...clearEnds(m)]) {
+        const glass = composite(m.fill, alpha, backing);
+        onMenuGlass(failures, `${look.name} ${picture} ${end} ${alpha}`, look, glass);
+        onPageRows(failures, `${look.name} ${picture} ${end} ${alpha}`, look, glass);
+      }
+    }
+  }
+  assert.deepEqual(failures, []);
+});
+
+// While a panel is open a layer over the page (--page-behind in src/index.css)
+// tints every sky, and the menu's glass lies on the tinted one.
+test('the left menu passes over every sky with the layer of an open panel on it, frosted and clear', () => {
+  const failures = [];
+  const layer = (selector) => {
+    const found = css.match(new RegExp(`\\n${selector} \\{\\n {2}--page-behind: ([^;]+);`));
+    assert.ok(found, `no --page-behind under ${selector}`);
+    return rgba(found[1]);
+  };
+  const layers = { light: layer(':root'), dark: layer('\\.dark') };
+  for (const sky of skyBackgrounds()) {
+    const m = sky.look.menu;
+    const { hex, alpha: tint } = layers[sky.look.mode];
+    const behind = composite(hex, tint, sky.hex);
+    for (const [end, alpha] of [['top', m.alphaTop], ['bottom', m.alphaBottom], ...clearEnds(m)]) {
+      onMenuGlass(failures, `${sky.label} ${end} ${alpha}`, sky.look, composite(m.fill, alpha, behind));
+    }
+  }
+  assert.deepEqual(failures, []);
+});
+
+test('clear glass is clearer than the frosted one', () => {
+  for (const mode of ['light', 'dark']) {
+    const m = tokens.sky.menu[mode];
+    assert.ok(m.clear.alphaTop < m.alphaTop && m.clear.alphaBottom < m.alphaBottom, mode);
+    assert.ok(parseInt(m.clear.blur, 10) < parseInt(m.blur, 10), mode);
+  }
 });

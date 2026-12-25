@@ -247,6 +247,7 @@
   --bubble-fill: rgba(143, 166, 255, 0.55);
   --bubble-solid: #C1CDFC;
   --menu-fill: linear-gradient(180deg, rgba(220, 232, 247, 0.42), rgba(220, 232, 247, 0.22));
+  --menu-fill-left: linear-gradient(180deg, rgba(220, 232, 247, 0.42), rgba(220, 232, 247, 0.22));
   --menu-blur: 14px;
   --menu-saturate: 220%;
   --menu-edge: rgba(255, 255, 255, 0.35);
@@ -260,6 +261,10 @@
   --menu-label-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);
   --menu-dot: transparent;
   --menu-solid: #FFFDF8;
+  --menu-light: #FFFFFF;
+  --menu-light-label: #14181F;
+  --menu-light-shadow: 0 6px 18px -8px rgba(20, 32, 60, 0.45);
+  --menu-panel-backing: 62%;
 }
 
 .dark {
@@ -293,6 +298,7 @@
   --bubble-fill: rgba(91, 112, 201, 0.55);
   --bubble-solid: #3E4B7F;
   --menu-fill: linear-gradient(180deg, rgba(6, 10, 22, 0.72), rgba(6, 10, 22, 0.72));
+  --menu-fill-left: linear-gradient(180deg, rgba(6, 10, 22, 0.72), rgba(6, 10, 22, 0.72));
   --menu-blur: 24px;
   --menu-saturate: 150%;
   --menu-edge: rgba(255, 255, 255, 0.12);
@@ -306,6 +312,10 @@
   --menu-label-shadow: none;
   --menu-dot: #9DB0FF;
   --menu-solid: #0E1222;
+  --menu-light: #EEF1FC;
+  --menu-light-label: #14181F;
+  --menu-light-shadow: 0 6px 18px -8px rgba(0, 0, 0, 0.6);
+  --menu-panel-backing: 78%;
 }
 
 :root {
@@ -576,6 +586,7 @@
   --sheet-fill: rgba(18, 19, 21, 0.88);
   --bubble-solid: #424E81;
   --menu-fill: linear-gradient(180deg, rgba(10, 11, 12, 0.72), rgba(10, 11, 12, 0.72));
+  --menu-fill-left: linear-gradient(180deg, rgba(10, 11, 12, 0.72), rgba(10, 11, 12, 0.72));
   --menu-solid: #111214;
   --newsprint: #202124;
   --newsprint-line: #3C3E43;
@@ -602,6 +613,7 @@
   --sheet-fill: rgba(14, 15, 17, 0.88);
   --bubble-solid: #3E4A7D;
   --menu-fill: linear-gradient(180deg, rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0.72));
+  --menu-fill-left: linear-gradient(180deg, rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0.72));
   --menu-solid: #0A0A0B;
   --newsprint: #151618;
   --newsprint-line: #33353A;
@@ -628,12 +640,35 @@
   --sheet-fill: rgba(9, 24, 18, 0.88);
   --bubble-solid: #3D527F;
   --menu-fill: linear-gradient(180deg, rgba(5, 15, 11, 0.72), rgba(5, 15, 11, 0.72));
+  --menu-fill-left: linear-gradient(180deg, rgba(5, 15, 11, 0.72), rgba(5, 15, 11, 0.72));
   --menu-solid: #0A1A14;
   --newsprint: #16281F;
   --newsprint-line: #364E42;
   --item-chosen: rgba(255, 255, 255, 0.1);
   --control-hover: rgba(38, 61, 51, 0.95);
   --draw-open: #10241D;
+}
+
+:root[data-menu-glass="clear"] {
+  --menu-fill-left: linear-gradient(180deg, rgba(220, 232, 247, 0.24), rgba(220, 232, 247, 0.12));
+  --menu-blur: 6px;
+}
+
+:root.dark[data-menu-glass="clear"] {
+  --menu-fill-left: linear-gradient(180deg, rgba(6, 10, 22, 0.5), rgba(6, 10, 22, 0.5));
+  --menu-blur: 10px;
+}
+
+:root[data-sky-phase="charcoal"][data-menu-glass="clear"] {
+  --menu-fill-left: linear-gradient(180deg, rgba(10, 11, 12, 0.5), rgba(10, 11, 12, 0.5));
+}
+
+:root[data-sky-phase="black"][data-menu-glass="clear"] {
+  --menu-fill-left: linear-gradient(180deg, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5));
+}
+
+:root[data-sky-phase="forest"][data-menu-glass="clear"] {
+  --menu-fill-left: linear-gradient(180deg, rgba(5, 15, 11, 0.5), rgba(5, 15, 11, 0.5));
 }
 
 @utility text-display {

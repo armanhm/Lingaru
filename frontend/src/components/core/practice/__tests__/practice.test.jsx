@@ -62,6 +62,7 @@ import WriteItem from "../WriteItem";
 import SpeakItem from "../SpeakItem";
 import { getPractice, getReviewSummary, getToday, listFollowUps, sendPractice } from "../../../../api/core";
 import { transcribeAudio } from "../../../../api/media";
+import { dropDrafts, readDraft } from "../../../../lib/sessionDrafts";
 
 const WRITE_PROMPT =
   "Faut-il interdire les voitures dans le centre de Paris ? Écris 3 à 5 phrases. Utilise le subjonctif au moins une fois.";
@@ -136,6 +137,7 @@ beforeEach(async () => {
   listFollowUps.mockReset();
   listFollowUps.mockResolvedValue({ data: { followups: [], remaining: 10 } });
   localStorage.clear();
+  dropDrafts();
   await i18n.changeLanguage("en");
 });
 
@@ -352,6 +354,64 @@ describe("Write and speak", () => {
     expect(screen.getByText(HEARD)).toBeInTheDocument();
     expect(screen.getByText("Marking your answer...")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Record again" })).not.toBeInTheDocument();
+  });
+
+  // A recording made on a mount that then leaves, before or after its transcript came.
+  const say = async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Record" }));
+    await flush();
+    fireEvent.click(screen.getByRole("button", { name: "Stop" }));
+    await flush();
+  };
+
+  it("keeps a transcript not sent yet until the learner is back, and drops it once sent", async () => {
+    transcribeAudio.mockResolvedValue({ data: { transcription: HEARD } });
+    sendPractice.mockResolvedValue(itemReply(speakItem(pending({ id: 40, given: HEARD }))));
+    const first = render(<SpeakItem sessionId={7} item={speakItem()} />);
+    await say();
+    first.unmount();
+    const second = render(<SpeakItem sessionId={7} item={speakItem()} />);
+    expect(screen.getByText(HEARD)).toBeInTheDocument();
+    // Arriving on the page is not a reason to take the focus.
+    expect(document.body).toHaveFocus();
+    fireEvent.click(screen.getByRole("button", { name: "Record again" }));
+    await flush();
+    expect(readDraft(7, "s1")).toBe("");
+    fireEvent.click(screen.getByRole("button", { name: "Stop" }));
+    await flush();
+    expect(readDraft(7, "s1")).toBe(HEARD);
+    fireEvent.click(screen.getByRole("button", { name: "Send for marking" }));
+    await flush();
+    expect(readDraft(7, "s1")).toBe("");
+    second.unmount();
+  });
+
+  it("keeps a transcript that arrives after the learner left, but not after a sign-out", async () => {
+    let write;
+    transcribeAudio.mockImplementation(() => new Promise((resolve) => (write = () => resolve({ data: { transcription: HEARD } }))));
+    const first = render(<SpeakItem sessionId={7} item={speakItem()} />);
+    await say();
+    first.unmount();
+    write();
+    await flush();
+    expect(readDraft(7, "s1")).toBe(HEARD);
+    dropDrafts();
+    const second = render(<SpeakItem sessionId={7} item={speakItem()} />);
+    await say();
+    second.unmount();
+    dropDrafts();
+    write();
+    await flush();
+    expect(readDraft(7, "s1")).toBe("");
+  });
+
+  it("keeps the text when sending it fails", async () => {
+    sendPractice.mockRejectedValue(new Error("down"));
+    render(<WriteItem sessionId={7} item={writeItem()} />);
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: GIVEN } });
+    fireEvent.click(screen.getByRole("button", { name: "Send for marking" }));
+    await flush();
+    expect(readDraft(7, "w1")).toBe(GIVEN);
   });
 
   it("stops recording at 90 seconds", async () => {

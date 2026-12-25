@@ -38,6 +38,7 @@ import {
   startReview,
 } from "../../api/core";
 import { reply, session } from "../../test/todayData";
+import { dropDrafts } from "../../lib/sessionDrafts";
 import { shellRoute } from "../../test/routeTable";
 
 function renderSession(path = "/today/session") {
@@ -59,6 +60,7 @@ beforeEach(async () => {
   sendFeedback.mockReset();
   saveInterests.mockReset();
   localStorage.clear();
+  dropDrafts();
   getToday.mockResolvedValue(reply());
   getReviewSummary.mockReset();
   getReviewSummary.mockResolvedValue({

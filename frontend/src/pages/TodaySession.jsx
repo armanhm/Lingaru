@@ -468,6 +468,7 @@ function SessionPage() {
               <SessionQuestion
                 key={item.id}
                 item={item}
+                sessionId={session.id}
                 hidden={hidden}
                 justAnswered={answeredHere.has(item.id)}
                 className="motion-rise"

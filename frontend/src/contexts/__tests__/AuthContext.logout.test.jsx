@@ -6,6 +6,7 @@ const client = vi.hoisted(() => ({ get: vi.fn(), patch: vi.fn(), post: vi.fn() }
 vi.mock("../../api/client", () => ({ default: client }));
 
 import { AuthProvider, useAuth } from "../AuthContext";
+import { keepDraft, readDraft } from "../../lib/sessionDrafts";
 
 function Probe() {
   const { user, logout } = useAuth();
@@ -44,6 +45,13 @@ describe("AuthContext logout", () => {
     expect(sessionStorage.length).toBe(0);
     expect(localStorage.getItem("access_token")).toBeNull();
     expect(localStorage.getItem("refresh_token")).toBeNull();
+  });
+
+  it("drops the texts not yet sent, which live in memory only", async () => {
+    await signIn();
+    keepDraft(7, "w1", "Mon quartier");
+    await userEvent.click(screen.getByRole("button", { name: "log out" }));
+    expect(readDraft(7, "w1")).toBe("");
   });
 
   it("still signs out when session storage cannot be cleared", async () => {

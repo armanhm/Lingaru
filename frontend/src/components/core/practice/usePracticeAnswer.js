@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { getPractice, sendPractice } from "../../../api/core";
+import { dropDraft } from "../../../lib/sessionDrafts";
 import { trackSave } from "../../../lib/sessionSaves";
 
 /*
@@ -8,8 +9,10 @@ import { trackSave } from "../../../lib/sessionSaves";
  * asked every 2 seconds; after 2 minutes the page stops asking and `stalled`
  * is true ("Marking pending"). A new mount (the sheet opened again) starts
  * asking again. `submit(sessionId, itemId, body)` sends { text } or
- * { skip: true } and keeps the stored answer the server returns; it throws
- * when the send fails (see `sendErrorKey`).
+ * { skip: true } and keeps the stored answer the server returns, and the
+ * item's draft (lib/sessionDrafts) is gone; it throws when the send fails (see
+ * `sendErrorKey`). `initial` may also come later: an answer sent on an earlier
+ * visit of the page and saved during this one.
  */
 
 export const POLL_MS = 2000;
@@ -21,7 +24,8 @@ export function sendErrorKey(err) {
 }
 
 export function usePracticeAnswer(initial) {
-  const [answer, setAnswer] = useState(initial ?? null);
+  const [latest, setAnswer] = useState(null);
+  const answer = latest ?? initial ?? null;
   // The id of the pending answer the page gave up on, if any.
   const [stalledId, setStalledId] = useState(null);
   const pendingId = answer?.status === "pending" ? answer.id : null;
@@ -63,6 +67,7 @@ export function usePracticeAnswer(initial) {
 
   const submit = useCallback(async (sessionId, itemId, body) => {
     const { data } = await trackSave(sendPractice(sessionId, itemId, body));
+    dropDraft(sessionId, itemId);
     setAnswer(data.answer);
   }, []);
 

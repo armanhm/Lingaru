@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { answerToday, getToday, listFollowUps, sendFeedback } from "../api/core";
+import { useAuth } from "../contexts/AuthContext";
 import { sessionDay } from "../lib/sessionDay";
+import { keepOnlyDraftsOf } from "../lib/sessionDrafts";
 import { savesEnded, trackSave } from "../lib/sessionSaves";
 
 // How often the first page checks that the day has not turned.
@@ -13,10 +15,13 @@ const CLOCK_MS = 60 * 1000;
  * - the session page, with `open: true`: only this counts as opening the
  *   session. The session it loaded stays under the learner until they leave,
  *   also when the day turns at 03:00: the server takes answers to it by its id.
+ *   Answers sent on an earlier visit and still on their way join it once they
+ *   are saved.
  * - the first page, without `open`: it only reads. It reads again, quietly,
  *   when answers sent just before leaving the session page are saved, and
- *   when the day turns while it is open. A quiet reading that fails keeps
- *   what is on screen.
+ *   when the day turns (on the learner's clock) while it is open. A quiet
+ *   reading that fails keeps what is on screen; the day counts as turned only
+ *   once a reading of it succeeds, so the next check tries again.
  *
  * `session` is null while it loads or when it `failed`; `retry` asks again.
  * Each reading gives a new `session` object, so the first page can load its
@@ -31,6 +36,20 @@ const CLOCK_MS = 60 * 1000;
  * - `followUps`, `followUpsLeft`, `setFollowUpsLeft`: the session's follow-up
  *   questions, loaded once, and how many are left today.
  */
+// The session on screen with the answers a later reading of it holds; what the
+// page already has stays.
+function withStored(session, stored) {
+  if (!session || session.id !== stored.id) return session;
+  const join = (list, from) =>
+    list?.map((it) => (it.answer ? it : { ...it, answer: from?.find((other) => other.id === it.id)?.answer ?? it.answer }));
+  return {
+    ...session,
+    article: session.article && stored.article ? { ...session.article, key_vocabulary: stored.article.key_vocabulary } : session.article,
+    items: join(session.items, stored.items),
+    practice: join(session.practice, stored.practice),
+  };
+}
+
 export function useTodaySession({ open = false } = {}) {
   const [session, setSession] = useState(null);
   const [failed, setFailed] = useState(false);
@@ -39,21 +58,48 @@ export function useTodaySession({ open = false } = {}) {
   const [followUps, setFollowUps] = useState([]);
   const [followUpsLeft, setFollowUpsLeft] = useState(null);
   const queue = useRef(Promise.resolve());
+  const zone = useAuth().user?.timezone;
+  // The learner's day of the last reading that succeeded, and whether one is on its way.
+  const dayRead = useRef(null);
+  const reading = useRef(false);
+  const zoneNow = useRef(zone);
+  useEffect(() => {
+    zoneNow.current = zone;
+  }, [zone]);
 
   useEffect(() => {
     let live = true;
-    getToday({ open }).then(
+    const day = sessionDay(Date.now(), zoneNow.current);
+    const saves = open ? savesEnded() : null;
+    reading.current = true;
+    const first = getToday({ open }).then(
       (res) => {
-        if (!live) return;
+        if (!live) return false;
+        reading.current = false;
+        dayRead.current = day;
+        keepOnlyDraftsOf(res.data.id);
         setFailed(false);
         setSession(res.data);
+        return true;
       },
       () => {
-        if (live) setFailed(true);
+        if (!live) return false;
+        reading.current = false;
+        setFailed(true);
+        return false;
       },
     );
+    if (saves) {
+      Promise.all([first, saves])
+        .then(([loaded]) => (live && loaded ? getToday() : null))
+        .then((res) => {
+          if (live && res) setSession((s) => withStored(s, res.data));
+        })
+        .catch(() => {});
+    }
     return () => {
       live = false;
+      reading.current = false;
     };
   }, [open, attempt]);
 
@@ -71,12 +117,9 @@ export function useTodaySession({ open = false } = {}) {
     };
     savesEnded()?.then(readAgain);
 
-    let day = sessionDay();
     const check = () => {
-      const now = sessionDay();
-      if (now === day || document.visibilityState === "hidden") return;
-      day = now;
-      readAgain();
+      if (dayRead.current === null || reading.current || document.visibilityState === "hidden") return;
+      if (sessionDay(Date.now(), zoneNow.current) !== dayRead.current) readAgain();
     };
     const timer = setInterval(check, CLOCK_MS);
     document.addEventListener("visibilitychange", check);
@@ -123,7 +166,8 @@ export function useTodaySession({ open = false } = {}) {
           ? {
               ...it,
               answer: {
-                given: value,
+                // The answer that counts: one sent earlier wins over this one.
+                given: data.given ?? value,
                 correct: data.correct,
                 expected: data.expected,
                 explanation: data.explanation,

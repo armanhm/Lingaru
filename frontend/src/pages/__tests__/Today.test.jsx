@@ -48,6 +48,7 @@ import { getStats } from "../../api/gamification";
 import { getSRSDueCards, saveWordToFlashcards } from "../../api/progress";
 import { getRandomVocabulary } from "../../api/content";
 import { homeData, homeReply, reply, session } from "../../test/todayData";
+import { dropDrafts, keepDraft, readDraft } from "../../lib/sessionDrafts";
 
 // Where the router is, and the browser's own Back button.
 function Where() {
@@ -81,6 +82,8 @@ beforeEach(async () => {
   answerToday.mockReset();
   sendFeedback.mockReset();
   localStorage.clear();
+  dropDrafts();
+  delete authValue.user.timezone;
   getToday.mockResolvedValue(reply());
   getHome.mockResolvedValue(homeReply());
   getReviewSummary.mockReset();
@@ -626,6 +629,134 @@ describe("Today after the session", () => {
     expect(getHome).toHaveBeenCalledTimes(2);
     // Once for the new day.
     fireEvent(document, new Event("visibilitychange"));
+    expect(getToday).toHaveBeenCalledTimes(2);
+  });
+
+  // An answer still being saved while the learner leaves and comes back.
+  const held = () => {
+    const release = [];
+    answerToday.mockImplementation(
+      (_session, id, value) =>
+        new Promise((resolve) => release.push(() => resolve(given[id] ? { data: { ...given[id], helped: false } } : save(id, value)))),
+    );
+    return release;
+  };
+  const leaveAndReturn = async () => {
+    await userEvent.click(screen.getByRole("link", { name: "Back to Today" }));
+    await userEvent.click(await screen.findByRole("link", { name: "Start" }));
+    await screen.findByText("Le marché du matin");
+  };
+
+  it("back in the session, an answer sent before leaving arrives with its correction", async () => {
+    const release = held();
+    await start();
+    await userEvent.click(screen.getByRole("button", { name: "la" }));
+    await leaveAndReturn();
+    expect(screen.getByText("0/3")).toBeInTheDocument();
+    const box = screen.getByRole("textbox", { name: "Écrivez : the sun" });
+    await userEvent.type(box, "le so");
+    await act(async () => release[0]());
+    expect(await screen.findByText("1/3")).toBeInTheDocument();
+    expect(screen.getByText("la").tagName).toBe("S");
+    expect(screen.queryByRole("button", { name: "la" })).not.toBeInTheDocument();
+    // The learner goes on where they are.
+    expect(box).toHaveFocus();
+    expect(box).toHaveValue("le so");
+  });
+
+  it("another tap on a question whose first answer was on its way shows the answer that counts", async () => {
+    const release = held();
+    await start();
+    await userEvent.click(screen.getByRole("button", { name: "la" }));
+    await leaveAndReturn();
+    await userEvent.click(screen.getByRole("button", { name: "le" }));
+    await act(async () => {
+      release[0]();
+      release[1]();
+    });
+    expect(await screen.findByText("1/3")).toBeInTheDocument();
+    expect(screen.getByText("la").tagName).toBe("S");
+    expect(screen.getByText("le").tagName).not.toBe("S");
+  });
+
+  it("back in the session, a text sent before leaving is there once it is saved", async () => {
+    let sent;
+    sendPractice.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          sent = () => {
+            texts = 1;
+            resolve({ data: writeSent });
+          };
+        }),
+    );
+    await start();
+    const write = () => screen.getByRole("region", { name: "Write" });
+    await userEvent.type(within(write()).getByRole("textbox"), "Mon quartier est calme.");
+    await userEvent.click(within(write()).getByRole("button", { name: "Send for marking" }));
+    await leaveAndReturn();
+    // Until the server has it, the text is still the learner's to send.
+    expect(within(write()).getByRole("textbox")).toHaveValue("Mon quartier est calme.");
+    await act(async () => sent());
+    await waitFor(() => expect(within(write()).queryByRole("textbox")).not.toBeInTheDocument());
+    expect(within(write()).getByText("Mon quartier est calme.")).toBeInTheDocument();
+    expect(readDraft(7, "w1")).toBe("");
+  });
+
+  it("keeps a half-written text and a half-typed answer while the learner looks at the first page", async () => {
+    await start();
+    await userEvent.type(within(screen.getByRole("region", { name: "Write" })).getByRole("textbox"), "Mon quartier");
+    await userEvent.type(screen.getByRole("textbox", { name: "Écrivez : the sun" }), "le sol");
+    await leaveAndReturn();
+    expect(within(screen.getByRole("region", { name: "Write" })).getByRole("textbox")).toHaveValue("Mon quartier");
+    expect(screen.getByRole("textbox", { name: "Écrivez : the sun" })).toHaveValue("le sol");
+    // In memory only.
+    expect(JSON.stringify({ ...localStorage, ...sessionStorage })).not.toMatch(/quartier|le sol/);
+    expect(where()).toBe("/today/session");
+    // Gone once sent.
+    await userEvent.type(screen.getByRole("textbox", { name: "Écrivez : the sun" }), "eil");
+    await userEvent.click(screen.getByRole("button", { name: "Check" }));
+    await waitFor(() => expect(screen.getByText("1/3")).toBeInTheDocument());
+    expect(readDraft(7, "q3")).toBe("");
+  });
+
+  it("puts yesterday's drafts away once the new day's session is read", async () => {
+    keepDraft(6, "w1", "hier");
+    keepDraft(7, "w1", "Mon quartier");
+    renderToday();
+    await sessionCard();
+    expect(readDraft(6, "w1")).toBe("");
+    expect(readDraft(7, "w1")).toBe("Mon quartier");
+  });
+
+  it("a reading that fails at the turn of the day is tried again at the next check", async () => {
+    at(23, 30);
+    renderToday();
+    await sessionCard();
+    at(8, 0, 2);
+    getToday.mockRejectedValueOnce(new Error("down"));
+    await act(async () => fireEvent(document, new Event("visibilitychange")));
+    expect(getToday).toHaveBeenCalledTimes(2);
+    expect(screen.getByText("mardi 1 décembre 2026")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    getToday.mockImplementation(async () => reply({ id: 8, date: "2026-12-02" }));
+    await act(async () => fireEvent(document, new Event("visibilitychange")));
+    expect(await screen.findByText("mercredi 2 décembre 2026")).toBeInTheDocument();
+    expect(getToday).toHaveBeenCalledTimes(3);
+  });
+
+  it("the day turns at 03:00 on the learner's clock, not on a device far ahead of it", async () => {
+    // The learner lives in Honolulu, behind any zone these tests run in.
+    authValue.user.timezone = "Pacific/Honolulu";
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.UTC(2026, 11, 2, 6, 0)); // 20:00 on the 1st there
+    renderToday();
+    await sessionCard();
+    vi.setSystemTime(Date.UTC(2026, 11, 2, 12, 59)); // 02:59 there
+    await act(async () => fireEvent(document, new Event("visibilitychange")));
+    expect(getToday).toHaveBeenCalledTimes(1);
+    vi.setSystemTime(Date.UTC(2026, 11, 2, 13, 0)); // 03:00 there
+    await act(async () => fireEvent(document, new Event("visibilitychange")));
     expect(getToday).toHaveBeenCalledTimes(2);
   });
 });

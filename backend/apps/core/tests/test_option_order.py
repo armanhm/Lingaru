@@ -215,6 +215,23 @@ def test_mixed_for_gives_one_order_per_key():
         ["The bus", "The train", "All of the above"],
         ["The bus", "The train", "Neither"],
         ["Le bus", "Le train", "A et B"],
+        ["Le bus", "Le train", "Les réponses A et C"],
+        ["9h", "9h30", "10h"],
+        ["À 9 h", "À 9 h 30", "À midi"],
+        ["8 heures", "8 heures et quart", "8 heures et demie", "9 heures moins le quart"],
+        ["huit heures", "huit heures et demie", "neuf heures"],
+        ["8 heures du matin", "2 heures de l'après-midi", "8 heures du soir"],
+        ["9:30", "10:00", "10:15"],
+        ["9 am", "11:30 am", "1 pm"],
+        ["The bus", "The train", "None of these"],
+        ["The bus", "The train", "All of these"],
+        ["Le bus", "Le train", "Aucune réponse"],
+        ["Le bus", "Le train", "Aucune des propositions"],
+        ["Le bus", "Le train", "Aucune réponse n'est correcte."],
+        ["Le bus", "Le train", "Toutes les propositions"],
+        ["Le bus", "Le train", "Les deux sont possibles"],
+        ["Vrai", "Faux", "Information non donnée"],
+        ["True", "False", "Not stated"],
     ],
 )
 def test_options_with_a_natural_order_keep_it(options):
@@ -238,6 +255,9 @@ def test_options_with_a_natural_order_keep_it(options):
         ["Réduction de 30%", "Hausse de 40%", "Baisse de 50%"],
         ["Les deux frères", "Le père", "La mère"],
         ["Aucun impôt", "Une taxe", "Tous les jours"],
+        ["Aucun des voisins", "Le facteur", "La gardienne"],
+        ["10h", "8h30", "9h"],
+        ["Une heure", "Deux heures", "Trois heures", "Trente minutes"],
     ],
 )
 def test_other_options_have_no_natural_order(options):

@@ -102,32 +102,54 @@ _NUMBERS = {
 } | {"une": 1, "vingt": 20, "trente": 30, "quarante": 40, "cinquante": 50, "cent": 100}
 # Left out when two options are compared: "Vendredi midi" and "Samedi soir" are in order.
 _FILLERS = {"le", "la", "les", "the", "matin", "midi", "après-midi", "soir", "nuit"}
+# "9h", "9 h 30", "9:30", "9 am", "huit heures et demie", "8 heures du soir".
+_TIME = (
+    rf"(?P<hour>\d{{1,2}}|\b(?:{'|'.join(_NUMBERS)}))"
+    r"(?:\s?(?:h(?:eures?)?\b|h(?=\d\d)|:(?=\d\d))(?:\s?(?P<minute>\d\d)\b)?|(?=\s?[ap]\.?m\b))"
+    r"(?:\s(?P<part>et quart|et demie?|moins le quart))?"
+    r"(?P<late>\s(?:du soir|de l'après-midi)|\s?p\.?m\b)?(?:\sdu matin|\s?a\.?m\b)?"
+)
+_MINUTES = {"et quart": 15, "et demi": 30, "et demie": 30, "moins le quart": -15}
 _TOKEN = re.compile(
-    r"(?P<number>\d{1,3}(?:\s\d{3})+(?!\d)|\d+(?:[.,]\d+)?)"
+    _TIME + r"|(?P<number>\d{1,3}(?:\s\d{3})+(?!\d)|\d+(?:[.,]\d+)?)"
     r"(?:(?:er|ère|re|ème|e|nde?|st|rd|th)\b)?"
     r"|(?P<word>[^\W\d_]+(?:-[^\W\d_]+)*)"
     r"|[^\w\s]"
 )
-_YES_NO = {
-    *("vrai", "faux", "oui", "non", "true", "false", "yes", "no"),
-    *("on ne sait pas", "non mentionné", "not given", "not mentioned"),
-}
+# With one of these pairs among them, options are read in the order written.
+_YES_NO = ({"vrai", "faux"}, {"true", "false"}, {"oui", "non"}, {"yes", "no"})
 # An option about the other options makes sense only where it was written.
+_NOUN = r"(?:réponses?|propositions?|options?|choix|answers?|choices?)"
 _ABOUT_THE_OTHERS = re.compile(
-    r"les (deux|trois)( réponses)?|(ni )?l'une? (et|ni) l'autre"
-    r"|aucune?( des (deux|trois|réponses).*| de ces .*)?"
-    r"|toutes( (les|ces) réponses.*)?|tous les (deux|trois)|toutes les (deux|trois)"
-    r"|both( of them)?|neither( of them)?|(all|none|both|neither) of (the|these) .*"
-    r"|(both )?[a-d] (et|and|ou|or) [a-d]"
+    rf"les (deux|trois)( {_NOUN})?( sont .*)?|(ni )?l'une? (et|ni) l'autre"
+    rf"|aucune?( (bonne )?{_NOUN}.*| (des|de ces) (deux|trois|{_NOUN}).*)?"
+    rf"|toutes( (les|ces) {_NOUN}.*)?|tous les (choix|deux|trois)|toutes les (deux|trois)"
+    r"|(all|none|both|neither)( (is|are) .*)?"
+    rf"|(all|none|both|neither) of (these|them|those|the (above|two|three|{_NOUN}))( .*)?"
+    rf"|((les|the|both) )?({_NOUN} )?[a-f](,? (et|and|ou|or) [a-f]|, [a-f])+"
 )
 
 
+def _hour(token: re.Match) -> float:
+    hour = _NUMBERS.get(token["hour"])
+    hour = float(token["hour"]) if hour is None else hour
+    if token["late"] and hour < 12:
+        hour += 12
+    return hour + (int(token["minute"] or 0) + _MINUTES.get(token["part"], 0)) / 60
+
+
 def _reading(option: str) -> tuple[list[str], list[float]]:
-    """The option's words with each number, day and month as a mark, and their values."""
+    """The option's words with each number, time, day and month as a mark, and their values."""
     words, values, dated = [], [], False
-    for token in _TOKEN.finditer(option.casefold()):
+    for token in _TOKEN.finditer(option):
         word = token["word"]
-        if token["number"]:
+        if token["hour"]:
+            words.append("#time")
+            values.append(_hour(token))
+        elif word == "midi" and "#day" not in words:
+            words.append("#time")
+            values.append(12)
+        elif token["number"]:
             words.append("#")
             values.append(float(re.sub(r"\s", "", token["number"]).replace(",", ".")))
         elif word in _NUMBERS:
@@ -149,16 +171,19 @@ def _reading(option: str) -> tuple[list[str], list[float]]:
 def has_natural_order(options) -> bool:
     """Whether the options are written in an order a reader expects to find.
 
-    True or false, yes or no; numbers, times, days and dates that go up (or down, from three
-    options on) and differ in nothing else; and any list with an option about the others
-    ("les deux", "none of the above"). Numbers written in no order have none to keep.
+    True or false, yes or no, whatever stands beside them; numbers, times, days and dates
+    that go up (or down, from three options on) and differ in nothing else; and any list
+    with an option about the others ("les deux", "none of the above"). Numbers written in no
+    order have none to keep.
     """
     if len(options) < 2:
         return False
     plain = [option.casefold().replace("\u2019", "'").strip(" .") for option in options]
-    if set(plain) <= _YES_NO or any(_ABOUT_THE_OTHERS.fullmatch(p) for p in plain):
+    if any(pair <= set(plain) for pair in _YES_NO) or any(
+        _ABOUT_THE_OTHERS.fullmatch(p) for p in plain
+    ):
         return True
-    readings = [_reading(option) for option in options]
+    readings = [_reading(option) for option in plain]
     words = readings[0][0]
     values = [reading[1] for reading in readings]
     if not values[0] or any(reading[0] != words for reading in readings):

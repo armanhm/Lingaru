@@ -10,7 +10,7 @@ from apps.core.grading import Strictness, answers_match
 from apps.core.sampling import random_row
 from apps.core.skills import quiz_skill
 from apps.core.tagging import points_for_question
-from apps.gamification.services import award_xp, check_streak
+from apps.gamification.services import award_xp, safe_check_streak
 
 from .models import QuizAnswer, QuizSession
 from .serializers import (
@@ -134,6 +134,8 @@ class QuizAnswerView(APIView):
             expected_answer=question.correct_answer,
             points=lambda: points_for_question(question),
         )
+        # An unfinished quiz is a day of practice too.
+        safe_check_streak(request.user)
 
         return Response(AnswerResultSerializer(answer).data)
 
@@ -195,7 +197,7 @@ class QuizCompleteView(APIView):
             )
 
         # Update streak
-        check_streak(request.user)
+        safe_check_streak(request.user)
 
         return Response(QuizCompleteSerializer(session).data)
 

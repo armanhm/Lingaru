@@ -2,7 +2,7 @@
 
 import random
 import re
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from django.db.models import Count, Q
@@ -12,13 +12,14 @@ from apps.agents.models import Agent
 from apps.agents.serializers import apply_en_overrides_for_user
 from apps.content.models import Vocabulary
 from apps.discover.models import DiscoverCard
-from apps.gamification.services import get_or_create_stats
-from apps.gamification.trend import _xp_summary, learner_zone, week_start
+from apps.gamification.services import get_or_create_stats, live_streak
+from apps.gamification.trend import WINDOW_DAYS, learner_zone
 from apps.progress.models import SRSCard
 from apps.progress.services import cards_in_language
 from apps.progress.words import fold_word
 from apps.users.models import is_tcf_learner
 
+from . import activity
 from .learner.difficulty import effective_level
 from .map_builder import LEVELS as DIFFICULTY_TO_CEFR
 from .models import Attempt, DailySession, LearnerPointState, PracticeAnswer, Trap
@@ -375,18 +376,23 @@ def build_home(user, now: datetime | None = None) -> dict:
         .count()
     )
     core_review = review.due_summary(user, now)
-    week_xp, daily_xp, _ = _xp_summary(user, now, week_start(now, learner_zone(user)))
-    week_days = [{"date": d["date"], "active": d["xp"] > 0, "xp": d["xp"]} for d in daily_xp]
+    # The last seven session days, today's included.
+    week = [local_date - timedelta(days=n) for n in range(WINDOW_DAYS - 1, -1, -1)]
+    done = activity.day_counts(user, week[0], local_date)
+    xp = activity.xp_by_day(user, week[0], local_date)
+    week_days = [
+        {"date": day.isoformat(), "active": day in done, "xp": xp.get(day, 0)} for day in week
+    ]
 
     return {
         "date": local_date.isoformat(),
         "daily_goal": daily_goal,
         "rhythm": {
-            "streak": stats.current_streak,
+            "streak": live_streak(stats, local_date),
             "longest_streak": stats.longest_streak,
             "srs_due": srs_due,
             "core_review": core_review,
-            "week_xp": week_xp,
+            "week_xp": sum(xp.values()),
             "week_days": week_days,
         },
         "daily_pick": pick,

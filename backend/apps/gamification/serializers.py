@@ -1,11 +1,27 @@
 from rest_framework import serializers
 
 from .models import Badge, UserBadge, UserStats, XPTransaction
-from .services import badge_current_value, get_level, get_next_level
+from .services import badge_current_value, get_level, get_next_level, live_streak
+
+
+class LiveStreakField(serializers.Field):
+    """The streak as it stands on the learner's own session day: 0 once it has lapsed.
+
+    Reads the stats row's user (their time zone): load it with the row.
+    """
+
+    def __init__(self, **kwargs):
+        super().__init__(source="*", read_only=True, **kwargs)
+
+    def to_representation(self, stats):
+        from apps.core.sessions.builder import session_date
+
+        return live_streak(stats, session_date(stats.user))
 
 
 class UserStatsSerializer(serializers.ModelSerializer):
     level_name = serializers.SerializerMethodField()
+    current_streak = LiveStreakField()
     rank = serializers.IntegerField(read_only=True, required=False)
     next_level = serializers.SerializerMethodField()
     xp_to_next_level = serializers.SerializerMethodField()
@@ -119,6 +135,7 @@ class XPTransactionSerializer(serializers.ModelSerializer):
 
 class LeaderboardEntrySerializer(serializers.ModelSerializer):
     username = serializers.CharField(source="user.username")
+    current_streak = LiveStreakField()
 
     class Meta:
         model = UserStats

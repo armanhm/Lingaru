@@ -210,6 +210,7 @@
       "daysActive": "{{active}} jours sur 7",
       "weekXp": "{{xp}} XP",
       "dayLabel": "{{day}} : {{xp}} XP",
+      "dayPractised": "{{day}} : tu as pratiqué",
       "viewProgress": "Voir ta progression"
     },
     "readiness": {
@@ -1717,7 +1718,10 @@
       "xpToNext": "{{xp}} XP avant {{level}}",
       "xp": "{{xp}} XP",
       "thisWeek": "{{xp}} cette semaine",
-      "longest": "Ton record : {{days}}"
+      "longest": "Ton record : {{days}}",
+      "longestRun": "Ta plus longue série",
+      "days_one": "{{count}} jour",
+      "days_other": "{{count}} jours"
     },
     "marks": {
       "title": "Appréciations",

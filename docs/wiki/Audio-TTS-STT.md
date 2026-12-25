@@ -85,7 +85,7 @@ The `language` value only reaches gTTS as `lang`. Gemini TTS takes no language p
    | below 0.5 | "Let's try again." |
 
    Below 0.95 the message includes the expected text and what was heard.
-5. Save a `PronunciationAttempt` (with the audio file), award **5 XP** (`pronunciation`), run `check_streak`.
+5. Save a `PronunciationAttempt` (with the audio file), award **5 XP** (`pronunciation`), run `safe_check_streak`.
 6. Return `{id, expected_text, transcription, accuracy_score, feedback, created_at}`.
 
 ### Dictation
@@ -93,7 +93,7 @@ The `language` value only reaches gTTS as `lang`. Gemini TTS takes no language p
 | Step | Behaviour |
 |---|---|
 | `GET dictation/start/` | Picks a random `Vocabulary` with a non-empty `example_sentence` and returns `{sentence_id, audio_clip}`, where `audio_clip` is a serialized `AudioClip` with an absolute `audio_url`. Returns 404 if there are no sentences. |
-| `POST dictation/check/` `{audio_clip_id, user_text (≤ 2000)}` | Scores `user_text` against the clip text. `correct = accuracy >= 0.9`. Awards **15 XP** (`dictation`) and runs `check_streak`. Returns `{correct, expected, user_text, accuracy, feedback}`. Returns 404 for an unknown clip. |
+| `POST dictation/check/` `{audio_clip_id, user_text (≤ 2000)}` | Scores `user_text` against the clip text. `correct = accuracy >= 0.9`. Awards **15 XP** (`dictation`) and runs `safe_check_streak`. Returns `{correct, expected, user_text, accuracy, feedback}`. Returns 404 for an unknown clip. |
 
 ### `POST /api/media/tts/`
 

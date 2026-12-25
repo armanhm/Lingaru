@@ -412,7 +412,8 @@ def complete_exam(
     wrong answers given go to the journal. The row is locked and re-checked, so a
     session is completed once whoever calls: a second call returns None and
     records nothing. A session closed by the cleanup task (`by_learner=False`)
-    still earns its XP and progress, but does not mark a day active for the streak.
+    still earns its XP and progress. Closing marks no day for the streak, whoever
+    does it: each answer marked its own.
     `only_if_expired` and `idle_before` leave a session open as `lock_for_close`
     says, and None is returned.
     """
@@ -427,7 +428,6 @@ def complete_exam(
             idle_before=idle_before,
         )
 
-    from apps.gamification.services import check_streak
     from apps.progress.services import record_exam_mistakes
 
     with transaction.atomic():
@@ -474,8 +474,6 @@ def complete_exam(
 
     if xp:
         xp = award_exam_xp(locked, xp)
-        if by_learner:
-            check_streak(locked.user)
 
     result = exam_result(locked)
     result["xp_earned"] = xp

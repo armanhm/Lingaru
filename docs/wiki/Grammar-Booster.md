@@ -54,7 +54,7 @@ flowchart LR
 3. **Complete** (`POST sessions/<id>/complete/`):
    - Sets `completed_at`.
    - In drill mode it runs `scoring.update_mastery(mastery, score, total)` and stores `mastery_after`.
-   - Awards XP and calls `check_streak`.
+   - Awards XP and calls `safe_check_streak`.
    - Completing an already-completed session returns its summary again and awards no XP.
 
 ### Mastery update (`scoring.update_mastery`)

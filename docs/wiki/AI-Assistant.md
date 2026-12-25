@@ -76,7 +76,7 @@ sequenceDiagram
     end
     CV->>DB: count user messages
     opt count == 5
-        CV->>GM: award_xp(ai_conversation, 15) + check_streak
+        CV->>GM: award_xp(ai_conversation, 15) + safe_check_streak
     end
     CV-->>FE: {reply, blocks, conversation_id, provider, tokens_used, rag_used, memory_saved?, user_message_id, corrections_pending}
 ```

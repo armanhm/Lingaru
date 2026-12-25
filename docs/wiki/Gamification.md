@@ -17,7 +17,7 @@ flowchart LR
     X & S & B --> API["/api/gamification/*"]
 ```
 
-`award_xp(user, activity_type, xp_amount, source_id=None)` and `check_streak(user)` in `apps/gamification/services.py` are the only write paths. Feature apps call them directly, usually `award_xp` first, then `check_streak`.
+`award_xp(user, activity_type, xp_amount, source_id=None)` and `check_streak(user)` in `apps/gamification/services.py` are the only write paths. Feature apps call `award_xp` first, then `safe_check_streak`, which logs a failure of `check_streak` instead of raising it.
 
 ## Key concepts
 
@@ -25,7 +25,7 @@ flowchart LR
 |------|---------|
 | XP | Points recorded as `XPTransaction` rows and summed into `UserStats.total_xp`. |
 | Level | Index (0-5) into `LEVEL_THRESHOLDS`, recomputed on every award. The API also returns `level_name`. |
-| Streak | Consecutive calendar days (server date) with at least one `check_streak` call. |
+| Streak | Consecutive days of practice. A day is the learner's session day (03:00 to 02:59 in their time zone); what makes one active is in `apps/core/activity.py`. |
 | Badge | Static achievement (`Badge`) with a `criteria_type` and threshold; earned once per user (`UserBadge`). |
 | `activity_type` | Free-text label on each transaction, e.g. `quiz_correct`, `mini_game_word_scramble`. |
 | `source_id` | Free-text reference to what earned the XP, e.g. `quiz_session_42`. Stored for display; not used for de-duplication. |
@@ -57,12 +57,13 @@ Runs in one database transaction:
 
 | Situation | Result |
 |-----------|--------|
-| No previous activity | `current_streak = 1`, `longest_streak = 1` |
+| No previous activity | `current_streak = 1` |
 | Already active today | No change |
 | Last active yesterday | `current_streak += 1` |
-| Gap of 2+ days | `current_streak = 1` |
+| Gap of 2+ days | The stored rows are counted again: the run they show, else `current_streak = 1` |
+| Last active on a later day (stored with the server's date) | No change |
 
-`longest_streak` is kept as the max, and `last_active_date` is set to `today`. The streak is only recalculated when the user is active; there is no nightly job.
+`longest_streak` is kept as the max, and `last_active_date` is set to `today` (by default the learner's session day). Streak badges are granted here too. The stored streak only changes when the user practises; everything that shows it uses `live_streak`, which gives 0 once the last active day is before yesterday. `python manage.py recount_streaks [--user USERNAME] [--dry-run]` rebuilds the streaks from the stored answers; it never lowers a best run.
 
 ### Badges (`constants.DEFAULT_BADGES`, seeded by `seed_badges`)
 
@@ -71,7 +72,7 @@ Runs in one database transaction:
 | First Quiz | `quizzes_completed` | 1 | Completed `QuizSession`s >= value |
 | Quiz Master | `quizzes_completed` | 50 | same |
 | Perfect Score | `perfect_quizzes` | 1 | Completed sessions with `score = total_questions` >= value |
-| Week Warrior | `streak_days` | 7 | `current_streak` >= value |
+| Week Warrior | `streak_days` | 7 | `longest_streak` >= value |
 | Month Master | `streak_days` | 30 | same |
 | XP Collector | `total_xp` | 1000 | `total_xp` >= value |
 | XP Legend | `total_xp` | 10000 | same |
@@ -145,17 +146,13 @@ None. Levels, badges and labels are constants in `apps/gamification/constants.py
 
 - **Seed badges:** `python manage.py seed_badges` (idempotent by name; does not update existing badges).
 - **Tests:** `pytest apps/gamification` (`test_services.py` covers levels, XP and streaks with injected dates; `test_api.py`, `test_integration.py`, `test_commands.py`).
-- **Awarding XP from a new feature:** call `award_xp(request.user, activity_type="...", xp_amount=N, source_id="...")` then `check_streak(request.user)`, and add a label to `ACTIVITY_LABELS`.
+- **Awarding XP from a new feature:** call `award_xp(request.user, activity_type="...", xp_amount=N, source_id="...")` then `safe_check_streak(request.user)` (it logs a failure and never costs the learner the saved answer), and add a label to `ACTIVITY_LABELS`.
 - **New badge type:** add a branch in `_evaluate_badge`, add the definition to `DEFAULT_BADGES`, rerun `seed_badges`.
 
 ## Known gaps
 
 - XP awards are not idempotent: `source_id` is not unique and `award_xp` does not check it, so repeated calls for the same source award XP again unless the caller guards it (discover, first-time lesson completion and the assistant's 5th-message trigger do; SRS review, conjugation and mini-games do not).
 - Mini-game XP comes from the client-reported score, which is not checked against `total` or capped.
-- `total_xp` is updated with read-modify-write, so concurrent awards can lose updates; `check_streak` saves the whole stats row.
-- Streaks are only recomputed on activity, so stats, leaderboard and trend show a stale streak after missed days.
-- `check_streak` uses the server date (`date.today()`), not `timezone.localdate()` or the learner's time zone.
-- Streak badges are evaluated in `award_xp`, which callers run before `check_streak`, so they arrive one activity late.
 - `check_badges` runs several count queries on every award (about 6-9 queries per call).
 - The trend report runs about 13 queries, buckets daily XP in Python, and its SRS counts are not filtered by `target_language` (they can differ from `srs/due/`).
 - XP amounts are hard-coded at each call site; `XP_VALUES`, `DAILY_STREAK_CAP` and `streak_freeze_available` are unused.

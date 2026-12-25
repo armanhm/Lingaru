@@ -13,7 +13,7 @@ from .serializers import (
     UserStatsSerializer,
     XPTransactionSerializer,
 )
-from .services import award_xp, get_or_create_stats
+from .services import award_xp, get_or_create_stats, safe_check_streak
 from .trend import weekly_report
 
 
@@ -118,6 +118,7 @@ class MiniGameScoreView(APIView):
                 activity_type=f"mini_game_{game}",
                 xp_amount=xp,
             )
+            safe_check_streak(request.user)
         return Response({"xp_earned": xp, "total_xp": stats.total_xp})
 
 

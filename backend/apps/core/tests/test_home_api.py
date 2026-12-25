@@ -1,5 +1,6 @@
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from unittest.mock import patch
+from zoneinfo import ZoneInfo
 
 import pytest
 from django.contrib.auth import get_user_model
@@ -345,6 +346,31 @@ def test_home_rhythm_scopes_srs_to_french_and_returns_7_days(db):
     assert "due" in rhythm["core_review"]
 
 
+def test_home_week_shows_daily_session_days_and_keeps_the_night_with_the_evening(db):
+    camille = _user("camille")
+    paris = ZoneInfo("Europe/Paris")
+    # No XP on either day, and 00:30 on the 13th belongs to the 12th.
+    for moment in (
+        datetime(2026, 11, 10, 20, 0, tzinfo=paris),
+        datetime(2026, 11, 13, 0, 30, tzinfo=paris),
+    ):
+        Attempt.objects.create(
+            user=camille,
+            source="core_session",
+            source_ref=f"s:{moment.day}",
+            skill="reading",
+            is_correct=False,
+            created_at=moment,
+        )
+    with patch("django.utils.timezone.now", return_value=datetime(2026, 11, 13, 1, tzinfo=paris)):
+        data = _client(camille).get(URL).data
+    week = data["rhythm"]["week_days"]
+    assert [d["date"] for d in week] == [f"2026-11-{n:02}" for n in range(6, 13)]
+    assert [d["active"] for d in week] == [False, False, False, False, True, False, True]
+    assert data["date"] == week[-1]["date"]
+    assert data["rhythm"]["week_xp"] == 0
+
+
 def test_home_without_session_builds_nothing_and_fetches_no_forecast(db):
     malik = _user("malik", city="Lyon", city_lat=45.76, city_lon=4.84)
     _vocab("flâner", "to stroll", difficulty=3)
@@ -380,7 +406,7 @@ def test_home_query_count_without_session_is_bounded(db, django_assert_num_queri
     camille = _user("camille")
     client = _client(camille)
     client.get(URL)
-    with django_assert_num_queries(12):
+    with django_assert_num_queries(16):
         res = client.get(URL)
     assert res.status_code == 200
     assert res.data["daily_pick"] is None
@@ -410,7 +436,7 @@ def test_home_query_count_is_bounded(db, django_assert_num_queries):
     # Prime LearnerProfile and UserStats so steady-state request takes fixed queries.
     client.get(URL)
 
-    with django_assert_num_queries(15):
+    with django_assert_num_queries(19):
         res = client.get(URL)
     assert res.status_code == 200
 
@@ -611,7 +637,7 @@ def test_home_query_count_for_a_tcf_learner_is_pinned(db, django_assert_num_quer
     # Prime LearnerProfile and UserStats so the steady-state request takes fixed queries.
     client.get(URL)
 
-    with django_assert_num_queries(16):
+    with django_assert_num_queries(20):
         res = client.get(URL)
     assert res.status_code == 200
     assert res.data["readiness"]["kind"] == "tcf"

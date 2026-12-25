@@ -298,7 +298,8 @@ def test_session_finalized_after_last_grade(client, user, django_capture_on_comm
     assert progress.estimated_cefr_level == "B1"
     txn = XPTransaction.objects.get(user=user)
     assert (txn.xp_amount, txn.source_id) == (30, f"exam_session_{session.id}")
-    streak.assert_called_once()
+    # Once for each task's text; finishing and grading mark no day.
+    assert streak.call_count == 3
 
     result = _resume(client, session)["result"]
     assert result["status"] == "done"

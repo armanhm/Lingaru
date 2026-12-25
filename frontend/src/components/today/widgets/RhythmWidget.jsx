@@ -62,11 +62,16 @@ export function RhythmWidget({ rhythm }) {
             const parsed = parseLocalIso(day.date);
             const shortLabel = shortWeekday(parsed, lang);
             const fullLabel = fullDayLabel(parsed, lang) || day.date;
+            // A day may be practised without any XP: the daily session gives none.
+            const label =
+              day.active && !day.xp
+                ? t("today.rhythm.dayPractised", { day: fullLabel })
+                : t("today.rhythm.dayLabel", { day: fullLabel, xp: nf.format(day.xp || 0) });
             const isToday = idx === days.length - 1;
             return (
               <li
                 key={day.date}
-                aria-label={t("today.rhythm.dayLabel", { day: fullLabel, xp: nf.format(day.xp || 0) })}
+                aria-label={label}
                 className="flex min-w-0 flex-col items-center gap-1.5"
               >
                 <span

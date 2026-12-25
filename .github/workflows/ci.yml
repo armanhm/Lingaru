@@ -93,6 +93,9 @@ jobs:
               # the hashes in the nginx security headers.
               frontend/index.html)
                 frontend=true; backend=true ;;
+              # A backend test compares the smoke tests' made-up API with the real one.
+              frontend/e2e/support/mockApi.js)
+                frontend=true; backend=true ;;
               frontend/*)
                 frontend=true ;;
               nginx/*)
@@ -277,6 +280,56 @@ jobs:
 
       - name: Check the dev gallery is not in the build
         run: npm run check:build
+
+  # The signed-in app in a real browser with a made-up API (e2e/smoke/): a
+  # few short flows, no backend. It runs in the official Playwright image, as
+  # the visual regression does, so the browser comes with the image. Keep the
+  # tag equal to the exact @playwright/test pin in frontend/package-lock.json
+  # (the first step enforces this).
+  smoke:
+    name: Signed-in smoke tests (Playwright)
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
+    env:
+      PLAYWRIGHT_IMAGE_VERSION: "1.65.1"
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check Playwright image matches the locked version
+        run: |
+          locked=$(node -p "require('./package-lock.json').packages['node_modules/@playwright/test'].version")
+          if [ "$locked" != "$PLAYWRIGHT_IMAGE_VERSION" ]; then
+            echo "::error::@playwright/test is $locked but the container image is $PLAYWRIGHT_IMAGE_VERSION; bump both together."
+            exit 1
+          fi
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Run the smoke tests
+        run: npm run test:smoke
+
+      # The trace of each failed flow: open it with
+      # `npx playwright show-trace <trace.zip>`.
+      - name: Upload the traces
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: smoke-traces
+          path: frontend/test-results/
+          if-no-files-found: ignore
+          retention-days: 14
 
   # The lesson videos (video/): the script check, the timings and the theme.
   # Nothing is rendered, so no browser is downloaded.

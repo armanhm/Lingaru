@@ -90,6 +90,7 @@ export default function MissingLetterInline() {
                     ref={inputRef}
                     type="text"
                     maxLength={1}
+                    aria-label="La lettre qui manque"
                     value={result ? target[blankIdx] : guess}
                     onChange={(e) => !result && setGuess(e.target.value)}
                     onKeyDown={(e) => e.key === "Enter" && submit()}

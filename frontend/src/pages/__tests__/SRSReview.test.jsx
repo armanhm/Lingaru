@@ -155,6 +155,24 @@ describe("Flashcards", () => {
     expect(submitSRSReview.mock.calls.every(([answer]) => answer.answeredAt === undefined)).toBe(true);
   });
 
+  it("Space and Enter on a focused button press that button, not the card", async () => {
+    const user = userEvent.setup();
+    due();
+    open();
+    await word("la bibliothèque");
+    await user.keyboard(" ");
+    // Space on Again answers Again, once.
+    screen.getByRole("button", { name: new RegExp(srs.again) }).focus();
+    await user.keyboard(" ");
+    await word("le marché");
+    expect(rated()).toEqual([[11, "again"]]);
+    // Enter on Undo takes it back; the card in front is not turned.
+    undoButton().focus();
+    await user.keyboard("{Enter}");
+    await word("la bibliothèque");
+    expect(undoSRSReview).toHaveBeenCalledTimes(1);
+  });
+
   // The next card comes from a timer (after the fly-off), outside any event.
   // A key pressed the moment it is in the DOM, before React's passive
   // effects run, must still reach the new card's bindings.

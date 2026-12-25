@@ -112,6 +112,7 @@ export default function WordScrambleInline() {
                   key={j}
                   type="button"
                   onClick={() => removeSlot(j)}
+                  aria-label={filled ? undefined : `Place ${j + 1}, vide`}
                   disabled={!filled || phase !== "playing"}
                   className={`w-8 h-9 rounded-lg border-2 text-base font-bold flex items-center justify-center transition-all ${colorClass}`}
                 >
@@ -131,7 +132,7 @@ export default function WordScrambleInline() {
                 disabled={t.used || phase !== "playing"}
                 className={`w-8 h-9 rounded-lg text-base font-bold flex items-center justify-center transition-all ${
                   t.used
-                    ? "bg-surface-100 dark:bg-surface-800 text-surface-300 dark:text-surface-600"
+                    ? "bg-surface-100 dark:bg-surface-800 text-surface-500 dark:text-surface-400"
                     : "bg-white dark:bg-surface-800 text-surface-900 dark:text-surface-50 border-2 border-surface-200 dark:border-surface-600 hover:border-(--mode-accent) active:scale-95"
                 }`}
               >

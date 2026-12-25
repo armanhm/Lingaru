@@ -10,6 +10,7 @@ import useUnsentChat from "../hooks/useUnsentChat";
 import AudioPlayButton from "../components/AudioPlayButton";
 import QuizBlock from "../components/QuizBlock";
 import { splitChatMessage } from "../lib/quizMarkdown";
+import CardBoundary from "../components/blocks/CardBoundary";
 import MessageBlocks from "../components/blocks/MessageBlocks";
 import { GLASS_FOCUS, cx } from "../components/ui";
 import { PageState } from "../components/patterns";
@@ -69,7 +70,9 @@ function RunMessage({ msg, agentName }) {
         <div className={PROSE}>
           {splitChatMessage(msg.content || "").map((seg, i) =>
             seg.type === "quiz" ? (
-              <QuizBlock key={i} data={seg.data} />
+              <CardBoundary key={i} card={msg.content}>
+                <QuizBlock data={seg.data} />
+              </CardBoundary>
             ) : (
               <ReactMarkdown key={i} remarkPlugins={[remarkGfm]}>{seg.content}</ReactMarkdown>
             )

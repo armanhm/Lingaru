@@ -6,7 +6,8 @@ import { Button } from "./ui";
 /*
  * Catches a page that fails to render or to load (a chunk gone after a
  * deploy, a dropped connection) so the shell stays and the learner can
- * reload. It clears itself when the route changes (`resetKey`).
+ * reload. It clears itself when the route changes (`resetKey`). A smaller
+ * part of a page gives its own `fallback` (blocks/CardBoundary.jsx).
  */
 
 function PageError() {
@@ -44,6 +45,7 @@ export default class PageErrorBoundary extends Component {
   }
 
   render() {
-    return this.state.failed ? <PageError /> : this.props.children;
+    if (!this.state.failed) return this.props.children;
+    return this.props.fallback ?? <PageError />;
   }
 }

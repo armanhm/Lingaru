@@ -124,6 +124,7 @@ export default function ConjugationInline() {
               onKeyDown={(e) => e.key === "Enter" && submit()}
               disabled={!!feedback}
               placeholder="…"
+              aria-label={`${verb}, ${tense}, ${subject}`}
               className={`px-3 py-1.5 rounded-lg border-2 text-[16px] font-semibold text-center w-40 outline-hidden transition-all ${
                 feedback?.is_correct
                   ? "border-success-500 bg-success-50 dark:bg-success-900/30 text-success-700 dark:text-success-300"

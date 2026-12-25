@@ -495,7 +495,8 @@ Not applicable. Tokens are static files; the sky choice comes from the saved `th
 - Fonts are still loaded from Google Fonts, not self-hosted (T-14).
 - Spinners freeze as a static arc under reduced motion.
 - The app ships one JS chunk; Radix-based components add about 15 kB gzip on first use. Route code-splitting (#81) should come first, which is also why the shell's phone menu is hand-built.
-- Three overlays are still hand-built: `OnboardingModal`, `AgentRun` and the Assistant's local `Drawer` (`pages/assistant/Drawers.jsx`). `AIResultModal` keeps its old look on Radix's dialog. Settings, the note editor's delete confirmation and the dictionary search use `Dialog`.
+- No page overlay is hand-built: Settings, the note editor's delete confirmation and the dictionary search use `Dialog`. `OnboardingModal`, `AIResultModal`, the drawers of the Assistant and of an agent's run (`pages/assistant/Drawers.jsx`) and the Assistant's memory popover keep their own look on Radix's dialog.
+- Small text is at least 11 px and never `text-surface-300`/`400` by day or `dark:text-surface-500` and darker by night (`components/__tests__/captions.test.jsx`).
 - Not built yet: `Popover`/`Menu`, `Tooltip`, `ErrorState`, `Stepper`, toast actions (see the T-item table in the spec).
 - Visual regression covers `/login` and `/register` (now on the sky); the UI kit is not snapshotted.
 - Cahier today: no learning page; Progress, sign-in, registration, the grammar hub, the grammar library, a grammar topic and the Read pages are pattern pages on the sky (News keeps its newsprint front page and Discover its postcards inside them). The mini-games and exam prep are pattern pages on the sky too: the hubs and the exam section on the Library pattern, each game and the exam exercise on the Exercise pattern.

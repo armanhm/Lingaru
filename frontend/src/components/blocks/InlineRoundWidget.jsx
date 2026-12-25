@@ -37,7 +37,7 @@ export default function InlineRoundWidget({
       {/* Header */}
       <div className="px-4 pt-4 pb-3 flex items-center gap-3 border-b border-surface-100 dark:border-surface-700/50">
         <div className="flex-1 min-w-0">
-          <p className="text-[10px] uppercase tracking-[0.16em] font-bold text-surface-500 dark:text-surface-400">
+          <p className="text-[11px] uppercase tracking-[0.16em] font-bold text-surface-500 dark:text-surface-400">
             {title}
           </p>
         </div>

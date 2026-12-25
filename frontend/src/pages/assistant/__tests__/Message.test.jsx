@@ -1,5 +1,6 @@
-import { describe, it, expect } from "vitest";
-import { render } from "@testing-library/react";
+import { describe, it, expect, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
+import en from "../../../locales/en.json";
 import { AssistantMessage } from "../Message";
 
 /*
@@ -37,5 +38,29 @@ describe("AssistantMessage: the wavy underline", () => {
     ]);
     expect(underlined(container)).toEqual(["un pomme"]);
     expect(container.querySelector("[data-bubble]")).toHaveTextContent("Je achète un pomme.");
+  });
+});
+
+describe("AssistantMessage: a card that breaks", () => {
+  const quiet = () => vi.spyOn(console, "error").mockImplementation(() => {});
+
+  it("leaves the text of the reply readable", () => {
+    const spy = quiet();
+    const blocks = [{ type: "expression", fr: { text: "x" }, en: "x" }];
+    render(<AssistantMessage msg={{ id: 1, role: "assistant", content: "Voici une expression.", blocks }} />);
+    expect(screen.getByText("Voici une expression.")).toBeInTheDocument();
+    expect(screen.getByText(en.common.cardError)).toBeInTheDocument();
+    spy.mockRestore();
+  });
+
+  it("does so for a quiz written in the text too", () => {
+    const spy = quiet();
+    const quiz = { questions: [{ question: "Un ou une ?", options: [{ text: "un" }, { text: "une" }], correct: 0 }] };
+    const content = `Avant le quiz.\n\n\`\`\`quiz\n${JSON.stringify(quiz)}\n\`\`\`\n\nAprès le quiz.`;
+    render(<AssistantMessage msg={{ id: 1, role: "assistant", content }} />);
+    expect(screen.getByText("Avant le quiz.")).toBeInTheDocument();
+    expect(screen.getByText("Après le quiz.")).toBeInTheDocument();
+    expect(screen.getByText(en.common.cardError)).toBeInTheDocument();
+    spy.mockRestore();
   });
 });

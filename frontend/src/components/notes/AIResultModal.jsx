@@ -1,3 +1,4 @@
+import { useId } from "react";
 import * as RadixDialog from "@radix-ui/react-dialog";
 import { useTranslation } from "react-i18next";
 import ReactMarkdown from "react-markdown";
@@ -10,6 +11,7 @@ import { ignoreToastInteraction, useFocusRestore } from "../ui/overlay";
  * of the left menu that was opened meanwhile closes, and Escape has one thing
  * to close. The focus goes to the dialog, not to its first button: a key meant
  * for the text would press that one. Afterwards it goes back to where it was.
+ * Each text is a stop for the Tab key, as a long one scrolls.
  */
 export default function AIResultModal({
   action,
@@ -20,6 +22,7 @@ export default function AIResultModal({
   onDiscard,
 }) {
   const { t } = useTranslation();
+  const id = useId();
   const { onOpenAutoFocus, onCloseAutoFocus } = useFocusRestore();
 
   const title = t(`myNotes.ai.actions.${action}`);
@@ -57,7 +60,7 @@ export default function AIResultModal({
             <button
               type="button"
               onClick={onDiscard}
-              className="text-surface-400 hover:text-surface-700 dark:hover:text-surface-200 text-xl leading-none px-2 py-1"
+              className="text-surface-500 dark:text-surface-400 hover:text-surface-700 dark:hover:text-surface-200 text-xl leading-none px-2 py-1"
               aria-label={t("myNotes.ai.discard")}
             >
               ×
@@ -65,28 +68,38 @@ export default function AIResultModal({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 p-4 overflow-y-auto flex-1">
-            <div className="rounded-xl border border-surface-200 dark:border-surface-700 bg-surface-50/60 dark:bg-surface-900/40 p-4 overflow-auto">
-              <p className="text-caption uppercase tracking-wide font-semibold text-surface-500 dark:text-surface-400 mb-2">
+            <div
+              role="region"
+              aria-labelledby={`${id}-original`}
+              tabIndex={0}
+              className="rounded-xl border border-surface-200 dark:border-surface-700 bg-surface-50/60 dark:bg-surface-900/40 p-4 overflow-auto focus-ring"
+            >
+              <p id={`${id}-original`} className="text-caption uppercase tracking-wide font-semibold text-surface-500 dark:text-surface-400 mb-2">
                 {t("myNotes.ai.original")}
               </p>
               <div className={proseClasses}>
                 {originalText?.trim() ? (
                   <ReactMarkdown remarkPlugins={[remarkGfm]}>{originalText}</ReactMarkdown>
                 ) : (
-                  <p className="text-surface-400 italic text-sm not-prose">-</p>
+                  <p className="text-surface-500 dark:text-surface-400 italic text-sm not-prose">-</p>
                 )}
               </div>
             </div>
 
-            <div className="rounded-xl border border-primary-200 dark:border-primary-900/40 bg-primary-50/60 dark:bg-primary-900/10 p-4 overflow-auto">
-              <p className="text-caption uppercase tracking-wide font-semibold text-primary-700 dark:text-primary-300 mb-2">
+            <div
+              role="region"
+              aria-labelledby={`${id}-result`}
+              tabIndex={0}
+              className="rounded-xl border border-primary-200 dark:border-primary-900/40 bg-primary-50/60 dark:bg-primary-900/10 p-4 overflow-auto focus-ring"
+            >
+              <p id={`${id}-result`} className="text-caption uppercase tracking-wide font-semibold text-primary-700 dark:text-primary-300 mb-2">
                 {t("myNotes.ai.aiResult")}
               </p>
               <div className={proseClasses}>
                 {aiText?.trim() ? (
                   <ReactMarkdown remarkPlugins={[remarkGfm]}>{aiText}</ReactMarkdown>
                 ) : (
-                  <p className="text-surface-400 italic text-sm not-prose">-</p>
+                  <p className="text-surface-500 dark:text-surface-400 italic text-sm not-prose">-</p>
                 )}
               </div>
             </div>

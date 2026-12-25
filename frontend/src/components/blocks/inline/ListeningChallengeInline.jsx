@@ -105,6 +105,7 @@ export default function ListeningChallengeInline() {
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && submit()}
                 placeholder="Tape le mot…"
+                aria-label="Le mot que tu entends"
                 className="w-full rounded-xl border-2 border-surface-200 dark:border-surface-700 bg-white dark:bg-surface-800 px-3 py-2 text-[14px] text-center focus:border-(--mode-accent) focus:ring-2 focus:ring-(--mode-accent)/30 outline-hidden"
               />
               <div className="flex justify-center">

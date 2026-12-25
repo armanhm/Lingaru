@@ -12,7 +12,7 @@ export default function ConjugationTableBlock({ block }) {
     <div className="rounded-xl border border-purple-100 dark:border-purple-900/40 bg-linear-to-br from-purple-50/40 to-white dark:from-purple-950/25 dark:to-surface-900/40 p-3.5">
       <div className="flex items-baseline justify-between gap-2 flex-wrap mb-2.5 pb-2 border-b border-purple-100 dark:border-purple-900/40">
         <div>
-          <p className="text-[10px] uppercase tracking-[0.14em] font-semibold text-purple-600 dark:text-purple-400">
+          <p className="text-[11px] uppercase tracking-[0.14em] font-semibold text-purple-600 dark:text-purple-400">
             Conjugaison · {tense}
           </p>
           <h4 className="font-editorial text-[18px] text-surface-900 dark:text-surface-50">

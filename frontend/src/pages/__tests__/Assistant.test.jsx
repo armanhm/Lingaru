@@ -394,6 +394,35 @@ describe("Assistant: modes, memory notes, voice, sessions and the History, Tuteu
     expect(await within(log()).findByText(en.assistant.memory.removed)).toBeInTheDocument();
   });
 
+  it("the memory popover is modal: Tab stays in it, the page behind is out of reach, a press beside it closes it", async () => {
+    const user = userEvent.setup();
+    memory.getMemoryCount.mockResolvedValue(1);
+    memory.listMemoryNotes.mockResolvedValue({ data: [{ id: 8, content: "Camille aime le fromage", category: "preference" }] });
+    renderPage();
+    await resumed();
+    const notesButton = await within(pageBar()).findByRole("button", { name: "1 note active" });
+    expect(notesButton).toHaveAttribute("aria-haspopup", "dialog");
+    expect(notesButton).toHaveAttribute("aria-expanded", "false");
+    await user.click(notesButton);
+    const popover = await screen.findByRole("dialog", { name: en.assistant.memory.popoverLabel });
+    expect(notesButton).toHaveAttribute("aria-expanded", "true");
+    expect(popover).toHaveAttribute("aria-modal", "true");
+    expect(document.body).toHaveAttribute("data-scroll-locked");
+    expect(screen.queryByRole("textbox")).toBeNull();
+    const close = within(popover).getByRole("button", { name: en.common.close });
+    const manage = within(popover).getByRole("link", { name: en.assistant.memory.manage });
+    for (const el of [close, manage, close]) {
+      await user.tab();
+      expect(el).toHaveFocus();
+    }
+    await user.tab({ shift: true });
+    expect(manage).toHaveFocus();
+    await user.click(popover.parentElement.querySelector("[data-memory-beside]"));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.body).not.toHaveAttribute("data-scroll-locked");
+    expect(notesButton).toHaveFocus();
+  });
+
   it("voice: records, and on a phone the recording control replaces the field", async () => {
     const user = userEvent.setup();
     api.sendVoiceChat.mockResolvedValue({

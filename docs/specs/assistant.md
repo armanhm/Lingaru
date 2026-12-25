@@ -221,7 +221,7 @@ A `matching` question that may be mixed gets `order`, the indices of its pairs i
 
 Widget config keys honoured by the frontend: `news.topic`, `grammar_topic.slug`.
 
-**Consumers:** `frontend/src/components/blocks/MessageBlocks.jsx`. Its renderer registry must mirror `BLOCK_VALIDATORS`, and unknown types must render nothing.
+**Consumers:** `frontend/src/components/blocks/MessageBlocks.jsx`. Its renderer registry must mirror `BLOCK_VALIDATORS`, and unknown types must render nothing. A card that fails to draw shows a short line in its place (`CardBoundary.jsx`); the reply's text and the other cards stay.
 
 **Legacy format:** ` ```quiz ` fences (`{title, section?, questions:[{question, options, correct, explanation}]}`) are not parsed by the backend. They remain in `content` and are rendered by `frontend/src/components/QuizBlock.jsx`, in the AI's order: the page reads them from the text on every render, and no mixed order could be saved.
 

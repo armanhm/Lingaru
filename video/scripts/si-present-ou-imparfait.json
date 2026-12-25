@@ -10,7 +10,7 @@
   "scenes": [
     {
       "type": "hook",
-      "lines": ["Si j'ai le temps, ou si j'avais le temps ?", "Le sens change."],
+      "lines": ["Si j'ai le temps, ou si j'avais le temps ?"],
       "options": ["Si j'[ai|present] le temps", "Si j'[avais|imparfait] le temps"]
     },
     {

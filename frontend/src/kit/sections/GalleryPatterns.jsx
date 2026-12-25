@@ -47,6 +47,12 @@ export function PatternPiecesSection() {
           <ExerciseFeedback correct expected="the station" lang="en" />
         </div>
       </Place>
+      <Place title="Exercise feedback: right, with the accents to add">
+        <div className={CARD}>
+          <p lang="fr" className="m-0 text-h3 text-fg">je ___ un colis (recevoir)</p>
+          <ExerciseFeedback correct given="recois" spelling="reçois" lang="fr" />
+        </div>
+      </Place>
       <Place title="Exercise feedback: wrong, with a why">
         <div className={CARD}>
           <p lang="fr" className="m-0 text-h3 text-fg">je ___ du pain</p>

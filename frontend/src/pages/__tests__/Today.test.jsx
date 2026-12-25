@@ -358,6 +358,18 @@ describe("Today", () => {
     expect(screen.getByText("Il pleut.")).toBeInTheDocument();
   });
 
+  it("shows the spelling the server sends with a right answer that missed its accents", async () => {
+    const user = userEvent.setup();
+    getToday.mockResolvedValue(reply({ items: [{ id: "q1", kind: "short", prompt: "Je ___ (recevoir)" }], total: 1 }));
+    answerToday.mockResolvedValue({
+      data: { correct: true, expected: "reçois", spelling: "reçois", explanation: "", answered: 1, total: 1, score: 1 },
+    });
+    renderToday();
+    await screen.findByRole("heading", { level: 1 });
+    await user.type(screen.getByRole("textbox", { name: "Je ___ (recevoir)" }), "recois{Enter}");
+    expect((await screen.findByText("reçois")).closest("p")).toHaveTextContent("Good. With the accents: reçois.");
+  });
+
   it("derives the counters from the items, whatever order the replies arrive in", async () => {
     const user = userEvent.setup();
     getToday.mockResolvedValue(

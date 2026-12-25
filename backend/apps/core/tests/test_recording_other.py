@@ -76,18 +76,18 @@ def drill(grammar_topic):
     )
 
 
-def _drill_answer(user, drill_id, is_correct, answer="ai"):
+def _drill_answer(user, drill_id, answer="ai"):
     session = GrammarSession.objects.create(user=user)
     return _client(user).post(
         f"/api/grammar/sessions/{session.id}/answer/",
-        {"drill_item_id": drill_id, "user_answer": answer, "is_correct": is_correct},
+        {"drill_item_id": drill_id, "user_answer": answer},
         format="json",
     )
 
 
 @pytest.mark.django_db
 def test_drill_answer_records_attempt(fr_user, drill, grammar_point):
-    resp = _drill_answer(fr_user, drill.id, False, answer="as")
+    resp = _drill_answer(fr_user, drill.id, answer="as")
     assert resp.status_code == 200
     attempt = Attempt.objects.get()
     answer = GrammarAnswer.objects.get()
@@ -105,32 +105,31 @@ def test_drill_answer_records_attempt(fr_user, drill, grammar_point):
 
 @pytest.mark.django_db
 def test_drill_right_answer_is_correct(fr_user, drill):
-    _drill_answer(fr_user, drill.id, True)
+    _drill_answer(fr_user, drill.id)
     attempt = Attempt.objects.get()
     assert attempt.is_correct is True
     assert attempt.score == 1.0
 
 
 @pytest.mark.django_db
-def test_drill_missing_item_records_attempt_without_points(fr_user):
-    resp = _drill_answer(fr_user, 99999, True)
-    assert resp.status_code == 200
-    attempt = Attempt.objects.get()
-    assert attempt.points.count() == 0
+def test_drill_missing_item_is_not_found_and_records_nothing(fr_user):
+    """The server checks the answer, so an item that is gone cannot be answered."""
+    assert _drill_answer(fr_user, 99999).status_code == 404
+    assert not Attempt.objects.exists()
 
 
 @pytest.mark.django_db
 def test_drill_english_learner_records_nothing(en_user, drill):
-    resp = _drill_answer(en_user, drill.id, True)
+    resp = _drill_answer(en_user, drill.id)
     assert resp.status_code == 200
     assert Attempt.objects.count() == 0
 
 
 @pytest.mark.django_db
 def test_drill_response_unchanged_when_recording_fails(fr_user, drill):
-    expected = _drill_answer(fr_user, drill.id, True)
+    expected = _drill_answer(fr_user, drill.id)
     with patch(PATCH_TARGET, side_effect=RuntimeError("boom")):
-        resp = _drill_answer(fr_user, drill.id, True)
+        resp = _drill_answer(fr_user, drill.id)
     assert resp.status_code == expected.status_code == 200
     assert resp.json()["ok"] is True
     assert GrammarAnswer.objects.count() == 2

@@ -167,7 +167,7 @@ The client persists no domain data. Server data is fetched per page.
 
 ### 5.2 Other invariants
 
-- Typed answers in games and dictation are compared case-insensitively and accent-insensitively (NFD, combining marks stripped).
+- Typed answers in games and dictation are compared case-insensitively and accent-insensitively (NFD, combining marks stripped). Grammar drills and Today are checked by the server only ([grammar-booster.md 5b](grammar-booster.md)).
 - Unknown block or widget types must never crash the chat (FR-31, FR-32).
 - `featureAvailability.isAvailable(feature, lang)` defaults to `true` for unlisted features.
 - Markdown rendering must not enable raw HTML.

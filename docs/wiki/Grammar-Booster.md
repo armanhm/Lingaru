@@ -49,9 +49,8 @@ flowchart LR
    - `mode=diagnostic` takes up to 12 active topics at the user's `target_level`. If fewer than 5 are found, it uses 12 random topics of any level instead. It picks one random drill from each and creates a session with no topic.
    - The response includes the drill items (`id, type, prompt, correct_answer, options, explanation, difficulty`).
 2. **Answer** (`POST sessions/<id>/answer/`):
-   - Grading happens on the client so feedback is instant.
-   - The client posts `drill_item_id`, `user_answer` and `is_correct`.
-   - The server stores a `GrammarAnswer` and increments `session.score` when the answer is correct.
+   - The client posts `drill_item_id` and `user_answer`; the server decides, with the check Today and review use (`apps/core/grading.py`). An answer that only misses accents is right and the reply holds the right `spelling`, unless the accent makes another word or form ("mange" for "mangé", "a" for "à"). The rules: [spec 5b](../specs/grammar-booster.md).
+   - The server stores a `GrammarAnswer` and increments `session.score` when the answer is right. An item counts once per session, so a retry is safe.
 3. **Complete** (`POST sessions/<id>/complete/`):
    - Sets `completed_at`.
    - In drill mode it runs `scoring.update_mastery(mastery, score, total)` and stores `mastery_after`.

@@ -439,11 +439,14 @@
    fill for reading surfaces, `glass-control` a lighter, fully rounded fill
    for buttons and chips. The radius is the component's (rounded-panel,
    rounded-lg, rounded-full). Where blur is missing, or "reduce transparency"
-   is on, the rules at the end of the utilities layer make the fill solid. */
+   is on, the rules at the end of the utilities layer make the fill solid.
+   Everywhere in this file -webkit-backdrop-filter comes before
+   backdrop-filter: in the other order the build (Lightning CSS) drops the
+   plain one and Chromium shows no blur. npm run check:build guards it. */
 @utility glass {
   background-color: var(--glass-fill);
-  backdrop-filter: blur(var(--glass-blur)) saturate(160%);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(160%);
   border: 1px solid var(--glass-edge);
   box-shadow:
     inset 0 1px 0 var(--glass-edge),
@@ -451,8 +454,8 @@
 }
 @utility glass-sheet {
   background-color: var(--sheet-fill);
-  backdrop-filter: blur(var(--glass-blur)) saturate(160%);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(160%);
   border: 1px solid var(--glass-edge);
   box-shadow:
     inset 0 1px 0 var(--glass-edge),
@@ -464,8 +467,8 @@
    (bubbleTextPairs). */
 @utility glass-bubble {
   background-color: var(--bubble-fill);
-  backdrop-filter: blur(var(--glass-blur)) saturate(160%);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(160%);
   border: 1px solid var(--glass-edge);
   box-shadow:
     inset 0 1px 0 var(--glass-edge),
@@ -480,8 +483,8 @@
    border drawn by ::before, its middle cut away by the mask. */
 @utility glass-menu {
   background-image: var(--menu-fill);
-  backdrop-filter: blur(var(--menu-blur)) saturate(var(--menu-saturate));
   -webkit-backdrop-filter: blur(var(--menu-blur)) saturate(var(--menu-saturate));
+  backdrop-filter: blur(var(--menu-blur)) saturate(var(--menu-saturate));
   border: 1px solid var(--menu-edge);
   box-shadow: var(--menu-shadow);
   &::before {
@@ -753,8 +756,8 @@
 
 @utility glass-control {
   background-color: color-mix(in srgb, var(--glass-fill) 65%, transparent);
-  backdrop-filter: blur(var(--glass-blur)) saturate(160%);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(160%);
   border: 1px solid var(--glass-edge);
   box-shadow: inset 0 1px 0 var(--glass-edge);
   border-radius: 9999px;
@@ -1153,8 +1156,8 @@
      main, never around it. Where blur is missing, or "reduce transparency"
      is on, it is left out (the fallbacks at the end of this layer). */
   .scroll-blur-top {
-    backdrop-filter: blur(6px);
     -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
     mask-image: linear-gradient(to bottom, #000 35%, transparent);
     -webkit-mask-image: linear-gradient(to bottom, #000 35%, transparent);
   }
@@ -1200,20 +1203,20 @@
     .glass-sheet,
     .glass-control {
       background-color: var(--pp-card);
-      backdrop-filter: none;
       -webkit-backdrop-filter: none;
+      backdrop-filter: none;
     }
     .glass-bubble {
       background-color: var(--bubble-solid);
-      backdrop-filter: none;
       -webkit-backdrop-filter: none;
+      backdrop-filter: none;
     }
     .glass-menu {
       background-image: none;
       background-color: var(--menu-solid);
       --menu-backing: 100%;
-      backdrop-filter: none;
       -webkit-backdrop-filter: none;
+      backdrop-filter: none;
     }
     .page-sheet {
       background-color: var(--pp-card);
@@ -1227,20 +1230,20 @@
       background-image: none;
       background-color: var(--menu-solid);
       --menu-backing: 100%;
-      backdrop-filter: none;
       -webkit-backdrop-filter: none;
+      backdrop-filter: none;
     }
     .glass,
     .glass-sheet,
     .glass-control {
       background-color: var(--pp-card);
-      backdrop-filter: none;
       -webkit-backdrop-filter: none;
+      backdrop-filter: none;
     }
     .glass-bubble {
       background-color: var(--bubble-solid);
-      backdrop-filter: none;
       -webkit-backdrop-filter: none;
+      backdrop-filter: none;
     }
     .page-sheet {
       background-color: var(--pp-card);

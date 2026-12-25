@@ -375,7 +375,7 @@ The order of `index.css` matters (Tailwind 4 layer set-up, preflight, tokens, `@
 |---|---|
 | `npm run tokens` | Regenerate `tokens.css` and `paper.tokens.json` from `tokens.json`. |
 | `npm run tokens -- --check` | Fail if generated files are stale. Run in CI. |
-| `npm run check:build` | Fail if the UI kit marker `data-ui-kit` is in `dist/assets/*.js` (run after `npm run build`). |
+| `npm run check:build` | Fail if the UI kit marker `data-ui-kit` is in `dist/assets/*.js`, or if a rule in `dist/assets/*.css` has only one of `backdrop-filter` and `-webkit-backdrop-filter` (run after `npm run build`). |
 | `npm run kit`, `npm run kit:build` | Serve the UI kit on port 5180, or build it to `dist-kit/` (§3.9). |
 | `npm run sweep` | Screenshot, contrast and style-probe sweep (see [Testing and CI](../wiki/Testing-and-CI.md)). |
 

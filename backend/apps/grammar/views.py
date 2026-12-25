@@ -326,11 +326,16 @@ class SubmitAnswerView(APIView):
             .filter(id=session_id, user=request.user)
             .first()
         )
+        # The codes tell the page whether the whole drill is over or only this item.
         if session is None:
-            return Response({"detail": "Session not found."}, status=status.HTTP_404_NOT_FOUND)
+            return Response(
+                {"detail": "Session not found.", "code": "session_not_found"},
+                status=status.HTTP_404_NOT_FOUND,
+            )
         if session.completed_at:
             return Response(
-                {"detail": "Session already completed."}, status=status.HTTP_400_BAD_REQUEST
+                {"detail": "Session already completed.", "code": "session_over"},
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
         serializer = SubmitAnswerSerializer(data=request.data)
@@ -340,7 +345,10 @@ class SubmitAnswerView(APIView):
             id=serializer.validated_data["drill_item_id"]
         ).first()
         if drill is None:
-            return Response({"detail": "Drill item not found."}, status=status.HTTP_404_NOT_FOUND)
+            return Response(
+                {"detail": "Drill item not found.", "code": "item_gone"},
+                status=status.HTTP_404_NOT_FOUND,
+            )
 
         given = serializer.validated_data["user_answer"]
         verdict = _check(drill, given)
@@ -380,14 +388,22 @@ class SubmitAnswerView(APIView):
 
 
 class CompleteSessionView(APIView):
-    """Mark session complete, update mastery, award XP."""
+    """Mark session complete, update mastery, award XP. A session completes once."""
 
     permission_classes = (permissions.IsAuthenticated,)
 
     def post(self, request, session_id):
-        try:
-            session = GrammarSession.objects.get(id=session_id, user=request.user)
-        except GrammarSession.DoesNotExist:
+        with transaction.atomic():
+            return self._complete(request, session_id)
+
+    def _complete(self, request, session_id):
+        # Locked as in SubmitAnswerView, so a second request finds it completed.
+        session = (
+            GrammarSession.objects.select_for_update()
+            .filter(id=session_id, user=request.user)
+            .first()
+        )
+        if session is None:
             return Response({"detail": "Session not found."}, status=status.HTTP_404_NOT_FOUND)
         if session.completed_at:
             return Response(CompleteSessionSerializer(session).data)

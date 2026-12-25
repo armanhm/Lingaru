@@ -30,23 +30,39 @@ def _words(n):
         (IDEAS, {**IDEAS, "sentence": None}),
         ({"sentence": "On peut se retrouver à midi."}, {"ideas": [], "sentence": "On peut se retrouver à midi."}),
         # Cut: a third idea, and what follows the first sentence.
-        ({"ideas": ["Un.", "Deux.", "Trois."]}, {"ideas": ["Un.", "Deux."], "sentence": None}),
+        ({"ideas": ["Dis un.", "Dis deux.", "Dis trois."]}, {"ideas": ["Dis un.", "Dis deux."], "sentence": None}),
         ({"sentence": "Tu viens ? On ira au parc."}, {"ideas": [], "sentence": "Tu viens ?"}),
-        ({"ideas": ["Un.\n\nEt tout un texte."]}, {"ideas": ["Un."], "sentence": None}),
-        ({"ideas": ["Un."], "sentence": "Deux."}, {"ideas": ["Un."], "sentence": None}),
+        ({"ideas": ["Dis un.\n\nEt tout un texte."]}, {"ideas": ["Dis un."], "sentence": None}),
+        ({"ideas": ["1. Dis un."], "sentence": "Dis deux."}, {"ideas": ["Dis un."], "sentence": None}),
         ({"sentence": "Il pleut \u2013 je reste."}, {"ideas": [], "sentence": "Il pleut, je reste."}),
         # Refused: too long, empty, or not what was asked.
         ({"ideas": [_words(MAX_IDEA_WORDS), _words(MAX_IDEA_WORDS + 1)]}, None),
         ({"sentence": _words(MAX_SENTENCE_WORDS + 1)}, None),
         ({"ideas": []}, None),
-        ({"ideas": ["", "Deux."]}, None),
+        ({"ideas": ["", "Dis deux."]}, None),
+        ({"sentence": "Oui !"}, None),
+        ({"sentence": "mot," * 80}, None),
+        ({"sentence": "On y va \U0001f600"}, None),
         ({"ideas": [3, None]}, None),
         ({"text": "Bonjour"}, None),
-        ({"sentence": "Court.", "note": "x" * MAX_REPLY_CHARS}, None),
+        ({"sentence": "Un mot.", "note": "x" * MAX_REPLY_CHARS}, None),
     ],
 )  # fmt: skip
 def test_parse_nudge(reply, expected):
     assert parse_nudge(json.dumps(reply, ensure_ascii=False)) == expected
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "Bonjour M. Dupont, je vous écris au sujet de la fête.",
+        "Elle m'a demandé : « Tu viens ? » et j'ai dit oui.",
+        "Le train part à 8 h. 30 du matin.",
+    ],
+)
+def test_a_sentence_is_not_cut_in_its_middle(sentence):
+    reply = json.dumps({"sentence": f"{sentence} Une autre phrase."}, ensure_ascii=False)
+    assert parse_nudge(reply)["sentence"] == sentence
 
 
 @pytest.mark.parametrize("reply", ["", "Voici ton texte.", None])
@@ -152,6 +168,13 @@ def test_only_for_the_task_of_an_open_training(client, user, task, router):
     ExamSession.objects.filter(user=user).update(completed_at="2026-12-25T10:00Z")
     r = _ask(client, task)
     assert (r.status_code, r.json()) == (404, {"code": "not_in_training"})
+    router.assert_not_called()
+
+
+def test_not_while_an_exam_holds_the_same_task(client, task, router):
+    exam = {"section": "EE", "kind": "exam_short", "task_number": 3}
+    client.post(START, exam, format="json")
+    assert _ask(client, task).status_code == 404
     router.assert_not_called()
 
 

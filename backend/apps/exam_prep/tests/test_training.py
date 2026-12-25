@@ -116,7 +116,8 @@ def test_start_gives_one_task_with_its_help_and_no_clock(client, number):
     r = _start(client, task_number=number)
     assert r.status_code == 201
     body = r.json()
-    assert set(body) == {"session_id", "section", "kind", "exercises"}
+    assert set(body) == {"session_id", "section", "kind", "exercises", "replaced_session_id"}
+    assert body["replaced_session_id"] is None
     assert body["kind"] == "training"
     [task] = body["exercises"]
     assert task["id"] == row.id
@@ -249,6 +250,18 @@ def test_a_new_training_ends_the_open_one_only(client, user):
     assert first.completed_at is not None
     assert second.completed_at is None
     assert ExamSession.objects.get(pk=exam).completed_at is None
+
+
+def test_a_new_training_says_which_text_it_sent_to_marking(client):
+    _set()
+    first = _session(client)
+    _draft(client, first, _text(80))
+    second = _start(client, task_number=1).json()
+    assert second["replaced_session_id"] == first.id
+    result = client.get(_url(first, "resume")).json()
+    assert result["result"]["tasks"][0]["text"] == _text(80)
+    # Nothing was written in the second one: there is no marking to read.
+    assert _start(client, task_number=1).json()["replaced_session_id"] is None
 
 
 def test_starting_an_exam_leaves_the_training_open(client):

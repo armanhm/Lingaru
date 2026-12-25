@@ -292,11 +292,15 @@ class SessionStartView(APIView):
                 status=status.HTTP_404_NOT_FOUND,
             )
         now = timezone.now()
-        # As in exam mode, a new one ends the one still open, marked as it stands.
+        # As in exam mode, a new one ends the one still open, marked as it stands. Its
+        # id goes out, so the learner can still read that marking.
+        replaced = None
         for stale in ExamSession.objects.filter(
             user=user, section="EE", kind=ExamSession.TRAINING, completed_at__isnull=True
-        ):
-            complete_exam(stale, now, by_learner=False)
+        ).order_by("id"):
+            result = complete_exam(stale, now, by_learner=False)
+            if result is not None and any(task["text"] for task in result["tasks"]):
+                replaced = stale.id
         session = ExamSession.objects.create(
             user=user,
             section="EE",
@@ -309,7 +313,8 @@ class SessionStartView(APIView):
             max_score=20,
             language=user.target_language,
         )
-        return Response(_training_body(session, [exercise]), status=status.HTTP_201_CREATED)
+        body = {**_training_body(session, [exercise]), "replaced_session_id": replaced}
+        return Response(body, status=status.HTTP_201_CREATED)
 
     def _start_exam(self, request, data):
         # An exam draws across levels and is always a mock: mode and cefr_level are ignored.
@@ -542,15 +547,16 @@ class TrainingUnblockView(APIView):
         if len(text) > DRAFT_MAX_CHARS:
             return Response({"code": "too_long"}, status=status.HTTP_400_BAD_REQUEST)
         # Only while training on this task: exam mode has no help.
-        drawn = ExamSession.objects.filter(
-            user=request.user,
-            section="EE",
-            kind=ExamSession.TRAINING,
-            completed_at__isnull=True,
-        ).values_list("drawn", flat=True)
-        if exercise_id not in {d["exercise_id"] for questions in drawn for d in questions}:
+        kinds = {
+            kind
+            for kind, drawn in ExamSession.objects.filter(
+                user=request.user, section="EE", completed_at__isnull=True
+            ).values_list("kind", "drawn")
+            if any(d["exercise_id"] == exercise_id for d in drawn)
+        }
+        exercise = ExamExercise.objects.filter(pk=exercise_id).first()
+        if kinds != {ExamSession.TRAINING} or exercise is None:
             return Response({"code": "not_in_training"}, status=status.HTTP_404_NOT_FOUND)
-        exercise = ExamExercise.objects.get(pk=exercise_id)
         try:
             return Response(nudge(exercise, text))
         except Exception as exc:

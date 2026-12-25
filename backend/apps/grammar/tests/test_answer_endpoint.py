@@ -67,6 +67,8 @@ def test_the_reply_holds_the_verdict_and_the_running_score(user, topic, session)
         "ok": True,
         "correct": True,
         "spelling": "reçois",
+        "user_answer": "recois",
+        "already_answered": False,
         "running_score": 1,
         "correct_answer": "reçois",
         "explanation": "",
@@ -96,13 +98,14 @@ def test_a_choice_never_passes_for_its_accents(user, topic, session):
 
 
 def test_an_item_counts_once(user, topic, session):
-    """A retry after a lost reply (or a replay after a reload) is checked, not counted."""
+    """A retry after a lost reply, or another tab's answer, gets the first verdict back."""
     drill = _typed(topic)
     assert _answer(user, session, drill.id, "reçois").data["running_score"] == 1
     again = _answer(user, session, drill.id, "reçois")
     assert (again.data["correct"], again.data["running_score"]) == (True, 1)
     other = _answer(user, session, drill.id, "recevais")
-    assert (other.data["correct"], other.data["running_score"]) == (False, 1)
+    assert (other.data["correct"], other.data["running_score"]) == (True, 1)
+    assert (other.data["user_answer"], other.data["already_answered"]) == ("reçois", True)
     session.refresh_from_db()
     assert session.score == 1
     assert GrammarAnswer.objects.count() == 1

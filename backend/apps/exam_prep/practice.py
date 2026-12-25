@@ -4,7 +4,7 @@ Reading and listening training is the same session with a tip for each question.
 mode and writing training are resumed by `SessionResumeView` instead.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from datetime import datetime
 
 from apps.exam_prep.exam_mode import shown_options
@@ -13,6 +13,8 @@ from apps.exam_prep.training import question_tip
 from apps.exam_prep.writing import _grading, is_stalled
 
 CHOICE_SECTIONS = ("CE", "CO")
+# A text is marked out of 20 (the AI's scale), a question out of 1.
+TEXT_POINTS = 20
 # What of an exercise's content goes out with a reopened session, by section: an
 # allowlist, so a key added later stays on the server until it is named here. The
 # transcript, the translation and the rubric are not in it.
@@ -36,6 +38,25 @@ def drawn_questions(section: str, exercises: list[ExamExercise]) -> list[dict]:
             len((ex.content or {}).get("questions") or []) if section in CHOICE_SECTIONS else 1
         )
     ]
+
+
+def questions_left(session: ExamSession) -> Iterator[tuple[ExamExercise, int]]:
+    """The session's questions that still exist, in order: (exercise, question index)."""
+    by_id = ExamExercise.objects.in_bulk({d["exercise_id"] for d in session.drawn})
+    for d in session.drawn:
+        ex, index = by_id.get(d["exercise_id"]), d["question_index"]
+        if ex is None or ex.section != session.section:
+            continue
+        if session.section in CHOICE_SECTIONS and index >= len(
+            (ex.content or {}).get("questions") or []
+        ):
+            continue
+        yield ex, index
+
+
+def points(section: str, questions: int) -> int:
+    """The most a session of this many questions can score."""
+    return questions if section in CHOICE_SECTIONS else questions * TEXT_POINTS
 
 
 def _choice_answer(response: ExamResponse, question: dict) -> dict:
@@ -74,18 +95,12 @@ def reopened_body(
     when all have one. A text being marked, or whose marking failed, has none yet.
     `audio_urls` gives the recordings of the listening exercises still to be answered.
     """
-    by_id = ExamExercise.objects.in_bulk({d["exercise_id"] for d in session.drawn})
     responses = {(r.exercise_id, r.question_index): r for r in session.responses.all()}
     choices = session.section in CHOICE_SECTIONS
-    exercises, results = {}, []
-    for d in session.drawn:
-        ex, index = by_id.get(d["exercise_id"]), d["question_index"]
-        if ex is None or ex.section != session.section:
-            continue
+    by_id, exercises, results = {}, {}, []
+    for ex, index in questions_left(session):
+        by_id[ex.id] = ex
         source = ex.content or {}
-        questions = source.get("questions") or []
-        if choices and index >= len(questions):
-            continue
         if ex.id not in exercises:
             exercises[ex.id] = {
                 "id": ex.id,
@@ -104,7 +119,7 @@ def reopened_body(
             shown["answer"] = answer
             results.append(bool(answer) and answer["grading_status"] == ExamResponse.GRADING_DONE)
             continue
-        question = questions[index]
+        question = source["questions"][index]
         shown["content"].setdefault("questions", []).append(
             {
                 "prompt": question.get("prompt", ""),

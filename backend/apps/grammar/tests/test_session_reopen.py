@@ -182,12 +182,69 @@ def test_a_question_removed_since_is_left_out(client, topic):
     assert _get(client, started["session_id"]).status_code == 410
 
 
-def test_an_answered_question_removed_since_keeps_its_point(client, topic):
+def test_an_answered_question_removed_since_counts_neither_way(client, topic):
     started = _start(client, topic)
     _answer(client, started["session_id"], started["items"][0])
+    _answer(client, started["session_id"], started["items"][1])
     GrammarDrillItem.objects.filter(pk=started["items"][0]["id"]).delete()
     body = _get(client, started["session_id"]).json()
-    assert (body["position"], body["score"], len(body["items"])) == (0, 1, 5)
+    assert (body["position"], body["score"], len(body["items"])) == (1, 1, 5)
+    result = _complete(client, started["session_id"]).json()
+    assert (result["score"], result["total"], result["accuracy"]) == (1, 5, 20)
+
+
+def test_the_total_is_of_the_questions_still_there(client, user, topic):
+    started = _start(client, topic)
+    *answered, gone = started["items"]
+    for item in answered:
+        _answer(client, started["session_id"], item)
+    GrammarDrillItem.objects.filter(pk=gone["id"]).delete()
+    result = _complete(client, started["session_id"]).json()
+    assert (result["score"], result["total"], result["accuracy"]) == (5, 5, 100)
+    # All right: the bonus too.
+    assert result["xp_earned"] == 25
+    assert GrammarMastery.objects.get(user=user).attempts == 5
+
+
+def test_with_no_question_left_there_is_nothing_to_finish(client, user, topic):
+    started = _start(client, topic)
+    _answer(client, started["session_id"], started["items"][0])
+    GrammarDrillItem.objects.all().delete()
+    response = _complete(client, started["session_id"])
+    assert (response.status_code, response.json()) == (
+        410,
+        _get(client, started["session_id"]).json(),
+    )
+    assert response.json()["code"] == "not_resumable"
+    assert GrammarSession.objects.get().completed_at is None
+    assert not XPTransaction.objects.filter(user=user).exists()
+
+
+def test_a_repeat_gives_the_first_answer_s_verdict_and_says_so(client, topic):
+    started = _start(client, topic)
+    first, second = started["items"][:2]
+    reply = _answer(client, started["session_id"], first, "ai").json()
+    assert (reply["correct"], reply["user_answer"], reply["already_answered"]) == (
+        True,
+        "ai",
+        False,
+    )
+    again = _answer(client, started["session_id"], first, "as").json()
+    assert again == {**reply, "already_answered": True}
+    _answer(client, started["session_id"], second, "as")
+    again = _answer(client, started["session_id"], second, "ai").json()
+    assert (again["correct"], again["user_answer"], again["running_score"]) == (False, "as", 1)
+
+
+def test_a_repeat_keeps_the_first_answer_s_spelling_line(client, topic):
+    item = GrammarDrillItem.objects.create(
+        topic=topic, type="fill_blank", prompt="Je ___ un colis.", correct_answer="reçois"
+    )
+    started = _start(client, topic)
+    first = _answer(client, started["session_id"], {"id": item.id}, "recois").json()
+    assert first["spelling"] == "reçois"
+    again = _answer(client, started["session_id"], {"id": item.id}, "rien").json()
+    assert (again["correct"], again["spelling"]) == (True, "reçois")
 
 
 def test_a_question_changed_since_is_shown_as_it_is_now(client, topic):

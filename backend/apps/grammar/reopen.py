@@ -9,6 +9,13 @@ def topic_body(session: GrammarSession) -> dict | None:
     return SessionTopicSerializer(session.topic).data if session.topic else None
 
 
+def standing(session: GrammarSession) -> tuple[int, int]:
+    """(right answers, questions) of a session that keeps its questions, counting only
+    those that still exist."""
+    left = GrammarDrillItem.objects.filter(id__in=[row["id"] for row in session.items])
+    return session.answers.filter(drill_item__in=left, is_correct=True).count(), left.count()
+
+
 def _in_kept_order(options: list, kept: list) -> list:
     """The options as they are now, in the order the session showed them.
 
@@ -22,7 +29,7 @@ def open_body(session: GrammarSession) -> dict | None:
 
     A question still open carries neither its answer nor its explanation. One removed since
     the start is left out, and one changed is shown as it is now. `position` is the first
-    question without an answer, None when all have one.
+    question without an answer, None when all have one. `score` counts the questions shown.
     """
     kept = session.items or []
     drills = GrammarDrillItem.objects.in_bulk([row["id"] for row in kept])
@@ -52,4 +59,5 @@ def open_body(session: GrammarSession) -> dict | None:
             }
         )
     position = next((i for i, item in enumerate(items) if item["answer"] is None), None)
-    return {"position": position, "score": session.score, "items": items}
+    score = sum(1 for item in items if item["answer"] and item["answer"]["correct"])
+    return {"position": position, "score": score, "items": items}

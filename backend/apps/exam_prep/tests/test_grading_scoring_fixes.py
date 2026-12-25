@@ -153,11 +153,11 @@ def _answer(client, s, ex, idx, ans):
 
 @pytest.mark.django_db
 def test_the_first_answer_to_a_question_counts(user, api_client):
-    """A repeat, from another tab or after a reload, is checked but not counted."""
+    """A repeat, from another tab say, gets the first answer's verdict back."""
     api_client.force_authenticate(user=user)
     ex, s = _mcq_setup(user)
     assert _answer(api_client, s, ex, 0, "a").json()["is_correct"] is True
-    assert _answer(api_client, s, ex, 0, "b").json()["is_correct"] is False
+    assert _answer(api_client, s, ex, 0, "b").json()["is_correct"] is True
     rows = ExamResponse.objects.filter(session=s)
     assert rows.count() == 1
     assert (rows.get().score, rows.get().user_answer) == (1, "a")

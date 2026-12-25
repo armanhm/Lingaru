@@ -34,7 +34,7 @@ from .exam_mode import (
 )
 from .levels import attempt_weight
 from .models import ExamExercise, ExamProgress, ExamResponse, ExamSession
-from .practice import CHOICE_SECTIONS, drawn_questions, reopened_body
+from .practice import CHOICE_SECTIONS, drawn_questions, points, questions_left, reopened_body
 from .scoring import XP_EXAM_MOCK_COMPLETE, XP_EXAM_PERFECT, XP_EXAM_PRACTICE, score_to_cefr
 from .serializers import (
     DraftSerializer,
@@ -274,8 +274,7 @@ class SessionStartView(APIView):
 
         # Calculate total time and max score
         drawn = drawn_questions(section, exercises)
-        # EE/EO: 20 points per exercise (AI grading scale)
-        total_max = len(drawn) if section in CHOICE_SECTIONS else len(drawn) * 20
+        total_max = points(section, len(drawn))
         total_time = sum(ex.time_limit_seconds for ex in exercises) if mode == "mock" else 0
 
         session = ExamSession.objects.create(
@@ -559,12 +558,7 @@ class PracticeSessionView(APIView):
             )
         if session.is_exam or session.is_writing_test:
             return Response({"code": "not_practice"}, status=status.HTTP_400_BAD_REQUEST)
-        about = {
-            "section": session.section,
-            "cefr_level": session.cefr_level,
-            "mode": session.mode,
-            "kind": session.kind,
-        }
+        about = _about(session)
         if session.completed_at:
             return Response(
                 {
@@ -578,8 +572,22 @@ class PracticeSessionView(APIView):
             session, timezone.now(), lambda exercises: _practice_audio_urls(request, exercises)
         )
         if body is None:
-            return Response({"code": "not_resumable", **about}, status=status.HTTP_410_GONE)
+            return _not_resumable(session)
         return Response({"completed": False, "session_id": session.id, **about, **body})
+
+
+def _about(session):
+    return {
+        "section": session.section,
+        "cefr_level": session.cefr_level,
+        "mode": session.mode,
+        "kind": session.kind,
+    }
+
+
+def _not_resumable(session):
+    """No question of the session is left to show: the page offers a new one."""
+    return Response({"code": "not_resumable", **_about(session)}, status=status.HTTP_410_GONE)
 
 
 def _practice_result(session):
@@ -772,21 +780,22 @@ class SessionRespondView(APIView):
         """Reading and listening: checked at once.
 
         A question counts once per session, with its first answer: a repeat (another tab, a
-        retry after a lost reply) is checked again but neither stored nor scored.
+        retry after a lost reply) changes nothing, and gets that answer and its verdict
+        back, with `already_answered`.
         """
         correct_answer = question.get("correct_answer", "")
-        is_correct = answers_match(user_answer, correct_answer, strictness=Strictness.EXACT)
-        response = ExamResponse(
-            session=session,
-            exercise=exercise,
-            question_index=index,
-            user_answer=user_answer,
-            is_correct=is_correct,
-            score=1 if is_correct else 0,
-            max_score=1,
-        )
+        response = given
         if given is None:
-            response.save()
+            is_correct = answers_match(user_answer, correct_answer, strictness=Strictness.EXACT)
+            response = ExamResponse.objects.create(
+                session=session,
+                exercise=exercise,
+                question_index=index,
+                user_answer=user_answer,
+                is_correct=is_correct,
+                score=1 if is_correct else 0,
+                max_score=1,
+            )
             if _in_learner_language(session):
                 safe_record_attempt(
                     user,
@@ -804,6 +813,8 @@ class SessionRespondView(APIView):
         return Response(
             {
                 **ResponseResultSerializer(response).data,
+                "answer": response.user_answer,
+                "already_answered": given is not None,
                 "correct_answer": correct_answer,
                 "explanation": question.get("explanation", ""),
             }
@@ -1030,17 +1041,23 @@ class SessionCompleteView(APIView):
                 return Response(SESSION_OVER, status=status.HTTP_400_BAD_REQUEST)
 
             responses = list(session.responses.all())
+            # The most the session can score, set at its start; the sum is for old rows
+            # without one.
+            total_max = session.max_score or sum(r.max_score for r in responses)
+            if session.drawn:
+                # A question removed since the start counts neither way.
+                left = {(ex.id, index) for ex, index in questions_left(session)}
+                if not left:
+                    return _not_resumable(session)
+                responses = [r for r in responses if (r.exercise_id, r.question_index) in left]
+                total_max = points(session.section, len(left))
             if any(r.grading_status == ExamResponse.GRADING_PENDING for r in responses):
                 return Response(
                     {"detail": "Grading is still in progress. Try again shortly."},
                     status=status.HTTP_409_CONFLICT,
                 )
 
-            total_score = sum(r.score for r in responses)
-            # session.max_score is fixed at start; the fallback only covers
-            # legacy rows created without one.
-            total_max = session.max_score or sum(r.max_score for r in responses)
-            total_score = min(total_score, total_max)
+            total_score = min(sum(r.score for r in responses), total_max)
             session.score = total_score
             session.max_score = total_max
             session.completed_at = timezone.now()

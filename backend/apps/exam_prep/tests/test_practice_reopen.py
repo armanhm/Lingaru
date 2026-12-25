@@ -14,7 +14,7 @@ from apps.exam_prep.tasks import grade_response
 from apps.exam_prep.tests.test_writing_start_draft import _set
 from apps.exam_prep.training import question_tip
 from apps.exam_prep.writing import GRADING_STALL_SECONDS
-from apps.gamification.models import XPTransaction
+from apps.gamification.models import UserStats, XPTransaction
 from apps.media.models import AudioClip
 from services.tts.keys import clip_cache_key
 from tests.factories import UserFactory
@@ -469,3 +469,89 @@ def test_an_english_session_is_not_in_the_french_statistics(section):
             grade_response(ExamResponse.objects.get().id)
         assert ExamResponse.objects.get().grading_status == "done"
     assert not Attempt.objects.exists()
+
+
+def test_a_repeat_gives_the_first_answer_s_verdict_and_says_so(client):
+    exercise = _exercise(questions=2)
+    session_id = _start(client)["session_id"]
+    first = _respond(client, session_id, exercise.id, 0, "poire").json()
+    assert (first["is_correct"], first["answer"], first["already_answered"]) == (
+        True,
+        "poire",
+        False,
+    )
+    again = _respond(client, session_id, exercise.id, 0, "figue").json()
+    assert again == {**first, "already_answered": True}
+    _respond(client, session_id, exercise.id, 1, "figue")
+    again = _respond(client, session_id, exercise.id, 1, "poire").json()
+    assert (again["is_correct"], again["score"], again["answer"]) == (False, 0, "figue")
+    assert again["correct_answer"] == "poire"
+
+
+def test_the_total_is_of_the_questions_still_there(client, user):
+    first, second = _exercise(order=1, questions=2), _exercise(order=2, questions=1)
+    session_id = _start(client)["session_id"]
+    for index in range(2):
+        _respond(client, session_id, first.id, index)
+    ExamExercise.objects.filter(pk=second.pk).delete()
+    result = client.post(_url(session_id, "complete/")).json()
+    assert (result["score"], result["max_score"], result["percentage"]) == (2, 2, 100)
+    assert ExamProgress.objects.get(user=user).best_score_pct == 100
+    assert _get(client, session_id).json()["result"]["max_score"] == 2
+
+
+def test_an_answer_whose_question_is_gone_counts_neither_way(client):
+    exercise = _exercise(questions=3)
+    session_id = _start(client)["session_id"]
+    for index, answer in enumerate(("figue", "poire", "poire")):
+        _respond(client, session_id, exercise.id, index, answer)
+    exercise.content = {**exercise.content, "questions": exercise.content["questions"][:2]}
+    exercise.save()
+    result = client.post(_url(session_id, "complete/")).json()
+    assert (result["score"], result["max_score"], result["percentage"]) == (1, 2, 50)
+
+
+def test_a_deleted_text_is_not_in_the_total(client):
+    first, second = _exercise("EE", order=1), _exercise("EE", order=2)
+    session_id = _start(client, "EE")["session_id"]
+    _respond(client, session_id, first.id, 0, "Mon texte")
+    ExamResponse.objects.update(grading_status="done", score=10, max_score=20)
+    second.delete()
+    result = client.post(_url(session_id, "complete/")).json()
+    assert (result["score"], result["max_score"], result["percentage"]) == (10, 20, 50)
+
+
+def test_with_no_question_left_there_is_nothing_to_finish(client, user):
+    exercise = _exercise()
+    session_id = _start(client)["session_id"]
+    _respond(client, session_id, exercise.id)
+    exercise.delete()
+    response = client.post(_url(session_id, "complete/"))
+    assert (response.status_code, response.json()) == (410, _get(client, session_id).json())
+    assert response.json()["code"] == "not_resumable"
+    assert ExamSession.objects.get().completed_at is None
+    assert not ExamProgress.objects.filter(user=user).exists()
+    assert not XPTransaction.objects.filter(user=user).exists()
+
+
+@pytest.mark.parametrize("kept", [True, False])
+def test_a_bank_exercise_is_never_answered_in_practice(client, user, kept):
+    exercise = _exercise()
+    ExamExercise.objects.update(bank_id="bank-1")
+    # Also in a session from before the questions were kept, which takes its level's.
+    drawn = [{"exercise_id": exercise.id, "question_index": 0}] if kept else []
+    session = ExamSession.objects.create(
+        user=user, section="CE", cefr_level="A1", max_score=3, drawn=drawn
+    )
+    response = _respond(client, session.id, exercise.id)
+    assert response.status_code == 404
+    assert "poire" not in response.content.decode()
+    assert not ExamResponse.objects.exists()
+
+
+@pytest.mark.parametrize("section", ["CE", "EE", "EO"])
+def test_an_answer_marks_the_day(client, user, section):
+    exercise = _exercise(section)
+    session_id = _start(client, section)["session_id"]
+    _respond(client, session_id, exercise.id, 0, "Mon texte")
+    assert UserStats.objects.get(user=user).current_streak == 1

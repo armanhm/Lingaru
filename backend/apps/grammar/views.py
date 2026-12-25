@@ -22,7 +22,7 @@ from .models import (
     GrammarSession,
     GrammarTopic,
 )
-from .reopen import open_body, topic_body
+from .reopen import open_body, standing, topic_body
 from .scoring import status_for, update_mastery
 from .serializers import (
     CompleteSessionSerializer,
@@ -310,6 +310,15 @@ def _kept(items):
     return [{"id": item["id"], "options": item["options"]} for item in items]
 
 
+def _about(session):
+    return {"mode": session.mode, "topic": topic_body(session)}
+
+
+def _not_resumable(session):
+    """No question of the drill is left to show: the page offers a new one."""
+    return Response({"code": "not_resumable", **_about(session)}, status=status.HTTP_410_GONE)
+
+
 class SessionView(APIView):
     """One drill of the learner, to open it again from its link.
 
@@ -331,7 +340,7 @@ class SessionView(APIView):
                 {"detail": "Session not found.", "code": "session_not_found"},
                 status=status.HTTP_404_NOT_FOUND,
             )
-        about = {"mode": session.mode, "topic": topic_body(session)}
+        about = _about(session)
         if session.completed_at:
             session.user = request.user
             result = CompleteSessionSerializer(session).data
@@ -340,7 +349,7 @@ class SessionView(APIView):
             )
         body = open_body(session)
         if body is None:
-            return Response({"code": "not_resumable", **about}, status=status.HTTP_410_GONE)
+            return _not_resumable(session)
         return Response({"completed": False, "session_id": session.id, **about, **body})
 
 
@@ -354,8 +363,8 @@ class SubmitAnswerView(APIView):
     """Check a single answer within a session and record it.
 
     The server decides (apps.core.grading, the check Today uses). An item counts once
-    per session: a repeat, such as a retry after a lost reply, is checked again but
-    neither stored nor scored."""
+    per session, with its first answer: a repeat, such as a retry after a lost reply,
+    changes nothing, and gets that answer and its verdict back, with `already_answered`."""
 
     permission_classes = (permissions.IsAuthenticated,)
 
@@ -396,15 +405,21 @@ class SubmitAnswerView(APIView):
             )
 
         given = serializer.validated_data["user_answer"]
+        first = session.answers.filter(drill_item=drill).first()
+        if first is not None:
+            given = first.user_answer
         verdict = _check(drill, given)
-        if not session.answers.filter(drill_item=drill).exists():
-            self._record(request.user, session, drill, given, verdict.correct)
+        correct = verdict.correct if first is None else first.is_correct
+        if first is None:
+            self._record(request.user, session, drill, given, correct)
 
         return Response(
             {
                 "ok": True,
-                "correct": verdict.correct,
-                "spelling": verdict.spelling,
+                "correct": correct,
+                "spelling": verdict.spelling if correct else None,
+                "user_answer": given,
+                "already_answered": first is not None,
                 "running_score": session.score,
                 "correct_answer": drill.correct_answer,
                 "explanation": drill.explanation,
@@ -461,6 +476,12 @@ class CompleteSessionView(APIView):
         if session.completed_at:
             return Response(CompleteSessionSerializer(session).data)
 
+        # A question removed since the start counts neither way. A session from before its
+        # questions were kept has the numbers of its start.
+        if session.items is not None:
+            session.score, session.total = standing(session)
+            if not session.total:
+                return _not_resumable(session)
         session.completed_at = timezone.now()
 
         if session.topic:

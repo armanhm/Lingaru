@@ -82,8 +82,9 @@ class ExamSession(models.Model):
     mode = models.CharField(max_length=10, choices=MODE_CHOICES, default="practice")
     kind = models.CharField(max_length=12, choices=KIND_CHOICES, default="practice", db_index=True)
     # The questions drawn for this session, in order, as
-    # [{"exercise_id": int, "question_index": int}]. Empty for a practice session
-    # begun before practice kept them: it cannot be shown again.
+    # [{"exercise_id": int, "question_index": int}]. Practice adds the `mark` of each
+    # question's wording (practice.py). Empty for a practice session begun before
+    # practice kept them: it cannot be shown again.
     drawn = models.JSONField(default=list)
     # Exam mode: index in `drawn` of the next unanswered question.
     position = models.PositiveIntegerField(default=0)

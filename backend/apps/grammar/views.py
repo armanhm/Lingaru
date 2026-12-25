@@ -364,7 +364,8 @@ class SubmitAnswerView(APIView):
 
     The server decides (apps.core.grading, the check Today uses). An item counts once
     per session, with its first answer: a repeat, such as a retry after a lost reply,
-    changes nothing, and gets that answer and its verdict back, with `already_answered`."""
+    changes nothing, and gets that answer and its verdict back, with `already_answered`
+    when it is another answer."""
 
     permission_classes = (permissions.IsAuthenticated,)
 
@@ -406,6 +407,7 @@ class SubmitAnswerView(APIView):
 
         given = serializer.validated_data["user_answer"]
         first = session.answers.filter(drill_item=drill).first()
+        other = first is not None and first.user_answer != given
         if first is not None:
             given = first.user_answer
         verdict = _check(drill, given)
@@ -419,7 +421,7 @@ class SubmitAnswerView(APIView):
                 "correct": correct,
                 "spelling": verdict.spelling if correct else None,
                 "user_answer": given,
-                "already_answered": first is not None,
+                "already_answered": other,
                 "running_score": session.score,
                 "correct_answer": drill.correct_answer,
                 "explanation": drill.explanation,

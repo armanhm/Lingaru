@@ -4,8 +4,10 @@ Reading and listening training is the same session with a tip for each question.
 mode and writing training are resumed by `SessionResumeView` instead.
 """
 
+import hashlib
 from collections.abc import Callable, Iterator
 from datetime import datetime
+from itertools import groupby
 
 from apps.exam_prep.exam_mode import shown_options
 from apps.exam_prep.models import ExamExercise, ExamResponse, ExamSession
@@ -29,29 +31,67 @@ REOPENED_CONTENT_KEYS = {
 def drawn_questions(section: str, exercises: list[ExamExercise]) -> list[dict]:
     """Every question of the exercises in order, as `ExamSession.drawn` keeps them.
 
-    A writing or speaking exercise is one question.
+    Each with the mark of its wording, to find it again when the exercise's questions
+    moved. A writing or speaking exercise is one question, without a mark.
     """
+    if section not in CHOICE_SECTIONS:
+        return [{"exercise_id": ex.id, "question_index": 0} for ex in exercises]
     return [
-        {"exercise_id": ex.id, "question_index": i}
+        {"exercise_id": ex.id, "question_index": i, "mark": _mark(question)}
         for ex in exercises
-        for i in range(
-            len((ex.content or {}).get("questions") or []) if section in CHOICE_SECTIONS else 1
-        )
+        for i, question in enumerate((ex.content or {}).get("questions") or [])
     ]
 
 
-def questions_left(session: ExamSession) -> Iterator[tuple[ExamExercise, int]]:
-    """The session's questions that still exist, in order: (exercise, question index)."""
+def _mark(question: dict) -> str:
+    return hashlib.sha256(question.get("prompt", "").encode()).hexdigest()[:12]
+
+
+def _found(rows: list[dict], questions: list[dict]) -> dict[int, dict]:
+    """Where an exercise's drawn questions (`rows`) are now: index at the start -> question.
+
+    By their wording. One whose wording is gone was reworded, and is the one in its place,
+    unless that is another drawn question or the exercise is shorter than it was: then it
+    was removed. Rows without a mark (a session from before) go by place alone.
+    """
+    if any("mark" not in row for row in rows):
+        return {
+            row["question_index"]: questions[row["question_index"]]
+            for row in rows
+            if row["question_index"] < len(questions)
+        }
+    places: dict[str, list[int]] = {}
+    for place, question in enumerate(questions):
+        places.setdefault(_mark(question), []).append(place)
+    found = {
+        row["question_index"]: places[row["mark"]].pop(0) for row in rows if places.get(row["mark"])
+    }
+    if len(questions) >= len(rows):
+        taken = set(found.values())
+        for index in (row["question_index"] for row in rows):
+            if index not in found and index < len(questions) and index not in taken:
+                found[index] = index
+    return {index: questions[place] for index, place in found.items()}
+
+
+def questions_left(session: ExamSession) -> Iterator[tuple[ExamExercise, int, dict]]:
+    """The session's questions that still exist, in order: (exercise, the question's index
+    at the start, the question as it is now). The index names it in the session: its
+    answer and the order of its choices are kept by it. A text's question is its content.
+    """
     by_id = ExamExercise.objects.in_bulk({d["exercise_id"] for d in session.drawn})
-    for d in session.drawn:
-        ex, index = by_id.get(d["exercise_id"]), d["question_index"]
+    for exercise_id, drawn in groupby(session.drawn, key=lambda d: d["exercise_id"]):
+        ex, rows = by_id.get(exercise_id), list(drawn)
         if ex is None or ex.section != session.section:
             continue
-        if session.section in CHOICE_SECTIONS and index >= len(
-            (ex.content or {}).get("questions") or []
-        ):
+        content = ex.content or {}
+        if session.section not in CHOICE_SECTIONS:
+            yield ex, 0, content
             continue
-        yield ex, index
+        found = _found(rows, content.get("questions") or [])
+        for row in rows:
+            if row["question_index"] in found:
+                yield ex, row["question_index"], found[row["question_index"]]
 
 
 def points(section: str, questions: int) -> int:
@@ -91,6 +131,7 @@ def reopened_body(
 
     A question still open carries neither its answer nor its explanation. A question
     removed since the start is left out, and one changed is shown as it is now.
+    `index` is the question's number in its exercise at the start, for `respond/`.
     `position` counts questions through the exercises: the first without a result, None
     when all have one. A text being marked, or whose marking failed, has none yet.
     `audio_urls` gives the recordings of the listening exercises still to be answered.
@@ -98,7 +139,7 @@ def reopened_body(
     responses = {(r.exercise_id, r.question_index): r for r in session.responses.all()}
     choices = session.section in CHOICE_SECTIONS
     by_id, exercises, results = {}, {}, []
-    for ex, index in questions_left(session):
+    for ex, index, question in questions_left(session):
         by_id[ex.id] = ex
         source = ex.content or {}
         if ex.id not in exercises:
@@ -119,9 +160,9 @@ def reopened_body(
             shown["answer"] = answer
             results.append(bool(answer) and answer["grading_status"] == ExamResponse.GRADING_DONE)
             continue
-        question = source["questions"][index]
         shown["content"].setdefault("questions", []).append(
             {
+                "index": index,
                 "prompt": question.get("prompt", ""),
                 "options": shown_options(session.id, ex.id, index, question),
                 **(

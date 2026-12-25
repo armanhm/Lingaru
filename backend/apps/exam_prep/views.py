@@ -741,7 +741,7 @@ class SessionRespondView(APIView):
             return Response({"detail": "Exercise not found."}, status=status.HTTP_404_NOT_FOUND)
 
         # A session that keeps its questions knows its exercises, whatever their level or
-        # the learner's language now.
+        # the learner's language now, and finds its questions if they moved.
         if session.drawn:
             belongs = any(d["exercise_id"] == exercise_id for d in session.drawn)
         else:
@@ -754,11 +754,13 @@ class SessionRespondView(APIView):
 
         # EE/EO exercises are a single prompt, so only index 0 is valid; this
         # keeps the total bounded by session.max_score.
-        questions = [exercise.content]
-        if session.section in CHOICE_SECTIONS:
-            questions = (exercise.content or {}).get("questions") or []
-        drawn = not session.drawn or drawn_index(session, exercise_id, question_index) is not None
-        if question_index >= len(questions) or not drawn:
+        if session.drawn:
+            questions = {i: q for ex, i, q in questions_left(session) if ex.id == exercise.id}
+        elif session.section in CHOICE_SECTIONS:
+            questions = dict(enumerate((exercise.content or {}).get("questions") or []))
+        else:
+            questions = {0: exercise.content}
+        if question_index not in questions:
             return Response(
                 {"detail": "Invalid question index."}, status=status.HTTP_400_BAD_REQUEST
             )
@@ -781,7 +783,7 @@ class SessionRespondView(APIView):
 
         A question counts once per session, with its first answer: a repeat (another tab, a
         retry after a lost reply) changes nothing, and gets that answer and its verdict
-        back, with `already_answered`.
+        back, with `already_answered` when it is another answer.
         """
         correct_answer = question.get("correct_answer", "")
         response = given
@@ -814,7 +816,7 @@ class SessionRespondView(APIView):
             {
                 **ResponseResultSerializer(response).data,
                 "answer": response.user_answer,
-                "already_answered": given is not None,
+                "already_answered": response.user_answer != user_answer,
                 "correct_answer": correct_answer,
                 "explanation": question.get("explanation", ""),
             }
@@ -1046,7 +1048,7 @@ class SessionCompleteView(APIView):
             total_max = session.max_score or sum(r.max_score for r in responses)
             if session.drawn:
                 # A question removed since the start counts neither way.
-                left = {(ex.id, index) for ex, index in questions_left(session)}
+                left = {(ex.id, index) for ex, index, _ in questions_left(session)}
                 if not left:
                     return _not_resumable(session)
                 responses = [r for r in responses if (r.exercise_id, r.question_index) in left]

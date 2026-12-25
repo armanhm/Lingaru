@@ -322,3 +322,12 @@ def test_an_english_drill_is_not_in_the_french_statistics(topic):
     assert _answer(client, started["session_id"], started["items"][0]).status_code == 200
     assert GrammarAnswer.objects.count() == 1
     assert not Attempt.objects.exists()
+
+
+def test_the_same_answer_again_is_no_second_answer(client, topic):
+    """A retry after a lost reply: the verdict comes, and there is nothing to explain."""
+    started = _start(client, topic)
+    first = _answer(client, started["session_id"], started["items"][0], "as").json()
+    assert _answer(client, started["session_id"], started["items"][0], "as").json() == first
+    assert first["already_answered"] is False
+    assert GrammarAnswer.objects.count() == 1

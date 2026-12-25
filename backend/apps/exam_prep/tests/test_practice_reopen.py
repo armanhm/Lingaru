@@ -133,7 +133,7 @@ def test_an_open_question_gives_nothing_away(client, section):
     assert first["answer"]["correct_answer"] == "poire"
     for question in rest:
         assert question["answer"] is None
-        assert set(question) == {"prompt", "options", "answer"}
+        assert set(question) == {"index", "prompt", "options", "answer"}
     # Nothing Start does not send, but for the results.
     [before] = started["exercises"]
     assert set(shown) == set(before)
@@ -555,3 +555,80 @@ def test_an_answer_marks_the_day(client, user, section):
     session_id = _start(client, section)["session_id"]
     _respond(client, session_id, exercise.id, 0, "Mon texte")
     assert UserStats.objects.get(user=user).current_streak == 1
+
+
+def _without(exercise, *gone):
+    questions = [q for i, q in enumerate(exercise.content["questions"]) if i not in gone]
+    exercise.content = {**exercise.content, "questions": questions}
+    exercise.save()
+
+
+def test_an_answer_stays_with_its_question_when_one_before_it_is_removed(client):
+    exercise = _exercise(questions=4)
+    started = _start(client)
+    session_id = started["session_id"]
+    for index, answer in enumerate(("poire", "figue", "poire")):
+        _respond(client, session_id, exercise.id, index, answer)
+    _without(exercise, 1)
+    body = _get(client, session_id).json()
+    # The same questions, each with its own choices and its own answer.
+    assert _shown(body) == [q for i, q in enumerate(_shown(started)) if i != 1]
+    [shown] = body["exercises"]
+    assert [q["index"] for q in shown["content"]["questions"]] == [0, 2, 3]
+    assert [a and a["is_correct"] for a in _answers(body)] == [True, True, None]
+    assert body["position"] == 2
+    # The page sends the number the question had at the start.
+    assert _respond(client, session_id, exercise.id, 1).status_code == 400
+    reply = _respond(client, session_id, exercise.id, 3).json()
+    assert (reply["is_correct"], reply["explanation"]) == (True, "Parce que 03")
+    result = client.post(_url(session_id, "complete/")).json()
+    assert (result["score"], result["max_score"]) == (3, 3)
+
+
+def test_a_question_put_before_the_others_moves_no_answer(client):
+    exercise = _exercise(questions=2)
+    started = _start(client)
+    _respond(client, started["session_id"], exercise.id, 0, "figue")
+    new = {"prompt": "Nouveau ?", "options": ["un", "deux"], "correct_answer": "un"}
+    exercise.content = {"questions": [new, *exercise.content["questions"]]}
+    exercise.save()
+    body = _get(client, started["session_id"]).json()
+    assert _shown(body) == _shown(started)
+    assert [bool(a) for a in _answers(body)] == [True, False]
+
+
+def test_a_question_reworded_keeps_its_answer(client):
+    exercise = _exercise(questions=3)
+    session_id = _start(client)["session_id"]
+    _respond(client, session_id, exercise.id, 1, "figue")
+    exercise.content["questions"][1]["prompt"] = "Mieux dit ?"
+    exercise.save()
+    body = _get(client, session_id).json()
+    assert [prompt for _, prompt, _ in _shown(body)] == [
+        "Où est Q00 ?",
+        "Mieux dit ?",
+        "Où est Q02 ?",
+    ]
+    assert [bool(a) for a in _answers(body)] == [False, True, False]
+
+
+def test_a_session_that_kept_no_wording_goes_by_place(client):
+    exercise = _exercise(questions=3)
+    session_id = _start(client)["session_id"]
+    session = ExamSession.objects.get()
+    session.drawn = [{"exercise_id": exercise.id, "question_index": i} for i in range(3)]
+    session.save()
+    _respond(client, session_id, exercise.id, 1)
+    _without(exercise, 2)
+    body = _get(client, session_id).json()
+    assert [bool(a) for a in _answers(body)] == [False, True]
+
+
+def test_the_same_answer_again_is_no_second_answer(client):
+    """A retry after a lost reply: the verdict comes, and there is nothing to explain."""
+    exercise = _exercise()
+    session_id = _start(client)["session_id"]
+    first = _respond(client, session_id, exercise.id, 0, "figue").json()
+    assert _respond(client, session_id, exercise.id, 0, "figue").json() == first
+    assert first["already_answered"] is False
+    assert ExamResponse.objects.count() == 1

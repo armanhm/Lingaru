@@ -97,11 +97,13 @@ def _exam_fields(row) -> dict:
 
 def _exam_responses(counts) -> None:
     # A running exam keeps its answers' correctness until Complete, so its
-    # responses wait for a later backfill.
+    # responses wait for a later backfill. Training is newer than the attempts: each
+    # answer wrote its own, marked as given with help.
     rows = (
         ExamResponse.objects.exclude(
             session__kind__in=ExamSession.EXAM_KINDS, session__completed_at__isnull=True
         )
+        .exclude(session__kind=ExamSession.TRAINING)
         .select_related("session__user", "exercise")
         .iterator()
     )

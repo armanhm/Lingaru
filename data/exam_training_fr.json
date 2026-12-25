@@ -1,0 +1,588 @@
+{
+  "writing": {
+    "1": {
+      "starters": [
+        {
+          "use_fr": "À un proche",
+          "use_en": "To someone close",
+          "items": [
+            {
+              "fr": "Salut, comment vas-tu ?",
+              "en": "Hi, how are you?"
+            },
+            {
+              "fr": "Je t'écris pour te proposer",
+              "en": "I am writing to suggest"
+            },
+            {
+              "fr": "Merci beaucoup pour ton message.",
+              "en": "Thank you very much for your message."
+            },
+            {
+              "fr": "J'ai une bonne nouvelle :",
+              "en": "I have good news:"
+            }
+          ]
+        },
+        {
+          "use_fr": "À une personne que tu vouvoies",
+          "use_en": "To someone you call vous",
+          "items": [
+            {
+              "fr": "Bonjour, je me présente : je m'appelle",
+              "en": "Hello, let me introduce myself: my name is"
+            },
+            {
+              "fr": "Je vous écris pour vous inviter",
+              "en": "I am writing to invite you"
+            },
+            {
+              "fr": "Je vous écris au sujet de",
+              "en": "I am writing to you about"
+            }
+          ]
+        }
+      ],
+      "phrases": [
+        {
+          "use_fr": "Proposer et inviter",
+          "use_en": "Suggest and invite",
+          "items": [
+            {
+              "fr": "Est-ce que tu veux venir avec moi ?",
+              "en": "Do you want to come with me?"
+            },
+            {
+              "fr": "On peut se retrouver à",
+              "en": "We can meet at"
+            },
+            {
+              "fr": "Ça te dit de",
+              "en": "Do you feel like"
+            },
+            {
+              "fr": "Je vous invite à",
+              "en": "I invite you to"
+            }
+          ]
+        },
+        {
+          "use_fr": "Donner les détails",
+          "use_en": "Give the details",
+          "items": [
+            {
+              "fr": "Le rendez-vous est à",
+              "en": "We are meeting at"
+            },
+            {
+              "fr": "Pour venir, tu peux prendre",
+              "en": "To get here, you can take"
+            },
+            {
+              "fr": "N'oublie pas d'apporter",
+              "en": "Don't forget to bring"
+            },
+            {
+              "fr": "Ça commence à",
+              "en": "It starts at"
+            }
+          ]
+        },
+        {
+          "use_fr": "Expliquer et t'excuser",
+          "use_en": "Explain and apologise",
+          "items": [
+            {
+              "fr": "Je suis désolé, mais",
+              "en": "I am sorry, but (said by a man)"
+            },
+            {
+              "fr": "Je suis désolée, mais",
+              "en": "I am sorry, but (said by a woman)"
+            },
+            {
+              "fr": "Je ne peux pas venir parce que",
+              "en": "I cannot come because"
+            },
+            {
+              "fr": "C'est pour ça que",
+              "en": "That is why"
+            }
+          ]
+        },
+        {
+          "use_fr": "Demander et remercier",
+          "use_en": "Ask and thank",
+          "items": [
+            {
+              "fr": "Est-ce que tu pourrais",
+              "en": "Could you"
+            },
+            {
+              "fr": "Peux-tu me dire",
+              "en": "Can you tell me"
+            },
+            {
+              "fr": "Merci d'avance pour ton aide.",
+              "en": "Thank you in advance for your help."
+            },
+            {
+              "fr": "Merci encore pour",
+              "en": "Thank you again for"
+            }
+          ]
+        },
+        {
+          "use_fr": "Finir le message",
+          "use_en": "End the message",
+          "items": [
+            {
+              "fr": "Réponds-moi vite !",
+              "en": "Write back soon!"
+            },
+            {
+              "fr": "J'attends ta réponse.",
+              "en": "I am waiting for your answer."
+            },
+            {
+              "fr": "À bientôt,",
+              "en": "See you soon,"
+            },
+            {
+              "fr": "Bien cordialement,",
+              "en": "Kind regards,"
+            }
+          ]
+        }
+      ],
+      "tips": [
+        {
+          "fr": "Relis la consigne et réponds à chaque point : qui, quand, où, pourquoi.",
+          "en": "Read the task again and answer every point: who, when, where, why."
+        },
+        {
+          "fr": "Choisis « tu » ou « vous » au début, puis garde le même jusqu'à la fin.",
+          "en": "Choose « tu » or « vous » at the start, then keep the same one to the end."
+        }
+      ]
+    },
+    "2": {
+      "starters": [
+        {
+          "use_fr": "Commencer un récit",
+          "use_en": "Start an account",
+          "items": [
+            {
+              "fr": "L'année dernière,",
+              "en": "Last year,"
+            },
+            {
+              "fr": "Le week-end dernier,",
+              "en": "Last weekend,"
+            },
+            {
+              "fr": "Je voudrais vous raconter",
+              "en": "I would like to tell you about"
+            },
+            {
+              "fr": "C'était la première fois que",
+              "en": "It was the first time that"
+            }
+          ]
+        },
+        {
+          "use_fr": "Commencer un article",
+          "use_en": "Start an article",
+          "items": [
+            {
+              "fr": "Dans mon quartier,",
+              "en": "In my neighbourhood,"
+            },
+            {
+              "fr": "Aujourd'hui, j'aimerais vous parler de",
+              "en": "Today, I would like to talk to you about"
+            }
+          ]
+        }
+      ],
+      "phrases": [
+        {
+          "use_fr": "Dire l'ordre des actions",
+          "use_en": "Say the order of events",
+          "items": [
+            {
+              "fr": "Tout d'abord,",
+              "en": "First of all,"
+            },
+            {
+              "fr": "Ensuite,",
+              "en": "Then,"
+            },
+            {
+              "fr": "Quelques heures plus tard,",
+              "en": "A few hours later,"
+            },
+            {
+              "fr": "Pendant ce temps,",
+              "en": "Meanwhile,"
+            },
+            {
+              "fr": "Finalement,",
+              "en": "In the end,"
+            }
+          ]
+        },
+        {
+          "use_fr": "Décrire",
+          "use_en": "Describe",
+          "items": [
+            {
+              "fr": "Il y avait beaucoup de",
+              "en": "There were a lot of"
+            },
+            {
+              "fr": "L'ambiance était très agréable.",
+              "en": "The atmosphere was very pleasant."
+            },
+            {
+              "fr": "Il faisait beau et",
+              "en": "The weather was nice and"
+            },
+            {
+              "fr": "On pouvait voir",
+              "en": "You could see"
+            }
+          ]
+        },
+        {
+          "use_fr": "Dire ce que tu as ressenti",
+          "use_en": "Say how you felt",
+          "items": [
+            {
+              "fr": "Ce qui m'a le plus plu, c'est",
+              "en": "What I liked most is"
+            },
+            {
+              "fr": "J'ai été surpris par",
+              "en": "I was surprised by (said by a man)"
+            },
+            {
+              "fr": "J'ai été surprise par",
+              "en": "I was surprised by (said by a woman)"
+            },
+            {
+              "fr": "J'étais un peu déçu parce que",
+              "en": "I was a little disappointed because (said by a man)"
+            },
+            {
+              "fr": "J'étais un peu déçue parce que",
+              "en": "I was a little disappointed because (said by a woman)"
+            }
+          ]
+        },
+        {
+          "use_fr": "Expliquer",
+          "use_en": "Explain",
+          "items": [
+            {
+              "fr": "grâce à",
+              "en": "thanks to"
+            },
+            {
+              "fr": "à cause de",
+              "en": "because of"
+            },
+            {
+              "fr": "C'est pourquoi",
+              "en": "That is why"
+            },
+            {
+              "fr": "Par exemple,",
+              "en": "For example,"
+            }
+          ]
+        },
+        {
+          "use_fr": "Conclure",
+          "use_en": "Conclude",
+          "items": [
+            {
+              "fr": "Je garde un très bon souvenir de",
+              "en": "I have a very good memory of"
+            },
+            {
+              "fr": "Je vous conseille de",
+              "en": "I advise you to"
+            },
+            {
+              "fr": "Si c'était à refaire, je le referais !",
+              "en": "If I had the choice again, I would do the same!"
+            }
+          ]
+        }
+      ],
+      "tips": [
+        {
+          "fr": "Raconte les actions au passé composé et décris le décor à l'imparfait.",
+          "en": "Tell the actions in the passé composé and describe the scene in the imparfait."
+        },
+        {
+          "fr": "Garde deux ou trois phrases pour dire ce que tu en penses et pourquoi.",
+          "en": "Keep two or three sentences to say what you think of it and why."
+        }
+      ]
+    },
+    "3": {
+      "starters": [
+        {
+          "use_fr": "Présenter le sujet",
+          "use_en": "Introduce the subject",
+          "items": [
+            {
+              "fr": "Ces deux documents parlent de",
+              "en": "These two documents are about"
+            },
+            {
+              "fr": "De nos jours, on entend souvent dire que",
+              "en": "Nowadays, we often hear that"
+            },
+            {
+              "fr": "La question est de savoir si",
+              "en": "The question is whether"
+            }
+          ]
+        },
+        {
+          "use_fr": "Présenter les documents",
+          "use_en": "Present the documents",
+          "items": [
+            {
+              "fr": "Selon le premier document,",
+              "en": "According to the first document,"
+            },
+            {
+              "fr": "Le second document défend l'idée que",
+              "en": "The second document defends the idea that"
+            },
+            {
+              "fr": "Les deux auteurs ne sont pas d'accord sur",
+              "en": "The two authors disagree about"
+            }
+          ]
+        }
+      ],
+      "phrases": [
+        {
+          "use_fr": "Comparer les points de vue",
+          "use_en": "Compare the points of view",
+          "items": [
+            {
+              "fr": "D'un côté,",
+              "en": "On the one hand,"
+            },
+            {
+              "fr": "De l'autre,",
+              "en": "On the other hand,"
+            },
+            {
+              "fr": "En revanche,",
+              "en": "By contrast,"
+            },
+            {
+              "fr": "alors que",
+              "en": "whereas"
+            },
+            {
+              "fr": "Contrairement au premier document,",
+              "en": "Unlike the first document,"
+            }
+          ]
+        },
+        {
+          "use_fr": "Donner ton opinion",
+          "use_en": "Give your opinion",
+          "items": [
+            {
+              "fr": "À mon avis,",
+              "en": "In my opinion,"
+            },
+            {
+              "fr": "Je suis convaincu que",
+              "en": "I am convinced that (said by a man)"
+            },
+            {
+              "fr": "Je suis convaincue que",
+              "en": "I am convinced that (said by a woman)"
+            },
+            {
+              "fr": "Il me semble que",
+              "en": "It seems to me that"
+            },
+            {
+              "fr": "Je ne partage pas cet avis, car",
+              "en": "I do not share this opinion, because"
+            }
+          ]
+        },
+        {
+          "use_fr": "Donner une raison ou un exemple",
+          "use_en": "Give a reason or an example",
+          "items": [
+            {
+              "fr": "En effet,",
+              "en": "Indeed,"
+            },
+            {
+              "fr": "De plus,",
+              "en": "Moreover,"
+            },
+            {
+              "fr": "Prenons l'exemple de",
+              "en": "Let us take the example of"
+            },
+            {
+              "fr": "Cela permet de",
+              "en": "This makes it possible to"
+            }
+          ]
+        },
+        {
+          "use_fr": "Nuancer",
+          "use_en": "Add a nuance",
+          "items": [
+            {
+              "fr": "Certes,",
+              "en": "Admittedly,"
+            },
+            {
+              "fr": "Il est vrai que",
+              "en": "It is true that"
+            },
+            {
+              "fr": "Cependant,",
+              "en": "However,"
+            },
+            {
+              "fr": "Cela dépend surtout de",
+              "en": "It depends above all on"
+            }
+          ]
+        },
+        {
+          "use_fr": "Conclure",
+          "use_en": "Conclude",
+          "items": [
+            {
+              "fr": "En conclusion,",
+              "en": "In conclusion,"
+            },
+            {
+              "fr": "Pour toutes ces raisons, je pense que",
+              "en": "For all these reasons, I think that"
+            },
+            {
+              "fr": "La meilleure solution serait de",
+              "en": "The best solution would be to"
+            }
+          ]
+        }
+      ],
+      "tips": [
+        {
+          "fr": "Présente d'abord les deux documents avec tes propres mots, puis donne ton avis.",
+          "en": "First present the two documents in your own words, then give your opinion."
+        },
+        {
+          "fr": "Donne au moins deux raisons, avec un exemple pour chacune.",
+          "en": "Give at least two reasons, with an example for each."
+        }
+      ]
+    }
+  },
+  "questions": {
+    "CE": {
+      "not": {
+        "fr": "Attention, la question dit « ne... pas ». Relis-la avant de choisir.",
+        "en": "Careful, the question says « ne... pas » (not). Read it again before you choose."
+      },
+      "meaning": {
+        "fr": "Relis la phrase avant et la phrase après : elles aident à deviner le sens.",
+        "en": "Read the sentence before and the one after: they help you work out the meaning."
+      },
+      "opinion": {
+        "fr": "Cherche les mots qui montrent un avis : « je pense », « selon lui », « malheureusement ».",
+        "en": "Look for words that show an opinion: « je pense », « selon lui », « malheureusement »."
+      },
+      "when": {
+        "fr": "Cherche les jours, les dates et les heures, et vérifie de quoi chacun parle.",
+        "en": "Look for days, dates and times, and check what each one is about."
+      },
+      "number": {
+        "fr": "Repère tous les nombres du texte, puis vérifie ce que chacun compte.",
+        "en": "Find every number in the text, then check what each one counts."
+      },
+      "where": {
+        "fr": "Cherche les noms de lieux et les petits mots « à », « dans », « chez », « près de ».",
+        "en": "Look for place names and the small words « à », « dans », « chez », « près de »."
+      },
+      "why": {
+        "fr": "Cherche la cause : « parce que », « car », « à cause de », « grâce à ».",
+        "en": "Look for the cause: « parce que », « car », « à cause de », « grâce à »."
+      },
+      "who": {
+        "fr": "Repère les personnes, puis ce que chacune fait. Attention à « il », « elle », « ils ».",
+        "en": "Find the people, then what each one does. Watch « il », « elle », « ils »."
+      },
+      "how": {
+        "fr": "Cherche les mots qui décrivent une personne, une chose ou une manière de faire.",
+        "en": "Look for words that describe a person, a thing or a way of doing something."
+      },
+      "detail": {
+        "fr": "Trouve la phrase qui répond. La bonne réponse dit souvent la même idée avec d'autres mots.",
+        "en": "Find the sentence that answers. The right choice often says the same idea in other words."
+      }
+    },
+    "CO": {
+      "not": {
+        "fr": "Attention, la question dit « ne... pas ». Relis-la avant d'écouter.",
+        "en": "Careful, the question says « ne... pas » (not). Read it again before you listen."
+      },
+      "meaning": {
+        "fr": "Écoute ce qui est dit juste avant et juste après le mot.",
+        "en": "Listen to what is said just before and just after the word."
+      },
+      "opinion": {
+        "fr": "Écoute le ton de la voix et les mots comme « je trouve que » ou « dommage ».",
+        "en": "Listen to the tone of voice and to words such as « je trouve que » or « dommage »."
+      },
+      "when": {
+        "fr": "Note les jours et les heures pendant l'écoute. Il peut y en avoir plusieurs.",
+        "en": "Write down days and times while you listen. There may be more than one."
+      },
+      "number": {
+        "fr": "Note chaque nombre que tu entends, avec un mot pour savoir ce qu'il compte.",
+        "en": "Write down each number you hear, with a word to say what it counts."
+      },
+      "where": {
+        "fr": "Écoute les noms de lieux et les petits mots « à », « dans », « chez », « près de ».",
+        "en": "Listen for place names and the small words « à », « dans », « chez », « près de »."
+      },
+      "why": {
+        "fr": "Écoute ce qui suit « parce que », « car » ou « à cause de ».",
+        "en": "Listen to what follows « parce que », « car » or « à cause de »."
+      },
+      "who": {
+        "fr": "Demande-toi qui parle, à qui, et de qui.",
+        "en": "Ask yourself who is speaking, to whom, and about whom."
+      },
+      "how": {
+        "fr": "Écoute les mots qui décrivent une personne, une chose ou une manière de faire.",
+        "en": "Listen for words that describe a person, a thing or a way of doing something."
+      },
+      "detail": {
+        "fr": "Lis les choix avant d'écouter, puis attends l'idée, pas le mot exact.",
+        "en": "Read the choices before you listen, then wait for the idea, not the exact word."
+      }
+    }
+  }
+}

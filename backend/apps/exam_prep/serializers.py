@@ -2,6 +2,7 @@ from rest_framework import serializers
 
 from .exam_mode import shown_options
 from .models import ExamExercise, ExamResponse, ExamSession
+from .training import question_tip
 
 
 class ExerciseListSerializer(serializers.ModelSerializer):
@@ -17,7 +18,10 @@ class ExerciseListSerializer(serializers.ModelSerializer):
 
 
 class ExerciseDetailSerializer(serializers.ModelSerializer):
-    """An exercise of a practice session, whose id the context gives (`session_id`)."""
+    """An exercise of a practice session, whose id the context gives (`session_id`).
+
+    With `training` in the context, each question has its `tip`.
+    """
 
     content = serializers.SerializerMethodField()
 
@@ -43,6 +47,9 @@ class ExerciseDetailSerializer(serializers.ModelSerializer):
             {**q, "options": shown_options(session_id, obj.id, i, q)}
             for i, q in enumerate(content["questions"])
         ]
+        if self.context.get("training"):
+            for q in questions:
+                q["tip"] = question_tip(obj.section, q.get("prompt", ""))
         return {**content, "questions": questions}
 
 
@@ -53,18 +60,21 @@ class SessionStartSerializer(serializers.Serializer):
     )
     mode = serializers.ChoiceField(choices=["practice", "mock"], default="practice")
     kind = serializers.ChoiceField(
-        choices=["practice", "exam_short", "exam_full"], default="practice"
+        choices=["practice", "exam_short", "exam_full", "training"], default="practice"
     )
-    # Writing exam of one task only.
+    # Writing exam of one task only, and writing training.
     task_number = serializers.IntegerField(min_value=1, max_value=3, required=False)
     # Exam only: an untimed exam has no deadline.
     timed = serializers.BooleanField(default=True)
 
     def validate(self, attrs):
-        # An exam draws across levels; a practice session still needs one.
-        if attrs["kind"] == "practice" and not attrs.get("cefr_level"):
+        # An exam draws across levels, and so does writing in training; a practice
+        # session still needs one.
+        kind, writing = attrs["kind"], attrs["section"] == "EE"
+        by_level = kind == "practice" or (kind == "training" and not writing)
+        if by_level and not attrs.get("cefr_level"):
             raise serializers.ValidationError({"cefr_level": ["This field is required."]})
-        one_task = attrs["kind"] == "exam_short" and attrs["section"] == "EE"
+        one_task = kind in ("exam_short", "training") and writing
         if one_task and "task_number" not in attrs:
             raise serializers.ValidationError({"task_number": ["This field is required."]})
         return attrs

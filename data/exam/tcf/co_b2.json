@@ -33,10 +33,10 @@
             "Elle trouve que les photos suffisent comme preuve.",
             "Elle attend d'abord l'avis de l'expert.",
             "Elle sait qu'il s'entend mal avec son voisin.",
-            "Elle pense que le constat arrivera trop tard."
+            "Elle juge que ce document est inutile."
           ],
           "correct_answer": "Elle sait qu'il s'entend mal avec son voisin.",
-          "explanation": "Il a écrit que leurs relations sont compliquées, et le voisin peut refuser de signer. Sans cette raison, le constat signé reste nécessaire, même avec de bonnes photos."
+          "explanation": "Il a écrit que leurs relations sont compliquées, et le voisin peut refuser de signer. Le document reste pourtant nécessaire, même avec de bonnes photos."
         }
       ]
     },
@@ -93,7 +93,7 @@
             "Chacun verse une somme à une association."
           ],
           "correct_answer": "On donne un objet que l'on possédait déjà.",
-          "explanation": "Chacun apporte une chose qu'il a déjà et raconte pourquoi il y tient. Le réveil de la grand-mère, par exemple, n'a été ni acheté ni fabriqué."
+          "explanation": "Chacun apporte une chose qu'il a déjà et raconte pourquoi il y tient. Le réveil du grand-père, par exemple, n'a été ni acheté ni fabriqué."
         }
       ]
     },
@@ -104,15 +104,15 @@
       "passage_fr": "Chaque semaine, dans mon cabinet, des parents me demandent combien d'heures leur enfant peut jouer. Je les déçois, parce que je n'ai pas de chiffre magique. Deux heures de jeu avec des copains qui rient, ce n'est pas la même chose que deux heures seul, pour ne pas penser à l'école. Je leur propose plutôt trois questions. Est-ce qu'il dort ? Est-ce qu'il a encore envie d'autre chose ? Est-ce qu'il peut s'arrêter sans que ce soit la guerre ? Si la réponse est oui trois fois, respirez. Sinon, n'arrachez pas la prise : asseyez-vous à côté de lui et demandez-lui de vous montrer son jeu. C'est souvent là que la conversation commence.",
       "questions": [
         {
-          "prompt": "Que recommande le spécialiste quand la situation est inquiétante ?",
+          "prompt": "Que conseille cette personne aux parents quand la situation est inquiétante ?",
           "options": [
+            "Proposer une activité qui remplace l'écran.",
             "Consulter rapidement un médecin.",
-            "S'installer près de l'enfant pendant qu'il joue.",
             "Fixer ensemble une durée à ne pas dépasser.",
-            "Proposer une activité qui remplace l'écran."
+            "S'installer près de l'enfant pendant qu'il joue."
           ],
           "correct_answer": "S'installer près de l'enfant pendant qu'il joue.",
-          "explanation": "Il conseille de s'asseoir à côté de l'enfant et de lui demander de montrer son jeu. Il dit qu'il n'a pas de « chiffre magique » pour la durée."
+          "explanation": "Elle conseille de s'asseoir à côté de l'enfant et de lui demander de montrer son jeu. Elle dit qu'elle n'a pas de « chiffre magique » pour la durée."
         }
       ]
     },
@@ -145,12 +145,12 @@
           "prompt": "Que reproche l'opposition à cette mesure ?",
           "options": [
             "Elle a été décidée sans consulter les habitants.",
+            "Elle fait perdre de l'argent à la commune.",
             "Elle désavantage les petits commerçants.",
-            "Elle oblige à éclairer moins les rues la nuit.",
-            "Elle fait perdre de l'argent à la commune."
+            "Elle oblige à éclairer moins les rues la nuit."
           ],
           "correct_answer": "Elle fait perdre de l'argent à la commune.",
-          "explanation": "La publicité rapportait 400 000 euros par an. Les crèches servent de comparaison : rien ne dit qu'elles ont fermé. La maire avait promis cette mesure pendant sa campagne."
+          "explanation": "La publicité rapportait 400 000 euros par an. La baisse de l'éclairage est la réponse de la maire pour compenser, pas un reproche de l'opposition."
         }
       ]
     },
@@ -226,7 +226,7 @@
             "Une nouvelle règle du port les y oblige."
           ],
           "correct_answer": "Une coopérative leur en donne un peu d'argent.",
-          "explanation": "La coopérative achète le plastique au kilo, mais cela « paie à peine le carburant ». C'est une usine qui fabrique les cordes, pas les pêcheurs."
+          "explanation": "La coopérative achète le plastique au kilo, mais cela « paie à peine le carburant » : ce n'est pas plus que le poisson. Rien ne dit qu'une règle les y oblige."
         }
       ]
     },
@@ -264,7 +264,7 @@
             "Rendre service aux gens qui habitent ces vallées."
           ],
           "correct_answer": "Rendre service aux gens qui habitent ces vallées.",
-          "explanation": "Il pense aux lycéens, aux infirmières et aux gens sans voiture. Les touristes servent à payer les trains de l'hiver, et il ne veut pas « vendre des souvenirs »."
+          "explanation": "Il pense aux lycéens, aux infirmières et aux gens sans voiture. Les touristes de l'été servent à payer les trains de novembre, et il ne vend pas « des souvenirs »."
         }
       ]
     },
@@ -294,7 +294,7 @@
       "passage_fr": "Faut-il commencer les cours à neuf heures au lycée ? Dans mon établissement, à Laval, nous avons essayé pendant un an. Je vais être honnête, je m'attendais à une hausse spectaculaire des notes. Elles n'ont presque pas changé. En revanche, les absences du matin ont chuté de quarante pour cent, et l'infirmière reçoit deux fois moins d'élèves pour des maux de tête. Les parents qui commencent tôt, eux, ont trouvé cela difficile, et certains cours finissent maintenant à dix-sept heures trente, ce qui gêne les clubs sportifs. On continue quand même, parce que les professeurs me disent une chose toute simple : à la première heure, ils parlent enfin à des gens réveillés.",
       "questions": [
         {
-          "prompt": "Quel résultat a déçu le directeur ?",
+          "prompt": "Quel résultat a déçu la personne qui parle ?",
           "options": [
             "Les remarques de l'infirmière.",
             "L'évolution des notes des élèves.",
@@ -302,7 +302,7 @@
             "La baisse du nombre d'absences."
           ],
           "correct_answer": "L'évolution des notes des élèves.",
-          "explanation": "Il espérait une forte hausse des notes, mais elles n'ont presque pas changé. Les absences ont diminué, et les professeurs sont satisfaits."
+          "explanation": "Elle s'attendait à une forte hausse des notes, mais elles n'ont presque pas changé. Les absences ont diminué, et les professeurs sont satisfaits."
         }
       ]
     },
@@ -354,12 +354,12 @@
           "prompt": "Comment les habitants ont-ils réagi à sa découverte ?",
           "options": [
             "Ils ont cessé de servir ce gâteau.",
-            "Ils ont ri de leur erreur avec elle.",
+            "Ils ont ri de leur erreur.",
             "Ils ont voulu rencontrer le pâtissier.",
             "Ils ont refusé d'admettre la vérité."
           ],
           "correct_answer": "Ils ont refusé d'admettre la vérité.",
-          "explanation": "« Personne ne m'a cru, on s'est presque fâché. » Celui qui rit de l'histoire, c'est le pâtissier."
+          "explanation": "Personne ne voulait croire que le gâteau datait de 1974, et l'on s'est « presque fâché ». Celui qui rit de l'histoire, c'est le pâtissier."
         }
       ]
     },
@@ -427,15 +427,15 @@
       "passage_fr": "Notre village compte cent dix habitants. L'été dernier, une photo de notre cascade a fait le tour d'internet, et nous avons reçu deux mille visiteurs par jour. Les gens se garaient dans les champs, certains dormaient dans le cimetière ! On aurait pu fermer la route, comme le proposait mon adjoint. Je n'ai pas voulu, parce que notre café et notre épicerie vivent de ces visiteurs. Alors on a fait simple : un parking à l'entrée, une navette conduite par des jeunes du village, et une heure de marche jusqu'à la cascade. Les curieux pressés ont disparu. Ceux qui restent achètent du fromage et disent bonjour. C'est tout ce que je demandais.",
       "questions": [
         {
-          "prompt": "Comment ce maire a-t-il résolu le problème ?",
+          "prompt": "Comment la mairie a-t-elle résolu le problème ?",
           "options": [
-            "Il a fermé la route pendant l'été.",
-            "Il a obligé les visiteurs à marcher longtemps.",
-            "Il a limité le nombre de visiteurs par jour.",
-            "Il a fait payer l'accès à la cascade."
+            "Elle a limité le nombre de visiteurs par jour.",
+            "Elle a obligé les visiteurs à marcher longtemps.",
+            "Elle a fait payer l'accès à la cascade.",
+            "Elle a fermé la route pendant l'été."
           ],
-          "correct_answer": "Il a obligé les visiteurs à marcher longtemps.",
-          "explanation": "Avec le parking, la navette et une heure de marche, les curieux pressés ne viennent plus. Fermer la route était l'idée de son adjoint, et il l'a refusée."
+          "correct_answer": "Elle a obligé les visiteurs à marcher longtemps.",
+          "explanation": "Avec le parking, la navette et une heure de marche, les curieux pressés ne viennent plus. Fermer la route était une idée de l'adjoint, et elle a été refusée."
         }
       ]
     },
@@ -503,15 +503,15 @@
       "passage_fr": "Chaque été, une trentaine de jeunes de dix pays viennent réparer les murs de notre vieux fort, en Gaspésie. Ils ne sont pas maçons, et je vous rassure, on vérifie derrière eux ! D'un point de vue purement économique, il serait plus rapide d'engager une entreprise. On me le rappelle chaque année au conseil. Mais regardez ce qui se passe autour : les gens du village prêtent des lits, organisent des soupers, apprennent trois mots de coréen. L'hiver suivant, on parle encore d'eux. Deux anciens bénévoles se sont même installés ici et ont repris le garage. Un mur, une entreprise peut le refaire. Ça, non.",
       "questions": [
         {
-          "prompt": "Pourquoi ce responsable tient-il à ces chantiers ?",
+          "prompt": "Pourquoi la personne qui parle tient-elle à ces chantiers ?",
           "options": [
-            "Ils font venir des touristes pendant l'été.",
-            "Ils coûtent moins cher à la commune.",
             "Ils permettent de conserver un savoir-faire ancien.",
-            "Ils rapprochent les habitants et des jeunes venus d'ailleurs."
+            "Ils font venir des touristes pendant l'été.",
+            "Ils rapprochent les habitants et des jeunes venus d'ailleurs.",
+            "Ils coûtent moins cher à la commune."
           ],
           "correct_answer": "Ils rapprochent les habitants et des jeunes venus d'ailleurs.",
-          "explanation": "Les habitants prêtent des lits, organisent des soupers et parlent encore des bénévoles l'hiver suivant. Une entreprise serait plus rapide, il le reconnaît."
+          "explanation": "Les habitants prêtent des lits, organisent des soupers et parlent encore des bénévoles l'hiver suivant. Une entreprise serait plus rapide, elle le reconnaît."
         }
       ]
     }

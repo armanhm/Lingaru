@@ -36,7 +36,7 @@
             "Attendre sa mère pour dîner."
           ],
           "correct_answer": "Dîner sans sa mère.",
-          "explanation": "Sa mère rentre à 20 heures et dit à Léo de manger avec sa sœur. La soupe est déjà dans le frigo : il ne doit pas la préparer."
+          "explanation": "Sa mère rentre à 20 heures et dit à Léo de manger avec sa sœur. Le fromage est déjà dans le frigo : il ne doit pas l'acheter."
         }
       ]
     },
@@ -55,7 +55,7 @@
             "Les poires."
           ],
           "correct_answer": "Les pommes.",
-          "explanation": "Le vendeur dit : « Je n'ai plus de pommes aujourd'hui. » Il propose des poires à la place."
+          "explanation": "On entend : « Je n'ai plus de pommes aujourd'hui. » Il y a des poires à la place."
         }
       ]
     },
@@ -81,7 +81,7 @@
     {
       "bank_id": "tcf-co-a1-005",
       "checked": false,
-      "title": "Chez le docteur",
+      "title": "Un appel du cabinet",
       "passage_fr": "Bonjour, ici le cabinet du docteur Diallo. Vous avez rendez-vous jeudi, mais le docteur est absent ce jour-là. Pouvez-vous venir vendredi à 11 heures ? Appelez-nous, s'il vous plaît. Merci !",
       "questions": [
         {
@@ -169,7 +169,7 @@
             "Il n'y a plus de table."
           ],
           "correct_answer": "Il manque un plat.",
-          "explanation": "Le serveur dit qu'il n'y a plus de pizza. Il y a une table, et il donne la carte."
+          "explanation": "Il n'y a plus de pizza ce soir. Il y a une table libre, et on donne la carte aux clients."
         }
       ]
     },

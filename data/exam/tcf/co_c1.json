@@ -9,15 +9,15 @@
       "passage_fr": "On adore l'histoire du savant seul dans son grenier, foudroyé par une idée. Elle se raconte bien, elle tient sur une affiche. Le problème, c'est que lorsqu'on ouvre les cahiers de laboratoire, on ne trouve presque jamais cet éclair. On trouve des lettres, des disputes, une technicienne qui remarque un détail décisif, et dont le nom, d'ailleurs, ne figurera pas dans les manuels. Remarquez, je ne cherche pas à déboulonner qui que ce soit : certains esprits voient plus loin que d'autres, c'est un fait. Ce qui me gêne, c'est l'effet de cette légende sur mes étudiants. Ils attendent l'éclair. Et comme il ne vient pas, ils en concluent qu'ils ne sont pas faits pour la recherche, alors qu'ils viennent justement de passer trois mois à en faire.",
       "questions": [
         {
-          "prompt": "Que reproche surtout cette historienne à la légende du génie ?",
+          "prompt": "Que reproche surtout cette personne à la légende du génie ?",
           "options": [
             "Elle diminue la valeur des grands savants.",
+            "Elle fait douter les étudiants d'eux-mêmes.",
             "Elle fait oublier que la science coûte cher.",
-            "Elle éloigne les femmes des métiers scientifiques.",
-            "Elle fait douter les étudiants d'eux-mêmes."
+            "Elle éloigne les femmes des métiers scientifiques."
           ],
           "correct_answer": "Elle fait douter les étudiants d'eux-mêmes.",
-          "explanation": "Les étudiants attendent « l'éclair », et croient qu'ils ne sont pas faits pour la recherche. La technicienne oubliée est un exemple, mais ce qui « gêne » surtout l'oratrice, c'est l'effet sur ses étudiants."
+          "explanation": "Les étudiants attendent « l'éclair », et croient qu'ils ne sont pas faits pour la recherche. La technicienne oubliée est un exemple, mais c'est l'effet sur les étudiants qui « gêne » surtout."
         }
       ]
     },
@@ -30,10 +30,10 @@
         {
           "prompt": "Pourquoi le chef a-t-il finalement encadré l'article ?",
           "options": [
-            "Il a compris ce mot comme ses clients.",
             "Il tient à faire plaisir à sa sous-cheffe.",
             "Il veut montrer qu'il accepte les reproches.",
-            "Il y voit un encouragement à faire mieux."
+            "Il y voit un encouragement à faire mieux.",
+            "Il a compris ce mot comme ses clients."
           ],
           "correct_answer": "Il a compris ce mot comme ses clients.",
           "explanation": "Pour ses clients, « honnête » veut dire qu'on ne les a pas trompés : c'est un vrai compliment. Il précise que ce n'est pas de l'ironie."
@@ -47,15 +47,15 @@
       "passage_fr": "Quand une langue s'éteint, les journaux publient le portrait de sa dernière locutrice, généralement très ridée et très digne. C'est émouvant, et je crains que ce soit une manière élégante de regarder ailleurs. Car une langue ne meurt pas avec sa dernière locutrice. Elle meurt trente ou quarante ans plus tôt, dans une cour d'école, le jour où un enfant comprend qu'on se moquera de lui s'il la parle. Ce jour-là, personne ne prend de photo. Alors, bien sûr, il faut enregistrer les anciens, et j'y ai consacré ma carrière. Mais si nous attendons les derniers mots pour nous émouvoir, nous faisons le travail du notaire et non celui du médecin. Ce sont les cours de récréation que je voudrais voir en première page.",
       "questions": [
         {
-          "prompt": "Selon le linguiste, à quel moment une langue commence-t-elle vraiment à mourir ?",
+          "prompt": "Selon la personne qui parle, à quel moment une langue commence-t-elle vraiment à mourir ?",
           "options": [
-            "Quand ses derniers locuteurs deviennent trop âgés.",
             "Quand les enfants ont honte de la parler.",
-            "Quand on cesse de l'enseigner à l'école.",
-            "Quand personne n'a pris soin de l'enregistrer."
+            "Quand personne n'a pris soin de l'enregistrer.",
+            "Quand ses derniers locuteurs deviennent trop âgés.",
+            "Quand on cesse de l'enseigner à l'école."
           ],
           "correct_answer": "Quand les enfants ont honte de la parler.",
-          "explanation": "Elle meurt « le jour où un enfant comprend qu'on se moquera de lui ». La cour d'école est le lieu de cette moquerie : il n'est pas question des cours."
+          "explanation": "Elle meurt « le jour où un enfant comprend qu'on se moquera de lui ». Cette moquerie a lieu dans la cour de récréation : on ne parle pas de l'enseignement de la langue."
         }
       ]
     },
@@ -66,12 +66,12 @@
       "passage_fr": "On me présente souvent comme un adversaire de la gratuité des transports, ce qui est inexact. J'ai simplement le mauvais goût de lire les bilans jusqu'à la dernière page. Que disent-ils ? Que la fréquentation augmente, parfois de moitié, c'est incontestable. Mais d'où vient cette hausse ? Pour l'essentiel, de piétons, de cyclistes, et de gens qui prenaient déjà le bus et le prennent davantage. Les automobilistes, eux, ne regardent pas le prix du ticket. Ils regardent leur montre. Si vous offrez un bus qui passe toutes les quarante minutes, vous offrez surtout de l'attente. Que l'on défende la gratuité au nom de la justice sociale, je l'entends parfaitement. Qu'on me la vende comme un remède aux embouteillages, non.",
       "questions": [
         {
-          "prompt": "Que disent les bilans, selon cet expert ?",
+          "prompt": "Que disent les bilans, selon la personne qui parle ?",
           "options": [
-            "La gratuité attire surtout des automobilistes.",
             "La gratuité n'augmente pas le nombre de voyages.",
+            "La gratuité profite d'abord aux plus aisés.",
             "La gratuité laisse les voitures sur la route.",
-            "La gratuité profite d'abord aux plus aisés."
+            "La gratuité attire surtout des automobilistes."
           ],
           "correct_answer": "La gratuité laisse les voitures sur la route.",
           "explanation": "Les nouveaux trajets sont faits par des piétons, des cyclistes et des habitués du bus. La hausse de la fréquentation, elle, est « incontestable »."
@@ -104,15 +104,15 @@
       "passage_fr": "Je cultive soixante hectares dans la Beauce, et je passe désormais plus de temps avec mes capteurs qu'avec mes bottes. Humidité, azote, vigueur des plants, tout remonte sur l'écran. Est-ce que ça marche ? Oui, je consomme un tiers d'eau en moins, et je ne reviendrai pas en arrière. Mais je vais vous confier une chose que je ne dis pas au vendeur. L'an dernier, l'écran affichait tout en vert, et moi, en traversant la parcelle du fond, j'ai trouvé que ça sentait drôle. C'était un champignon, trois jours avant l'alerte. Mon père aurait dit que le nez, c'est gratuit. Ce qui m'inquiète, au fond, ce n'est pas la machine. C'est que mon fils, qui est meilleur que moi sur l'écran, ne traverse plus la parcelle du fond.",
       "questions": [
         {
-          "prompt": "Qu'est-ce qui inquiète le plus cet agriculteur ?",
+          "prompt": "Qu'est-ce qui inquiète le plus la personne qui parle ?",
           "options": [
-            "Son fils ne voudra pas reprendre l'exploitation.",
-            "Ses appareils donnent trop souvent de fausses alertes.",
             "Son métier dépend de plus en plus des vendeurs.",
-            "Son fils ne va plus voir les champs lui-même."
+            "Son fils ne va plus voir les champs lui-même.",
+            "Son fils ne voudra pas reprendre l'exploitation.",
+            "Ses appareils donnent trop souvent de fausses alertes."
           ],
           "correct_answer": "Son fils ne va plus voir les champs lui-même.",
-          "explanation": "Son fils est très bon sur l'écran, mais « ne traverse plus la parcelle du fond ». L'homme dit que ce n'est pas la machine qui l'inquiète."
+          "explanation": "Son fils est très bon sur l'écran, mais « ne traverse plus la parcelle du fond ». Ce n'est pas la machine elle-même qui pose un problème."
         }
       ]
     },
@@ -123,15 +123,15 @@
       "passage_fr": "Nous vivons l'âge d'or des excuses. Entreprises, vedettes, ministres : pas une semaine sans qu'un visage grave nous dise qu'il est désolé. J'en ai analysé près de quatre cents, et j'en tire une petite grammaire. Il y a l'excuse au conditionnel, « si j'ai pu blesser », qui suggère que la blessure reste à prouver. Il y a l'excuse sans auteur, « des erreurs ont été commises », on se demande bien par qui. Et puis il y a la plus habile, celle qui porte sur vos sentiments, « je regrette que vous l'ayez mal pris ». Autrement dit : c'est vous, le problème. Une excuse véritable est courte, elle est au présent, elle dit « je », et surtout, elle annonce ce qui va changer. Dans ma collection, il y en a onze.",
       "questions": [
         {
-          "prompt": "Selon la chercheuse, quelle excuse est la plus habile ?",
+          "prompt": "Parmi les excuses décrites, laquelle est la plus habile ?",
           "options": [
+            "Celle qui promet un changement rapide.",
             "Celle qui met en doute l'existence de la blessure.",
             "Celle qui fait porter la faute à la victime.",
-            "Celle qui ne dit pas qui a commis l'erreur.",
-            "Celle qui promet un changement rapide."
+            "Celle qui ne dit pas qui a commis l'erreur."
           ],
           "correct_answer": "Celle qui fait porter la faute à la victime.",
-          "explanation": "« Je regrette que vous l'ayez mal pris » veut dire : « c'est vous, le problème ». Les deux premières formes existent aussi, mais elle appelle celle-ci « la plus habile »."
+          "explanation": "« Je regrette que vous l'ayez mal pris » veut dire : « c'est vous, le problème ». Les deux premières formes existent aussi, mais c'est celle-ci qui est appelée « la plus habile »."
         }
       ]
     },
@@ -142,12 +142,12 @@
       "passage_fr": "Personne ne se vante, dans un dîner, de dessiner des prisons. Moi, j'ai cessé de mentir le jour où j'ai compris ce qui gênait mes interlocuteurs. Ce n'est pas le béton. C'est l'idée qu'on puisse y soigner la lumière. « Ils ne sont pas à l'hôtel », me dit-on. Certes. Mais neuf détenus sur dix sortiront un jour, et ils iront habiter à côté de chez quelqu'un, peut-être de chez vous. Je dessine donc des fenêtres pour leurs futurs voisins. Dans l'établissement que nous avons livré dans le Nord, on a remplacé les longs couloirs par de petites unités où l'on cuisine soi-même. Les agressions contre les gardiens ont diminué d'un tiers. Appelez cela de la bonté si vous voulez. J'appelle cela du calcul.",
       "questions": [
         {
-          "prompt": "Comment l'architecte justifie-t-elle son travail ?",
+          "prompt": "Comment la personne qui parle justifie-t-elle son travail ?",
           "options": [
             "Elle croit que la beauté rend les gens meilleurs.",
             "Elle estime que tout détenu mérite le même respect.",
-            "Elle pense à la vie qui suivra la prison.",
-            "Elle cherche à construire des prisons moins coûteuses."
+            "Elle cherche à construire des prisons moins coûteuses.",
+            "Elle pense à la vie qui suivra la prison."
           ],
           "correct_answer": "Elle pense à la vie qui suivra la prison.",
           "explanation": "Neuf détenus sur dix sortiront, et elle dessine « pour leurs futurs voisins ». Elle refuse qu'on parle de bonté : elle parle de « calcul », mais il ne s'agit pas d'argent."
@@ -195,16 +195,16 @@
     {
       "bank_id": "tcf-co-c1-011",
       "checked": false,
-      "title": "Une juge face aux adolescents",
+      "title": "Au tribunal pour enfants",
       "passage_fr": "Vingt ans que je suis juge des enfants, et l'on me demande encore si je suis sévère ou indulgente. Comme si c'était un réglage, une sorte de thermostat. Je vais vous raconter Dylan. Seize ans, quatorze vols de scooters. J'aurais pu l'envoyer en foyer. Je lui ai demandé ce qu'il faisait des scooters. Il les démontait, il les remontait mieux, et il les abandonnait. Je l'ai placé chez un mécanicien, avec l'obligation de rembourser les victimes, et croyez-moi, il a trouvé cela bien plus dur que le foyer. Il a voulu arrêter deux fois. Est-ce que cela marche toujours ? Non. J'ai aussi des échecs, et ils me réveillent la nuit. Mais une peine que l'on aurait pu prononcer sans avoir rencontré le jeune, pour moi, ce n'est pas de la justice.",
       "questions": [
         {
-          "prompt": "Que pensait Dylan de la décision de la juge ?",
+          "prompt": "Que pensait Dylan de la décision prise ?",
           "options": [
-            "Il la trouvait injuste envers sa famille.",
-            "Il la jugeait plus lourde qu'un séjour en foyer.",
             "Il y voyait enfin une chance d'apprendre.",
-            "Il était soulagé d'éviter le foyer."
+            "Il était soulagé d'éviter le foyer.",
+            "Il la trouvait injuste envers sa famille.",
+            "Il la jugeait plus lourde qu'un séjour en foyer."
           ],
           "correct_answer": "Il la jugeait plus lourde qu'un séjour en foyer.",
           "explanation": "Le travail chez le mécanicien, avec le remboursement des victimes, était pour lui « bien plus dur que le foyer ». Il a même voulu arrêter deux fois."
@@ -218,12 +218,12 @@
       "passage_fr": "Un milliardaire, sorti quelques minutes de l'atmosphère, a déclaré à son retour qu'il avait enfin compris la fragilité de la Terre. Je m'en réjouis pour lui. J'aurais pu lui prêter un livre. Ne me faites pas dire que l'espace est un caprice : je dirige un observatoire, je dois aux satellites la moitié de ce que je sais du climat. C'est précisément pour cela que le mélange des genres m'exaspère. On nous explique que ces promenades financeront la science. J'attends les chiffres. Pour l'instant, les seules publications que ces vols ont produites sont des photos de vacances. En revanche, chaque lancement laisse dans la haute atmosphère des particules dont nous, scientifiques, commençons à peine à mesurer les effets. Voilà au moins un sujet d'étude.",
       "questions": [
         {
-          "prompt": "Selon la scientifique, qu'ont apporté ces vols jusqu'à présent ?",
+          "prompt": "Selon la personne qui parle, qu'ont apporté ces vols jusqu'à présent ?",
           "options": [
             "De l'argent pour les laboratoires publics.",
+            "De la pollution et des images sans valeur scientifique.",
             "Un nouvel intérêt du public pour la science.",
-            "Des données utiles sur l'état du climat.",
-            "De la pollution et des images sans valeur scientifique."
+            "Des données utiles sur l'état du climat."
           ],
           "correct_answer": "De la pollution et des images sans valeur scientifique.",
           "explanation": "Elle parle de « photos de vacances » et de particules laissées dans l'atmosphère. Les données sur le climat viennent des satellites, et l'argent promis, elle l'attend encore."
@@ -237,11 +237,11 @@
       "passage_fr": "En vidant l'armoire de ma grand-mère, j'ai trouvé une photo coupée aux ciseaux. On y voit ma grand-mère, jeune, à Oran, et sur son épaule, une main. Le reste a disparu. J'ai interrogé tout le monde. Mes oncles ont regardé leurs chaussures, une cousine a changé de sujet avec une maladresse touchante. J'aurais pu enquêter, je suis documentariste, c'est mon métier de tirer les fils. J'ai même commencé. Puis j'ai pensé à ceci : elle aurait pu jeter la photo. Elle aurait pu la garder entière. Elle a choisi de couper, et de laisser la main. Ce n'est pas un secret mal caché, c'est une phrase, et elle s'arrête où elle a voulu. Mon film s'appelle « La Main ». Il ne donne aucune réponse, et l'on me l'a beaucoup reproché.",
       "questions": [
         {
-          "prompt": "Pourquoi la documentariste a-t-elle renoncé à son enquête ?",
+          "prompt": "Pourquoi la personne qui parle a-t-elle renoncé à son enquête ?",
           "options": [
+            "Elle a vu dans la photo un message volontaire.",
             "Elle a craint de découvrir une histoire douloureuse.",
             "Sa famille lui a demandé d'arrêter.",
-            "Elle a vu dans la photo un message volontaire.",
             "Elle a compris qu'elle ne trouverait aucune preuve."
           ],
           "correct_answer": "Elle a vu dans la photo un message volontaire.",
@@ -275,14 +275,14 @@
       "passage_fr": "Regardez la carte du monde accrochée dans votre école. Le Groenland y paraît aussi vaste que l'Afrique, qui est pourtant environ quatorze fois plus grande. Est-ce un mensonge ? Pas vraiment. Cette projection a été conçue au seizième siècle pour les marins, auxquels elle permet de garder un cap en traçant une droite. À cette fin, elle est admirable. L'ennui, c'est qu'on l'a décrochée du navire pour la clouer au mur, et qu'on a oublié en route de dire à quoi elle servait. Mes étudiants me réclament alors la carte juste. Je les désole : on ne déplie pas une sphère sans la déchirer quelque part. Il n'existe pas de carte innocente. Il existe des cartes qui avouent ce qu'elles sacrifient, et d'autres qui le taisent.",
       "questions": [
         {
-          "prompt": "Pourquoi le géographe déçoit-il ses étudiants ?",
+          "prompt": "Pourquoi les étudiants de la personne qui parle sont-ils déçus ?",
           "options": [
-            "Il leur dit que la carte exacte n'existe pas.",
-            "Il leur demande de dessiner eux-mêmes une carte.",
-            "Il préfère les cartes anciennes aux nouvelles.",
-            "Il refuse de corriger la carte de l'école."
+            "On préfère leur montrer des cartes anciennes.",
+            "On leur dit que la carte exacte n'existe pas.",
+            "On refuse de corriger la carte de l'école.",
+            "On leur demande de dessiner eux-mêmes une carte."
           ],
-          "correct_answer": "Il leur dit que la carte exacte n'existe pas.",
+          "correct_answer": "On leur dit que la carte exacte n'existe pas.",
           "explanation": "Ils réclament « la carte juste », mais on ne peut pas déplier une sphère sans la déchirer. Chaque carte sacrifie donc quelque chose."
         }
       ]

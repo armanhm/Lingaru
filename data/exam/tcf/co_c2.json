@@ -28,15 +28,15 @@
       "passage_fr": "On me félicite pour l'acquisition de ce manuscrit, et l'on s'extasie sur sa propreté : pas une rature, une écriture de premier communiant. Je n'ai pas le cœur de détromper les donateurs, mais entre nous, c'est ce qui le rend si pauvre. Il s'agit d'une mise au net, d'un texte en habit du dimanche. J'aurais donné dix pages de cette calligraphie pour un seul brouillon, une seule de ces feuilles où la phrase boite, revient sur ses pas, essaie trois adjectifs et les congédie. La rature, c'est la pensée prise sur le fait. Aujourd'hui, l'écran ne garde rien de ces repentirs ; il nous livre des œuvres sans enfance. Nos successeurs croiront que nous écrivions d'un seul jet. Quelle réputation imméritée nous allons avoir !",
       "questions": [
         {
-          "prompt": "Que croiront, selon lui, les générations futures ?",
+          "prompt": "Que croiront, selon cette personne, les générations futures ?",
           "options": [
-            "Que nous ne savions plus écrire à la main.",
             "Que nous écrivions sans hésiter.",
-            "Que nous avions peu de choses à dire.",
-            "Que nous avons détruit nos brouillons."
+            "Que nous avons détruit nos brouillons.",
+            "Que nous ne savions plus écrire à la main.",
+            "Que nous avions peu de choses à dire."
           ],
           "correct_answer": "Que nous écrivions sans hésiter.",
-          "explanation": "On croira que « nous écrivions d'un seul jet », car l'écran ne garde pas les corrections. Il ajoute avec ironie que cette réputation sera « imméritée »."
+          "explanation": "On croira que « nous écrivions d'un seul jet », car l'écran ne garde pas les corrections. Cette réputation, est-il dit avec ironie, sera « imméritée »."
         }
       ]
     },
@@ -49,8 +49,8 @@
         {
           "prompt": "Que pense l'orateur des gens toujours calmes ?",
           "options": [
-            "Ils ne lui inspirent pas confiance.",
             "Ils savent mieux que lui étudier un dossier.",
+            "Ils ne lui inspirent pas confiance.",
             "Ils lui rappellent sa propre jeunesse.",
             "Ils sont les seuls à faire avancer les choses."
           ],
@@ -104,15 +104,15 @@
       "passage_fr": "Nos aïeux tenaient salon, nous tenons des positions. Je le constate sans aigreur, et d'abord sur moi-même : dans une discussion, j'écoute rarement l'autre, je guette la fin de sa phrase comme on guette une place de stationnement. La conversation, la vraie, suppose une chose presque scandaleuse aujourd'hui, à savoir que l'on puisse en sortir avec une idée que l'on n'avait pas en entrant, et que l'on ne sache plus très bien à qui elle appartient. Il ne s'agit pas d'être d'accord ; les gens d'accord n'ont rien à se dire, ils se récitent. Il s'agit de consentir à être dérangé. On me demande parfois quel est le secret des bons causeurs. Je n'en ai connu que trois ou quatre. À la réflexion, je serais bien en peine de citer un seul de leurs mots. Je me souviens seulement des miens.",
       "questions": [
         {
-          "prompt": "Que sous-entend la dernière phrase de l'oratrice ?",
+          "prompt": "Que sous-entend la dernière phrase de ce texte ?",
           "options": [
-            "Elle a perdu la mémoire de ces conversations.",
-            "Les bons causeurs l'ont empêchée de s'exprimer.",
             "Les bons causeurs disaient souvent la même chose.",
-            "Elle parlait mieux en compagnie de ces personnes."
+            "Ces conversations n'avaient pas beaucoup d'intérêt.",
+            "Les bons causeurs parlaient trop pour laisser les autres s'exprimer.",
+            "Les bons causeurs aidaient les autres à bien parler."
           ],
-          "correct_answer": "Elle parlait mieux en compagnie de ces personnes.",
-          "explanation": "Elle ne se souvient que de ses propres mots : près d'eux, c'est elle qui était brillante. Leur secret était donc de donner la parole, pas de la prendre."
+          "correct_answer": "Les bons causeurs aidaient les autres à bien parler.",
+          "explanation": "La personne ne se souvient que de ses propres mots : avec eux, on devenait brillant soi-même. Leur secret était donc de donner la parole, pas de la prendre."
         }
       ]
     },
@@ -150,7 +150,7 @@
             "Il souhaitait qu'il s'entraîne sans rien gâcher."
           ],
           "correct_answer": "Il voulait voir s'il oserait la critiquer.",
-          "explanation": "Le maître savait que la planche ne valait rien et attendait que l'apprenti le dise. L'homme fait maintenant la même chose avec ses apprentis et reçoit, lui aussi, des « réponses polies »."
+          "explanation": "Le maître savait que la planche ne valait rien et attendait que l'apprenti le dise. L'ancien apprenti fait maintenant la même chose et reçoit, lui aussi, des « réponses polies »."
         }
       ]
     },

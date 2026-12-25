@@ -74,7 +74,7 @@
             "Le professeur du mercredi va partir."
           ],
           "correct_answer": "Le niveau d'Elias est plutôt bon.",
-          "explanation": "Le professeur pense qu'Elias s'ennuierait avec les débutants. Le prix est le même, et les enfants du samedi sont plus âgés, pas plus jeunes."
+          "explanation": "Le professeur pense qu'Elias s'ennuierait avec les débutants. Les enfants du samedi sont un peu plus âgés, mais on ne dit pas qu'Elias s'entend mieux avec eux."
         }
       ]
     },
@@ -161,15 +161,15 @@
       "passage_fr": "Pendant vingt ans, j'ai été journaliste. J'aimais écrire, mais je ne supportais plus de courir partout et de répondre au téléphone la nuit. À 45 ans, j'ai suivi une formation de plombier. Mes parents ont cru que j'étais malade ! Aujourd'hui, je gagne à peu près la même chose, mais mes journées ont une fin. Et puis, quand je répare une fuite, le résultat se voit tout de suite. Ce qui me manque ? Mes collègues, un peu. Alors une fois par mois, on déjeune ensemble, et c'est moi qui répare leurs robinets.",
       "questions": [
         {
-          "prompt": "Pourquoi cet homme a-t-il quitté son premier métier ?",
+          "prompt": "Pourquoi cette personne a-t-elle quitté son premier métier ?",
           "options": [
-            "Il voulait gagner davantage.",
-            "Il en avait assez d'écrire.",
-            "Il ne supportait plus le rythme.",
-            "Il s'entendait mal avec ses collègues."
+            "Elle en avait assez d'écrire.",
+            "Elle s'entendait mal avec ses collègues.",
+            "Elle voulait gagner davantage.",
+            "Elle ne supportait plus le rythme."
           ],
-          "correct_answer": "Il ne supportait plus le rythme.",
-          "explanation": "Il en avait assez de courir partout et de répondre au téléphone la nuit. Il aimait écrire, et ses anciens collègues lui manquent un peu."
+          "correct_answer": "Elle ne supportait plus le rythme.",
+          "explanation": "Cette personne en avait assez de courir partout et de répondre au téléphone la nuit. Elle aimait écrire, et ses anciens collègues lui manquent un peu."
         }
       ]
     },
@@ -184,8 +184,8 @@
           "options": [
             "Ils reçoivent la même somme pour chaque visite.",
             "Ils parlent peu de leur vie personnelle.",
-            "Ils préparent leurs visites avec des historiens.",
-            "Ils ne donnent pas toujours des dates exactes."
+            "Ils ne donnent pas toujours des dates exactes.",
+            "Ils préparent leurs visites avec des historiens."
           ],
           "correct_answer": "Ils ne donnent pas toujours des dates exactes.",
           "explanation": "Les guides « se trompent parfois de date, mais ils racontent leur vie ». Chacun paie ce qu'il veut, donc la somme change à chaque visite."
@@ -245,7 +245,7 @@
             "Il a oublié un objet sur place."
           ],
           "correct_answer": "Une personne souhaite le remercier.",
-          "explanation": "La dame qu'il a aidée aimerait lui dire merci. Il n'est pas responsable de la chute, et la guitare aide seulement à le reconnaître."
+          "explanation": "La dame qu'il a aidée aimerait lui dire merci. Elle est tombée devant la bibliothèque : ce n'était pas un accident de voiture. La guitare aide seulement à le reconnaître."
         }
       ]
     },
@@ -275,14 +275,14 @@
       "passage_fr": "Chers lecteurs, à partir du mois prochain, vous ne paierez plus d'amende si vous rendez vos livres en retard. Cela peut vous étonner ! Mais nous avons remarqué une chose : beaucoup de gens avaient honte de leur retard, alors ils ne revenaient plus du tout, et nous perdions à la fois les livres et les lecteurs. Désormais, vous ne pourrez simplement plus emprunter tant que vous n'aurez pas rendu vos anciens livres. Alors regardez sous votre lit, et revenez nous voir !",
       "questions": [
         {
-          "prompt": "Que se passe-t-il maintenant quand on rend un livre en retard ?",
+          "prompt": "Avec la nouvelle règle, que se passe-t-il si on n'a pas rendu ses livres à temps ?",
           "options": [
-            "On perd sa carte pendant un mois.",
-            "On paie une amende plus petite.",
+            "On ne peut pas en prendre d'autres avant de les rendre.",
             "On doit offrir un livre à la bibliothèque.",
-            "On n'a pas droit à d'autres livres avant."
+            "On perd sa carte pendant un mois.",
+            "On paie une amende plus petite."
           ],
-          "correct_answer": "On n'a pas droit à d'autres livres avant.",
+          "correct_answer": "On ne peut pas en prendre d'autres avant de les rendre.",
           "explanation": "On ne peut plus emprunter tant qu'on n'a pas rendu les anciens livres. Il n'y a plus d'amende du tout."
         }
       ]
@@ -294,15 +294,15 @@
       "passage_fr": "Ma question du jour vient de Fanta, qui habite au sixième étage et qui voudrait des tomates sur son balcon. Fanta, c'est possible, mais attention à trois choses. D'abord, demandez si votre balcon supporte le poids, car la terre mouillée est très lourde. Ensuite, choisissez de petites tomates, elles résistent mieux au vent. Enfin, et c'est l'erreur classique, n'arrosez pas tous les jours : touchez la terre avec le doigt, et si elle est encore humide, attendez. Vos voisins du dessous vous diront merci !",
       "questions": [
         {
-          "prompt": "Quelle erreur fait-on souvent, d'après le jardinier ?",
+          "prompt": "Quelle erreur fait-on souvent, d'après cette émission ?",
           "options": [
-            "On donne trop d'eau aux plantes.",
             "On récolte les tomates trop tôt.",
             "On choisit une terre trop légère.",
-            "On place les plantes en plein vent."
+            "On place les plantes en plein vent.",
+            "On donne trop d'eau aux plantes."
           ],
           "correct_answer": "On donne trop d'eau aux plantes.",
-          "explanation": "« L'erreur classique », c'est d'arroser tous les jours, même quand la terre est humide. Les petites tomates, au contraire, sont un bon choix."
+          "explanation": "« L'erreur classique », c'est d'arroser tous les jours, même quand la terre est humide. On parle aussi du vent, mais seulement pour conseiller de petites tomates."
         }
       ]
     },
@@ -427,12 +427,12 @@
       "passage_fr": "Mon patron voulait que je travaille à la maison cinq jours sur cinq. J'ai demandé à venir au bureau deux jours. Il n'a pas compris : « Mais tu habites à une heure d'ici ! » Oui, justement. Dans le train, je lis, je regarde le paysage, je suis tranquille. À la maison, j'ai deux adolescents, un chien et un lave-linge qui m'appelle. Et puis, les bonnes idées, chez nous, elles arrivent toujours à la machine à café. Il a accepté, et maintenant il vient lui-même le jeudi.",
       "questions": [
         {
-          "prompt": "Que pense cette femme de son trajet en train ?",
+          "prompt": "Que pense cette personne de son trajet en train ?",
           "options": [
             "Il lui offre un moment de calme.",
-            "Il lui donne l'occasion de parler avec des gens.",
             "Il l'oblige à se lever trop tôt.",
-            "Il lui permet d'avancer dans son travail."
+            "Il lui permet d'avancer dans son travail.",
+            "Il lui donne l'occasion de parler avec des gens."
           ],
           "correct_answer": "Il lui offre un moment de calme.",
           "explanation": "Dans le train, elle lit et regarde le paysage, elle est tranquille. Les discussions et les idées, c'est au bureau, à la machine à café."
@@ -449,11 +449,11 @@
           "prompt": "Pourquoi cette langue a-t-elle presque disparu ?",
           "options": [
             "Les jeunes la trouvaient ridicule.",
-            "De nouveaux moyens l'ont remplacée.",
+            "On a trouvé d'autres moyens de se parler.",
             "Les familles sont parties en ville.",
             "L'école a interdit de la parler."
           ],
-          "correct_answer": "De nouveaux moyens l'ont remplacée.",
+          "correct_answer": "On a trouvé d'autres moyens de se parler.",
           "explanation": "Avec les machines, puis le téléphone, on n'en avait plus besoin. Aujourd'hui, au contraire, des jeunes l'apprennent."
         }
       ]
@@ -503,15 +503,15 @@
       "passage_fr": "Chez moi, il y a trente-deux horloges, et aucune ne donne la même heure. Ça rend mes invités fous ! Je les achète cassées, dans les marchés, et je les répare le soir. Ma mère était infirmière, elle travaillait la nuit, et le tic-tac de l'horloge me tenait compagnie. Je crois que ça vient de là. On m'a proposé beaucoup d'argent pour certaines. Je n'en vends jamais. Par contre, j'en offre parfois, quand des amis ont un bébé. Je leur dis : ce sera votre premier bruit de nuit, avant le petit.",
       "questions": [
         {
-          "prompt": "D'où vient la passion de cet homme ?",
+          "prompt": "D'où vient la passion de cette personne ?",
           "options": [
-            "D'un souvenir de son enfance.",
+            "D'un cadeau reçu à la naissance.",
             "D'une rencontre dans un marché.",
-            "De son métier de réparateur.",
-            "D'un cadeau reçu à la naissance."
+            "D'un souvenir de son enfance.",
+            "De son métier de réparateur."
           ],
           "correct_answer": "D'un souvenir de son enfance.",
-          "explanation": "Quand il était petit, sa mère travaillait la nuit et l'horloge lui tenait compagnie. Il achète ses horloges dans les marchés, mais sa passion est plus ancienne."
+          "explanation": "Dans son enfance, sa mère travaillait la nuit et l'horloge lui tenait compagnie. Elle achète ses horloges dans les marchés, mais sa passion est plus ancienne."
         }
       ]
     },
@@ -524,9 +524,9 @@
         {
           "prompt": "Que doivent savoir les adolescents avant de partir ?",
           "options": [
+            "Ils ne choisiront pas toujours l'heure des pauses.",
             "Ils devront s'occuper de l'âne le soir.",
             "Ils marcheront devant le groupe.",
-            "Ils ne choisiront pas toujours l'heure des pauses.",
             "Ils porteront eux-mêmes leur sac."
           ],
           "correct_answer": "Ils ne choisiront pas toujours l'heure des pauses.",

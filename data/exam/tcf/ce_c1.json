@@ -39,15 +39,15 @@
       "text_fr": "En 2019, l'atelier de restauration de la ville imaginaire de Sarrebourg-les-Eaux reçut un tableau dont le ciel, d'un brun maussade, avait nourri des générations de commentaires. On y lisait le tourment du peintre, voire le pressentiment d'une guerre. Le nettoyage révéla un bleu presque joyeux : le brun n'était que du vernis vieilli.\nL'anecdote, inventée par une conservatrice pour ses étudiants, a le mérite de poser le problème dans toute sa cruauté. Que devait-on préserver ? L'œuvre telle que l'artiste l'avait achevée, ou celle que deux siècles de regards avaient fini par constituer ? Les partisans du nettoyage invoquent la fidélité à l'auteur. Encore faut-il admettre que les pigments ont eux-mêmes évolué, que certaines couleurs ont pâli tandis que d'autres viraient, et que l'on ne revient jamais à l'état premier, mais à un troisième état, inédit, que nul n'a contemplé avant nous.\nFaut-il pour autant laisser les toiles s'éteindre sous la crasse au nom du respect du temps ? Ce serait confondre l'histoire avec la négligence. La déontologie contemporaine a tranché avec modestie : intervenir le moins possible, documenter chaque geste, et n'employer que des matériaux que d'autres, plus savants ou plus scrupuleux, pourront retirer. Le restaurateur accepte ainsi une condition singulière parmi les gens de métier : travailler de telle sorte que l'on puisse, demain, effacer son travail.",
       "questions": [
         {
-          "prompt": "À quoi sert l'histoire du tableau au ciel brun ?",
+          "prompt": "Qu'a révélé le nettoyage du tableau au ciel brun ?",
           "options": [
-            "À montrer qu'un nettoyage peut détruire une œuvre.",
-            "À montrer qu'on a prêté au peintre une intention qu'il n'avait pas.",
-            "À rappeler que les couleurs pâlissent avec les siècles.",
-            "À illustrer la difficulté de dater un tableau ancien."
+            "Le tableau était plus ancien qu'on ne le pensait.",
+            "Le peintre n'avait pas voulu un ciel si sombre.",
+            "Une première restauration avait abîmé l'œuvre.",
+            "Les couleurs du ciel avaient pâli avec les siècles."
           ],
-          "correct_answer": "À montrer qu'on a prêté au peintre une intention qu'il n'avait pas.",
-          "explanation": "On voyait dans le ciel brun le tourment du peintre, alors que ce brun venait d'un vernis vieilli. Le nettoyage n'a rien détruit : il a révélé un bleu."
+          "correct_answer": "Le peintre n'avait pas voulu un ciel si sombre.",
+          "explanation": "Le brun du ciel « n'était que du vernis vieilli » : dessous, il y avait un bleu presque joyeux. On y lisait donc à tort le tourment du peintre. Le ciel n'avait pas pâli, il avait foncé."
         },
         {
           "prompt": "Quel principe guide aujourd'hui les restaurateurs, d'après le texte ?",
@@ -88,7 +88,7 @@
             "Le comparer à sa propre expérience."
           ],
           "correct_answer": "Demander comment et par qui il a été établi.",
-          "explanation": "Il faut s'enquérir « de la manière dont on a compté » et de l'intérêt « du compteur ». Elle ne demande pas de s'en remettre aux spécialistes."
+          "explanation": "Il faut s'enquérir « de la manière dont on a compté » et de l'intérêt de la personne qui a compté. Elle ne demande pas de s'en remettre aux spécialistes."
         }
       ]
     },
@@ -164,7 +164,7 @@
             "Le relecteur a remarqué trop tard une erreur du récit.",
             "La phrase corrigée n'avait plus rien de personnel.",
             "Le logiciel a mal compris l'âge du personnage.",
-            "Le romancier a supprimé un personnage sur ses conseils."
+            "La romancière a supprimé un personnage sur ses conseils."
           ],
           "correct_answer": "La phrase corrigée n'avait plus rien de personnel.",
           "explanation": "La nouvelle phrase est correcte, mais elle efface la façon de parler si particulière de la vieille dame. C'est une image : l'histoire elle-même ne change pas."

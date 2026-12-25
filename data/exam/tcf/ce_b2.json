@@ -17,7 +17,7 @@
             "Des contraintes arrivées avant les avantages annoncés."
           ],
           "correct_answer": "Des contraintes arrivées avant les avantages annoncés.",
-          "explanation": "Elle dit qu'on a retiré la voiture « avant de donner le reste » : le stationnement est payant, mais le cabinet médical promis n'existe pas encore. Elle ne parle pas de consultation."
+          "explanation": "Elle dit : « On nous a retiré la voiture avant de nous donner le reste. » Le stationnement est payant, mais le cabinet médical promis n'existe pas encore. Elle ne dit pas que l'on aurait dû demander l'avis des habitants."
         },
         {
           "prompt": "Selon Salima Ouardi, qu'aurait-il fallu faire ?",
@@ -88,7 +88,7 @@
             "Pour éviter que les agriculteurs soient mal payés."
           ],
           "correct_answer": "Pour éviter que les agriculteurs soient mal payés.",
-          "explanation": "L'affichage sert à « éviter cette dérive », c'est-à-dire la baisse du revenu des agriculteurs. Le texte ne parle ni d'une règle ni d'une hausse des prix."
+          "explanation": "L'affichage sert à « éviter cette dérive », c'est-à-dire la baisse du revenu des agriculteurs. Le texte ne parle pas d'une hausse des prix, et l'origine des légumes n'est pas en question."
         }
       ]
     },
@@ -191,23 +191,23 @@
         {
           "prompt": "Que révèle l'étude de Maud Kerrien ?",
           "options": [
+            "Le livreur n'est souvent pas la cause de la mauvaise note.",
             "Les clients satisfaits oublient souvent de noter.",
             "Les clients notent plus sévèrement les nouveaux livreurs.",
-            "Les mauvaises notes visent souvent un autre problème que le livreur.",
             "Les notes varient beaucoup d'une ville à l'autre."
           ],
-          "correct_answer": "Les mauvaises notes visent souvent un autre problème que le livreur.",
+          "correct_answer": "Le livreur n'est souvent pas la cause de la mauvaise note.",
           "explanation": "Dans plus de quatre cas sur dix, la mauvaise note concerne la pluie, le plat ou une adresse mal enregistrée. L'étude ne compare ni les villes ni les livreurs entre eux."
         },
         {
           "prompt": "Comment l'auteur juge-t-il les entreprises qui séparent les questions ?",
           "options": [
-            "Elles avancent, mais une personne doit encore vérifier.",
             "Elles cherchent à cacher les mauvais résultats.",
+            "Elles progressent, mais un contrôle humain reste nécessaire.",
             "Elles ont enfin réglé le problème des notes.",
             "Elles compliquent inutilement la tâche des clients."
           ],
-          "correct_answer": "Elles avancent, mais une personne doit encore vérifier.",
+          "correct_answer": "Elles progressent, mais un contrôle humain reste nécessaire.",
           "explanation": "Pour lui, « c'est un progrès, à condition qu'un être humain examine les notes avant toute sanction ». Le problème n'est donc pas encore réglé."
         }
       ]
@@ -222,8 +222,8 @@
           "prompt": "Dans quel état d'esprit la narratrice monte-t-elle au grenier ?",
           "options": [
             "Inquiète de ce qu'elle va y trouver.",
-            "Pressée de terminer cette tâche.",
             "Flattée que la famille lui fasse confiance.",
+            "Pressée de terminer cette tâche.",
             "Émue de retrouver les objets de sa tante."
           ],
           "correct_answer": "Pressée de terminer cette tâche.",
@@ -403,7 +403,7 @@
     {
       "bank_id": "tcf-ce-b2-015",
       "checked": false,
-      "title": "La cloche du village",
+      "title": "Les cloches du village",
       "text_fr": "Tout a commencé par une lettre anonyme déposée à la mairie de Rocheplane : les cloches de l'église, qui sonnent toutes les heures depuis deux siècles, empêcheraient les vacanciers de dormir. Le maire, Lucien Astruc, l'a affichée sur la place, persuadé de provoquer un éclat de rire général. Il s'est trompé. En quelques jours, le village s'est coupé en deux.\nLes uns ont crié au scandale : si l'on vient à la campagne, il faut en accepter les bruits, coqs et tracteurs compris. Les autres, et parmi eux des familles installées depuis toujours, ont avoué à voix basse qu'ils n'auraient rien contre quelques heures de silence. Une habitante de quatre-vingt-neuf ans a surpris tout le monde : « Pendant la journée, je les aime. À trois heures du matin, je les déteste depuis 1960, mais on ne me l'avait jamais demandé. »\nLe conseil municipal a finalement coupé la poire en deux : les cloches se taisent désormais de 23 h à 6 h. Quant à l'auteur de la lettre, on le cherche encore. Le maire a son idée, mais il préfère la garder pour lui : il paraît que l'écriture ressemble beaucoup à celle de sa femme.",
       "questions": [
         {

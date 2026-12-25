@@ -30,12 +30,12 @@
         {
           "prompt": "Que doit faire une personne qui pense n'avoir aucun talent ?",
           "options": [
-            "Suivre d'abord un cours de bricolage.",
-            "Attendre la prochaine réunion d'accueil.",
+            "Proposer quelque chose de simple, comme de la compagnie.",
+            "Payer pour les services qu'elle reçoit.",
             "Recevoir des services sans en donner.",
-            "Proposer une aide simple, comme des courses."
+            "Suivre d'abord un cours de bricolage."
           ],
-          "correct_answer": "Proposer une aide simple, comme des courses.",
+          "correct_answer": "Proposer quelque chose de simple, comme de la compagnie.",
           "explanation": "Tout le monde doit proposer au moins un service, mais « faire les courses d'un voisin » ou lui tenir compagnie compte aussi. On ne peut donc pas seulement recevoir."
         }
       ]
@@ -49,8 +49,8 @@
         {
           "prompt": "De quoi Claire se plaint-elle ?",
           "options": [
-            "D'un groupe plus grand que prévu.",
             "D'une erreur dans le prix du cours.",
+            "D'un groupe plus grand que prévu.",
             "D'un cours annulé sans explication.",
             "D'un professeur souvent absent."
           ],
@@ -69,9 +69,9 @@
           "prompt": "Quelle difficulté le projet rencontre-t-il ?",
           "options": [
             "Peu de clients pensent à rapporter leurs bouteilles.",
-            "Des producteurs tiennent à leurs propres bouteilles.",
             "Les magasins manquent de place pour les bouteilles.",
-            "Le lavage des bouteilles coûte trop cher."
+            "Le lavage des bouteilles coûte trop cher.",
+            "Des producteurs tiennent à leurs propres bouteilles."
           ],
           "correct_answer": "Des producteurs tiennent à leurs propres bouteilles.",
           "explanation": "Certains producteurs ne veulent pas changer la forme de leurs bouteilles. Les clients, eux, aiment ce système."
@@ -131,7 +131,7 @@
             "En ouvrant la cantine plus longtemps."
           ],
           "correct_answer": "En ouvrant la cantine plus longtemps.",
-          "explanation": "La cantine ouvre maintenant une demi-heure plus tôt. Le texte dit qu'aucune embauche n'est prévue, et le prix ne change pas."
+          "explanation": "La direction a décidé d'ouvrir la cantine une demi-heure plus tôt. Le texte dit qu'aucune embauche n'est prévue, et aucun horaire n'est réservé aux boursiers."
         }
       ]
     },

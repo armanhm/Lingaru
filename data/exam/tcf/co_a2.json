@@ -36,7 +36,7 @@
             "Aller voir le jardin."
           ],
           "correct_answer": "Déposer leurs affaires.",
-          "explanation": "Le guide dit : « Laissez vos sacs à l'entrée. » Le jardin, c'est à la fin de la visite."
+          "explanation": "On dit aux visiteurs : « Laissez vos sacs à l'entrée. » Le jardin, c'est à la fin de la visite."
         }
       ]
     },
@@ -63,7 +63,7 @@
       "bank_id": "tcf-co-a2-004",
       "checked": false,
       "title": "Un problème de téléphone",
-      "passage_fr": "Bonjour, je vous appelle parce que j'ai acheté un téléphone chez vous il y a trois jours. Il s'allume et je peux envoyer des messages, mais quand quelqu'un m'appelle, je n'entends rien du tout. J'ai demandé à mon fils, il n'a pas trouvé la solution. Est-ce que je peux passer cet après-midi ?",
+      "passage_fr": "Bonjour, je vous appelle parce que j'ai acheté un téléphone chez vous il y a trois jours. Il s'allume et je peux envoyer des messages, mais quand je réponds à un appel, je n'entends rien du tout. J'ai demandé à mon fils, il n'a pas trouvé la solution. Est-ce que je peux passer cet après-midi ?",
       "questions": [
         {
           "prompt": "Quel est le problème avec ce téléphone ?",
@@ -74,7 +74,7 @@
             "Il s'éteint pendant les appels."
           ],
           "correct_answer": "On n'entend pas la personne qui appelle.",
-          "explanation": "Quand quelqu'un appelle, la cliente n'entend rien du tout. Le téléphone s'allume et les messages partent bien."
+          "explanation": "Pendant un appel, on n'entend rien du tout. Le téléphone s'allume et les messages partent bien."
         }
       ]
     },
@@ -169,7 +169,7 @@
             "De rester chez elles à cause du vent."
           ],
           "correct_answer": "De laisser leur voiture à la maison.",
-          "explanation": "Des rues sont fermées aux voitures : il faut venir à pied ou en autobus. L'autobus est gratuit, donc il n'y a pas de billet à acheter."
+          "explanation": "Des rues sont fermées aux voitures : il faut venir à pied ou en autobus. Pour le vent, la radio conseille seulement de prendre une bonne veste."
         }
       ]
     },
@@ -256,10 +256,10 @@
       "passage_fr": "Aujourd'hui, je vous propose une omelette aux légumes. C'est facile, pas cher, et prêt en vingt minutes. Coupez une courgette et une tomate, puis faites-les cuire d'abord toutes seules. C'est mon secret ! Si vous les mélangez tout de suite aux œufs, il y a trop d'eau. Bon appétit !",
       "questions": [
         {
-          "prompt": "Quel est le conseil du cuisinier ?",
+          "prompt": "Quel conseil donne-t-on dans cette recette ?",
           "options": [
-            "Mélanger tout dès le début.",
             "Cuire les légumes avant les œufs.",
+            "Mélanger tout dès le début.",
             "Choisir des légumes peu chers.",
             "Mettre beaucoup d'eau dans les œufs."
           ],
@@ -275,15 +275,15 @@
       "passage_fr": "Bonjour, je m'appelle Rosa. J'ai trouvé un petit chien noir hier soir, près de la gare de Fribourg. Il a un collier rouge, mais il n'y a pas de nom dessus. Il est en bonne santé et il a bien mangé. Vous le connaissez ? Appelez la radio, elle va me donner votre numéro.",
       "questions": [
         {
-          "prompt": "Comment est le chien ?",
+          "prompt": "Que dit Rosa sur le chien ?",
           "options": [
+            "Il a très faim.",
             "Il est vieux.",
-            "Il est blessé.",
             "Il va bien.",
-            "Il a très faim."
+            "Il est blessé."
           ],
           "correct_answer": "Il va bien.",
-          "explanation": "Rosa dit qu'il est en bonne santé et qu'il a bien mangé. Il a un collier rouge, mais pas de nom."
+          "explanation": "Rosa dit qu'il est en bonne santé et qu'il a bien mangé. Il n'est donc pas blessé et il n'a pas très faim."
         }
       ]
     },
@@ -296,8 +296,8 @@
         {
           "prompt": "Quel est l'avantage de la voiture, d'après Bruno ?",
           "options": [
-            "Elle est plus rapide.",
             "Elle est plus calme.",
+            "Elle est plus rapide.",
             "Elle est facile à garer.",
             "Elle est moins chère."
           ],

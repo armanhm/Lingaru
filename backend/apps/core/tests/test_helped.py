@@ -7,6 +7,7 @@ from django.contrib.auth import get_user_model
 from django.utils import timezone
 from rest_framework.test import APIClient
 
+from apps.core.activity import day_of, day_start
 from apps.core.attempts import new_ref, record_attempt
 from apps.core.followups.limits import STALE_SECONDS
 from apps.core.learner.difficulty import session_signal
@@ -38,6 +39,8 @@ FIELDS = (
     "repetitions",
     "ease",
     "interval_days",
+    "difficulty",
+    "memory_day",
 )
 ITEMS = [
     {
@@ -131,18 +134,34 @@ def test_right_with_help_does_not_count_as_known(user, point):
     assert s.strength == 0.6
     assert s.mistake_weight == 0.5
     assert s.last_mistake_at == at - timedelta(days=2)
-    assert s.repetitions == 2
-    assert s.ease == 2.4
-    assert s.interval_days == 6
-    assert s.due_at == at + timedelta(days=1)
     assert s.last_practised_at == at
 
 
-def test_right_with_help_keeps_an_earlier_due_date(user, point):
+def test_right_with_help_is_hard_for_the_memory_of_a_word(user, point):
+    """It comes back sooner than a word known without help (see test_session_memory)."""
     at = timezone.now()
-    LearnerPointState.objects.create(user=user, point=point, due_at=at + timedelta(hours=2))
-    _rec(user, point, True, at, helped=True)
-    assert LearnerPointState.objects.get().due_at == at + timedelta(hours=2)
+    other = MapPoint.objects.create(kind="word", key="word:chien", label_fr="chien")
+    for days in (0, 2, 13):
+        _rec(user, point, True, at + timedelta(days=days), helped=days == 13)
+        _rec(user, other, True, at + timedelta(days=days))
+    with_help = LearnerPointState.objects.get(point=point)
+    without = LearnerPointState.objects.get(point=other)
+    assert at + timedelta(days=14) < with_help.due_at < without.due_at
+
+
+def test_right_with_help_brings_a_grammar_point_back_within_a_day(user):
+    at = timezone.now()
+    soon, later = (
+        MapPoint.objects.create(kind="grammar", key=f"grammar:{n}", label_fr=n) for n in "ab"
+    )
+    LearnerPointState.objects.create(user=user, point=soon, due_at=at + timedelta(hours=2))
+    LearnerPointState.objects.create(user=user, point=later, due_at=at + timedelta(days=6))
+    for point in (soon, later):
+        _rec(user, point, True, at, helped=True)
+    assert LearnerPointState.objects.get(point=soon).due_at == at + timedelta(hours=2)
+    state = LearnerPointState.objects.get(point=later)
+    assert state.due_at == at + timedelta(days=1)
+    assert (state.repetitions, state.ease, state.interval_days) == (0, 2.5, 1)
 
 
 def test_right_with_help_creates_row_due_tomorrow(user, point):
@@ -152,8 +171,8 @@ def test_right_with_help_creates_row_due_tomorrow(user, point):
     assert s.attempts == 1 and s.correct == 0
     assert s.strength == 0.5
     assert s.mistake_weight == 0.0 and s.last_mistake_at is None
-    assert (s.repetitions, s.ease, s.interval_days) == (0, 2.5, 1)
-    assert s.due_at == at + timedelta(days=1)
+    assert (s.ease, s.interval_days) == (2.5, 1)
+    assert s.due_at == day_start(user, day_of(user, at) + timedelta(days=1))
     assert s.last_practised_at == at
 
 

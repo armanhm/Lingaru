@@ -5,7 +5,7 @@ import pytest
 from django.contrib.auth import get_user_model
 from django.utils import timezone
 
-from apps.bot.handlers.daily import _get_due_card_list, _get_user_by_telegram_id, daily_command
+from apps.bot.handlers.daily import _day_plan, _get_user_by_telegram_id, daily_command
 from apps.content.models import Lesson, Topic, Vocabulary
 from apps.progress.models import SRSCard
 from tests.factories import UserFactory
@@ -53,6 +53,35 @@ def due_card(user, vocab):
     )
 
 
+@pytest.fixture
+def plan(user, due_card):
+    return _day_plan(user)
+
+
+@pytest.fixture
+def long_plan(user, vocab):
+    words = Vocabulary.objects.bulk_create(
+        Vocabulary(lesson=vocab.lesson, french=f"mot{n}", english=f"w{n}") for n in range(12)
+    )
+    now = timezone.now()
+    SRSCard.objects.bulk_create(
+        SRSCard(
+            user=user,
+            vocabulary=word,
+            interval_days=1,
+            last_reviewed_at=now - timedelta(days=2),
+            next_review_at=now - timedelta(days=1),
+        )
+        for word in words
+    )
+    return _day_plan(user)
+
+
+@pytest.fixture
+def empty_plan(user):
+    return _day_plan(user)
+
+
 def _make_update(telegram_user_id):
     update = MagicMock()
     update.effective_user.id = telegram_user_id
@@ -72,23 +101,23 @@ class TestDailyHelpers:
         result = _get_user_by_telegram_id(user.telegram_id)
         assert result == user
 
-    def test_get_due_card_list_empty(self, user):
-        cards = _get_due_card_list(user)
-        assert cards == []
+    def test_the_plan_is_empty_without_cards(self, user):
+        assert _day_plan(user).cards == []
 
-    def test_get_due_card_list_with_due(self, user, due_card):
-        cards = _get_due_card_list(user)
-        assert len(cards) == 1
-        assert cards[0].vocabulary.french == "bonjour"
+    def test_the_plan_comes_with_its_cards_read(self, user, due_card, django_assert_num_queries):
+        plan = _day_plan(user)
+        # The handler is async: no query may be left for it.
+        with django_assert_num_queries(0):
+            assert [card.french_text for card in plan.cards] == ["bonjour"]
 
-    def test_get_due_card_list_excludes_future(self, user, vocab):
+    def test_the_plan_leaves_out_a_card_reviewed_before_its_time(self, user, vocab):
         SRSCard.objects.create(
             user=user,
             vocabulary=vocab,
-            next_review_at=timezone.now() + timedelta(days=1),
+            last_reviewed_at=timezone.now(),
+            next_review_at=timezone.now() + timedelta(days=2),
         )
-        cards = _get_due_card_list(user)
-        assert cards == []
+        assert _day_plan(user).cards == []
 
 
 @pytest.mark.django_db
@@ -107,7 +136,7 @@ class TestDailyCommand:
         assert "haven't linked" in update.message.reply_text.call_args[0][0]
 
     @pytest.mark.asyncio
-    async def test_no_due_cards(self, user):
+    async def test_no_due_cards(self, user, empty_plan):
         update = _make_update(telegram_user_id=user.telegram_id)
 
         call_count = 0
@@ -117,14 +146,14 @@ class TestDailyCommand:
             call_count += 1
             if call_count == 1:
                 return AsyncMock(return_value=user)
-            return AsyncMock(return_value=[])
+            return AsyncMock(return_value=empty_plan)
 
         with patch("apps.bot.handlers.daily.db_sync_to_async", side_effect=fake_sync_to_async):
             await daily_command(update, MagicMock())
         assert "all caught up" in update.message.reply_text.call_args[0][0]
 
     @pytest.mark.asyncio
-    async def test_with_due_cards(self, user, due_card):
+    async def test_with_due_cards(self, user, plan):
         update = _make_update(telegram_user_id=user.telegram_id)
 
         call_count = 0
@@ -134,10 +163,23 @@ class TestDailyCommand:
             call_count += 1
             if call_count == 1:
                 return AsyncMock(return_value=user)
-            return AsyncMock(return_value=[due_card])
+            return AsyncMock(return_value=plan)
 
         with patch("apps.bot.handlers.daily.db_sync_to_async", side_effect=fake_sync_to_async):
             await daily_command(update, MagicMock())
         text = update.message.reply_text.call_args[0][0]
-        assert "1 card(s) due" in text
+        assert "1 card for today." in text
         assert "bonjour" in text
+
+    @pytest.mark.asyncio
+    async def test_a_long_day_lists_the_first_ten(self, user, long_plan):
+        update = _make_update(telegram_user_id=user.telegram_id)
+        returns = iter([user, long_plan])
+        with patch(
+            "apps.bot.handlers.daily.db_sync_to_async",
+            side_effect=lambda fn: AsyncMock(return_value=next(returns)),
+        ):
+            await daily_command(update, MagicMock())
+        text = update.message.reply_text.call_args[0][0]
+        assert text.startswith("12 cards for today. Here are the first 10.")
+        assert text.count("<b>") == 10

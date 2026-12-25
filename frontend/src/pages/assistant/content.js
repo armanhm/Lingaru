@@ -29,7 +29,7 @@ export const PROSE =
 // (add inline-flex, or hidden sm:inline-flex).
 export const BAR_BUTTON =
   "glass-control min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-full text-small font-semibold text-fg " +
-  "transition-colors duration-150 ease-out motion-reduce:transition-none hover:bg-(--sheet-fill) " +
+  "transition-colors duration-150 ease-out motion-reduce:transition-none hover:bg-(--control-hover) " +
   GLASS_FOCUS;
 
 /** Strip markdown formatting so TTS reads clean text, not "asterisk asterisk". */

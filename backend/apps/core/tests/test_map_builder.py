@@ -76,6 +76,18 @@ def test_word_points_merge_forms_and_take_lowest_level(content):
     assert set(word.themes.values_list("key", flat=True)) == {"theme:at-home", "theme:work-life"}
 
 
+def test_each_french_row_keeps_its_words_rank(content):
+    build_map(content)
+    assert sorted(Vocabulary.objects.values_list("french", "frequency_rank")) == [
+        ("La Maison", 2),
+        ("house", None),
+        ("la maison", 2),
+    ]
+    content.write_text("rank,lemma,part_of_speech\n1,de,prep\n", encoding="utf-8")
+    build_map(content)
+    assert not Vocabulary.objects.filter(frequency_rank__isnull=False).exists()
+
+
 def test_csv_only_lemma_becomes_a_word_without_level(content):
     build_map(content)
     word = MapPoint.objects.get(key="word:de")

@@ -26,6 +26,7 @@ import {
 } from "../../api/examPrep";
 import ExamWriting from "../ExamWriting";
 import ExamSessionPage from "../ExamSessionPage";
+import { effectsRun } from "../../test/effectsRun";
 
 const SERVER_NOW = "2026-12-22T10:00:00.000Z";
 const after = (seconds) => new Date(Date.parse(SERVER_NOW) + seconds * 1000).toISOString();
@@ -304,6 +305,7 @@ describe("ExamWriting", () => {
     await userEvent.click(pauseButton());
     await screen.findByRole("heading", { name: "Épreuve en pause" });
     expect(pauseExamSession).toHaveBeenCalledTimes(1);
+    await effectsRun();
     const event = new Event("beforeunload", { cancelable: true });
     window.dispatchEvent(event);
     expect(event.defaultPrevented).toBe(true);
@@ -618,11 +620,13 @@ describe("ExamWriting", () => {
     pauseExamSession.mockResolvedValue({ data: pausedClock() });
     renderAt();
     await taskHeading(1);
+    await effectsRun();
     const running = new Event("beforeunload", { cancelable: true });
     window.dispatchEvent(running);
     expect(running.defaultPrevented).toBe(true);
     await userEvent.click(pauseButton());
     await screen.findByRole("heading", { name: "Épreuve en pause" });
+    await effectsRun();
     const paused = new Event("beforeunload", { cancelable: true });
     window.dispatchEvent(paused);
     expect(paused.defaultPrevented).toBe(false);
@@ -698,6 +702,7 @@ describe("ExamWriting", () => {
     await within(dialog).findByRole("alert");
     await userEvent.click(within(dialog).getByRole("button", { name: "Terminer quand même" }));
     expect(await screen.findByText("Le résultat n'a pas pu se charger. Réessaie.")).toBeInTheDocument();
+    await effectsRun();
     const event = new Event("beforeunload", { cancelable: true });
     window.dispatchEvent(event);
     expect(event.defaultPrevented).toBe(true);
@@ -712,6 +717,7 @@ describe("ExamWriting", () => {
     await userEvent.click(finishButton());
     await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Terminer" }));
     expect(await screen.findByText("Le résultat n'a pas pu se charger. Réessaie.")).toBeInTheDocument();
+    await effectsRun();
     const event = new Event("beforeunload", { cancelable: true });
     window.dispatchEvent(event);
     expect(event.defaultPrevented).toBe(false);

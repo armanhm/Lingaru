@@ -11,7 +11,7 @@ import { buildPlanRows, jumpToSection } from "./planRows";
  * questions, writing and speaking, each with its time or its progress.
  * `practice` holds the writing and speaking items with their current answer
  * (sent, marked or skipped), so a row follows an answer sent on this visit.
- * Each step is a jump link to its section on Today. When the session is
+ * Each step is a jump link to its section on the session page. When the session is
  * `done`, two ways to do something extra follow: the weakest points review
  * and another article.
  */
@@ -26,7 +26,7 @@ const EXTRA =
 
 const STEP_LINK =
   "group -mx-2 flex min-w-0 items-center justify-between gap-3 rounded-lg px-2 py-1.5 no-underline " +
-  "transition-colors duration-150 ease-out motion-reduce:transition-none hover:bg-(--sheet-fill) " +
+  "transition-colors duration-150 ease-out motion-reduce:transition-none hover:bg-(--control-hover) " +
   FOCUS;
 
 function Extras() {

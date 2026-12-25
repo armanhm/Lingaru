@@ -46,7 +46,7 @@ flowchart LR
 
 ### Boot
 
-1. `index.html` runs an inline script that sets the sky phase, the weather and the `dark` class (night) before React loads, from today's cached sky body (`sky-body`, when a learner is signed in) or the clock, then the saved theme choice, so the first frame already has the right sky. It also loads the Onest and JetBrains Mono fonts from Google Fonts.
+1. `index.html` runs an inline script that sets the sky phase, the weather and the `dark` class (night and the dark themes) before React loads, from today's cached sky body (`sky-body`, when a learner is signed in) or the clock, then the saved theme choice, so the first frame already has the right sky. It also loads the Onest and JetBrains Mono fonts from Google Fonts.
 2. `main.jsx` calls `initSentry()`, imports `index.css` and `i18n.js`, and renders `<StrictMode><BrowserRouter><App/></BrowserRouter></StrictMode>`.
 3. `App.jsx` nests the providers in this order:
 
@@ -65,7 +65,7 @@ Every authenticated route is nested under `/` → `<ProtectedRoute><Layout/></Pr
 | `/login` | `Login` | `POST /users/login/`, `GET /users/me/` (via `AuthContext`) |
 | `/register` | `Register` | `POST /users/register/` (via `AuthContext`) |
 | `/` (index) | `ModeLanding` | Redirects to `/today` (general and exam) or `/assistant` (agentic) |
-| `/today` | `Today` | `getToday`, `answerToday`, `listFollowUps` (core), plus the home panels: `getStats` (gamification), `getSRSDueCards` (progress), `getRandomVocabulary` (content) |
+| `/today` | `Today` | `getToday`, `answerToday`, `listFollowUps` (core), plus the home panels: `getStats` (gamification), `getFlashcardPlan` (progress), `getRandomVocabulary` (content) |
 | `/practice`, `/read`, `/ask`, `/you` | hub pages (`pages/hubs/`) | none; tiles built from `components/shell/places.js` |
 | `/dashboard` | redirect | to `/today` (the Dashboard is retired; its stats are in Progress) |
 | `/topics` | `Topics` | `getTopics` |
@@ -75,7 +75,7 @@ Every authenticated route is nested under `/` → `<ProtectedRoute><Layout/></Pr
 | `/practice/quiz/:lessonId` | `Quiz` | `startQuiz`, `submitAnswer`, `completeQuiz`, `completeLesson`, `generateTTS` |
 | `/practice/dictation` | `Dictation` | `startDictation`, `checkDictation` |
 | `/practice/pronunciation` | `Pronunciation` | `GET /content/vocabulary/random/`, `checkPronunciation`, `generateTTS` |
-| `/practice/srs` | `SRSReview` | `getSRSDueCards`, `submitSRSReview` |
+| `/practice/srs` | `SRSReview` | `getFlashcards`; `submitSRSReview` and `undoSRSReview` through `useFlashcardOutbox` |
 | `/practice/conjugation` | `ConjugationDrill` | `getConjugationVerbs`, `checkConjugation` |
 | `/progress` | `Progress` | `getStats`, `getBadges`, `getLeaderboard`, `getXPHistory` |
 | `/progress/mistakes` | `MistakeJournal` | `getMistakes`, `markMistakesReviewed` |
@@ -107,7 +107,7 @@ Every authenticated route is nested under `/` → `<ProtectedRoute><Layout/></Pr
 - `components/Layout.jsx` renders the sky backdrop, the page and the floating glass menu (`components/shell/GlassMenu.jsx`), with five places: Today, Practice, Read, Ask and You. There is no sidebar. See [Frontend Design System](Frontend-Design-System.md#the-sky-look).
 - A page declares its surface at its route with `<Surface>` (`components/shell/Surface.jsx`): plain for the page sheet, `sky` for the sky, `sky focus` for an exercise (header, menu and scroll fades step aside), `sky fill` for a chat (fills the scroll area). It replaces the old `REDESIGNED` and `onGlassSheet` path lists and the Layout's `fullHeight`. `focus` and `fill` reach the Layout through `ShellChromeProvider` in a layout effect, so nothing flashes. See [Page patterns](Frontend-Design-System.md#page-patterns).
 - Settings has a section in the URL: `/settings` is the section list on a phone (the first section on a wide screen), and `/settings/:section` opens one.
-- Settings, Appearance, has "Menu position": Bottom (the default), Top or Left. It is saved as `preferences.menu_position` and moves the menu at once. It applies from the `lg` breakpoint only; on a phone the menu stays at the bottom. `hooks/useMenuPosition.js` puts `data-menu` on `<html>`, and the room the menu takes follows it in `index.css`. See [Frontend Design System](Frontend-Design-System.md#the-sky-look).
+- Settings, Appearance, has "Menu position": Bottom (the default), Top or Left. It is saved as `preferences.menu_position` and moves the menu at once. It applies from the `lg` breakpoint only; on a phone the menu stays at the bottom. `hooks/useMenuPosition.js` puts `data-menu` on `<html>`, and the room the menu takes follows it in `index.css`. Left is `components/shell/SideMenu.jsx`, with its state in `hooks/useSideMenu.js`. See [Frontend Design System](Frontend-Design-System.md#the-sky-look).
 - `components/shell/places.js` holds `PLACES`, `placeFor(pathname)` (which place a URL belongs to) and `HUB_ITEMS`; `hubItemsFor()` filters a hub by language and TCF target and orders it by mode. `lib/modeConfig.js` keeps the landing route per mode.
 - A dictionary search button (`DictionarySearch`) sits at the top right of every page.
 - One favicon (`/favicon.svg`) serves every mode.
@@ -143,7 +143,7 @@ sequenceDiagram
 | Kind | Where it lives |
 |---|---|
 | Current user, login/logout | `AuthContext` (`useAuth()`) |
-| Sky and theme (`sky`, `day`, `night`) | `SkyContext` (`useSky()`), saved as `theme` in localStorage |
+| Sky and theme (`sky`, `day`, `night` and seven of one colour, listed in `design/themes.js`) | `SkyContext` (`useSky()`), saved as `theme` in localStorage |
 | UI language | `LanguageContext` syncs `user.ui_language` into i18next and `<html lang>` |
 | Mode | `ModeContext` mirrors `user.mode` to `<html data-mode>` |
 | Toasts | `ToastContext` (`useToast().showToast(msg, type, duration)`) |
@@ -155,11 +155,13 @@ Client-side storage keys, excluding session credentials:
 
 | Key | Storage | Purpose |
 |---|---|---|
-| `theme` | local | `sky` / `day` / `night` (an old `dark` reads as `night`, `light` as `sky`) |
+| `theme` | local | The theme: `sky` / `day` / `night` or one of the seven of one colour (an old `dark` reads as `night`, `light` and anything unknown as `sky`) |
 | `menu-position` | local | The device's copy of `preferences.menu_position` (`bottom` / `top` / `left`), read before first paint |
+| `menu-side` | local | Whether the left menu is `open` (also when missing) or `closed` on this device, from 80 rem; read before first paint |
 | `sky-body` | local | The learner's sky from `GET /api/core/sky/`, kept for the local date and city |
 | `lingaru-ui-language` | local | i18next detector cache |
 | `myNotes:splitPct` | local | Editor/preview split (25-75) |
+| `lingaru:flashcard-answers:<user id>` | local | Flashcard answers still to send (`lib/flashcardOutbox.js`) |
 | `exam_session_<id>` | session | Exam session payload, from `ExamSection` to `ExamExercise` |
 | `grammar_session_<id>` | session | Grammar drill payload, from `GrammarTopic` to `GrammarDrill` |
 | `celebrated-streak-<n>` | session | Show the streak confetti once per session |
@@ -246,7 +248,7 @@ npx playwright test   # visual snapshots of /login and /register (needs a build)
 - `Assistant.jsx` (about 1,700 lines) and `Settings.jsx` (about 1,400 lines) are monoliths that should be split into feature folders.
 - In `MyNotesEdit.jsx`, a save queued while another save is in flight can send a stale payload (an autosave race).
 - `ExamExercise.jsx` posts oral-expression (EO) audio to `/api/media/voice-chat/`, which does not exist. The voice endpoint is `/api/assistant/voice-chat/`.
-- Several preferences in Settings (for example `quiz_difficulty`, `flashcard_order`, `autoplay_audio`, `dictation_rounds`) have no consumer.
+- Several preferences in Settings (for example `quiz_difficulty`, `autoplay_audio`, `dictation_rounds`) have no consumer.
 - Assistant: the "Translate" composer button has no action, and the corrections ("Erreurs") drawer is always empty because the backend does not return `issues`.
 - No unit or component tests. Playwright covers only 2 public-page screenshots.
 - Six relative-time helpers and several copies of `shuffle`, `stripAccents` and `resolveAudioUrl` are duplicated across pages.

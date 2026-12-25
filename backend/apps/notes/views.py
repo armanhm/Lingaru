@@ -3,6 +3,7 @@ import logging
 from django.db import transaction
 from django.db.models import Count
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -180,10 +181,18 @@ class NoteAddToSrsView(APIView):
             # A concurrent add-to-SRS for the same words may insert a card
             # after the lookup above; skip it rather than fail on the
             # unique (user, vocabulary) constraint.
+            now = timezone.now()
             SRSCard.objects.bulk_create(
-                [SRSCard(user=request.user, vocabulary_id=pk) for pk in sorted(new_ids)],
+                [
+                    SRSCard(user=request.user, vocabulary_id=pk, saved_at=now)
+                    for pk in sorted(new_ids)
+                ],
                 ignore_conflicts=True,
             )
+            # A seeded card becomes a word the learner chose, first among the new ones.
+            SRSCard.objects.filter(
+                user=request.user, vocabulary_id__in=vocab_ids, saved_at__isnull=True
+            ).update(saved_at=now)
             created_count = len(new_ids)
             existing_count = len(note_words) - created_count
 

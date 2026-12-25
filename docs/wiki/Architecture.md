@@ -57,7 +57,7 @@ backend/
 | `users` | `/api/users/` | Custom `User`, registration (admin approval), JWT login, profile and learner settings | [Users and Auth](Users-and-Auth.md) |
 | `content` | `/api/content/` | Topics, lessons, vocabulary, grammar rules, reading texts, questions, video lessons | [Content and Lessons](Content-and-Lessons.md) |
 | `practice` | `/api/practice/` | Lesson quiz sessions and answer checking | [Practice and Quizzes](Practice-and-Quizzes.md) |
-| `progress` | `/api/progress/` | SM-2 flashcards, mistake journal, conjugation drills, lesson/topic progress | [Progress, SRS and Conjugation](Progress-SRS-and-Conjugation.md) |
+| `progress` | `/api/progress/` | Flashcards (FSRS), mistake journal, conjugation drills, lesson/topic progress | [Progress, SRS and Conjugation](Progress-SRS-and-Conjugation.md) |
 | `gamification` | `/api/gamification/` | XP, levels, streaks, badges, leaderboard, trend report, mini-game scores | [Gamification](Gamification.md) |
 | `assistant` | `/api/assistant/` | AI chat (text, voice, image), conversations, agentic blocks | [AI Assistant](AI-Assistant.md), [Agentic Blocks](Agentic-Blocks.md) |
 | `agents` | `/api/agents/` | Admin-editable specialised assistants | [Agents](Agents.md) |
@@ -97,7 +97,7 @@ React 18 + Vite 5 + Tailwind 3 + React Router 6 + Axios + i18next. One file per 
 | **Target language** | Every content model has a `language` field (`fr`/`en`). Endpoints filter by `request.user.target_language`; prompts are chosen per language. A few endpoints do not scope yet. | [Content and Lessons](Content-and-Lessons.md), [specs/content.md](../specs/content.md) |
 | **UI language** | Separate from the target language: only app chrome is translated (EN/FR). | [Internationalization](Internationalization.md) |
 | **XP and streaks** | All features report activity via `apps/gamification/services.py` (`award_xp`, `safe_check_streak`). | [Gamification](Gamification.md) |
-| **Spaced repetition** | SM-2 lives in `apps/core/sm2.py`, used by flashcards, the learner state and Grammar Booster topic mastery (with its own step options). Typed answers are graded by `apps/core/grading.py`. | [Progress, SRS and Conjugation](Progress-SRS-and-Conjugation.md), [Grammar Booster](Grammar-Booster.md) |
+| **Spaced repetition** | Flashcards, and the words and traps a session asks about, follow a memory model, FSRS (`apps/progress/scheduling.py`). SM-2 lives in `apps/core/sm2.py`, used by the other points of the learner state and Grammar Booster topic mastery (with its own step options). Typed answers are graded by `apps/core/grading.py`. | [Progress, SRS and Conjugation](Progress-SRS-and-Conjugation.md), [Grammar Booster](Grammar-Booster.md) |
 | **Auth** | JWT (SimpleJWT). Web sign-ups start inactive until an admin approves them. The bot identifies people by `User.telegram_id`. | [Users and Auth](Users-and-Auth.md), [Telegram Bot](Telegram-Bot.md) |
 | **LLM routing** | A pool of free-tier models picked per job; vision only on Gemini models. Some features use static banks or caches instead of the LLM. | [LLM Providers and Prompts](LLM-Providers-and-Prompts.md) |
 | **Content** | Hand-authored banks in `data/` plus seed commands; LLM output is cached where reused (dictionary). | [Content Data Pipeline](Content-Data-Pipeline.md) |

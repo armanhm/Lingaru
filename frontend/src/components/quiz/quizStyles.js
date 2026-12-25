@@ -21,10 +21,11 @@ export const QUIZ_TILE = cx(BASE, "w-full rounded-lg px-3 py-2.5");
 export const QUIZ_CHIP = cx(BASE, "gap-1.5 rounded-full px-4 py-2");
 
 // A tile's or chip's state. The colour never speaks alone: a right or wrong
-// one also carries an icon or a word.
+// one also carries an icon or a word. The chosen fill is important because the
+// solid fallback of glass-control (index.css, no blur) comes later than it.
 export const QUIZ_TILE_STATE = {
-  open: "text-fg enabled:hover:bg-(--sheet-fill)",
-  chosen: "bg-(--sheet-fill) font-bold text-fg",
+  open: "text-fg enabled:hover:bg-(--control-hover)",
+  chosen: "bg-(--item-chosen)! font-bold text-fg",
   right: "font-semibold text-ok",
   wrong: "font-semibold text-err",
   missed: "font-semibold text-warn",

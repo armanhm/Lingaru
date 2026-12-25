@@ -474,3 +474,12 @@ def test_mcq_items_carry_french_only_when_their_options_are_known_french(user, l
     assert "lang" not in items["What does 'chambre' mean?"]
     assert public_item(items["Choisis"], None)["lang"] == "fr"
     assert "lang" not in public_item(items["What does 'chambre' mean?"], None)
+
+
+def test_a_public_item_names_the_skill_it_trains():
+    # The first page leads to the session while a question about the text is open.
+    from apps.core.sessions.today import public_item
+
+    item = {"id": "a", "kind": "mcq", "prompt": "?", "skill": "reading", "correct": "x"}
+    assert public_item(item, None)["skill"] == "reading"
+    assert "correct" not in public_item(item, None)

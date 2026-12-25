@@ -92,6 +92,25 @@ class GrammarTopic(models.Model):
         return f"[{self.cefr_level}] {self.title}"
 
 
+class TopicVideo(models.Model):
+    """Our own short lesson video on a topic, put there by `load_lesson_videos`."""
+
+    topic = models.OneToOneField(GrammarTopic, on_delete=models.CASCADE, related_name="video")
+    video = models.FileField(upload_to="lesson_videos/")
+    cover = models.ImageField(upload_to="lesson_videos/")
+    seconds = models.PositiveSmallIntegerField()
+    width = models.PositiveSmallIntegerField()
+    height = models.PositiveSmallIntegerField()
+    transcript = models.JSONField(default=list)  # what is said, one line per caption
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "grammar_topic_videos"
+
+    def __str__(self):
+        return f"Video: {self.topic.title}"
+
+
 class GrammarDrillItem(models.Model):
     """A single drill question for a topic."""
 

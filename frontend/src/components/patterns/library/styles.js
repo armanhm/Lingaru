@@ -7,7 +7,7 @@ import { GLASS_FOCUS } from "../../ui";
 export const LIBRARY_PAGE = "mx-auto w-full max-w-6xl px-4 pt-6 pb-6 sm:px-6 sm:pt-10";
 
 export const LIBRARY_HOVER =
-  "transition-colors duration-150 ease-out motion-reduce:transition-none hover:bg-(--sheet-fill)";
+  "transition-colors duration-150 ease-out motion-reduce:transition-none hover:bg-(--control-hover)";
 
 // A text link straight on the sky (below the tiles): link-sky passes on every
 // phase and weather (Ruling 16).

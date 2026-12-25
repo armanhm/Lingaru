@@ -87,6 +87,11 @@ class Attempt(models.Model):
     user_answer = models.TextField(blank=True)
     expected_answer = models.TextField(blank=True)
     points = models.ManyToManyField(MapPoint, blank=True, related_name="attempts")
+    # The one of `points` a question of a session, a review or a follow-up asked about;
+    # null for other exercises and for answers from before the memory model.
+    tested = models.ForeignKey(
+        MapPoint, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
     # True when the learner answered after asking for a hint in a follow-up.
     helped = models.BooleanField(default=False)
     # The CEFR level an answer was judged at (writing and speaking); blank when not set.
@@ -203,7 +208,13 @@ class PracticeAnswer(models.Model):
 
 
 class LearnerPointState(models.Model):
-    """What the app knows about one learner and one map point, updated on every answer."""
+    """What the app knows about one learner and one map point, updated on every answer.
+
+    A word or a trap a session asked about comes back by the memory model: `stability` and
+    `difficulty` are what it knows, `memory_day` is the session day of the last answer that
+    moved them. Until then, and for grammar always, SM-2 decides. `repetitions` and
+    `interval_days` follow whichever does; `ease` is SM-2's alone.
+    """
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -222,6 +233,11 @@ class LearnerPointState(models.Model):
     repetitions = models.PositiveIntegerField(default=0)
     ease = models.FloatField(default=2.5)
     interval_days = models.PositiveIntegerField(default=1)
+    stability = models.FloatField(null=True, blank=True)
+    difficulty = models.FloatField(null=True, blank=True)
+    memory_day = models.DateField(null=True, blank=True)
+    # When the point went from SM-2 to the model by migration, so that a rebuild does the same.
+    converted_at = models.DateTimeField(null=True, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:

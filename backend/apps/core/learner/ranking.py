@@ -7,12 +7,18 @@ from datetime import datetime, timedelta
 
 from django.db.models import Q
 
-from apps.core.learner.state import current_mistake_weight
+from apps.core.learner.state import (
+    TARGET,
+    asked_for_sooner,
+    current_mistake_weight,
+    predicted_recall,
+)
 from apps.core.models import DailySession, LearnerPointState, MapPoint, Trap
 
 # Scoring constants. score = W_MISTAKE * min(weight, 3)/3 + W_OVERDUE * min(days, 7)/7 (if overdue)
 # + W_WEAK * (1 - strength) + W_TCF * min(max(tcf_weight - 1, 0), 1)
 # + W_FREQUENCY * (1 - min(rank or 3000, 3000)/3000) - PENALTY_RECENT (target in last sessions).
+# For a point with a memory the days overdue are read from the chance it is still known.
 W_MISTAKE = 3.0
 W_OVERDUE = 2.0
 W_WEAK = 1.5
@@ -21,6 +27,9 @@ W_FREQUENCY = 0.5
 PENALTY_RECENT = 2.0
 MISTAKE_CAP = 3
 OVERDUE_CAP_DAYS = 7
+# The chance to still know a point that weighs as much as OVERDUE_CAP_DAYS late. A word with a
+# stability of one day falls to it in about a week; one known for months takes far longer.
+LOST_RECALL = 0.7
 FREQUENCY_CAP = 3000
 MIN_MISTAKE_WEIGHT = 0.2  # a point below this and not due is not a candidate
 CAME_BACK_MIN_WEIGHT = 0.5  # any mistake in roughly the last 14 days
@@ -51,6 +60,20 @@ def _is_overdue(state, now: datetime) -> bool:
     return state.due_at is not None and state.due_at <= now
 
 
+def _days_late(state, now: datetime) -> float:
+    """How late a due point is, from 0 to OVERDUE_CAP_DAYS: in days, or by how much of it the
+    memory model says is lost. The larger of the two when it was asked for sooner than the
+    model says: a well known word would else be last for months."""
+    days = min((now - state.due_at) / timedelta(days=1), OVERDUE_CAP_DAYS)
+    recall = predicted_recall(state, now)
+    if recall is None:
+        return days
+    wanted = TARGET / 100
+    lost = (wanted - recall) / (wanted - LOST_RECALL)
+    lost_days = OVERDUE_CAP_DAYS * min(max(lost, 0.0), 1.0)
+    return max(lost_days, days) if asked_for_sooner(state) else lost_days
+
+
 def score_state(state, now: datetime, recent: set[int] = frozenset()) -> tuple[float, str]:
     """A learner state's score and why it is chosen ("came_back", "due" or "weak").
 
@@ -59,10 +82,10 @@ def score_state(state, now: datetime, recent: set[int] = frozenset()) -> tuple[f
     weight = current_mistake_weight(state, now)
     overdue = _is_overdue(state, now)
     point = state.point
-    overdue_days = (now - state.due_at) / timedelta(days=1) if overdue else 0
+    days_late = _days_late(state, now) if overdue else 0
     score = (
         W_MISTAKE * min(weight, MISTAKE_CAP) / MISTAKE_CAP
-        + W_OVERDUE * min(overdue_days, OVERDUE_CAP_DAYS) / OVERDUE_CAP_DAYS
+        + W_OVERDUE * days_late / OVERDUE_CAP_DAYS
         + W_WEAK * (1 - state.strength)
         + W_TCF * min(max(point.tcf_weight - 1, 0), 1)
         + W_FREQUENCY
@@ -80,7 +103,7 @@ def _recurring(user, now: datetime) -> list[Target]:
             Q(point__kind__in=("word", "grammar")) | Q(point__kind="trap", point__trap__active=True)
         )
         .exclude(cooldown_until__gt=now)
-        .select_related("point")
+        .select_related("point", "user")
     )
     recent = _recent_target_ids(user, now)
     scored = []

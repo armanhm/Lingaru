@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, render, screen } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { MENU_STORAGE_KEY, MENU_WIDE_QUERY } from "../../lib/menuPosition";
+import { MENU_BESIDE_QUERY, MENU_SIDE_KEY, MENU_STORAGE_KEY, MENU_WIDE_QUERY } from "../../lib/menuPosition";
 
 const authValue = { user: null };
 vi.mock("../../contexts/AuthContext", () => ({ useAuth: () => authValue }));
@@ -13,11 +13,12 @@ const root = document.documentElement;
 
 // A matchMedia whose lg query answers `wide`; `flip` changes it and tells
 // the listeners, as the browser does on a resize across the breakpoint.
-function mockScreen(wide) {
+function mockScreen(wide, beside = false) {
   const listeners = new Set();
   let matches = wide;
   window.matchMedia = vi.fn((query) => ({
     get matches() {
+      if (query === "(min-width: 80rem)") return beside;
       return query === "(min-width: 64rem)" ? matches : false;
     },
     media: query,
@@ -114,12 +115,14 @@ describe("first-paint script in index.html (the menu's place)", () => {
   const scripts = [...readFileSync(resolve(process.cwd(), "index.html"), "utf8").matchAll(/<script>([\s\S]*?)<\/script>/g)];
   const src = scripts.map((m) => m[1]).find((body) => body.includes(MENU_STORAGE_KEY));
 
-  const run = ({ stored, token = true, wide = true }) => {
+  const run = ({ stored, token = true, wide = true, beside = false, side }) => {
     localStorage.clear();
+    if (side) localStorage.setItem(MENU_SIDE_KEY, side);
     if (stored) localStorage.setItem(MENU_STORAGE_KEY, stored);
     if (token) localStorage.setItem("access_token", "t");
-    mockScreen(wide);
+    mockScreen(wide, beside);
     root.removeAttribute("data-menu");
+    root.removeAttribute("data-menu-side");
     new Function(src)();
     return root.getAttribute("data-menu");
   };
@@ -128,12 +131,29 @@ describe("first-paint script in index.html (the menu's place)", () => {
     delete window.matchMedia;
     localStorage.clear();
     root.removeAttribute("data-menu");
+    root.removeAttribute("data-menu-side");
   });
 
   it("uses the same key and breakpoint as lib/menuPosition.js", () => {
     expect(src).toBeTruthy();
     expect(src).toContain(`"${MENU_STORAGE_KEY}"`);
     expect(src).toContain(`"${MENU_WIDE_QUERY}"`);
+    expect(src).toContain(`"${MENU_SIDE_KEY}"`);
+    expect(src).toContain(`"${MENU_BESIDE_QUERY}"`);
+  });
+
+  it("keeps the room of the left menu as the device left it: open to begin with, closed when it was closed", () => {
+    const side = (args) => {
+      run(args);
+      return root.getAttribute("data-menu-side");
+    };
+    expect(side({ stored: "left", beside: true })).toBe("open");
+    expect(side({ stored: "left", beside: true, side: "open" })).toBe("open");
+    expect(side({ stored: "left", beside: true, side: "closed" })).toBeNull();
+    // Below 80rem the page keeps the strip's room only; other places have no side.
+    expect(side({ stored: "left", beside: false })).toBeNull();
+    expect(side({ stored: "top", beside: true })).toBeNull();
+    expect(side({ stored: "left", beside: true, token: false })).toBeNull();
   });
 
   it("sets the cached place before the bundle runs, for a signed-in learner on a wide screen", () => {

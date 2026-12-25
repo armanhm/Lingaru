@@ -1,4 +1,5 @@
 import i18n from "../../i18n";
+import { KIT_HISTORIES } from "./firstPage";
 
 // Made-up learners only. Camille learns French in Toronto; Léa learns English.
 // The app language follows the control bar, so the saved one is the current one.
@@ -57,6 +58,7 @@ export const LEARNERS = {
 // menu elsewhere (?menu=top|left) or a learner mode (?mode=exam|agentic).
 let savedPreferences = null;
 let kitMode = null;
+let kitHistory = null;
 
 export function setKitPreferences(preferences) {
   savedPreferences = preferences ? { ...preferences } : null;
@@ -70,8 +72,17 @@ export function getKitMode() {
   return kitMode;
 }
 
+// How long the frame's learner has practised (?history=, fixtures/firstPage.js).
+export function setKitHistory(history) {
+  kitHistory = Object.hasOwn(KIT_HISTORIES, history ?? "") ? history : null;
+}
+
+export function getKitHistory() {
+  return kitHistory;
+}
+
 const withSaved = (user) => {
-  let out = user;
+  let out = kitHistory ? { ...user, ...KIT_HISTORIES[kitHistory].user } : user;
   if (kitMode === "exam") out = { ...out, mode: "exam", tcf_target_nclc: 7 };
   else if (kitMode === "agentic") out = { ...out, mode: "agentic" };
   if (savedPreferences) out = { ...out, preferences: { ...out.preferences, ...savedPreferences } };

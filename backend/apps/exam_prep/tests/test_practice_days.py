@@ -20,7 +20,7 @@ from tests.factories import UserFactory
 
 pytestmark = pytest.mark.django_db
 
-MCQ = {"questions": [{"question": "q", "correct_answer": "a", "explanation": "e"}]}
+MCQ = {"questions": [{"prompt": "q", "correct_answer": "a", "explanation": "e"}]}
 
 
 @pytest.fixture

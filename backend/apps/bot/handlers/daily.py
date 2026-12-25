@@ -5,10 +5,13 @@ from telegram.ext import ContextTypes
 
 from apps.bot.handlers.common import HTML, esc, reply_long
 from apps.bot.threads import db_sync_to_async
-from apps.progress.services import get_due_cards
+from apps.progress.daily import DayPlan, day_plan
 from apps.users.models import User
 
 logger = logging.getLogger(__name__)
+
+# The most cards one message lists.
+LIST_MAX = 10
 
 
 def _get_user_by_telegram_id(telegram_id: int):
@@ -19,13 +22,15 @@ def _get_user_by_telegram_id(telegram_id: int):
         return None
 
 
-def _get_due_card_list(user, limit: int = 10):
-    """Return a list of due SRS cards (evaluated queryset)."""
-    return list(get_due_cards(user, limit=limit))
+def _day_plan(user) -> DayPlan:
+    """The learner's flashcards left today, with the cards read (the caller is async)."""
+    plan = day_plan(user)
+    plan.cards  # noqa: B018
+    return plan
 
 
 async def daily_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    """Handle /daily, send the user's due SRS review cards."""
+    """Handle /daily, send the user's flashcards of the day."""
     telegram_id = update.effective_user.id
 
     user = await db_sync_to_async(_get_user_by_telegram_id)(telegram_id)
@@ -34,14 +39,15 @@ async def daily_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
         await update.message.reply_text("You haven't linked your account yet. Use /start first.")
         return
 
-    cards = await db_sync_to_async(_get_due_card_list)(user)
+    plan = await db_sync_to_async(_day_plan)(user)
 
-    if not cards:
-        await update.message.reply_text("No cards due for review today. You're all caught up!")
+    if plan.finished:
+        await update.message.reply_text("No cards left for today. You're all caught up!")
         return
 
-    lines = [f"You have {len(cards)} card(s) due for review:\n"]
-    for i, card in enumerate(cards, 1):
+    first = f" Here are the first {LIST_MAX}." if plan.total > LIST_MAX else ""
+    lines = [f"{plan.total} card{'' if plan.total == 1 else 's'} for today.{first}\n"]
+    for i, card in enumerate(plan.cards[:LIST_MAX], 1):
         lines.append(f"{i}. <b>{esc(card.french_text)}</b>, {esc(card.english_text)}")
 
     lines.append("\nVisit the app to start your review session.")

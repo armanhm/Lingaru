@@ -1,9 +1,10 @@
 import {
   AgentsIcon, AssistantIcon, ConjugationIcon, DictationIcon, DiscoverIcon, ErrorIcon, ExamIcon,
   FlashcardsIcon, GamesIcon, GrammarIcon, LogOutIcon, NewsIcon, NotesIcon, OurNotesIcon,
-  PracticeIcon, ProgressIcon, PronunciationIcon, ReportIcon, SettingsIcon, TodayIcon, TopicsIcon,
+  PracticeIcon, ProgressIcon, PronunciationIcon, ReportIcon, SettingsIcon, SuccessIcon, TodayIcon, TopicsIcon,
   YouIcon,
 } from "../icons";
+import { isTcfLearner } from "../../lib/tcf";
 
 /*
  * The five places of the glass menu and what each hub holds. Deeper pages
@@ -68,6 +69,7 @@ export const HUB_ITEMS = {
     { to: "/practice/pronunciation", labelKey: "nav.pronunciation", lineKey: "shell.lines.pronunciation", icon: PronunciationIcon },
     { to: "/practice/conjugation", labelKey: "nav.conjugation", lineKey: "shell.lines.conjugation", icon: ConjugationIcon },
     { to: "/practice/srs", labelKey: "nav.flashcards", lineKey: "shell.lines.flashcards", icon: FlashcardsIcon },
+    { action: "review", labelKey: "shell.review.due", lineKey: "shell.review.line", icon: SuccessIcon, languages: ["fr"] },
     { to: "/mini-games", labelKey: "nav.miniGames", lineKey: "shell.lines.miniGames", icon: GamesIcon },
     { to: "/grammar", labelKey: "nav.grammarBooster", lineKey: "shell.lines.grammar", icon: GrammarIcon },
   ],
@@ -99,4 +101,26 @@ export function hubItemsFor(place, { mode, language, tcf }) {
   const lead = items.filter((it) => it.examLead);
   const rest = items.filter((it) => !it.examLead);
   return mode === "exam" ? [...lead, ...rest] : [...rest, ...lead];
+}
+
+/** A hub's items for the signed-in user, as its page shows them. */
+export function hubItemsForUser(place, user) {
+  return hubItemsFor(place, {
+    mode: user?.mode || "general",
+    language: user?.target_language || "fr",
+    tcf: isTcfLearner(user),
+  });
+}
+
+/** The pages among them, without the actions: what the left menu lists under a place. */
+export function hubPagesForUser(place, user) {
+  return hubItemsForUser(place, user).filter((item) => item.to);
+}
+
+/** The item a URL is on, itself or a page under it (the closest one wins), or null. */
+export function pageFor(pathname, items) {
+  const path = normalisePath(pathname);
+  return items
+    .filter(({ to }) => path === to || path.startsWith(`${to}/`))
+    .reduce((best, item) => (best && best.to.length >= item.to.length ? best : item), null);
 }

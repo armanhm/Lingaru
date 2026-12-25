@@ -42,6 +42,8 @@ COPY --from=builder /opt/venv /opt/venv
 # on them inherit that owner.
 COPY backend/ /app/
 COPY data/ /data/
+# What the lesson videos say: `load_lesson_videos` reads the scripts.
+COPY video/scripts/ /video/scripts/
 RUN mkdir -p /app/staticfiles /app/media \
  && chown app:app /app/staticfiles /app/media
 

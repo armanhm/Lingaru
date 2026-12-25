@@ -11,8 +11,11 @@ vi.mock("../../api/client", () => ({
   default: { get: vi.fn(() => Promise.reject(new Error("none"))), post: vi.fn() },
 }));
 vi.mock("../../api/progress", () => ({
-  getSRSDueCards: vi.fn(() => Promise.resolve({ data: { cards: [], count: 0 } })),
+  getFlashcards: vi.fn(() => Promise.resolve({
+    data: { cards: [], plan: { reviews: 0, new: 0, done: 0, waiting: 0, finished: true, next_day: null, more: false } },
+  })),
   submitSRSReview: vi.fn(),
+  undoSRSReview: vi.fn(),
   getConjugationVerbs: vi.fn(() => new Promise(() => {})),
   checkConjugation: vi.fn(),
 }));

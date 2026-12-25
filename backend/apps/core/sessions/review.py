@@ -85,7 +85,7 @@ def _eligible(user, now):
 def candidates(user, now) -> list[LearnerPointState]:
     """The due review candidates, best first (slice 3a's score without the recent-session
     penalty: review is meant to repeat), ties by key. One query."""
-    states = list(_eligible(user, now).filter(due_at__lte=now).select_related("point"))
+    states = list(_eligible(user, now).filter(due_at__lte=now).select_related("point", "user"))
     states.sort(key=lambda s: (-score_state(s, now)[0], s.point.key))
     return states
 

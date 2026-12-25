@@ -1,6 +1,6 @@
 # Lesson videos
 
-Lingaru's own short lesson videos, made with [Remotion](https://www.remotion.dev). One script file gives two videos in the same look: landscape (1920x1080) and portrait (1080x1920). The app does not depend on this folder.
+Lingaru's own short lesson videos, made with [Remotion](https://www.remotion.dev). One script file gives two videos in the same look: landscape (1920x1080) and portrait (1080x1920). The app's pages do not depend on this folder; one command, `load_lesson_videos`, reads `scripts/` and `out/`.
 
 The design is in [`docs/superpowers/specs/2026-12-24-lesson-videos-design.md`](../docs/superpowers/specs/2026-12-24-lesson-videos-design.md).
 
@@ -13,6 +13,7 @@ The design is in [`docs/superpowers/specs/2026-12-24-lesson-videos-design.md`](.
 5. Have the French read by someone who can judge it as a teacher would.
 6. Make the voice (see [the voice](#the-voice)), and listen to every line.
 7. `npm run render -- <slug>`, and watch both videos to the end, with sound.
+8. Put it on its grammar topic in the app: `python manage.py load_lesson_videos ../video/out --only <slug>` in `backend/` (see [Load a lesson video](../docs/wiki/Content-Data-Pipeline.md#load-a-lesson-video)).
 
 A video that compares two ideas needs a script and no code, as long as one of the [pairs of signs](#the-two-ideas) says what the two ideas are about and the [scene types](#the-script) can tell it. A new pair of signs, a new scene type, or a video about one idea or three needs code.
 
@@ -108,7 +109,7 @@ The last three pairs share one alphabet: a disc moves or acts, a ring is a place
 - At most 60 seconds. The check refuses more.
 - Captions are 60 px, because many people watch on a phone without sound. A caption has room for two lines in landscape and three in portrait. The check refuses a longer line: split it in two.
 - The other texts take the biggest size that fits. The check refuses one that does not fit at 44 px in both shapes, a `context` of more than one line, and the `label` of an idea that would meet the other label or its sign.
-- `example`, `swap`, `both` and `mistake` have no caption, because the big sentence is the caption.
+- `example`, `swap`, `both` and `mistake` have no caption, because the big sentence is the caption. (`OWN_CAPTION` in `src/theme.mjs`; `backend/apps/grammar/lesson_videos.py` has the same list for the transcript.)
 - No quotation marks in what is said: the voice may read them.
 - A wrong sentence is only ever shown in `mistake`, or as an option of a question.
 - Colour is never the only sign of an idea. Marked words are underlined, in dashes when they are only imagined. The words of a point are not underlined: a small one under a letter reads as an accent, so it is only drawn big, on the line of time.

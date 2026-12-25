@@ -9,7 +9,7 @@ from collections.abc import Iterable
 from datetime import date, datetime, time, timedelta
 from typing import NamedTuple
 
-from django.db.models import Count, Sum
+from django.db.models import Count
 from django.db.models.functions import ExtractHour, TruncDate
 
 from .models import Attempt, PracticeAnswer
@@ -40,19 +40,23 @@ def day_of(user, moment: datetime) -> date:
     return session_date(user, local_now(user, moment))
 
 
+def day_start(user, day: date) -> datetime:
+    """The moment this session day opens: 03:00 in the learner's time zone."""
+    return datetime.combine(day, time(DAY_START_HOUR), tzinfo=local_now(user).tzinfo)
+
+
 def _per_day(rows, user, since: date, until: date, field: str, value) -> dict[date, int]:
     """`value` aggregated over each session day from `since` to `until`, in one query.
 
     Grouped by local date and hour, so the 03:00 start holds when the clocks change too.
     """
     zone = local_now(user).tzinfo
-    opens = time(DAY_START_HOUR)
     grouped = (
         rows.order_by()
         .filter(
             **{
-                f"{field}__gte": datetime.combine(since, opens, tzinfo=zone),
-                f"{field}__lt": datetime.combine(until + timedelta(days=1), opens, tzinfo=zone),
+                f"{field}__gte": day_start(user, since),
+                f"{field}__lt": day_start(user, until + timedelta(days=1)),
             }
         )
         .annotate(
@@ -102,14 +106,6 @@ def day_counts(user, since: date, until: date) -> dict[date, int]:
         day: max(answers.get(day, 0), xp_events.get(day, 0))
         for day in sorted(answers.keys() | xp_events.keys())
     }
-
-
-def xp_by_day(user, since: date, until: date) -> dict[date, int]:
-    """The XP of each session day, exams included; a day with none is left out."""
-    from apps.gamification.models import XPTransaction
-
-    rows = XPTransaction.objects.filter(user=user)
-    return _per_day(rows, user, since, until, "created_at", Sum("xp_amount"))
 
 
 def runs(days: Iterable[date], today: date) -> Runs:

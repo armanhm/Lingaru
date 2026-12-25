@@ -64,6 +64,7 @@ All models use `BigAutoField` ids. `language` is `CharField(8)`, choices `LANGUA
 | `part_of_speech` | `CharField(50)` | default `""` |
 | `audio_url` | `URLField(500)` | nullable |
 | `language` | see above | |
+| `frequency_rank` | `PositiveIntegerField`, nullable | The French word's rank (1 is the most frequent), copied from its map point by `build_map`. Orders the new flashcards. |
 
 ### `GrammarRule` (`content_grammar_rules`)
 

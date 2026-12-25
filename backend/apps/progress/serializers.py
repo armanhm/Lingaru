@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import MistakeEntry, SRSCard
+from .models import MistakeEntry, ReviewLog, SRSCard
 from .services import GAME_MISTAKE_TYPES, MAX_GAME_MISTAKES
 
 
@@ -28,8 +28,28 @@ class SRSCardSerializer(serializers.ModelSerializer):
 
 
 class SRSReviewSerializer(serializers.Serializer):
+    """`rating`, or the `quality` (0 to 5) a page opened before the ratings still sends."""
+
     card_id = serializers.IntegerField()
-    quality = serializers.IntegerField(min_value=0, max_value=5)
+    rating = serializers.ChoiceField(choices=ReviewLog.RATING_CHOICES, required=False)
+    quality = serializers.IntegerField(min_value=0, max_value=5, required=False)
+    # The page's own name for this answer: sent again with it, the answer counts once.
+    ref = serializers.CharField(max_length=64, required=False, allow_blank=True)
+    # When it was given, for an answer that had to wait for the network.
+    answered_at = serializers.DateTimeField(required=False)
+
+    def validate(self, attrs):
+        if ("rating" in attrs) == ("quality" in attrs):
+            raise serializers.ValidationError("Send either a rating or a quality.")
+        return attrs
+
+
+class SRSUndoSerializer(serializers.Serializer):
+    card_id = serializers.IntegerField()
+    # The answer to take back, as the review's reply names it.
+    ref = serializers.CharField(max_length=64)
+    # When it was taken back, for an undo that had to wait for the network.
+    undone_at = serializers.DateTimeField(required=False)
 
 
 class SRSSaveWordSerializer(serializers.Serializer):

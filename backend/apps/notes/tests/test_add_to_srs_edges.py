@@ -66,6 +66,8 @@ def test_a_word_with_an_existing_card_is_counted_as_existing(client_and_user):
     assert response.data == {"created": 2, "existing": 1}
     assert SRSCard.objects.filter(user=user, vocabulary=known).count() == 1
     assert SRSCard.objects.filter(user=user).count() == 3
+    # Words taken from a note come first among the new ones, a seeded card's too.
+    assert not SRSCard.objects.filter(user=user, saved_at__isnull=True).exists()
 
 
 @pytest.mark.django_db

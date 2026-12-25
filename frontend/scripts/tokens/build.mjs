@@ -1,14 +1,16 @@
-// Generates src/design/tokens.css and design/paper.tokens.json from src/design/tokens.json.
+// Generates src/design/tokens.css, src/design/themes.js and design/paper.tokens.json
+// from src/design/tokens.json.
 // Usage: node scripts/tokens/build.mjs [--check]
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { mixHex, skyColours } from './sky-colours.mjs';
+import { lookOf, mixHex, skyColours, themeColours } from './sky-colours.mjs';
 
-export { mixHex, skyColours };
+export { lookOf, mixHex, skyColours, themeColours };
 
 const root = new URL('../../', import.meta.url);
 const SOURCE = new URL('src/design/tokens.json', root);
 const CSS_OUT = new URL('src/design/tokens.css', root);
+const THEMES_OUT = new URL('src/design/themes.js', root);
 const ARTIFACT_OUT = new URL('design/paper.tokens.json', root);
 
 const rgba = (hex, alpha) =>
@@ -21,7 +23,7 @@ const rem = (px) => `${+(px / 16).toFixed(4)}rem`;
 function menuVars(m) {
   const ind = m.indicator;
   return [
-    `  --menu-fill: linear-gradient(180deg, ${rgba(m.fill, m.alphaTop)}, ${rgba(m.fill, m.alphaBottom)});`,
+    menuFill(m),
     `  --menu-blur: ${m.blur};`,
     `  --menu-saturate: ${m.saturate};`,
     `  --menu-edge: ${m.edge};`,
@@ -35,6 +37,32 @@ function menuVars(m) {
     `  --menu-label-shadow: ${m.labelShadow};`,
     `  --menu-dot: ${m.dot ?? 'transparent'};`,
     `  --menu-solid: ${m.solid};`,
+  ];
+}
+
+const menuFill = (m) =>
+  `  --menu-fill: linear-gradient(180deg, ${rgba(m.fill, m.alphaTop)}, ${rgba(m.fill, m.alphaBottom)});`;
+
+// The learner's chat bubble where blur or transparency is not available: the
+// same tint, over the card.
+const bubbleSolid = (look) =>
+  `  --bubble-solid: ${mixHex(look.semantic.card, look.bubble.fill, look.bubble.alpha)};`;
+
+// The surfaces a theme names for itself, over those of its mode (.dark).
+function themeSurfaces(tokens, id) {
+  const theme = tokens.sky.themes[id];
+  if (!theme.semantic) return [];
+  const look = lookOf(tokens, id);
+  const { glass, sheet, menu } = look;
+  return [
+    ...Object.entries(theme.semantic).map(([name, hex]) => `  --pp-${name}: ${hex};`),
+    ...Object.entries(theme.surface).map(([step, hex]) => `  --color-surface-${step}: ${hex};`),
+    `  --glass-fill: ${rgba(glass.fill, glass.alpha)};`,
+    `  --sheet-fill: ${rgba(sheet.fill, sheet.alpha)};`,
+    bubbleSolid(look),
+    menuFill(menu),
+    `  --menu-solid: ${menu.solid};`,
+    ...Object.entries(theme.extras).map(([name, hex]) => `  --${name}: ${hex};`),
   ];
 }
 
@@ -80,10 +108,9 @@ export function buildCss(tokens) {
       `  --glass-edge: ${glass.edge};`,
       `  --glass-blur: ${glass.blur};`,
       `  --sheet-fill: ${rgba(sheet.fill, sheet.alpha)};`,
-      // The learner's chat bubble: the accent tint over the sky, and the same
-      // tint over the card where blur or transparency is not available.
+      // The learner's chat bubble: the accent tint over the sky.
       `  --bubble-fill: ${rgba(bubble.fill, bubble.alpha)};`,
-      `  --bubble-solid: ${mixHex(tokens.semantic.card[mode], bubble.fill, bubble.alpha)};`,
+      bubbleSolid(lookOf(tokens, mode)),
       ...menuVars(tokens.sky.menu[mode]),
     );
     out.push('}', '');
@@ -99,6 +126,20 @@ export function buildCss(tokens) {
       `  --sky-glow: ${c.glow};`,
       `  --sky-ground: ${c.ground};`,
       `  --sky-glow-opacity: ${c.glowOpacity};`,
+      '}',
+      '',
+    );
+  }
+  // A theme takes the place of the phase, with no weather in the selector. Two
+  // selectors against .dark's one, so its surfaces win wherever they stand.
+  for (const c of themeColours(tokens)) {
+    out.push(
+      `:root[data-sky-phase="${c.theme}"] {`,
+      `  --sky-field: ${c.field};`,
+      `  --sky-glow: ${c.glow};`,
+      `  --sky-ground: ${c.ground};`,
+      `  --sky-glow-opacity: ${c.glowOpacity};`,
+      ...themeSurfaces(tokens, c.theme),
       '}',
       '',
     );
@@ -125,6 +166,43 @@ export function buildCss(tokens) {
   }
   out.push('}', '');
   return out.join('\n');
+}
+
+// The list of themes for the app: the living sky, then the light ones (Day
+// first), then the dark ones (Night first). `fixed` marks a sky of one colour;
+// `skies` are what a preview draws, each with the panel, the ink and the
+// accent that lie on it.
+export function buildThemes(tokens) {
+  const { phases } = tokens.sky;
+  const sky = (c, id) => {
+    const look = lookOf(tokens, id);
+    return {
+      field: c.field,
+      glow: rgba(c.glow, c.glowOpacity),
+      ground: c.ground,
+      panel: rgba(look.sheet.fill, look.sheet.alpha),
+      ink: look.semantic['fg-3'],
+      accent: look.semantic.accent,
+    };
+  };
+  const phase = (name) => sky(phases[name], phases[name].mode);
+  const fixed = themeColours(tokens).map((c) => ({
+    id: c.theme, mode: c.mode, fixed: true, skies: [sky(c, c.theme)],
+  }));
+  const themes = [
+    { id: 'sky', mode: null, fixed: false, skies: ['dawn', 'day', 'evening', 'night'].map(phase) },
+    { id: 'day', mode: 'light', fixed: false, skies: [phase('day')] },
+    ...fixed.filter((t) => t.mode === 'light'),
+    { id: 'night', mode: 'dark', fixed: false, skies: [phase('night')] },
+    ...fixed.filter((t) => t.mode === 'dark'),
+  ];
+  return [
+    '// Generated by scripts/tokens/build.mjs from tokens.json (sky.themes). Do not edit by hand.',
+    '// The themes in the order Settings shows them. `mode` is null for the living sky, `fixed`',
+    '// marks a sky of one colour, and `skies` are the colours a preview draws.',
+    `export const THEMES = ${JSON.stringify(themes, null, 2)};`,
+    '',
+  ].join('\n');
 }
 
 const style = (name, t) => ({
@@ -210,6 +288,7 @@ function main() {
   const tokens = JSON.parse(readFileSync(SOURCE, 'utf8'));
   const files = [
     [CSS_OUT, buildCss(tokens)],
+    [THEMES_OUT, buildThemes(tokens)],
     [ARTIFACT_OUT, JSON.stringify(buildArtifactTokens(tokens), null, 2) + '\n'],
   ];
   if (process.argv.includes('--check')) {

@@ -4,7 +4,7 @@ from datetime import timedelta
 
 from django.utils import timezone
 
-from apps.core.sm2 import SECOND_INTERVAL, sm2_update
+from apps.core.sm2 import MAX_INTERVAL_DAYS, SECOND_INTERVAL, sm2_update
 
 # Mastery score: 0-100
 CORRECT_GAIN = 5
@@ -39,7 +39,7 @@ def update_mastery(mastery, num_correct: int, num_total: int):
         step = 1
     else:
         step = 2
-    _, mastery.ease_factor, mastery.interval_days = sm2_update(
+    _, mastery.ease_factor, interval = sm2_update(
         round(accuracy * 5),
         step,
         mastery.ease_factor,
@@ -50,6 +50,7 @@ def update_mastery(mastery, num_correct: int, num_total: int):
         # The score can pass the total while answers are client-reported (spec D-4).
         check_quality=False,
     )
+    mastery.interval_days = min(interval, float(MAX_INTERVAL_DAYS))
 
     # ── attempts ─────────────────────────────────────────────────
     mastery.attempts += num_total

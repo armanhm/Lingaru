@@ -10,7 +10,8 @@ function calendarDay(date) {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());
 }
 
-function when(t, language, due, now) {
+/** How far off a day is, in words: "tomorrow", "on Monday", "on 3 January". */
+export function whenText(t, language, due, now = new Date()) {
   // Rounded, so a daylight saving change does not shift the count.
   const days = Math.round((calendarDay(due) - calendarDay(now)) / DAY);
   if (days <= 0) return t("review.when.later");
@@ -26,5 +27,5 @@ function when(t, language, due, now) {
 export function nothingDueText(t, language, nextDueAt, now = new Date()) {
   const due = nextDueAt ? new Date(nextDueAt) : null;
   if (!due || Number.isNaN(due.getTime())) return t("review.nothingDueNoNext");
-  return t("review.nothingDue", { when: when(t, language, due, now) });
+  return t("review.nothingDue", { when: whenText(t, language, due, now) });
 }

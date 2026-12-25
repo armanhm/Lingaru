@@ -106,7 +106,7 @@ DRF pagination envelope, 20 per page: `results: [{id, activity_type, description
  "insights": [{"type": "warn|ok|great|tip", "text": "..."}]}
 ```
 
-`top_activities` has at most 4 entries, `top_mistake_types` and `sample_mistakes` at most 3.
+`top_activities` has at most 4 entries, `top_mistake_types` and `sample_mistakes` at most 3. The Progress page reads `week.total_xp`, `streak`, `top_activities` and `sample_mistakes`; a test in `test_trend_report.py` pins their keys.
 
 ### POST `/api/gamification/mini-game/score/`
 
@@ -121,9 +121,10 @@ DRF pagination envelope, 20 per page: `results: [{id, activity_type, description
 
 | Function | Contract |
 |----------|----------|
-| `award_xp(user, activity_type, xp_amount, source_id=None) -> (UserStats, XPTransaction, list[UserBadge])` | Atomic. Inserts a transaction, adds to `total_xp`, recomputes `level`, runs `check_badges`. |
+| `award_xp(user, activity_type, xp_amount, source_id=None, created_at=None) -> (UserStats, XPTransaction, list[UserBadge])` | Atomic. `created_at` dates an award for practice done earlier (an offline answer). Inserts a transaction, adds to `total_xp`, recomputes `level`, runs `check_badges`. |
 | `check_streak(user, today=None) -> UserStats` | Applies the streak rule (FR-4) for `today` (default: the learner's session day), with the stats row locked. Called after each save of practice, in its transaction. Grants the streak badges the day reaches; never awards XP. |
 | `safe_check_streak(user, today=None) -> UserStats \| None` | `check_streak` in its own savepoint: an error, in the badge check too, is logged and gives None. Its day is not marked; the next practice after the gap finds it in the rows. |
+| `safe_mark_day(user, day) -> None` | For practice that may arrive late (an offline flashcard answer): `check_streak` for `day`; when `day` is past and later days are already marked, `recount_streak` and the streak badges. Own savepoint, never raises. |
 | `live_streak(stats, today) -> int` | The streak to show on session day `today`: the stored one, or 0 when the last active day is before yesterday. |
 | `recount_streak(user, today=None, *, save=True) -> (before, after)` | Rebuilds current, longest and last active day from the stored rows (section 6). |
 | `check_badges(user, criteria_types=None) -> list[UserBadge]` | Grants newly met badges, of every type or only the given ones. |
@@ -180,7 +181,7 @@ Default badges (`DEFAULT_BADGES`, seeded by `seed_badges`): First Quiz (1 quiz),
 | `quiz_correct` | 5 x correct | practice | `quiz_session_<id>` | Session `completed_at` check |
 | `quiz_perfect` | 25 | practice | `quiz_session_<id>` | same |
 | `lesson_complete` | 50 | progress | `lesson_<id>` | Only on first `LessonCompletion` |
-| `srs_review` | 10 | progress | `srs_card_<id>_<reps>` | None |
+| `srs_review` | 10 | progress | `srs_card_<id>_<session day>` | None |
 | `conjugation_drill` | 10 | progress | `conjugation_<question_id>` | None |
 | `mini_game_<game>` | 2 x score | gamification | none | None |
 | `ai_conversation` | 15 | assistant | `conversation_<id>` | Fires when the user message count is exactly 5 |
@@ -194,7 +195,7 @@ Labels for the history view come from `ACTIVITY_LABELS` in `apps/gamification/se
 
 ### Trend report rules
 
-Window: `now - 7 days` to now (UTC). `avg_score_pct = round(avg(score) / avg(total_questions) * 100)` over lesson completions in the window, `null` if none. SRS `due` = `next_review_at <= now`; `mastered` = `interval_days >= 21`.
+Window: `now - 7 days` to now (UTC). `avg_score_pct = round(avg(score) / avg(total_questions) * 100)` over lesson completions in the window, `null` if none. SRS `due` = the flashcards left today (`progress.daily.day_plan`); `mastered` = `stability >= 21`.
 
 | Condition | Insight `type` |
 |-----------|----------------|
@@ -204,7 +205,7 @@ Window: `now - 7 days` to now (UTC). `avg_score_pct = round(avg(score) / avg(tot
 | Streak >= 7 / >= 3 / == 0 | great / ok / warn (nothing for 1-2) |
 | Mistakes > 0 | tip (names top type) |
 | Mistakes == 0 | great |
-| SRS due > 5 | warn |
+| SRS due > 0 | tip (what today holds, never a warning) |
 | else mastered > 0 | great |
 | Top activity `conjugation_drill` and 0 lessons | tip |
 | else lessons >= 3 | great |

@@ -1929,6 +1929,35 @@
         "bar": "Temps avant l'examen"
       }
     },
+    "words": {
+      "title": "À quel point tu connais tes mots",
+      "total_one": "{{n}} mot jusqu'ici",
+      "total_other": "{{n}} mots jusqu'ici",
+      "mastered_one": "Tu te souviendras sans doute de <b>{{n}} mot</b> pendant au moins 3 semaines.",
+      "mastered_other": "Tu te souviendras sans doute de <b>{{n}} mots</b> pendant au moins 3 semaines.",
+      "firstDays": "Tes premiers mots sont là. Plus tu les retiens longtemps, plus ils descendent.",
+      "groups": {
+        "fresh": {
+          "name": "Encore frais",
+          "range": "moins d'une semaine"
+        },
+        "settling": {
+          "name": "Ils s'installent",
+          "range": "1 à 3 semaines"
+        },
+        "known": {
+          "name": "Bien connus",
+          "range": "3 semaines à 3 mois"
+        },
+        "lasting": {
+          "name": "Là pour de bon",
+          "range": "plus de 3 mois"
+        }
+      },
+      "count_one": "{{n}} mot",
+      "count_other": "{{n}} mots",
+      "hardest": "Les plus difficiles pour toi en ce moment"
+    },
     "history": {
       "title": "XP récents",
       "listLabel": "XP récents",
@@ -2747,6 +2776,7 @@
       "pattern-chat": "Discussion, l'assistant",
       "pattern-settings": "Paramètres, profil",
       "you-report": "Toi, le rapport TCF",
+      "you-first-words": "Toi, la progression des premiers jours",
       "you-mistakes": "Toi, le journal des erreurs",
       "you-my-notes": "Toi, mes notes",
       "you-public-note": "Toi, une note partagée",

@@ -57,6 +57,14 @@ export const getTopicProgress = (topicId) =>
 export const getOpenMistakeCount = () =>
   client.get("/progress/mistakes/", { params: { reviewed: "false" } }).then((res) => res.data.count);
 
+// Part of the Progress page waits for these numbers, so they have this long.
+const KNOWN_WORDS_TIMEOUT_MS = 4000;
+
+// How well the learner knows the words they started: { total, mastered,
+// groups: [{ key, count }], hardest: [{ id, word, translation }] }.
+export const getKnownWords = () =>
+  client.get("/progress/srs/words/", { timeout: KNOWN_WORDS_TIMEOUT_MS });
+
 // Save a tapped word to the learner's own flashcards, with the sentence it
 // was read in. Answers { id, saved: true, created }.
 export const saveWordToFlashcards = ({ word, meaning, example, source, sourceId }) =>

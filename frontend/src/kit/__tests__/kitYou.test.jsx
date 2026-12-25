@@ -28,6 +28,7 @@ describe("the You place in the UI kit", () => {
     const group = heading.closest('[role="group"]');
     expect(YOU_SCREENS.map((s) => s.route)).toEqual([
       "/report",
+      "/progress?scene=firstWords",
       "/progress/mistakes",
       "/my-notes",
       "/my-notes/public/12",
@@ -83,6 +84,13 @@ describe("the You place in the UI kit", () => {
     const chat = MISTAKES.find((m) => !m.question_prompt);
     expect(chat.mistake_type).toBe("other");
     expect(within(list).getByText("Autre")).toBeInTheDocument();
+  });
+
+  it("the progress frame shows how well the words are known", async () => {
+    render(<FrameApp route="/progress" initial={FR} />);
+    const panel = await screen.findByRole("region", { name: "À quel point tu connais tes mots" }, WAIT);
+    expect(within(panel).getByText("240 mots jusqu'ici")).toBeInTheDocument();
+    expect(within(panel).getByText("le théâtre")).toBeInTheDocument();
   });
 
   it("the my notes frame lists the notes", async () => {

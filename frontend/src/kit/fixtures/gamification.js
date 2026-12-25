@@ -1,4 +1,6 @@
-// XP, marks, the ranking and the history. Made-up learners only.
+// The Progress page: XP, marks, the ranking, the history and how well the words
+// are known. Made-up learners only.
+import { sceneOf } from "./flashcards";
 
 const daysAgo = (n, hour = 18) => {
   const d = new Date();
@@ -73,7 +75,33 @@ const TREND = {
   ],
 };
 
+// How well the words are known: after some months, in the first days
+// (/progress?scene=firstWords) and before the first word (?scene=noWords).
+const WORD_COUNTS = {
+  months: [61, 93, 58, 28],
+  firstWords: [5, 0, 0, 0],
+  noWords: [0, 0, 0, 0],
+};
+const HARD_WORDS = [
+  { id: 1, fr: "le théâtre", en: "theatre" },
+  { id: 2, fr: "pourtant", en: "however" },
+  { id: 3, fr: "un article", en: "article" },
+];
+
+function knownWords({ learner }) {
+  const scene = sceneOf(WORD_COUNTS, "months");
+  const [fresh, settling, known, lasting] = WORD_COUNTS[scene];
+  const other = learner === "en" ? "fr" : "en";
+  return {
+    total: fresh + settling + known + lasting,
+    mastered: known + lasting,
+    groups: Object.entries({ fresh, settling, known, lasting }).map(([key, count]) => ({ key, count })),
+    hardest: scene === "months" ? HARD_WORDS.map((w) => ({ id: w.id, word: w[learner], translation: w[other] })) : [],
+  };
+}
+
 export const gamificationRoutes = [
+  { method: "get", path: "/progress/srs/words/", reply: knownWords },
   { method: "get", path: "/gamification/stats/", reply: () => STATS },
   { method: "get", path: "/gamification/badges/", reply: () => BADGES },
   { method: "get", path: "/gamification/leaderboard/", reply: () => ({ count: LEADERS.length, results: LEADERS }) },

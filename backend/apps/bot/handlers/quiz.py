@@ -163,7 +163,12 @@ async def quiz_answer(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int
     current_index = context.user_data["quiz_current_index"]
     session_id = context.user_data["quiz_session_id"]
 
-    session = await db_sync_to_async(QuizSession.objects.get)(pk=session_id)
+    session = await db_sync_to_async(QuizSession.objects.filter(pk=session_id).first)()
+    if session is None:  # gone with the learner's account
+        for key in [key for key in context.user_data if key.startswith("quiz_")]:
+            del context.user_data[key]
+        await update.message.reply_text("Quiz session lost. Use /quiz to start a new one.")
+        return ConversationHandler.END
     question = await db_sync_to_async(Question.objects.get)(pk=question_ids[current_index])
 
     answer = await db_sync_to_async(record_answer)(session, question, user_answer)

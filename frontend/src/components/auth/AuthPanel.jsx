@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { SettingsGroup } from "../patterns/settings";
 import { GLASS_FOCUS, cx } from "../ui";
-import { AUTH_ERROR_ID } from "./authIds";
+import { AUTH_ERROR_ID, NOTICE_ID } from "./authIds";
 
 /*
  * The pages a visitor sees before signing in (sign in, register, waiting for
@@ -17,9 +17,11 @@ import { AUTH_ERROR_ID } from "./authIds";
  * focus to the first invalid field in the panel (or scrolls the alert into
  * view when no field is invalid).
  *
+ * `notice` is a calm line above the form, with the id NOTICE_ID.
+ *
  * `documentTitle` names the page in the browser tab while it is shown.
  */
-export function AuthPanel({ heading, tagline, documentTitle, error, errorKey, children, footer }) {
+export function AuthPanel({ heading, tagline, documentTitle, error, errorKey, notice, children, footer }) {
   const panelRef = useRef(null);
 
   useEffect(() => {
@@ -48,6 +50,9 @@ export function AuthPanel({ heading, tagline, documentTitle, error, errorKey, ch
         {tagline && <p className="m-0 mt-2 mb-6 text-center text-body text-fg">{tagline}</p>}
         <div ref={panelRef}>
           <SettingsGroup level={2} title={heading}>
+            {notice && (
+              <p id={NOTICE_ID} className="m-0 py-3.5 text-body text-fg">{notice}</p>
+            )}
             {error && (
               <p key={errorKey} id={AUTH_ERROR_ID} role="alert" className="m-0 py-3.5 text-body text-err">
                 {error}

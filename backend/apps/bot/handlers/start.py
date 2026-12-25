@@ -57,10 +57,10 @@ async def start_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
             f"Bienvenue, {user.first_name}! Your Lingaru account has been created.\n"
             f"Use /help to see available commands."
         )
-        logger.info("New user created via Telegram: %s (tg_id=%d)", user.username, tg_user.id)
+        logger.info("New user created via Telegram: %d", user.id)
     else:
         await update.message.reply_text(
             f"Welcome back, {user.first_name}! You are already registered.\n"
             f"Use /help to see available commands."
         )
-        logger.info("Returning user via Telegram: %s (tg_id=%d)", user.username, tg_user.id)
+        logger.info("Returning user via Telegram: %d", user.id)

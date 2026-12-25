@@ -1,6 +1,8 @@
 import { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 import client from "../api/client";
 import { clearMenuAttribute } from "../lib/menuPosition";
+import { dropDeletedNote, leaveDeletedNote } from "../lib/deletedNote";
+import { forgetLearner } from "../lib/forgetLearner";
 import { forgetShown } from "../lib/lastShown";
 import { dropDrafts } from "../lib/sessionDrafts";
 
@@ -52,6 +54,8 @@ const SESSION_OWNER = "lingaru:session-owner";
 // learner's exam in progress across the change, at the cost of one window
 // where another learner on the same tab could inherit it.
 function claimSessionStorage(me) {
+  // Someone is signed in: a deletion on this tab before is no longer news.
+  dropDeletedNote();
   if (me?.id == null) return;
   try {
     const owner = sessionStorage.getItem(SESSION_OWNER);
@@ -74,6 +78,9 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(() => Boolean(localStorage.getItem("access_token")));
   const [bootFailed, setBootFailed] = useState(false);
+
+  // The account was just deleted here: Login says so, until someone signs in.
+  const [deleted, setDeleted] = useState(false);
 
   const [retrying, setRetrying] = useState(false);
   const [retryFailed, setRetryFailed] = useState(false);
@@ -155,6 +162,7 @@ export function AuthProvider({ children }) {
     claimSessionStorage(userResponse.data);
     setUser(userResponse.data);
     setBootFailed(false);
+    setDeleted(false);
     return userResponse.data;
   };
 
@@ -191,11 +199,21 @@ export function AuthProvider({ children }) {
     setRetryFailed(false);
   };
 
+  // After the server has deleted the account: signs out and leaves nothing of
+  // the learner on this device. The note is for a sign-in page that is loaded
+  // anew; logout() empties the storage, so it comes after.
+  const accountDeleted = () => {
+    if (user) forgetLearner(user);
+    setDeleted(true);
+    logout();
+    leaveDeletedNote();
+  };
+
   const refreshUser = () =>
     client.get("/users/me/").then((res) => setUser(res.data));
 
   return (
-    <AuthContext.Provider value={{ user, loading, bootFailed, retrying, retryFailed, retryBoot, login, register, logout, refreshUser }}>
+    <AuthContext.Provider value={{ user, loading, bootFailed, retrying, retryFailed, retryBoot, login, register, logout, deleted, accountDeleted, refreshUser }}>
       {children}
     </AuthContext.Provider>
   );

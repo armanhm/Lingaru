@@ -5,6 +5,9 @@ from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.core.uploads import create_with_file
+from apps.users import leftover_files
+
 from .models import Document, DocumentChunk
 from .serializers import (
     DocumentChunkSerializer,
@@ -28,7 +31,8 @@ class DocumentUploadView(APIView):
         title = serializer.validated_data["title"]
         file_type = serializer.get_file_type()
 
-        document = Document.objects.create(
+        document = create_with_file(
+            Document,
             user=request.user,
             title=title,
             file=file,
@@ -78,6 +82,9 @@ class DocumentDeleteView(generics.DestroyAPIView):
 
     def get_queryset(self):
         return Document.objects.filter(user=self.request.user)
+
+    def perform_destroy(self, instance):
+        leftover_files.delete_with_files(Document.objects.filter(pk=instance.pk))
 
 
 class DocumentChunkListView(generics.ListAPIView):

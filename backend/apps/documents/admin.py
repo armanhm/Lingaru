@@ -1,10 +1,12 @@
 from django.contrib import admin
 
+from apps.users.admin_files import DeletesFiles
+
 from .models import Document, DocumentChunk
 
 
 @admin.register(Document)
-class DocumentAdmin(admin.ModelAdmin):
+class DocumentAdmin(DeletesFiles, admin.ModelAdmin):
     list_display = ("title", "user", "file_type", "page_count", "processed", "uploaded_at")
     list_filter = ("file_type", "processed")
     search_fields = ("title",)

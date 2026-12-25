@@ -9,6 +9,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.core.practice.chat_recording import undo_chat_correction
+from apps.core.uploads import create_with_file
 from services.llm.factory import create_llm_router
 from services.llm.prompts import get_system_prompt
 from services.memory import (
@@ -291,7 +292,8 @@ class ImageQueryView(APIView):
         # Save ImageQuery record
         from .models import ImageQuery
 
-        image_query = ImageQuery.objects.create(
+        image_query = create_with_file(
+            ImageQuery,
             user=request.user,
             conversation=conversation,
             image_file=image_file,

@@ -948,9 +948,50 @@
       "documentsDescription": "Upload French textbooks and notes, the AI assistant uses them to give grounded answers.",
       "manageDocuments": "Manage documents",
       "dangerZone": "Danger zone",
-      "dangerZoneDescription": "Irreversible account actions",
-      "deleteAccountWarning": "Once you delete your account all data is permanently removed.",
-      "deleteAccountButton": "Delete account (coming soon)"
+      "dangerZoneDescription": "What is done here cannot be undone",
+      "deleteAccountWarning": "Deleting your account removes your data for good. There is no way back."
+    },
+    "data": {
+      "title": "Your data",
+      "description": "A copy of what Lingaru keeps about you: your words, answers, texts, chats, notes and files, as a ZIP file.",
+      "button": "Download my data",
+      "running": "Getting your data. Keep this page open.",
+      "size": "{{size}} MB so far.",
+      "done": "Done. The file is in your downloads.",
+      "limited": "You have downloaded your data several times already. Try again in an hour.",
+      "failed": "That did not work and no file was saved. Try again in a moment."
+    },
+    "deleteAccount": {
+      "button": "Delete my account",
+      "title": "Delete your account?",
+      "body": "Read this first. Nothing is deleted yet.",
+      "goesTitle": "What is deleted",
+      "goes": {
+        "account": "Your account, your profile and your settings",
+        "learning": "Your words and flashcards, answers, sessions, mistakes, XP and badges",
+        "texts": "Your exam texts, chats, notes and what the assistant remembers",
+        "files": "Your documents, pictures and recordings",
+        "telegram": "The link with the Telegram bot"
+      },
+      "staysTitle": "What stays",
+      "stays": {
+        "audio": "Audio of texts that were read aloud, and the text itself. Neither is linked to you, and both go when nobody has played them for a while.",
+        "backups": "Backups of the database can still hold your data until newer ones replace them."
+      },
+      "copyFirst": "Do you want a copy? Download it now: afterwards it is too late.",
+      "next": "Continue",
+      "confirmTitle": "Are you sure?",
+      "confirmBody": "This deletes your account and signs you out on every device.",
+      "noUndo": "There is no way back. We cannot restore your account.",
+      "noCopy": "Your last download did not work: it saved no copy. You can go back and try again.",
+      "typeUsername": "Type your user name to confirm: {{username}}",
+      "confirmButton": "Delete for good",
+      "wrongPassword": "That is not your current password. Nothing was deleted.",
+      "wrongUsername": "That is not your user name. Nothing was deleted.",
+      "tooMany_one": "Too many tries. Nothing was deleted. Try again in a minute.",
+      "tooMany_other": "Too many tries. Nothing was deleted. Try again in {{count}} minutes.",
+      "failed": "We got no clear answer, so we do not know if it worked. Try again: if your account is gone, this page will say so.",
+      "staff": "This is a staff account. It cannot be deleted here."
     },
     "memory": {
       "title": "What the assistant remembers",
@@ -1073,7 +1114,8 @@
     "otherAccount": "Sign in with another account",
     "stillUnreachable": "Still out of reach. Try again in a moment.",
     "backToSignIn": "Back to sign in",
-    "logout": "Log out"
+    "logout": "Log out",
+    "accountDeleted": "Your account and your data are deleted. Thank you for learning with Lingaru."
   },
 
   "assistant": {

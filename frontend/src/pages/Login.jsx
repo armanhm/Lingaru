@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../contexts/AuthContext";
+import { dropDeletedNote, hasDeletedNote } from "../lib/deletedNote";
 import { returnPath } from "../lib/returnPath";
 import { AuthPanel, AuthLink } from "../components/auth/AuthPanel";
-import { AUTH_ERROR_ID } from "../components/auth/authIds";
+import { AUTH_ERROR_ID, NOTICE_ID } from "../components/auth/authIds";
 import { SettingsRow, SETTINGS_FIELD } from "../components/patterns/settings";
 import { Button, Input } from "../components/ui";
 
@@ -15,7 +16,14 @@ export default function Login() {
   const [error, setError] = useState("");
   const [failures, setFailures] = useState(0); // bumps on every failed submit
   const [loading, setLoading] = useState(false);
-  const { login } = useAuth();
+  const { login, deleted: deletedNow } = useAuth();
+  // Said once from the note. While the app itself still knows, the note stays: a
+  // full page load may be on its way (api/client.js), and the next page needs it.
+  const [noted] = useState(hasDeletedNote);
+  const deleted = deletedNow || noted;
+  useEffect(() => {
+    if (!deletedNow) dropDeletedNote();
+  }, [deletedNow]);
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -29,7 +37,8 @@ export default function Login() {
       // state from ProtectedRoute first, then ?next from the client's forced
       // sign-out (api/client.js).
       const next = new URLSearchParams(location.search).get("next");
-      navigate(returnPath(location.state?.from ?? next), { replace: true });
+      // After a deletion that page was the old account's: the next learner starts at home.
+      navigate(returnPath(deleted ? null : location.state?.from ?? next), { replace: true });
     } catch (err) {
       // Surface the server's message when it's specific (e.g. account
       // pending approval), otherwise fall back to a generic line. A string
@@ -49,6 +58,9 @@ export default function Login() {
 
   const invalid = Boolean(error);
   const describedBy = error ? AUTH_ERROR_ID : undefined;
+  // The field with the focus reads the notice out: a line that is there from
+  // the start is not announced by itself.
+  const usernameDescribedBy = describedBy ?? (deleted ? NOTICE_ID : undefined);
 
   return (
     <AuthPanel
@@ -57,6 +69,7 @@ export default function Login() {
       documentTitle={t("auth.signInPageTitle")}
       error={error}
       errorKey={failures}
+      notice={deleted ? t("auth.accountDeleted") : null}
       footer={
         <>
           {t("auth.newHere")} <AuthLink to="/register">{t("auth.startANotebook")}</AuthLink>
@@ -77,7 +90,7 @@ export default function Login() {
               autoCapitalize="none"
               spellCheck={false}
               aria-invalid={invalid || undefined}
-              aria-describedby={describedBy}
+              aria-describedby={usernameDescribedBy}
               required
               autoFocus
             />

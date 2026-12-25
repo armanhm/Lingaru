@@ -917,7 +917,7 @@
       "title": "Theme",
       "description": "The colours of the app",
       "followHint": "Changes with your city, the time of day and the weather.",
-      "groups": { "light": "Light", "dark": "Dark" },
+      "groups": { "light": "Light", "dark": "Dark", "painted": "Painted" },
       "themes": {
         "sky": "Follow the sky",
         "day": "Day",
@@ -928,9 +928,17 @@
         "night": "Night",
         "charcoal": "Charcoal",
         "black": "Black",
-        "forest": "Forest"
+        "forest": "Forest",
+        "mountains": "Mountains",
+        "japanese-garden": "Japanese garden"
       },
-      "weatherNote": "Day and Night still show the weather. The others always look the same.",
+      "sceneTime": {
+        "title": "Picture",
+        "auto": "Follow the clock",
+        "day": "Always day",
+        "night": "Always night"
+      },
+      "weatherNote": "Day and Night still show the weather. The one-colour and painted themes do not.",
       "addCity": "Add your city so the sky follows your weather."
     },
     "menu": {
@@ -2962,6 +2970,9 @@
     "tokens": {
       "skies": "Skies",
       "themes": "Themes of one colour",
+      "scenes": "Painted themes",
+      "sceneDay": "{{name}}, by day",
+      "sceneNight": "{{name}}, by night",
       "colours": "Colour roles",
       "type": "Type scale",
       "radii": "Radii"

@@ -430,7 +430,7 @@ function withCommand(text, command) {
 
 export default function Settings() {
   const { user, refreshUser } = useAuth();
-  const { theme, setTheme } = useSky();
+  const { theme, setTheme, sceneTime, setSceneTime } = useSky();
   const { showToast } = useToast();
   const { t, i18n } = useTranslation();
   const { section } = useParams();
@@ -722,7 +722,12 @@ export default function Settings() {
             {/* The choice of theme is a block of its own under the group's title. */}
             <SettingsGroup title={t("settings.sky.title")} description={t("settings.sky.description")}>
               <div className="space-y-3 py-4">
-                <ThemePicker value={theme} onChange={setTheme} />
+                <ThemePicker
+                  value={theme}
+                  onChange={setTheme}
+                  sceneTime={sceneTime}
+                  onSceneTimeChange={setSceneTime}
+                />
                 <p className="m-0 text-small text-fg-2">{t("settings.sky.weatherNote")}</p>
                 {!user?.city && <p className="m-0 text-small text-fg-2">{t("settings.sky.addCity")}</p>}
               </div>

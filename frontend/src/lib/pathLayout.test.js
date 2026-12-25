@@ -1,33 +1,40 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { HISTORIES } from "../kit/fixtures/histories.js";
-import { MARK_GAP, pathLayout } from "./pathLayout.js";
+import { MARK_GAP, MARK_GAP_NARROW, pathLayout } from "./pathLayout.js";
 
 const { none, threeDays, fiveMonths, quietYear } = HISTORIES;
 const goalOn = (path, date, over = {}) => ({ ...path, goal: { ...path.goal, date, ...over } });
 
 // What the page writes at each mark, at the lengths it has in each language.
 const EN = {
-  start: ["Your start", "21 September"],
-  today: ["You, today", "Listening already shows B2, to confirm"],
-  goal: ["Your TCF, 14 September", "NCLC 7", "Change your goal"],
-  level: ["Listening: B1 confirmed", "2 November"],
-  first_full_writing: ["First full writing test", "9 October"],
-  best_run: ["14 days in a row", "1 December"],
+  wide: {
+    start: ["Your start", "21 September 2025"],
+    today: ["You, today", "Listening already shows B2, to confirm"],
+    goal: ["Your TCF, 14 September", "NCLC 7", "Change your goal"],
+    level: ["Listening: B1 confirmed", "2 November"],
+    first_full_writing: ["First full writing test", "9 October"],
+    best_run: ["14 days in a row", "1 December"],
+  },
+  narrow: { start: ["Your start", "21 Sep 2025"], today: ["You, today"], goal: ["Your goal", "confirm B1"], level: ["Structures", "2 Nov 2025"] },
 };
 const FR = {
-  start: ["Ton point de départ", "21 septembre 2025"],
-  today: ["Toi, aujourd'hui", "Compréhension écrite : déjà B2, à confirmer"],
-  goal: ["Ton TCF, le 14 septembre", "NCLC 7", "Modifier ton objectif"],
-  level: ["Lecture : B1 confirmé", "2 novembre"],
-  first_full_writing: ["Première épreuve écrite complète", "9 octobre"],
-  best_run: ["14 jours de suite", "1er décembre"],
+  wide: {
+    start: ["Ton départ", "21 septembre 2025"],
+    today: ["Toi, aujourd'hui", "Compréhension écrite : déjà B2, à confirmer"],
+    goal: ["Ton TCF, le 14 septembre", "NCLC 7", "Changer d'objectif"],
+    level: ["Écriture : B1 confirmé", "2 novembre"],
+    first_full_writing: ["Première épreuve écrite complète", "9 octobre"],
+    best_run: ["14 jours de suite", "1er décembre"],
+  },
+  narrow: { start: ["Ton départ", "21 sept. 2025"], today: ["Toi, aujourd'hui"], goal: ["Ton objectif", "confirmer B1"], level: ["Structures", "2 nov. 2025"] },
 };
 const text = (words, narrow) => (mark) =>
-  words[mark.kind].slice(0, narrow ? (mark.kind === "today" ? 1 : 2) : 3).map((line, i) => ({
-    text: narrow ? line.replace(/, .*/, "").slice(0, 16) : line,
+  words[narrow ? "narrow" : "wide"][mark.kind].map((line, i) => ({
+    text: line,
+    strong: i === 0,
     size: mark.kind === "today" && i === 0 ? (narrow ? 16 : 22) : 14,
-    height: mark.kind === "today" && i === 0 ? 28 : 20,
+    height: mark.kind === "today" && i === 0 ? (narrow ? 22 : 28) : 20,
   }));
 
 const cases = {
@@ -48,6 +55,7 @@ const cases = {
 };
 const sizes = { wide: { width: 1100, narrow: false }, laptop: { width: 720, narrow: false }, phone: { width: 358, narrow: true }, small: { width: 288, narrow: true } };
 
+const gapOf = (narrow) => (narrow ? MARK_GAP_NARROW : MARK_GAP) - 0.01;
 const overlaps = (a, b) =>
   a.left < b.left + b.width && b.left < a.left + a.width && a.top < b.top + b.height && b.top < a.top + a.height;
 
@@ -61,7 +69,7 @@ for (const [name, given] of Object.entries(cases)) {
         assert.ok(kinds.includes("today") && kinds.includes("goal"));
         assert.equal(kinds.includes("start"), given.path !== null);
         for (let i = 1; i < marks.length; i += 1) {
-          assert.ok(marks[i].x - marks[i - 1].x >= MARK_GAP, `${kinds[i - 1]} and ${kinds[i]} are apart`);
+          assert.ok(marks[i].x - marks[i - 1].x >= gapOf(box.narrow), `${kinds[i - 1]} and ${kinds[i]} are apart`);
         }
         for (const m of marks) {
           assert.ok(m.x - m.r >= 0 && m.x + m.r <= box.width && m.y - m.r >= 0 && m.y + m.r <= height, m.kind);
@@ -158,4 +166,102 @@ test("before the first practice the path is all ahead", () => {
   const layout = pathLayout(none.path, { ...sizes.wide, today: "2026-12-24", goal: { level: "B2", date: null }, textOf: text(EN, false) });
   assert.deepEqual(layout.segments, []);
   assert.deepEqual(layout.marks.map((m) => m.kind), ["today", "goal"]);
+});
+
+// A confirmed level is what the learner worked for, so the newest one is always
+// on the path, however short the path, late the test or small the screen.
+const DAY = 86_400_000;
+const TODAY = "2026-12-24";
+const shifted = (days) => new Date(Date.parse(`${TODAY}T00:00:00Z`) + days * DAY).toISOString().slice(0, 10);
+const level = (skill, ago) => ({ kind: "level", skill, level: "B1", date: shifted(-ago) });
+const others = (length) => [
+  { kind: "first_full_writing", date: shifted(-Math.floor(length / 2)) },
+  { kind: "best_run", date: shifted(-Math.floor(length / 5)), days: 14 },
+];
+const pathOf = (length, exam, moments) => ({
+  start: { date: shifted(-length), level: length % 2 ? "A2" : null },
+  goal: { level: "B2", date: exam === null ? null : shifted(exam), date_passed: false, reached: false },
+  today: TODAY,
+  unit: length <= 60 ? "day" : "week",
+  active: [],
+  moments,
+  status: [],
+});
+const WIDTHS = [288, 320, 358, 398, 480, 560, 639, 640, 688, 736, 860, 976, 1104];
+
+function problems(layout, width, narrow) {
+  const { marks, labels, height } = layout;
+  const out = [];
+  marks.forEach((m, i) => {
+    if (i > 0 && m.x - marks[i - 1].x < gapOf(narrow)) out.push(`${marks[i - 1].kind} and ${m.kind} touch`);
+  });
+  labels.forEach((label, i) => {
+    const { box } = label;
+    if (box.left < 0 || box.left + box.width > width || box.top < 0 || box.top + box.height > height) out.push(`${label.kind} leaves the page`);
+    for (const other of labels.slice(i + 1)) if (overlaps(box, other.box)) out.push(`${label.kind} on ${other.kind}`);
+    for (const m of marks) {
+      if (overlaps(box, { left: m.x - m.r, top: m.y - m.r, width: 2 * m.r, height: 2 * m.r })) out.push(`${label.kind} on the mark ${m.kind}`);
+    }
+  });
+  return out;
+}
+
+for (const width of WIDTHS) {
+  test(`${width} px: the newest confirmed level always shows, and nothing overlaps`, () => {
+    const narrow = width < 640;
+    const bad = [];
+    for (const length of [0, 1, 2, 6, 14, 45, 60, 61, 120, 247, 365, 900]) {
+      for (const share of [0, 0.03, 0.2, 0.5, 0.8, 0.97, 1]) {
+        const ago = Math.round(length * share);
+        for (const exam of [null, 0, 1, 3, 20, 90, 400]) {
+          for (const more of [[], [level("listening", Math.min(length, ago + 1)), ...others(length)]]) {
+            for (const words of [EN, FR]) {
+              const path = pathOf(length, exam, [level("reading", ago), ...more]);
+              const layout = pathLayout(path, { width, narrow, textOf: text(words, narrow) });
+              const where = `${length} days, level ${ago} days ago, exam in ${exam}, ${more.length} more`;
+              if (!layout.marks.some((m) => m.kind === "level" && m.skill === "reading")) bad.push(`${where}: no level`);
+              for (const problem of problems(layout, width, narrow)) bad.push(`${where}: ${problem}`);
+            }
+          }
+        }
+      }
+    }
+    assert.deepEqual(bad.slice(0, 8), [], `${bad.length} problems`);
+  });
+}
+
+test("a level too close to another mark is moved, never its date or the order in time", () => {
+  for (const { width, narrow } of [{ width: 1104, narrow: false }, { width: 288, narrow: true }]) {
+    const path = pathOf(300, 90, [level("reading", 1)]);
+    const layout = pathLayout(path, { width, narrow, textOf: text(EN, narrow) });
+    const kinds = layout.marks.map((m) => m.kind);
+    assert.deepEqual(kinds, ["start", "level", "today", "goal"]);
+    const mark = at(layout, "level");
+    assert.equal(mark.date, shifted(-1));
+    // As near its date as the gap allows.
+    assert.ok(Math.abs(at(layout, "today").x - mark.x - (narrow ? MARK_GAP_NARROW : MARK_GAP)) < 1);
+  }
+});
+
+test("other moments give way before a level does", () => {
+  const path = pathOf(300, null, [level("reading", 150), { kind: "first_full_writing", date: shifted(-150) }]);
+  const layout = wide(path);
+  assert.deepEqual(layout.dropped.map((m) => m.kind), ["first_full_writing"]);
+});
+
+test("too small for labels, as with text twice as large on a phone: the marks alone, the newest level among them", () => {
+  for (const width of [128, 150, 179, 220, 279]) {
+    for (const length of [0, 3, 60, 300]) {
+      for (const exam of [null, 0, 5, 200]) {
+        const layout = pathLayout(pathOf(length, exam, [level("reading", 0), ...others(length)]), { width, bare: true, textOf: () => [] });
+        const kinds = layout.marks.map((m) => m.kind);
+        assert.deepEqual(kinds, ["start", "level", "today", "goal"], `${width} px, ${length} days`);
+        assert.ok(layout.labels.every((label) => label === null));
+        layout.marks.forEach((m, i) => {
+          assert.ok(m.x - m.r >= 0 && m.x + m.r <= width);
+          if (i > 0) assert.ok(m.x - m.r >= layout.marks[i - 1].x + layout.marks[i - 1].r, `${kinds[i - 1]} and ${kinds[i]} at ${width} px`);
+        });
+      }
+    }
+  }
 });

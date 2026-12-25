@@ -9,18 +9,25 @@
  * first day nor an exam tomorrow puts two marks on each other.
  */
 
-// The least room between the centres of two marks.
+// The least room between the centres of two marks, on a wide page and on a phone.
 export const MARK_GAP = 56;
+export const MARK_GAP_NARROW = 40;
 
 const SIZES = {
-  wide: { height: 256, base: 168, rise: 94, today: 11, dot: 7, level: 21, end: 25, past: 150, future: 120 },
-  narrow: { height: 192, base: 124, rise: 60, today: 9, dot: 6, level: 17, end: 20, past: 80, future: 72 },
+  wide: { gap: MARK_GAP, height: 256, base: 168, rise: 94, today: 11, dot: 7, level: 21, end: 25, past: 150, future: 120 },
+  narrow: { gap: MARK_GAP_NARROW, height: 192, base: 124, rise: 60, today: 9, dot: 6, level: 17, end: 20, past: 92, future: 72 },
+  // Too little room for labels: the marks alone.
+  bare: { gap: 26, height: 84, base: 62, rise: 38, today: 7, dot: 5, level: 12, end: 16, past: 52, future: 36 },
 };
 const TODAY_SHARE = 0.4;
 // The halo around today, and the shortest piece of line that can be seen.
 const HALO = 11;
 const MIN_PIECE = 6;
 const LABEL_GAP = 8;
+// How much farther from its mark a label may stand to be clear of the others,
+// and how far a level may move for the labels' sake: near first.
+const LABEL_STEPS = [0, 12, 24, 40, 54];
+const LEVEL_MOVES = [0, -16, 16, -32, 32, -48, 48, -72, 72, -100, 100, -140, 140, -200, 200];
 
 const DAY_MS = 86_400_000;
 const dayNumber = (iso) => Math.round(Date.parse(`${iso}T00:00:00Z`) / DAY_MS);
@@ -84,10 +91,12 @@ function pieces(path, x, from, to) {
  * Returns the `height`, `x(date)` and `y(x)`, `curve(from, to)` as an SVG path,
  * the `segments` of the past, where today's own piece begins (`lastPiece`),
  * the `marks` in the order of time with the `labels` in the same order, and
- * the moments left out for want of room (`dropped`).
+ * the moments left out for want of room (`dropped`). A level that would touch
+ * another mark stands at the nearest free place; its `date` stays its own.
+ * `bare` is for a page too small for labels: the marks alone, the levels only.
  */
-export function pathLayout(path, { width, narrow = false, today = path?.today, goal = path?.goal, textOf, measure = estimate }) {
-  const size = narrow ? SIZES.narrow : SIZES.wide;
+export function pathLayout(path, { width, narrow = false, bare = false, today = path?.today, goal = path?.goal, textOf, measure = estimate }) {
+  const size = bare ? SIZES.bare : narrow ? SIZES.narrow : SIZES.wide;
   const { height } = size;
   const y = (x) => size.base - size.rise * lift(x / width);
   const now = dayNumber(today);
@@ -117,6 +126,28 @@ export function pathLayout(path, { width, narrow = false, today = path?.today, g
   const todayMark = place({ kind: "today", r: size.today }, todayX);
   const fixed = [goalMark, todayMark, ...(startMark ? [place(startMark, startX)] : [])];
 
+  // The moments at their places, or null when there is no room for them all.
+  // The others stand at their date or not at all; the levels between them move
+  // to the nearest place that keeps every mark apart and in the order of time.
+  const inPlace = (chosen, move = 0) => {
+    const at = (moment) => x(moment.date) + (moment.kind === "level" ? move : 0);
+    const sorted = chosen.map((moment, i) => ({ moment, i, at: at(moment) })).sort((a, b) => a.at - b.at || a.i - b.i);
+    const spots = sorted.map((s) => s.at);
+    let low = startX + size.gap;
+    sorted.forEach((s, i) => {
+      spots[i] = Math.max(spots[i], low);
+      low = spots[i] + size.gap;
+    });
+    let high = todayX - size.gap;
+    for (let i = sorted.length - 1; i >= 0; i -= 1) {
+      spots[i] = Math.min(spots[i], high);
+      high = spots[i] - size.gap;
+    }
+    if (sorted.length > 0 && spots[0] < startX + size.gap - 0.01) return null;
+    if (sorted.some((s, i) => s.moment.kind !== "level" && Math.abs(spots[i] - s.at) > 0.01)) return null;
+    return sorted.map((s, i) => place(s.moment, spots[i]));
+  };
+
   const measured = (mark) => {
     const lines = textOf(mark);
     return {
@@ -126,8 +157,8 @@ export function pathLayout(path, { width, narrow = false, today = path?.today, g
     };
   };
 
-  // Where a label may stand, best first: under its mark, or over it (the goal's
-  // also lower down, clear of a today close beside it).
+  // Where a label may stand, best first: under its mark or over it, then the
+  // same places a little farther from it.
   const boxesFor = (mark, block) => {
     const r = mark.r + (mark.kind === "today" ? HALO : 0);
     const lefts = {
@@ -137,29 +168,37 @@ export function pathLayout(path, { width, narrow = false, today = path?.today, g
     };
     const order = {
       start: ["below-start", "above-start"],
-      goal: ["below-end", "lower-end", "above-end"],
+      goal: ["below-end", "above-end"],
       today: ["below-start", "below-middle", "below-end", "above-middle", "above-end", "above-start"],
       level: ["below-middle", "above-middle", "above-end", "above-start", "below-end", "below-start"],
       first_full_writing: ["above-middle", "below-middle", "above-end", "above-start", "below-end", "below-start"],
       best_run: ["above-middle", "above-end", "above-start", "below-middle", "below-end", "below-start"],
     }[mark.kind];
-    return order.map((name) => {
-      const [side, align] = name.split("-");
-      const left = clamp(lefts[align], 0, Math.max(0, width - block.width));
-      const top =
-        side !== "above"
-          ? Math.max(mark.y + r, y(left)) + LABEL_GAP * (side === "lower" ? 4 : 1)
-          : Math.min(mark.y - r, y(left + block.width)) - LABEL_GAP - block.height;
-      return { side, align, box: { left, top, width: block.width, height: block.height } };
+    // The start keeps the room under it, unless every other way is worse.
+    const weight = mark.kind === "start" ? 4 : 1;
+    const seen = new Set();
+    return LABEL_STEPS.flatMap((step, far) =>
+      order.map((name, i) => {
+        const [side, align] = name.split("-");
+        const left = clamp(lefts[align], 0, Math.max(0, width - block.width));
+        const top =
+          side === "below"
+            ? Math.max(mark.y + r, y(left)) + LABEL_GAP + step
+            : Math.min(mark.y - r, y(left + block.width)) - LABEL_GAP - step - block.height;
+        return { side, align, rank: i * weight + far * 6, box: { left, top, width: block.width, height: block.height } };
+      }),
+    ).filter(({ side, box }) => {
+      // Near an edge two alignments are the same place.
+      const key = `${side} ${box.left.toFixed(1)} ${box.top.toFixed(1)}`;
+      return !seen.has(key) && seen.add(key);
     });
   };
 
-  const placed = []; // { mark, label }
   const circlesOf = (marks, but) => marks.filter((m) => m !== but).map(circleBox);
   // The spots of a label that stay on the page and clear of the other marks.
   const spotsFor = (mark, circles) => {
     const block = measured(mark);
-    const spots = boxesFor(mark, block).map((spot, rank) => ({ kind: mark.kind, lines: block.lines, rank, ...spot }));
+    const spots = boxesFor(mark, block).map((spot) => ({ kind: mark.kind, lines: block.lines, ...spot }));
     const free = spots.filter(
       ({ box }) => box.top >= 0 && box.top + box.height <= height && !circles.some((c) => overlap(box, c)),
     );
@@ -167,40 +206,57 @@ export function pathLayout(path, { width, narrow = false, today = path?.today, g
   };
   const clear = (label, others) => !others.some((other) => overlap(label.box, other.box, 10));
 
-  // The start, today and the goal always have their label: the best three
-  // spots that go together.
-  const choose = (left, chosen) => {
-    if (left.length === 0) return { rank: 0, chosen };
+  // One spot for each label, all clear of each other, as good together as can
+  // be; null when there are none. `options` holds each label's spots, best first.
+  const choose = (options) => {
+    if (options.some((spots) => spots.length === 0)) return null;
     let best = null;
-    for (const spot of left[0]) {
-      if (!clear(spot, chosen)) continue;
-      const rest = choose(left.slice(1), [...chosen, spot]);
-      if (rest && (!best || rest.rank + spot.rank < best.rank)) best = { rank: rest.rank + spot.rank, chosen: rest.chosen };
-    }
-    return best;
+    const next = (i, rank, chosen) => {
+      if (i === options.length) {
+        best = { rank, chosen };
+        return;
+      }
+      for (const spot of options[i]) {
+        if (best && rank + spot.rank >= best.rank) return;
+        if (clear(spot, chosen)) next(i + 1, rank + spot.rank, [...chosen, spot]);
+      }
+    };
+    next(0, 0, []);
+    return best?.chosen ?? null;
   };
-  const options = fixed.map((mark) => spotsFor(mark, circlesOf(fixed, mark)));
-  const together = choose(options.map((o) => o.free), [])?.chosen ?? options.map((o) => o.free[0] ?? o.spots[0]);
-  fixed.forEach((mark, i) => placed.push({ mark, label: together[i] }));
+  const freeSpots = (marks) => marks.map((mark) => spotsFor(mark, circlesOf(marks, mark)));
 
-  // The moments come with the most important first. They are set together; when
-  // they do not all fit, the last one is left out and the rest tried again.
+  // The levels come first, then the other moments, each most important first.
+  // They are set together with the labels; when they do not all fit, the last
+  // one is left out and the rest tried again.
+  const moments = [...(path?.moments ?? [])].sort((a, b) => (a.kind === "level" ? 0 : 1) - (b.kind === "level" ? 0 : 1));
   const wanted = [];
-  for (const moment of path?.moments ?? []) {
-    const level = moment.kind === "level";
-    const mark = place({ ...moment, r: level ? size.level : size.dot }, x(moment.date));
-    const apart = [...fixed, ...wanted].every((m) => Math.abs(m.x - mark.x) >= MARK_GAP);
-    const covered = placed.some((p) => overlap(p.label.box, circleBox(mark), 4));
-    if ((level || !narrow) && apart && !covered) wanted.push(mark);
+  for (const moment of moments) {
+    const isLevel = moment.kind === "level";
+    if (!isLevel && (narrow || bare)) continue;
+    const next = [...wanted, { ...moment, r: isLevel ? size.level : size.dot }];
+    if (inPlace(next)) wanted.push(next.at(-1));
   }
-  for (; wanted.length > 0; wanted.pop()) {
-    const marks = [...fixed, ...wanted];
-    const spots = wanted.map((mark) => spotsFor(mark, circlesOf(marks, mark)).free);
-    const fits = choose(spots, together);
-    if (!fits) continue;
-    fits.chosen.slice(together.length).forEach((label, i) => placed.push({ mark: wanted[i], label }));
-    break;
+  const together = () => {
+    for (const move of wanted.some((m) => m.kind === "level") ? LEVEL_MOVES : [0]) {
+      const moved = inPlace(wanted, move);
+      if (!moved) continue;
+      const marks = [...fixed, ...moved];
+      if (bare) return marks.map((mark) => ({ mark, label: null }));
+      const labels = choose(freeSpots(marks).map((o) => o.free));
+      if (labels) return marks.map((mark, i) => ({ mark, label: labels[i] }));
+    }
+    return null;
+  };
+  let placed = together();
+  while (!placed && wanted.length > 0) {
+    wanted.pop();
+    placed = together();
   }
+  placed ??= fixed.map((mark, i) => {
+    const { free, spots } = freeSpots(fixed)[i];
+    return { mark, label: free[0] ?? spots[0] };
+  });
   const dropped = (path?.moments ?? []).filter((m) => !wanted.some((w) => w.kind === m.kind && w.date === m.date && w.skill === m.skill));
   placed.sort((a, b) => a.mark.x - b.mark.x);
 

@@ -539,6 +539,7 @@ The owner asked whether the app learns how a learner learns. It did not: fixed r
 - **Again, Hard, I knew it.** A word you did not know comes back at the end of the round and the next day. The last answer can be taken back.
 - **Without a connection** answers are kept and sent later, for the day they were given.
 - **Each word at its own pace.** A model of memory (FSRS) guesses how likely you are to still know a word, and shows it when that chance falls to the level you chose in "How sure do you want to be?". After a break, the day starts with the words you probably still know.
+- **The daily session too.** The words and traps it asks about follow the same model, and a word you miss there makes its flashcard due.
 - **How well you know your words,** a chart on the Progress page: four groups from "still fresh" to "here to stay", how many words you are likely to remember for three weeks or more, and the words that are hardest for you right now.
 
 | | |
@@ -550,7 +551,8 @@ The owner asked whether the app learns how a learner learns. It did not: fixed r
 
 - `daily.py` decides the cards of a day for every place that shows or counts them. `scheduling.py` decides when a card comes back and is the only code that calls the `fsrs` package.
 - Every answer is a row in `ReviewLog`, with a name of its own, so one sent twice counts once and an undo knows what it takes back. The row also keeps what the model predicted, for a later check and tuning.
-- Cards that SM-2 had scheduled keep their dates. Grammar topics and the points of the daily session stay with SM-2 for now.
+- Cards that SM-2 had scheduled keep their dates. Grammar stays with SM-2: a topic is a skill practised with many questions, not one fact to remember.
+- In the learner state only the point a question asks about moves by the model. A word that merely appears in a dictation keeps the old rule. A rebuild from the answers gives exactly the live result, which a test checks with random histories.
 - `known_words.py` counts the started words for the chart in two queries. The limits of the groups are there alone.
 
 **Lessons learned**

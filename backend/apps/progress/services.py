@@ -140,6 +140,12 @@ def memory_of(user, card: SRSCard) -> scheduling.Memory | None:
     return scheduling.Memory(stability, difficulty, day_of(user, card.last_reviewed_at))
 
 
+def due_moment(user, day: date) -> datetime:
+    """The `next_review_at` of a card due on this session day: the middle of it, so that a
+    few hours of another time zone keep the day."""
+    return day_start(user, day) + timedelta(hours=12)
+
+
 def schedule(user, card: SRSCard, quality: int, at: datetime) -> float | None:
     """Move a card's schedule by one answer, without saving it: the chance the model gave
     the word before it. The one place that decides when a flashcard comes back."""
@@ -154,8 +160,7 @@ def schedule(user, card: SRSCard, quality: int, at: datetime) -> float | None:
     card.repetitions = 0 if rating == "again" else card.repetitions + 1
     card.last_quality = quality
     card.last_reviewed_at = at
-    # The middle of the day it is due, so that a few hours of another time zone keep the day.
-    card.next_review_at = day_start(user, answer.due_day) + timedelta(hours=12)
+    card.next_review_at = due_moment(user, answer.due_day)
     return answer.predicted
 
 

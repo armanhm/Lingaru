@@ -1,5 +1,5 @@
-"""SM-2 spaced repetition: the scheduler for map points and grammar topics (flashcards have a
-memory model of their own, apps/progress/scheduling.py).
+"""SM-2 spaced repetition: the scheduler for map points and grammar topics (flashcards,
+and the words and traps a session asks about, have a memory model, apps/progress/scheduling.py).
 
 Pure functions, no ORM. Each review step updates the ease and picks the next interval:
 
@@ -16,6 +16,9 @@ step rules (see apps/grammar/scoring.py).
 MIN_EASE = 1.3
 PASS_QUALITY = 3
 SECOND_INTERVAL = 6
+# SM-2 has no limit of its own: after some 15 right answers in a row the date would leave the
+# calendar. Callers that make a date keep to this one.
+MAX_INTERVAL_DAYS = 36_500
 
 
 def next_ease(ease_factor: float, quality: int) -> float:

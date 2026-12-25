@@ -139,7 +139,7 @@ None. XP amounts are hard-coded in `apps/progress/views.py`.
 
 - **Tests:** `pytest apps/progress` (`test_scheduling.py` for the memory model, `test_srs_api.py`, `test_mistakes.py`, `test_game_mistakes.py` for a game round's mistakes, `test_conjugation.py`, `test_saved_words.py` for saving words, the reuse rule and personal cards in the due list, the review and `/daily`).
 - **Seed:** `python manage.py seed_conjugations`, then `python manage.py seed_flashcards --username <you>`.
-- **When a card comes back:** only `apps/progress/scheduling.py` calls the library. SM-2 (`apps/core/sm2.py`) still schedules map points and [Grammar Booster](Grammar-Booster.md) topics; `apps/core/tests/test_sm2_callers.py` pins both.
+- **When a card comes back:** only `apps/progress/scheduling.py` calls the library. SM-2 (`apps/core/sm2.py`) still schedules grammar points, points met only in other exercises, and [Grammar Booster](Grammar-Booster.md) topics; `apps/core/tests/test_sm2_callers.py` pins both.
 - **Which cards today, and how many:** only `apps/progress/daily.py` decides. Anything that shows a count reads `day_plan(user).total`. Tests: `test_daily_plan.py`, `test_review_log.py`.
 - **Gotcha:** the SRS code is `apps/progress/services.py`, `scheduling.py` and `daily.py` (modules, not a package).
 

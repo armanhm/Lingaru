@@ -533,7 +533,7 @@ Tools write nothing except the dictionary cache. Each result is cut to 2,000 cha
 
 ## "Three more like this"
 
-A follow-up of kind `more` asks for exactly one quiz block of three multiple-choice questions on the anchor's points. The question that repeats the anchor is dropped. They are stored as `practice` items numbered "1" to "3" and answered in place. An answer is recorded as an attempt with source `core_followup`, ref `followup:<id>:<number>` and skill `structures`, tagged to the anchor's points, and updates the learner model as usual. Repeating an answer returns the first result.
+A follow-up of kind `more` asks for exactly one quiz block of three multiple-choice questions on the anchor's points. The question that repeats the anchor is dropped. They are stored as `practice` items numbered "1" to "3", their options mixed as the chat's are ([assistant.md](assistant.md), "Option order"), and answered in place. An answer is recorded as an attempt with source `core_followup`, ref `followup:<id>:<number>` and skill `structures`, tagged to the anchor's points, and updates the learner model as usual. Repeating an answer returns the first result.
 
 ## Limits
 

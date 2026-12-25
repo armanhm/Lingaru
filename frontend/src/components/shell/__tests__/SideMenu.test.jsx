@@ -15,6 +15,7 @@ import Layout from "../../Layout";
 import Surface from "../Surface";
 import { hubPagesForUser } from "../places";
 import { useMenuGlass } from "../../../hooks/useMenuGlass";
+import { setSavedMenuPosition } from "../../../hooks/useMenuPosition";
 
 const root = document.documentElement;
 const words = en.shell.side;
@@ -96,6 +97,14 @@ const pages = () => rows().slice(0, -1);
 const pageAt = (href) => rows().find((a) => a.getAttribute("href") === href);
 const glass = () => within(nav()).getByRole("switch", { name: en.settings.menu.clearGlass.label });
 const light = () => nav().querySelector("[data-menu-indicator]");
+// The layer over the page; whether it puts the page out of focus (blurred).
+const beside = () => document.querySelector("[data-menu-beside]");
+const clickBeside = async (user) => {
+  // user.click(null) would press again where the pointer was.
+  expect(beside()).not.toBeNull();
+  await user.click(beside());
+};
+const blurred = () => Boolean(beside()?.classList.contains("page-behind"));
 
 beforeEach(() => {
   localStorage.clear();
@@ -124,7 +133,8 @@ describe("SideMenu, open", () => {
     expect(five[0]).not.toHaveAttribute("aria-expanded");
     for (const b of five.slice(1)) {
       expect(b).toHaveAttribute("aria-expanded", "false");
-      expect(b).toHaveAttribute("aria-controls");
+      // It names the panel only while there is one.
+      expect(b).not.toHaveAttribute("aria-controls");
     }
     for (const a of five) expect(a.querySelector("svg")).not.toBeNull();
     expect(button(words.search)).not.toBeNull();
@@ -231,6 +241,7 @@ describe("SideMenu, the panel of a place", () => {
     expect(panel()).toHaveTextContent("7 pages");
     await user.click(place("you"));
     expect(place("practice")).toHaveAttribute("aria-expanded", "false");
+    expect(place("practice")).not.toHaveAttribute("aria-controls");
     expect(place("you")).toHaveAttribute("aria-expanded", "true");
     expect(document.getElementById(place("you").getAttribute("aria-controls"))).toBe(panel());
     expect(pageAt("/settings")).toBeDefined();
@@ -306,6 +317,326 @@ describe("SideMenu, the panel of a place", () => {
     expect(panel()).not.toBeNull();
     await user.click(openButton());
     expect(panel()).not.toBeNull();
+  });
+});
+
+// What lies under what: the number of the z- class.
+const height = (el) => Number([...el.classList].join(" ").match(/\bz-(\d+)/)[1]);
+
+describe("SideMenu, the page behind the panel", () => {
+  it("a layer over the whole page, the header too, puts it out of focus; only the menu and the panel stay sharp", () => {
+    renderAt("/today");
+    expect(beside()).toBeNull();
+    openPanel("practice");
+    expect(beside()).toHaveClass("fixed", "inset-0");
+    expect(blurred()).toBe(true);
+    expect(beside()).toHaveAttribute("aria-hidden", "true");
+    expect(height(beside())).toBeGreaterThan(height(document.querySelector("header")));
+    expect(height(beside())).toBeLessThan(height(menu()));
+    expect(height(beside())).toBeLessThan(height(panel()));
+    // Beside them, not around them, and nothing on the page is blurred itself.
+    expect(beside()).toBeEmptyDOMElement();
+    expect(screen.getByRole("main").className).not.toMatch(/blur|filter|page-behind/);
+    const same = beside();
+    openPanel("read");
+    expect(beside()).toBe(same);
+    fireEvent.click(place("read"));
+    expect(beside()).toBeNull();
+  });
+
+  it("is clear while only the menu lies over the page", async () => {
+    screenOf(70);
+    const user = userEvent.setup();
+    renderAt("/today");
+    await user.click(openButton());
+    expect(beside()).not.toBeNull();
+    expect(blurred()).toBe(false);
+    expect(height(beside())).toBeGreaterThan(height(document.querySelector("header")));
+    await user.click(place("read"));
+    expect(blurred()).toBe(true);
+    await user.click(place("read"));
+    expect(beside()).not.toBeNull();
+    expect(blurred()).toBe(false);
+  });
+
+  it("a click beside the panel closes it, presses nothing on the page, and the focus goes to the place", async () => {
+    const user = userEvent.setup();
+    renderAt("/today");
+    await user.click(place("read"));
+    act(() => rows()[2].focus());
+    await clickBeside(user);
+    expect(panel()).toBeNull();
+    expect(beside()).toBeNull();
+    expect(place("read")).toHaveFocus();
+    expect(screen.getByTestId("where")).toHaveTextContent("/today");
+    // The wide menu is not in the way: it stays open.
+    expect(nav()).toHaveAttribute("data-open", "true");
+  });
+
+  it("the focus goes to the place also when a click in the panel had left it nowhere", async () => {
+    const user = userEvent.setup();
+    renderAt("/today");
+    await user.click(place("read"));
+    act(() => document.activeElement.blur());
+    await clickBeside(user);
+    expect(place("read")).toHaveFocus();
+  });
+
+  it("over the page one click closes the panel and the menu", async () => {
+    screenOf(70);
+    const user = userEvent.setup();
+    renderAt("/today");
+    await user.click(openButton());
+    await user.click(place("you"));
+    await clickBeside(user);
+    expect(panel()).toBeNull();
+    expect(nav()).toHaveAttribute("data-open", "false");
+    expect(beside()).toBeNull();
+    expect(place("you")).toHaveFocus();
+  });
+
+  it("the page changes by itself or by Back: no panel and no layer, and Forward brings neither", () => {
+    renderAt("/today");
+    press("on the page");
+    openPanel("practice");
+    expect(blurred()).toBe(true);
+    for (const step of ["back", "forward", "back"]) {
+      press(step);
+      expect(panel()).toBeNull();
+      expect(beside()).toBeNull();
+    }
+    openPanel("practice");
+    press("on the page");
+    expect(panel()).toBeNull();
+    expect(beside()).toBeNull();
+  });
+
+  it("the window gets narrower, or the menu goes elsewhere: no panel and no layer is left behind", () => {
+    const resize = screenOf(90);
+    renderAt("/today");
+    // To the strip, to the phone's menu, and back.
+    for (const width of [70, 50]) {
+      openPanel("practice");
+      expect(blurred()).toBe(true);
+      resize(width);
+      expect(document.querySelector(".side-panel")).toBeNull();
+      expect(beside()).toBeNull();
+      resize(90);
+      expect(document.querySelector(".side-panel")).toBeNull();
+      expect(beside()).toBeNull();
+    }
+    for (const position of ["top", "bottom"]) {
+      openPanel("practice");
+      act(() => setSavedMenuPosition(position));
+      expect(document.querySelector(".side-panel")).toBeNull();
+      expect(beside()).toBeNull();
+      act(() => setSavedMenuPosition("left"));
+      expect(panel()).toBeNull();
+      expect(beside()).toBeNull();
+    }
+  });
+
+  it("an exercise chosen from the panel has the whole width at once, with no layer over it", async () => {
+    const user = userEvent.setup();
+    for (const width of [90, 70]) {
+      screenOf(width);
+      const { unmount } = renderAt("/today");
+      openPanel("practice");
+      await user.click(pageAt(FOCUS_PAGE));
+      expect(screen.getByTestId("where")).toHaveTextContent(FOCUS_PAGE);
+      expect(beside()).toBeNull();
+      expect(document.querySelector(".side-panel")).toBeNull();
+      // The focus attribute takes the menu's room away (index.css), and nothing moves.
+      expect(root).toHaveAttribute("data-chrome", "focus");
+      expect(root).not.toHaveAttribute("data-menu-moving");
+      press("back");
+      expect(beside()).toBeNull();
+      expect(panel()).toBeNull();
+      unmount();
+    }
+  });
+
+  it("the layer has the page's own colours by day and by night, a blur and a short fade", () => {
+    const css = readFileSync("src/index.css", "utf8");
+    const from = css.indexOf("@utility page-behind {");
+    const rule = css.slice(from, css.indexOf("\n}", from));
+    expect(rule).toMatch(/background-color: var\(--page-behind\);\s*-webkit-backdrop-filter: blur\(7px\);\s*backdrop-filter: blur\(7px\);/);
+    expect(rule).toMatch(/animation: page-behind-in 0\.2s /);
+    expect(css).toMatch(/:root \{\s*--page-behind: rgba\(18, 30, 44, 0\.1\);/);
+    expect(css).toMatch(/\.dark \{\s*--page-behind: rgba\(3, 7, 16, 0\.34\);/);
+    // Without blur and with reduced transparency only the colour is left.
+    expect(css.match(/\.page-behind \{\s*-webkit-backdrop-filter: none;\s*backdrop-filter: none;\s*\}/g)).toHaveLength(2);
+    // Reduced motion ends every animation at once.
+    expect(css).toMatch(/prefers-reduced-motion: reduce\) \{\s*\*,[^}]*animation-duration: 0\.01ms !important;/);
+  });
+});
+
+describe("SideMenu, the panel by keyboard", () => {
+  it("Escape closes the panel, the focus back on its place, and the wide menu stays", async () => {
+    const user = userEvent.setup();
+    renderAt("/today");
+    act(() => place("read").focus());
+    await user.keyboard("{Enter}");
+    await user.tab();
+    expect(rows()[0]).toHaveFocus();
+    await user.keyboard("{Escape}");
+    expect(panel()).toBeNull();
+    expect(beside()).toBeNull();
+    expect(place("read")).toHaveFocus();
+    await user.keyboard("{Escape}");
+    expect(nav()).toHaveAttribute("data-open", "true");
+  });
+
+  it("over the page the first Escape closes the panel, the second the menu", async () => {
+    screenOf(70);
+    const user = userEvent.setup();
+    renderAt("/today");
+    await user.click(openButton());
+    await user.click(place("read"));
+    await user.keyboard("{Escape}");
+    expect(panel()).toBeNull();
+    expect(nav()).toHaveAttribute("data-open", "true");
+    expect(place("read")).toHaveFocus();
+    await user.keyboard("{Escape}");
+    expect(nav()).toHaveAttribute("data-open", "false");
+    expect(beside()).toBeNull();
+    expect(place("read")).toHaveFocus();
+  });
+
+  it("Tab goes from the place into its panel and on to what follows the place; Shift+Tab the same way back", async () => {
+    const user = userEvent.setup();
+    renderAt("/today");
+    act(() => place("read").focus());
+    await user.keyboard("{Enter}");
+    const stops = [...rows(), place("ask")];
+    for (const el of stops) {
+      await user.tab();
+      expect(el).toHaveFocus();
+    }
+    expect(panel()).not.toBeNull();
+    for (const el of [...stops.slice(0, -1).reverse(), place("read"), place("practice")]) {
+      await user.tab({ shift: true });
+      expect(el).toHaveFocus();
+    }
+  });
+
+  it("after the last place comes the end of the menu, then the page, never the panel again", async () => {
+    const user = userEvent.setup();
+    renderAt("/today");
+    await user.click(place("you"));
+    act(() => rows().at(-1).focus());
+    await user.tab();
+    expect(glass()).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole("button", { name: en.shell.searchDictionary })).toHaveFocus();
+    expect(panel()).toBeNull();
+    expect(beside()).toBeNull();
+  });
+
+  it("the focus going to the page closes the panel, and the menu where it lies over the page", async () => {
+    for (const width of [90, 70]) {
+      screenOf(width);
+      const { unmount } = renderAt("/today");
+      if (width === 70) fireEvent.click(openButton());
+      openPanel("read");
+      act(() => screen.getByText("back").focus());
+      expect(panel()).toBeNull();
+      expect(beside()).toBeNull();
+      expect(screen.getByText("back")).toHaveFocus();
+      expect(nav()).toHaveAttribute("data-open", String(width === 90));
+      unmount();
+    }
+  });
+
+  it("Back with the focus in the panel gives it to the place, not to the body", () => {
+    for (const width of [90, 70]) {
+      screenOf(width);
+      const { unmount } = renderAt("/today");
+      press("on the page");
+      openPanel("practice");
+      act(() => rows()[3].focus());
+      press("back");
+      expect(panel()).toBeNull();
+      expect(place("practice")).toHaveFocus();
+      unmount();
+    }
+  });
+
+  it("choosing a page by keyboard closes the panel, the focus on the place", async () => {
+    const user = userEvent.setup();
+    renderAt("/today");
+    await user.click(place("you"));
+    await user.tab();
+    const to = document.activeElement.getAttribute("href");
+    await user.keyboard("{Enter}");
+    expect(screen.getByTestId("where")).toHaveTextContent(to);
+    expect(panel()).toBeNull();
+    expect(place("you")).toHaveFocus();
+  });
+});
+
+// jsdom lays nothing out: the boxes are told by hand, the real ones were checked
+// in a browser.
+describe("SideMenu, the panel in a low window", () => {
+  const list = () => panel().querySelector("ul");
+  let at;
+  beforeEach(() => {
+    at = {};
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function () {
+      const box = this.tagName === "UL" || this.classList.contains("side-list");
+      const top = box ? 0 : (at[this.getAttribute("href") ?? this.dataset.place] ?? 60);
+      const height = box ? 500 : 56;
+      return { top, left: 0, width: 300, height, bottom: top + height, right: 300 };
+    });
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it("opens with the marked page in sight, scrolled down only", () => {
+    at["/settings"] = 660;
+    renderAt("/settings");
+    openPanel("you");
+    expect(list().scrollTop).toBe(232);
+    expect(list().scrollLeft).toBe(0);
+    // A place without the page one is on starts at its top.
+    openPanel("read");
+    expect(list().scrollTop).toBe(0);
+    openPanel("you");
+    expect(list().scrollTop).toBe(232);
+  });
+
+  it("leaves the list alone once the learner has it", async () => {
+    const user = userEvent.setup();
+    at["/settings"] = 660;
+    renderAt("/settings");
+    openPanel("you");
+    list().scrollTop = 40;
+    await user.click(glass());
+    expect(panel()).not.toBeNull();
+    expect(list().scrollTop).toBe(40);
+  });
+
+  it("scrolls inside itself, down to its last row", async () => {
+    const user = userEvent.setup();
+    renderAt("/today");
+    openPanel("practice");
+    // The panel ends where the menu ends (its max-height, below); only the list
+    // in it gives way, and every row is in that list.
+    expect(list()).toHaveClass("min-h-0", "overflow-y-auto", "overflow-x-hidden");
+    expect(list().parentElement).toHaveClass("min-h-0", "flex-col");
+    for (const row of rows()) expect(list()).toContainElement(row);
+    act(() => place("practice").focus());
+    for (let i = 0; i < rows().length; i++) await user.tab();
+    expect(rows().at(-1)).toHaveFocus();
+  });
+
+  it("a place that was scrolled out of the menu comes into sight with the focus", async () => {
+    const user = userEvent.setup();
+    renderAt("/today");
+    openPanel("you");
+    at.you = 660;
+    await user.keyboard("{Escape}");
+    expect(place("you")).toHaveFocus();
+    expect(nav().querySelector(".side-list").scrollTop).toBe(232);
   });
 });
 
@@ -506,7 +837,6 @@ describe("SideMenu, the focus when the page changes", () => {
 
 describe("SideMenu over the page (between 64rem and 80rem)", () => {
   beforeEach(() => screenOf(70));
-  const beside = () => document.querySelector("[data-menu-beside]");
 
   it("starts as the strip whatever the device remembers, and opens over the page without taking its room", async () => {
     const user = userEvent.setup();
@@ -541,7 +871,7 @@ describe("SideMenu over the page (between 64rem and 80rem)", () => {
     const user = userEvent.setup();
     renderAt("/practice");
     await user.click(openButton());
-    await user.click(beside());
+    await clickBeside(user);
     expect(nav()).toHaveAttribute("data-open", "false");
     expect(beside()).toBeNull();
     expect(openButton()).toHaveFocus();

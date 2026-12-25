@@ -298,18 +298,6 @@ function onPageRows(failures, label, look, bar) {
   check('icon on its tile, hovered', semantic.accent, tint(tint(bar)), 3);
 }
 
-test('the left menu: the chosen page and the accent icons pass over every sky and in every theme, frosted and clear', () => {
-  const failures = [];
-  for (const sky of skyBackgrounds()) {
-    const m = sky.look.menu;
-    for (const [end, alpha] of [['top', m.alphaTop], ['bottom', m.alphaBottom], ...clearEnds(m)]) {
-      onPageRows(failures, `${sky.label} ${end} ${alpha}`, sky.look, composite(m.fill, alpha, sky.hex));
-    }
-  }
-  for (const look of LOOKS) onPageRows(failures, `${look.name} solid`, look, look.menu.solid);
-  assert.deepEqual(failures, []);
-});
-
 // The news front page's paper (--newsprint in src/index.css) is a fixed
 // colour outside the tokens, by day (:root) and by night (.dark): the text
 // roles drawn on it hold AA on both.
@@ -483,10 +471,12 @@ test('clear glass passes over every sky, in every look', () => {
   assert.deepEqual(failures, []);
 });
 
-test('the panel beside the menu passes over pure black and pure white, frosted and clear', () => {
+test('the panel beside the menu, its labels and its page rows, passes over pure black and pure white, frosted and clear, and on its solid fill', () => {
   const failures = [];
   for (const look of LOOKS) {
     const m = look.menu;
+    onMenuGlass(failures, `${look.name} solid`, look, m.solid);
+    onPageRows(failures, `${look.name} solid`, look, m.solid);
     for (const picture of ['#000000', '#FFFFFF']) {
       const backing = composite(m.solid, m.panelBacking, picture);
       onMenuGlass(failures, `${look.name} ${picture} backing`, look, backing);
@@ -496,6 +486,27 @@ test('the panel beside the menu passes over pure black and pure white, frosted a
         onMenuGlass(failures, `${look.name} ${picture} ${end} ${alpha}`, look, glass);
         onPageRows(failures, `${look.name} ${picture} ${end} ${alpha}`, look, glass);
       }
+    }
+  }
+  assert.deepEqual(failures, []);
+});
+
+// While a panel is open a layer over the page (--page-behind in src/index.css)
+// tints every sky, and the menu's glass lies on the tinted one.
+test('the left menu passes over every sky with the layer of an open panel on it, frosted and clear', () => {
+  const failures = [];
+  const layer = (selector) => {
+    const found = css.match(new RegExp(`\\n${selector} \\{\\n {2}--page-behind: ([^;]+);`));
+    assert.ok(found, `no --page-behind under ${selector}`);
+    return rgba(found[1]);
+  };
+  const layers = { light: layer(':root'), dark: layer('\\.dark') };
+  for (const sky of skyBackgrounds()) {
+    const m = sky.look.menu;
+    const { hex, alpha: tint } = layers[sky.look.mode];
+    const behind = composite(hex, tint, sky.hex);
+    for (const [end, alpha] of [['top', m.alphaTop], ['bottom', m.alphaBottom], ...clearEnds(m)]) {
+      onMenuGlass(failures, `${sky.label} ${end} ${alpha}`, sky.look, composite(m.fill, alpha, behind));
     }
   }
   assert.deepEqual(failures, []);

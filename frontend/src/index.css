@@ -731,6 +731,26 @@
     transform: translateX(-0.5rem);
   }
 }
+/* The page while a panel is open (SideMenu.jsx): one layer over all of it, the
+   sky and the header too, under the menu and the panel, puts it softly out of
+   focus. Without blur only its colour is left (the fallbacks below). */
+:root {
+  --page-behind: rgba(18, 30, 44, 0.1);
+}
+.dark {
+  --page-behind: rgba(3, 7, 16, 0.34);
+}
+@utility page-behind {
+  background-color: var(--page-behind);
+  -webkit-backdrop-filter: blur(7px);
+  backdrop-filter: blur(7px);
+  animation: page-behind-in 0.2s ease-out;
+}
+@keyframes page-behind-in {
+  from {
+    opacity: 0;
+  }
+}
 /* Opening and closing: the panel, the page and what is in the panel go
    together, on one clock, only while useSideMenu.js says so. */
 :root {
@@ -1227,6 +1247,10 @@
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
     }
+    .page-behind {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
     .page-sheet {
       background-color: var(--pp-card);
     }
@@ -1240,6 +1264,10 @@
       background-color: var(--menu-solid);
       --menu-backing: 100%;
       --menu-panel-backing: 100%;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+    .page-behind {
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
     }

@@ -1,4 +1,5 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../contexts/AuthContext";
@@ -8,6 +9,7 @@ import { Switch, cx } from "../ui";
 import { GLASS_FOCUS } from "../ui/focus";
 import { LearningLanguageFlag } from "../ui/LearningLanguageFlag";
 import SidePanel from "./SidePanel";
+import { byKeyboard, showRow } from "./lists";
 import { PLACES, PLACE_ICONS, hubPagesForUser, normalisePath, placeFor } from "./places";
 
 /*
@@ -32,10 +34,17 @@ import { PLACES, PLACE_ICONS, hubPagesForUser, normalisePath, placeFor } from ".
  * not show is `inert`. The measures and the moves are in index.css
  * (.side-menu); the state, the open panel's too, is in hooks/useSideMenu.js.
  *
- * `over`: between 64rem and 80rem the open menu lies over the page. It is not
- * a dialog. It closes after a choice, on Escape, on a click beside it (a clear
- * layer takes that click, so it presses nothing on the page) and when the
- * focus leaves it, so what has the focus is never under it.
+ * `over`: between 64rem and 80rem the open menu lies over the page. The panel of
+ * a place always does. Neither is a dialog. They close after a choice, on Escape
+ * (first the panel, then the menu), on a click beside them and when the focus
+ * goes to the page, so what has the focus is never under them. A layer over the
+ * whole page, the header too, takes that click, so it presses nothing there. It
+ * is clear under the menu alone; with a panel it puts the page out of focus
+ * (page-behind in index.css). Never a filter on the page itself: that would
+ * catch the pages' fixed overlays.
+ *
+ * The panel gives the focus back to its place. By keyboard its rows come right
+ * after the place, though in the document they come after the whole menu.
  *
  * The white light lies in the row of the place whose panel is open, else of the
  * place one is in. So it follows the row by itself when the menu changes width;
@@ -77,18 +86,10 @@ function whenStill(el, done) {
     wanted = false;
   };
 }
-const byKeyboard = (el) => {
-  try {
-    return el.matches(":focus-visible");
-  } catch {
-    return true;
-  }
-};
 
 // The light slides to the row of the place `lit` from the row it was in.
-function useLight(lit) {
+function useLight(lit, rows) {
   const light = useRef(null);
-  const rows = useRef({});
   const last = useRef(lit);
   useLayoutEffect(() => {
     const from = rows.current[last.current];
@@ -98,8 +99,8 @@ function useLight(lit) {
     if (same || !from || !to || !light.current?.animate || stillPreferred()) return;
     const down = from.getBoundingClientRect().top - to.getBoundingClientRect().top;
     light.current.animate([{ transform: `translateY(${down}px)` }, { transform: "none" }], SLIDE);
-  }, [lit]);
-  return { light, rows };
+  }, [lit, rows]);
+  return light;
 }
 
 // The name of the strip's icon under the pointer or the keyboard focus, beside
@@ -184,7 +185,8 @@ export default function SideMenu({ open, over, setOpen, panel, togglePanel, clos
   const current = placeFor(pathname);
   const here = normalisePath(pathname);
   const lit = panel ?? current;
-  const { light, rows } = useLight(lit);
+  const rows = useRef({});
+  const light = useLight(lit, rows);
   const { tip, tipFor, stay, leave, hide, scrolled } = useTip(nav, !open && !panel);
 
   // Opening and closing hide some of the menu. If the focus was there, it goes
@@ -197,8 +199,7 @@ export default function SideMenu({ open, over, setOpen, panel, togglePanel, clos
 
   // On a low window the list scrolls: it shows the current place to begin with
   // and after every step to another, unless the learner is in the list just
-  // then. By hand, up and down only: scrollIntoView would also push the strip's
-  // rows sideways, towards the names it covers.
+  // then.
   const begun = useRef(false);
   useLayoutEffect(() => {
     const box = list.current;
@@ -207,52 +208,76 @@ export default function SideMenu({ open, over, setOpen, panel, togglePanel, clos
       const first = !begun.current;
       begun.current = true;
       if (!first && inUse()) return;
-      const marked = box.querySelector("[aria-current]");
-      if (!marked) return;
-      const row = marked.getBoundingClientRect();
-      const seen = box.getBoundingClientRect();
-      // 16 pixels in from the ends, where the list goes soft.
-      const below = row.bottom + 16 - seen.bottom;
-      const above = row.top - 16 - seen.top;
-      if (below > 0) box.scrollTop += below;
-      else if (above < 0) box.scrollTop += above;
+      showRow(box, box.querySelector("[aria-current]"));
     });
   }, [pathname, open]);
 
-  const tipShown = Boolean(tip);
-  useEffect(() => {
-    if (!over && !tipShown) return undefined;
-    const onKey = (e) => {
-      if (e.key !== "Escape" || e.defaultPrevented) return;
-      if (tipShown) hide();
-      if (over) setOpen(false);
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  });
-
-  // A choice closes the panel, and the menu where it lies over the page.
-  const chosen = () => {
+  // Closes what lies over the page: the panel, and the menu if it does.
+  const close = () => {
     closePanel();
     if (over) setOpen(false);
   };
-  // The panel goes with the row that was chosen in it, so the focus goes to its
-  // place first.
-  const chosenInPanel = () => {
-    rows.current[panel]?.querySelector("[data-place]")?.focus({ preventScroll: true });
-    chosen();
+  // The panel takes its rows with it, so the focus goes to its place.
+  const focusPlace = useCallback((key) => {
+    const row = rows.current[key]?.querySelector("[data-place]");
+    row?.focus({ preventScroll: true });
+    showRow(list.current, row);
+  }, []);
+  const closeToPlace = () => {
+    focusPlace(panel);
+    close();
+  };
+
+  const tipShown = Boolean(tip);
+  useEffect(() => {
+    if (!over && !panel && !tipShown) return undefined;
+    const onKey = (e) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      if (tipShown) hide();
+      if (panel) {
+        focusPlace(panel);
+        closePanel();
+      } else if (over) setOpen(false);
+    };
+    const onFocus = (e) => {
+      if (!nav.current.contains(e.target)) close();
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("focusin", onFocus);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("focusin", onFocus);
+    };
+  });
+
+  // Tab while a panel is open: its rows come right after its place. From the end
+  // of the menu the browser would go into the panel, which comes next in the
+  // document, so the panel goes first and the browser finds the page.
+  const onTab = (e) => {
+    if (e.key !== "Tab" || !panel) return;
+    const [menu, pages] = [...nav.current.children].map((box) =>
+      [...box.querySelectorAll("a, button")].filter((el) => !el.closest("[inert]")),
+    );
+    const order = menu.flatMap((el) => (el.dataset.place === panel ? [el, ...pages] : [el]));
+    const at = order.indexOf(e.target);
+    if (at < 0) return;
+    const next = order[at + (e.shiftKey ? -1 : 1)];
+    if (next) {
+      e.preventDefault();
+      next.focus();
+    } else if (!e.shiftKey) flushSync(closePanel);
   };
 
   return (
     <>
-      {over && (
+      {(over || panel) && (
         <div
           aria-hidden="true"
           data-menu-beside=""
-          className="fixed inset-0 z-29"
+          className={cx("fixed inset-0 z-39", panel && "page-behind")}
           // The press must not take the focus from the menu: closing hands it on.
           onMouseDown={(e) => e.preventDefault()}
-          onClick={chosen}
+          onClick={closeToPlace}
         />
       )}
       <nav
@@ -261,9 +286,7 @@ export default function SideMenu({ open, over, setOpen, panel, togglePanel, clos
         data-position="left"
         data-open={String(open)}
         data-over={String(Boolean(over))}
-        onBlur={(e) => {
-          if (over && e.relatedTarget && !nav.current.contains(e.relatedTarget)) setOpen(false);
-        }}
+        onKeyDown={onTab}
       >
         <div id={id} className="side-menu glass-menu fixed z-40">
           <div className="absolute inset-0 flex flex-col overflow-clip rounded-[inherit] py-2.5">
@@ -271,7 +294,7 @@ export default function SideMenu({ open, over, setOpen, panel, togglePanel, clos
               <Link
                 to="/"
                 aria-label="Lingaru"
-                onClick={chosen}
+                onClick={close}
                 className={cx("side-brand flex h-10 items-center rounded-md text-(--menu-label-on)", GLASS_FOCUS)}
               >
                 <span className="side-initial">L</span>
@@ -299,7 +322,7 @@ export default function SideMenu({ open, over, setOpen, panel, togglePanel, clos
                 type="button"
                 aria-label={t("shell.side.search")}
                 onClick={() => {
-                  chosen();
+                  close();
                   onSearch();
                 }}
                 {...tipFor(t("shell.side.search"))}
@@ -335,14 +358,14 @@ export default function SideMenu({ open, over, setOpen, panel, togglePanel, clos
                         <button
                           type="button"
                           aria-expanded={key === panel}
-                          aria-controls={`${id}-${key}`}
+                          aria-controls={key === panel ? `${id}-${key}` : undefined}
                           onClick={() => togglePanel(key)}
                           {...props}
                         >
                           {body}
                         </button>
                       ) : (
-                        <Link to={to} onClick={chosen} {...props}>
+                        <Link to={to} onClick={close} {...props}>
                           {body}
                         </Link>
                       )}
@@ -389,7 +412,8 @@ export default function SideMenu({ open, over, setOpen, panel, togglePanel, clos
             place={panel}
             pages={hubPagesForUser(panel, user)}
             current={here}
-            onChoose={chosenInPanel}
+            onChoose={closeToPlace}
+            onFocusLost={focusPlace}
           />
         )}
       </nav>

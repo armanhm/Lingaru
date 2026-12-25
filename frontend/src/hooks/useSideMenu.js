@@ -15,7 +15,7 @@ import { useMediaQuery } from "./useMediaQuery";
  * again on the next page, and never remembered.
  *
  * The panel belongs to the page it was opened on, at every width: on any other
- * page it is closed.
+ * page it is closed. It closes too when the window goes past 80rem, either way.
  *
  * `inFocus`: the page has put the menu aside (Layout.jsx).
  */
@@ -82,12 +82,13 @@ export function useSideMenu(active, inFocus = false) {
     [beside, pathname, root, stop],
   );
 
-  // The place whose panel is open and the page it was opened on, forgotten as
-  // soon as it no longer counts, as `overAt` is.
+  // The place whose panel is open, with the page and the kind of window it was
+  // opened in, forgotten as soon as it no longer counts, as `overAt` is.
   const [panelAt, setPanelAt] = useState(null);
-  if (panelAt !== null && (!active || inFocus || panelAt.path !== pathname)) setPanelAt(null);
-  const panel = active && !inFocus && panelAt?.path === pathname ? panelAt.place : null;
-  const togglePanel = (place) => setPanelAt(panel === place ? null : { place, path: pathname });
+  const holds = active && !inFocus && panelAt?.path === pathname && panelAt.beside === beside;
+  if (panelAt !== null && !holds) setPanelAt(null);
+  const panel = holds ? panelAt.place : null;
+  const togglePanel = (place) => setPanelAt(panel === place ? null : { place, path: pathname, beside });
   const closePanel = () => setPanelAt(null);
 
   return { open, over, setOpen, panel, togglePanel, closePanel };

@@ -17,6 +17,7 @@ from apps.exam_prep.models import ExamResponse, ExamSession
 from apps.grammar.models import GrammarAnswer
 from apps.media.models import PronunciationAttempt
 from apps.practice.models import QuizAnswer
+from apps.progress.conjugation import is_right
 from apps.progress.models import MistakeEntry
 
 _TWIN_SECONDS = 10
@@ -141,7 +142,8 @@ def _pronunciation_attempts(counts) -> None:
 
 
 def _conjugation_mistakes(counts) -> None:
-    """Only conjugation drills: other mistakes duplicate wrong QuizAnswer rows."""
+    """Only conjugation drills: other mistakes duplicate wrong QuizAnswer rows. An answer
+    that was right after all (seed_conjugations marks it reviewed) is no wrong attempt."""
     # A wrong lesson-quiz answer writes a QuizAnswer and a MistakeEntry: keep the quiz one.
     twin = QuizAnswer.objects.filter(
         session__user=OuterRef("user"),
@@ -162,6 +164,8 @@ def _conjugation_mistakes(counts) -> None:
     )
     for row in rows.iterator():
         question = row.question
+        if is_right(question, row.user_answer):
+            continue
         _record(
             counts,
             row.user,

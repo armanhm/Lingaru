@@ -96,7 +96,7 @@ Both endpoints require JWT authentication (`IsAuthenticated`).
 | Command | Flags | Notes |
 |---|---|---|
 | `seed_dictionary_fr` | `--path`, `--limit N`, `--dry-run`, `--retry-failed`, `--sleep S` | About 3000 LLM calls on a full run. Failures are written (overwritten) to `data/dictionary_seed_failures.log`. |
-| `seed_conjugations_fr` | `--path`, `--force`, `--dry-run` | No model calls. The 36 verbs of the `seed_conjugations` drills, all eight tenses, accented. A test checks every drill form against these tables with accents removed on both sides, so it checks spelling, not accents (the drills are mostly unaccented). `--force` replaces a cached row as a seed row with no CEFR level. One transaction; a key cached meanwhile by a lookup is kept. |
+| `seed_conjugations_fr` | `--path`, `--force`, `--dry-run` | No model calls. The 36 verbs of the `seed_conjugations` drills, all eight tenses, accented. The drill is seeded from the same tables. `--force` replaces a cached row as a seed row with no CEFR level. One transaction; a key cached meanwhile by a lookup is kept. |
 | `scripts/build_dictionary_seed_fr.py` | n/a | Offline script that regenerates the CSV from the frequency list |
 
 There are no Celery tasks.

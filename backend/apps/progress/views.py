@@ -1,17 +1,17 @@
-from django.core.cache import cache
 from django.db import transaction
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.content.models import Question, Vocabulary
+from apps.content.models import Vocabulary
 from apps.core.attempts import new_ref, safe_record_attempt
-from apps.core.grading import Strictness, answers_match
+from apps.core.grading import MAX_ANSWER_LENGTH
 from apps.core.params import count_param
 from apps.core.sm2 import PASS_QUALITY
 from apps.core.tagging import points_for_question, points_for_text, points_for_vocabulary
 from apps.gamification.services import award_xp, safe_check_streak, safe_mark_day
 
+from . import conjugation
 from .daily import day_plan
 from .known_words import known_words
 from .models import LessonCompletion, MistakeEntry, ReviewLog, SRSCard
@@ -387,30 +387,26 @@ class ConjugationCheckView(APIView):
     """POST /api/progress/conjugation/check/, check a conjugation answer.
 
     Request body: { "verb": "manger", "tense": "present", "subject": "je", "answer": "mange" }
+    "je" and "j'" stand for each other.
     """
 
     permission_classes = (permissions.IsAuthenticated,)
 
     def post(self, request):
-        verb = request.data.get("verb", "").strip()
-        tense = request.data.get("tense", "").strip()
-        subject = request.data.get("subject", "").strip()
-        answer = request.data.get("answer", "").strip()
-
-        if not all([verb, tense, subject, answer]):
+        given = [request.data.get(name, "") for name in ("verb", "tense", "subject", "answer")]
+        if not all(isinstance(text, str) and text.strip() for text in given):
             return Response(
                 {"detail": "verb, tense, subject, and answer are all required."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+        if max(map(len, given)) > MAX_ANSWER_LENGTH:
+            return Response(
+                {"detail": f"An answer has at most {MAX_ANSWER_LENGTH} characters."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        verb, tense, subject, answer = (text.strip() for text in given)
 
-        # Look up the correct conjugation from Question records (type=conjugation)
-        # Prompt format: "Conjugate {verb} ({tense}, {subject})"
-        # Exact match: substring matching made "voir" resolve avoir/pouvoir/etc.
-        question = Question.objects.filter(
-            type="conjugation",
-            language=request.user.target_language,
-            prompt=f"Conjugate {verb} ({tense}, {subject})",
-        ).first()
+        question = conjugation.find_question(request.user.target_language, verb, tense, subject)
 
         if question is None:
             return Response(
@@ -418,7 +414,7 @@ class ConjugationCheckView(APIView):
                 status=status.HTTP_404_NOT_FOUND,
             )
 
-        is_correct = answers_match(answer, question.correct_answer, strictness=Strictness.EXACT)
+        is_correct = conjugation.is_right(question, answer)
 
         source_ref = new_ref("conjugation")
         if not is_correct:
@@ -461,42 +457,20 @@ class ConjugationCheckView(APIView):
         return Response(
             {
                 "is_correct": is_correct,
-                "correct_answer": question.correct_answer,
+                "correct_answer": conjugation.written_form(question),
                 "explanation": question.explanation,
             }
         )
 
 
 class ConjugationListView(APIView):
-    """GET /api/progress/conjugation/verbs/, available verbs and tenses."""
+    """GET /api/progress/conjugation/verbs/, the forms the drill can ask.
+
+    `conjugations` is verb, tense, pronouns, and `labels` a verb with its accents;
+    `verbs` and `tenses` are for older pages.
+    """
 
     permission_classes = (permissions.IsAuthenticated,)
 
     def get(self, request):
-        language = request.user.target_language
-        cache_key = f"conjugation_verbs:{language}"
-        cached = cache.get(cache_key)
-        if cached is not None:
-            return Response(cached)
-
-        questions = Question.objects.filter(type="conjugation", language=language)
-
-        # Extract unique verbs from prompts (format: "Conjugate {verb} (...)")
-        verbs = set()
-        tenses = set()
-        for q in questions.values_list("prompt", flat=True):
-            # Expected prompt format: "Conjugate manger (present, je)"
-            parts = q.split("(")
-            if len(parts) >= 2:
-                verb_part = parts[0].replace("Conjugate", "").strip()
-                tense_part = parts[1].split(",")[0].strip().rstrip(")")
-                verbs.add(verb_part)
-                tenses.add(tense_part)
-
-        data = {
-            "verbs": sorted(verbs),
-            "tenses": sorted(tenses),
-        }
-        # Seed data is static, so a long TTL is safe.
-        cache.set(cache_key, data, 60 * 60)
-        return Response(data)
+        return Response(conjugation.drill_list(request.user.target_language))

@@ -98,7 +98,7 @@ Model `Attempt` (table `core_attempts`).
 - `GrammarAnswer` to `grammar_drill`
 - `ExamResponse` to `exam` (written and spoken answers not yet graded get null correctness and score)
 - `PronunciationAttempt` to `pronunciation`
-- `MistakeEntry` of conjugation questions to `conjugation` (other mistakes duplicate wrong quiz answers and are skipped)
+- `MistakeEntry` of conjugation questions to `conjugation` (other mistakes duplicate wrong quiz answers and are skipped, and so is an answer the drill now takes as right)
 
 Safe to re-run: it prints how many it created per source and creates none the second time. There is nothing to backfill for flashcards and dictation: the app keeps no per-review rows for them. They are recorded live from now on.
 

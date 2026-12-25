@@ -2270,7 +2270,7 @@
       "title": "Conjugation",
       "subtitle": "Drill verb conjugations across tenses.",
       "setupTitle": "Conjugation drill",
-      "setupLine": "Pick a verb and tense, we'll quiz all six pronouns.",
+      "setupLine": "Pick a verb and tense, we'll quiz each pronoun.",
       "verb": "Verb",
       "tense": "Tense",
       "start": "Start drill",
@@ -2282,6 +2282,7 @@
       "seeResults": "See results",
       "results": "Your answers",
       "checkError": "Error checking answer.",
+      "skip": "Skip this one",
       "loadError": "Could not load the verbs.",
       "openAssistant": "Open assistant"
     },

@@ -1,8 +1,9 @@
 """seed_conjugations_fr pre-warms the conjugator cache (issue #129).
 
-The bank (data/conjugations_fr.json) holds the 36 verbs of the
-seed_conjugations drills with accents and all eight tenses; a lookup of
-one of them is then served from DictionaryCache, without the model.
+The bank (data/conjugations_fr.json) holds 36 verbs with accents and all
+eight tenses; a lookup of one of them is then served from DictionaryCache,
+without the model. The conjugation drill asks the same tables
+(apps/progress/tests/test_seed_conjugations.py).
 """
 
 import json
@@ -16,7 +17,6 @@ from django.core.management import call_command
 from apps.dictionary.management.commands.seed_conjugations_fr import DEFAULT_PATH
 from apps.dictionary.management.commands.seed_conjugations_fr import Command as SeedCommand
 from apps.dictionary.models import DictionaryCache
-from apps.progress.management.commands.seed_conjugations import CONJUGATIONS
 
 TENSES = [
     "Présent",
@@ -28,14 +28,6 @@ TENSES = [
     "Impératif",
     "Plus-que-parfait",
 ]
-# The drill tables' tense names, mapped to the conjugator's.
-DRILL_TENSES = {
-    "present": "Présent",
-    "imparfait": "Imparfait",
-    "passe_compose": "Passé composé",
-    "futur_simple": "Futur simple",
-    "conditionnel": "Conditionnel présent",
-}
 
 
 def _fold(text: str) -> str:
@@ -66,7 +58,7 @@ def _no_model():
 
 def test_bank_covers_every_drill_verb_with_every_tense():
     bank = {_fold(v["verb"]): v for v in _bank()}
-    assert set(bank) == set(CONJUGATIONS)
+    assert len(bank) == len(_bank()) == 36
     for entry in bank.values():
         assert set(entry) == {
             "verb",
@@ -80,21 +72,6 @@ def test_bank_covers_every_drill_verb_with_every_tense():
         for name, forms in entry["tenses"].items():
             assert len(forms) == (3 if name == "Impératif" else 6), (entry["verb"], name)
             assert all(isinstance(f, str) and f for f in forms.values())
-
-
-def test_bank_agrees_with_the_drill_tables():
-    """Each drill form is the bank's form once both lose their accents (and
-    the bank its (e)/(s) agreement marks): the drills are mostly unaccented."""
-
-    def norm(form: str) -> str:
-        return _fold(form.replace("(e)", "").replace("(s)", "s"))
-
-    bank = {_fold(v["verb"]): v for v in _bank()}
-    for verb, tenses in CONJUGATIONS.items():
-        for drill_name, drill_forms in tenses.items():
-            ours = list(bank[verb]["tenses"][DRILL_TENSES[drill_name]].values())
-            theirs = [_fold(f) for f in drill_forms.values()]
-            assert [norm(f) for f in ours] == theirs, (verb, drill_name)
 
 
 def test_bank_has_accents_and_no_dashes():

@@ -2270,7 +2270,7 @@
       "title": "Conjugaison",
       "subtitle": "Entraîne-toi à conjuguer les verbes à différents temps.",
       "setupTitle": "Exercice de conjugaison",
-      "setupLine": "Choisis un verbe et un temps, on t'interroge sur les six pronoms.",
+      "setupLine": "Choisis un verbe et un temps, on t'interroge sur chaque pronom.",
       "verb": "Verbe",
       "tense": "Temps",
       "start": "Commencer",
@@ -2282,6 +2282,7 @@
       "seeResults": "Voir les résultats",
       "results": "Tes réponses",
       "checkError": "Impossible de vérifier ta réponse.",
+      "skip": "Passer celui-ci",
       "loadError": "Impossible de charger les verbes.",
       "openAssistant": "Ouvrir l'assistant"
     },

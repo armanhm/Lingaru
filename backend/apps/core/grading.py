@@ -3,7 +3,8 @@
 Each caller says how strict it is:
 
 - EXACT: trimmed and case-insensitive; accents, punctuation and spacing all count.
-  Conjugation drills, exam reading and listening questions, the Telegram quiz.
+  Exam reading and listening questions, the Telegram quiz, and conjugation drills, which
+  tidy() the answer first.
 - NORMALIZED: compared after normalize() (Unicode NFC, curly apostrophes, inner
   spacing, final . ! ? and ...); accents count. Today, review and follow-up items.
 - LENIENT: forgives case, one leading article, missing or wrong accents and a single
@@ -57,12 +58,17 @@ class Strictness(StrEnum):
     LENIENT = "lenient"
 
 
-def normalize(text: str) -> str:
-    """Lowercase, trim, collapse spaces, drop final . ! ? and … with any space before them
-    ("Il pleut !" is "il pleut"); accents stay."""
+def tidy(text: str) -> str:
+    """The same text in one way of typing it: Unicode NFC, straight apostrophes, single
+    ordinary spaces, trimmed. Case, accents and punctuation stay."""
     text = unicodedata.normalize("NFC", str(text)).translate(_APOSTROPHES)
-    text = _SPACES.sub(" ", text.strip().lower())
-    return _AROUND_APOSTROPHE.sub("'", text).rstrip(_FINAL_PUNCTUATION)
+    return _SPACES.sub(" ", text).strip()
+
+
+def normalize(text: str) -> str:
+    """tidy(), in lowercase, without final . ! ? and … and any space before them
+    ("Il pleut !" is "il pleut"); accents stay."""
+    return _AROUND_APOSTROPHE.sub("'", tidy(text).lower()).rstrip(_FINAL_PUNCTUATION)
 
 
 def strip_accents(text: str) -> str:

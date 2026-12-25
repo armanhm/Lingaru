@@ -216,6 +216,26 @@ def test_conjugation_mistake_backfilled_and_quiz_mistake_skipped(fr_user, lesson
 
 
 @pytest.mark.django_db
+def test_a_mistake_that_was_right_after_all_is_no_attempt(fr_user, lesson):
+    """The conjugation drill once marked an agreement or a typed pronoun wrong."""
+    partir = _question(
+        lesson,
+        qtype="conjugation",
+        answer="suis parti",
+        prompt="Conjugate partir (passe_compose, je)",
+    )
+    avoir = _question(
+        lesson, qtype="conjugation", answer="ai", prompt="Conjugate avoir (present, j')"
+    )
+    for asked, given in ((partir, "suis partie"), (avoir, "j'ai"), (avoir, "as")):
+        MistakeEntry.objects.create(
+            user=fr_user, question=asked, user_answer=given, correct_answer=asked.correct_answer
+        )
+    assert backfill_attempts()["conjugation"] == 1
+    assert Attempt.objects.get().user_answer == "as"
+
+
+@pytest.mark.django_db
 def test_lesson_quiz_wrong_conjugation_backfills_as_one_attempt(fr_user, lesson):
     conj = _question(lesson, qtype="conjugation", answer="mange", prompt="Conjugate manger (je)")
     _quiz_answer(fr_user, conj, answer="manges")

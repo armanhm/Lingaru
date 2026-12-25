@@ -110,12 +110,12 @@ Lessons and quizzes do not create cards automatically.
 
 ### Conjugation drills
 
-Conjugation data is stored as `content.Question` rows with `type="conjugation"` and a prompt of the form `Conjugate {verb} ({tense}, {subject})`, created by `seed_conjugations` (36 verbs, tenses `present`, `passe_compose`, `imparfait`, `futur_simple`, `conditionnel`, subjects `je`/`j'`, `tu`, `il/elle`, `nous`, `vous`, `ils/elles`).
+Conjugation data is stored as `content.Question` rows with `type="conjugation"` and a prompt of the form `Conjugate {verb} ({tense}, {subject})`, created by `seed_conjugations` from the checked tables in `data/conjugations_fr.json` (36 verbs, tenses `present`, `passe_compose`, `imparfait`, `futur_simple`, `conditionnel`, subjects `je`/`j'`, `tu`, `il/elle`, `nous`, `vous`, `ils/elles`).
 
 | Endpoint | Behaviour |
 |----------|-----------|
-| `GET /api/progress/conjugation/verbs/` | Parses all conjugation prompts into sorted `{verbs, tenses}`. |
-| `POST /api/progress/conjugation/check/` `{verb, tense, subject, answer}` | Finds the question whose prompt contains the verb, tense and subject (case-insensitive substring match, first by id), compares the trimmed, lowercased answer exactly. Correct: 10 XP (`conjugation_drill`) and streak update. Wrong: a `conjugation` mistake. Returns `{is_correct, correct_answer, explanation}`. |
+| `GET /api/progress/conjugation/verbs/` | `{verbs, tenses, conjugations, labels, tense_labels}`: `conjugations` is `{verb: {tense: [pronoun]}}`, only forms that have a question (`apps/progress/conjugation.py`), cached for an hour. `labels` and `tense_labels` name the keys that are not a name themselves (`être`, `passé composé`). `verbs` and `tenses` are for older pages. |
+| `POST /api/progress/conjugation/check/` `{verb, tense, subject, answer}` | Finds the question of exactly this verb, tense and subject (`je` and `j'` stand for each other), compares the trimmed, lowercased answer exactly, with or without its pronoun, in each agreement the tables allow (`suis allé`, `suis allée`) or as the page writes it (`suis allé(e)`). The kind of apostrophe and of space does not count; accents do. Correct: 10 XP (`conjugation_drill`) and streak update. Wrong: a `conjugation` mistake. Returns `{is_correct, correct_answer, explanation}`. |
 
 ### Lesson completion and topic progress
 
@@ -146,10 +146,8 @@ None. XP amounts are hard-coded in `apps/progress/views.py`.
 ## Known gaps
 
 - Flashcards that teach the same word in two lessons are two cards.
-- Conjugation lookup uses substring matching, so colliding inputs pick the wrong question (`voir` matches `avoir`, `pouvoir`, `devoir`, `savoir`, `recevoir`; `prendre` matches `comprendre`, `apprendre`; subject `tu` matches every `futur_simple` prompt).
 - Lesson completion trusts the client-reported `score`/`total_questions` and does not validate their type or range.
 - Conjugation checks use `Strictness.EXACT` while quizzes use `Strictness.LENIENT` (`apps/core/grading.py`).
-- `ConjugationListView` re-parses every conjugation prompt on each request.
 - New users get no SRS cards unless `seed_flashcards` is run, they use the notes flow or they save words from an article or a lesson.
 - `seed_flashcards` creates cards for all vocabulary in all languages, one `get_or_create` at a time.
 - EF is lowered on lapses; classic SM-2 keeps EF unchanged on a lapse. Intent unclear; the current rule is pinned in `apps/core/tests/test_sm2.py`.

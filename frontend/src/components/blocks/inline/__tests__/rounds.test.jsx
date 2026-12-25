@@ -266,6 +266,65 @@ describe("chat widgets: the next round", () => {
     });
   });
 
+  it("conjugation: asks only forms the bank has, and writes j' with its form", async () => {
+    // Math.random is 0.99: the last verb, its last tense, its last pronoun.
+    api.getConjugationVerbs.mockResolvedValue({ data: {
+      verbs: ["aller", "avoir"],
+      tenses: ["imparfait", "present"],
+      conjugations: { aller: { present: ["je", "tu"] }, avoir: { imparfait: ["tu", "j'"] } },
+    } });
+    api.checkConjugation.mockResolvedValue({ data: { is_correct: false, correct_answer: "avais" } });
+    const user = userEvent.setup();
+    draw(<ConjugationInline />);
+    await user.type(await screen.findByRole("textbox", { name: "avoir, imparfait, j'" }), "a{Enter}");
+    expect(await screen.findByText("Forme correcte : j'avais")).toBeTruthy();
+    expect(api.checkConjugation).toHaveBeenCalledWith("avoir", "imparfait", "j'", "a");
+  });
+
+  it("conjugation: a verb with its accents", async () => {
+    api.getConjugationVerbs.mockResolvedValue({ data: {
+      verbs: ["etre"], tenses: ["present"], labels: { etre: "être" }, conjugations: { etre: { present: ["vous"] } },
+    } });
+    api.checkConjugation.mockResolvedValue({ data: { is_correct: true, correct_answer: "êtes" } });
+    const user = userEvent.setup();
+    draw(<ConjugationInline />);
+    expect(await screen.findByText("être")).toBeTruthy();
+    await user.type(screen.getByRole("textbox", { name: "être, present, vous" }), "êtes{Enter}");
+    expect(api.checkConjugation).toHaveBeenCalledWith("etre", "present", "vous", "êtes");
+  });
+
+  it.each([
+    ["passe_compose", "Conjugue le verbealler au passé composé", "aller, passé composé, vous"],
+    ["imparfait", "Conjugue le verbealler à l'imparfait", "aller, imparfait, vous"],
+  ])("conjugation: the sentence names the tense in good French (%s)", async (tense, sentence, field) => {
+    api.getConjugationVerbs.mockResolvedValue({ data: {
+      verbs: ["aller"], tenses: [tense], labels: {}, tense_labels: { passe_compose: "passé composé" },
+      conjugations: { aller: { [tense]: ["vous"] } },
+    } });
+    api.checkConjugation.mockResolvedValue({ data: { is_correct: true, correct_answer: "alliez" } });
+    const user = userEvent.setup();
+    const { container } = draw(<ConjugationInline />);
+    await user.type(await screen.findByRole("textbox", { name: field }), "alliez{Enter}");
+    expect(container.textContent).toContain(sentence);
+    expect(api.checkConjugation).toHaveBeenCalledWith("aller", tense, "vous", "alliez");
+  });
+
+  it("conjugation: a check that fails is no wrong answer, and there is a way on", async () => {
+    api.getConjugationVerbs.mockResolvedValue({ data: { verbs: ["aller"], tenses: ["present"], conjugations: { aller: { present: ["je"] } } } });
+    api.checkConjugation.mockRejectedValueOnce({ response: { status: 404, data: { detail: "No data." } } });
+    const user = userEvent.setup();
+    draw(<ConjugationInline />);
+    await user.type(await screen.findByRole("textbox"), "vais{Enter}");
+    expect((await screen.findByRole("alert")).textContent).toBe("practice.conjugation.checkError");
+    expect(screen.queryByText(/Forme correcte|N\/A|0\/1/)).toBeNull();
+    expect(screen.getByRole("textbox").value).toBe("vais");
+    // The same answer again, or another question.
+    expect(screen.getByRole("button", { name: "Valider" }).disabled).toBe(false);
+    await user.click(screen.getByRole("button", { name: "Autre question" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("textbox").value).toBe("");
+  });
+
   it("conjugation: a round from the verbs already loaded, the field empty", async () => {
     api.getConjugationVerbs.mockResolvedValue({ data: { verbs: ["aller"], tenses: ["présent"] } });
     api.checkConjugation.mockResolvedValue({ data: { is_correct: true, correct_answer: "vont" } });

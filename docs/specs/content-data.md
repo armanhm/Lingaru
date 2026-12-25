@@ -169,7 +169,7 @@ Each topic produces up to 3 lessons, ordered 10, 20, 30:
 | `seed_extended_content` | none | FR topics 9-20. Per-topic skip. |
 | `seed_content_en` | none | EN topics, lessons and vocabulary. No-op if any EN `Topic` exists. |
 | `seed_questions_en` | none | One MCQ per EN vocabulary item, skipping lessons that already have questions |
-| `seed_conjugations` | none | "Conjugaison" topic, lesson and questions (`get_or_create`) |
+| `seed_conjugations` | none | "Conjugaison" topic, lesson and questions, from `data/conjugations_fr.json`. One transaction. Corrects in place: a question that exists keeps its id and takes the answer and explanation of the tables, a missing one is created, others are left alone. The learners' mistakes and attempts follow, for every question of the drill: a corrected answer, and right answers that were marked wrong. |
 | `seed_exam_exercises`, `seed_exam_all_levels` | none | `get_or_create(section, cefr_level, title)`. `seed_exam_all_levels` then runs `load_exam_tcf_ee` and `load_exam_tcf_bank`. |
 | `load_exam_tcf_ee` | `--path`, `--dry-run` | Loads `data/exam_tcf_ee_fr.json` only when the whole file passes `validate_bank` (otherwise prints each problem and exits non-zero). Updates existing rows in place, one transaction, no LLM call. A missing file loads nothing. |
 | `load_exam_tcf_bank` | `--dir`, `--dry-run`, `--sample N`, `--read`, `--section`, `--level`, `--unchecked` | Loads `data/exam/tcf/*.json` only when every file passes `validate_bank`. Prints the count per section and level and how many full tests they make. `--sample N` prints N random items per file with the right answer marked, `--read` prints them all in order, and `--section`, `--level` and `--unchecked` narrow both; they write nothing. Updates in place, one transaction, no LLM or TTS call. |
@@ -207,7 +207,7 @@ Each topic produces up to 3 lessons, ordered 10, 20, 30:
 
 | # | Deviation |
 |---|---|
-| D-1 | About 8400 lines of authored content remain as Python literals in `seed_content`, `seed_demo_data`, `seed_extended_content`, `seed_content_en`, `seed_exam_*` and `seed_conjugations`. This contradicts the "JSON bank + loader" pattern. Helper functions are duplicated across `seed_demo_data` and `seed_extended_content`. |
+| D-1 | About 7000 lines of authored content remain as Python literals in `seed_content`, `seed_demo_data`, `seed_extended_content`, `seed_content_en` and `seed_exam_*`. This contradicts the "JSON bank + loader" pattern. Helper functions are duplicated across `seed_demo_data` and `seed_extended_content`. |
 | D-2 | `seed_exam_exercises` and `seed_exam_all_levels` duplicate their loader logic and use `get_or_create`, so content edits never apply. |
 | D-3 | Resolved (#100): the starter grammar topics and their drills moved from the Python literals of `seed_grammar` (retired) to `grammar_booster_fr.json`, which carries drills for 27 of its 59 topics. |
 | D-4 | JSON loaders hard-code `language="fr"` and ignore `_meta.language`. There are no EN banks yet. |

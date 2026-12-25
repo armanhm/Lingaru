@@ -730,11 +730,15 @@ The Danger zone in Settings had a dead button: "Delete account (coming soon)". N
 
 **21 December 2026, at v3.3.0.** Exam mode phase 1 (#295), an interactive Today (#296) and its first cards (#300), game mistakes in the journal (#289), the richer games hub (#290), the Celery Redis fix (#293) and every waiting dependency update. Notes in [`releases/v3.3.0.md`](releases/v3.3.0.md).
 
+**25 December 2026, at v3.4.0.** The dashboard as the first page (#320), a memory model for flashcards and the daily session (#321 to #323), seven themes (#324), the left menu (#326), exam mode phase 2 with the writing test, the level engine and training (#303, #308, #310, #331), 96 new drills (#307, #311), lesson videos of our own (#314, #319, #328, #330, #332), account data (#334) and a dependable Ask (#336). Notes in [`releases/v3.4.0.md`](releases/v3.4.0.md).
+
 **Next**
 
-- **Exam mode, next phases:** speaking in exam mode and in training, the full 39-question test, and a larger question bank as a side quest.
-- **Side quests on open issues,** alongside the main work: the open issues that are already done and only need closing, and the Phase 2 ideas still open (tool calling #122, streamed replies #124, adapting the tutor's level #127). The English trivia bank (#129) stays parked by the owner.
-- **Deploy:** paused while the server is off; the deploy-day steps from v3.1.0 to v3.3.0 add up.
+- **A panel beside the left menu, and painted backgrounds:** Mountains and a Japanese garden, by day and by night ([design](superpowers/specs/2026-12-25-glass-menu-and-scenes-design.md)).
+- **Exam mode, next phases:** speaking in exam mode and in training, the full 39-question test, and a person's reading of the question bank before learners see it.
+- **More lesson videos:** ten are written and wait for their voices.
+- **The assistant:** one shared chat engine for Ask, the agents and Telegram (#84, #106), then a tutor that adapts to the learner's level (#127).
+- **Deploy:** paused while the server is off; the deploy-day steps from v3.1.0 to v3.4.0 add up.
 
 **Parked ideas**
 

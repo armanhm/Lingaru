@@ -46,7 +46,6 @@ class DayPlan:
     new: int  # new words left
     done: int  # cards already counted today
     waiting: int  # due reviews that do not fit in the day
-    _yesterday: datetime = field(repr=False, compare=False)  # when yesterday began
     _user: object = field(repr=False, compare=False)
     _due: QuerySet = field(repr=False, compare=False)
     _unseen: QuerySet = field(repr=False, compare=False)
@@ -64,15 +63,14 @@ class DayPlan:
     def cards(self) -> list[SRSCard]:
         """The cards left today, reviews first.
 
-        The reviews start with the words the learner did not know yesterday, then the
-        longest intervals, the words most likely still known: coming back after a break
-        starts with success.
+        The reviews start with the words the learner did not know the last time, then the
+        longest intervals, the words most likely still known.
         """
         cards = []
         if self.reviews:
+            # last_quality is the last answer that counted; practice leaves it alone.
             forgotten = ExpressionWrapper(
-                Q(last_quality__lt=PASS_QUALITY, last_reviewed_at__gte=self._yesterday),
-                output_field=BooleanField(),
+                Q(last_quality__lt=PASS_QUALITY), output_field=BooleanField()
             )
             due = self._due.order_by(forgotten.desc(), "-interval_days", "-next_review_at", "pk")
             cards += due.select_related("vocabulary")[: self.reviews]
@@ -99,11 +97,7 @@ def day_plan(user, now: datetime | None = None, extra: int = 0) -> DayPlan:
     """
     local = local_now(user, now or timezone.now())
     day = session_date(user, local)
-
-    def opens(of_day):
-        return datetime.combine(of_day, time(DAY_START_HOUR), tzinfo=local.tzinfo)
-
-    day_end = opens(day + timedelta(days=1))
+    day_end = datetime.combine(day + timedelta(days=1), time(DAY_START_HOUR), tzinfo=local.tzinfo)
     language = user.target_language
 
     logged = list(
@@ -135,7 +129,6 @@ def day_plan(user, now: datetime | None = None, extra: int = 0) -> DayPlan:
         new=unseen.order_by()[:new].count(),
         done=done,
         waiting=due_count - reviews,
-        _yesterday=opens(day - timedelta(days=1)),
         _user=user,
         _due=due,
         _unseen=unseen,

@@ -238,7 +238,7 @@ The days are the learner's session days. `day_plan(user, now=None, extra=0)` ret
 
 - A review is due on the session day of its `next_review_at`, from 03:00 on, whatever its hour. A card counted today is never due today.
 - At most `MAX_PER_DAY` (60) cards a day, those already done included. Reviews fill the day first; new words take what is left, up to the learner's number minus the new words first reviewed today.
-- Reviews start with the words marked "again" the day before. Then the longest interval, then the least overdue: after a break the first words are those most likely still known.
+- Reviews start with the words whose last counted answer is "again", however long ago. Then the longest interval, then the least overdue: the words most likely still known.
 - New words: those the learner saved, the oldest first. Then, for French, the words of topics at the learner's level (`effective_level`; C2 takes the highest topics), the most frequent first (`Vocabulary.frequency_rank`, copied from the map by `build_map`; words without a rank after them). Then the order of topics and lessons. Learners of English get the saved words, then the order of the lessons.
 - A session day follows the learner's time zone of the moment. Moving the zone west during a day can turn the clock back to the day before, or start the same day again later: a few more new words may then come. Nothing is lost, and it is left so.
 - The learner's number is `preferences.srs_new_per_day`: 0, 5, 10 or 20 (`PATCH /api/users/me/` refuses anything else; `null` goes back to 5).

@@ -73,6 +73,7 @@ def _due(user, lesson, count, *, interval=3, overdue=1, prefix="revu"):
         prefix,
         interval_days=interval,
         repetitions=2,
+        last_quality=5,
         last_reviewed_at=due_at - interval * DAY,
         next_review_at=due_at,
     )
@@ -173,16 +174,17 @@ def test_after_a_break_the_day_starts_with_the_words_known_best(user):
     assert _words(day_plan(user, NOW)) == ["solide0", "moyen0", "fragile0"]
 
 
-def test_yesterdays_forgotten_words_open_the_day(user):
+def test_forgotten_words_open_the_day_however_long_ago(user):
     lesson = _lesson()
     _due(user, lesson, 1, interval=30, prefix="solide")
-    forgotten, known, old = _seed(user, lesson, 3)
-    _rate(user, old, "again", now=NOW - 3 * DAY)
+    recent, known, old = _seed(user, lesson, 3)
+    _rate(user, old, "again", now=NOW - 21 * DAY)
     _rate(user, known, now=NOW - DAY)
-    _rate(user, forgotten, "again", now=NOW - DAY)
+    _rate(user, recent, "again", now=NOW - DAY)
+    # A later practice answer that day does not make it a known word.
+    _rate(user, recent, "good", now=NOW - DAY + timedelta(minutes=5))
 
-    # After a longer break success comes first again, so only yesterday's count.
-    assert _words(day_plan(user, NOW)) == ["mot0", "solide0", "mot1", "mot2"]
+    assert _words(day_plan(user, NOW)) == ["mot0", "mot2", "solide0", "mot1"]
 
 
 def test_a_card_never_comes_back_on_the_day_it_was_answered(user):

@@ -1,0 +1,65 @@
+{
+  "slug": "place-de-l-adjectif",
+  "title": "« Un ancien hôtel », « un hôtel ancien »",
+  "level": "B1",
+  "lesson": "place-de-l-adjectif",
+  "ideas": [
+    { "id": "avant", "label": "avant", "sign": "ahead" },
+    { "id": "apres", "label": "après", "sign": "behind" }
+  ],
+  "scenes": [
+    {
+      "type": "hook",
+      "lines": ["Un ancien hôtel, et un hôtel ancien.", "Quelle différence ?"],
+      "options": ["Un [ancien|avant] hôtel", "Un hôtel [ancien|apres]"]
+    },
+    {
+      "type": "rule",
+      "idea": "avant",
+      "lines": ["Avant le nom : un ancien hôtel n'est plus un hôtel."]
+    },
+    {
+      "type": "example",
+      "idea": "avant",
+      "lines": ["J'ai revu mon ancien voisin."],
+      "show": "J'ai revu mon [ancien] voisin.",
+      "translation": "I saw my former neighbour again."
+    },
+    {
+      "type": "rule",
+      "idea": "apres",
+      "lines": ["Après le nom : un hôtel ancien est un vieil hôtel."]
+    },
+    {
+      "type": "example",
+      "idea": "apres",
+      "lines": ["Elle aime les meubles anciens."],
+      "show": "Elle aime les meubles [anciens].",
+      "translation": "She likes antique furniture."
+    },
+    {
+      "type": "both",
+      "lines": [
+        "J'ai ma propre chambre.",
+        "J'ai une chambre propre.",
+        "Propre change aussi : à moi, ou pas sale."
+      ],
+      "show": "J'ai ma [propre|avant] chambre. J'ai une chambre [propre|apres].",
+      "note": "Propre change aussi : à moi, ou pas sale."
+    },
+    {
+      "type": "question",
+      "lines": ["À toi. Ce café était une école.", "Une école ancienne, ou une ancienne école ?"],
+      "context": "Ce café était une école.",
+      "options": ["Une école ancienne", "Une ancienne école"],
+      "answer": 1,
+      "answerIdea": "avant",
+      "think": 3,
+      "answerLines": ["Une ancienne école : ce n'est plus une école."]
+    },
+    {
+      "type": "outro",
+      "lines": ["Retrouve la leçon et les exercices sur Lingaru."]
+    }
+  ]
+}

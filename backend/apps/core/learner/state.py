@@ -15,7 +15,7 @@ from django.db import transaction
 from django.db.models import Q
 
 from apps.core.models import Attempt, LearnerPointState
-from apps.core.sm2 import sm2_update
+from apps.core.sm2 import MAX_INTERVAL_DAYS, sm2_update
 from apps.progress import scheduling
 
 logger = logging.getLogger(__name__)
@@ -26,8 +26,6 @@ HELPED_DUE_DAYS = 1  # for a point SM-2 schedules
 # For a point with a memory: known only with help, it is asked again within so many session
 # days, however far away the model would send it.
 HELPED_MAX_DAYS = 3
-# SM-2 has no limit: after some 15 right answers in a row the date would leave the calendar.
-MAX_INTERVAL_DAYS = 36_500
 # The points that are one thing to remember. A grammar point is a skill with many questions.
 MEMORY_KINDS = ("word", "trap")
 # The chance, in percent, to still know a point when it comes back. Not the learner's setting,

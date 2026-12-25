@@ -112,6 +112,15 @@ def test_grammar_mastery_schedule():
     ]
 
 
+def test_many_perfect_grammar_sessions_in_a_row_keep_a_date():
+    """SM-2 has no limit of its own: the date would pass the year 9999."""
+    m = _mastery()
+    for n in range(40):
+        update_mastery(m, 5, 5)
+    assert m.attempts == 200
+    assert m.next_review_at - m.last_drilled_at == timedelta(days=m.interval_days)
+
+
 def test_grammar_mastery_ignores_an_empty_session():
     m = _mastery()
     update_mastery(m, 0, 0)

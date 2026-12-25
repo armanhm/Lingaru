@@ -7,6 +7,7 @@ from django.contrib.auth import get_user_model
 from rest_framework.test import APIClient
 
 from apps.content.models import Lesson, Topic, Vocabulary
+from apps.core.activity import day_of
 from apps.core.map_builder import build_map
 from apps.gamification.trend import weekly_report
 from apps.progress.daily import MAX_PER_DAY, day_plan
@@ -172,6 +173,42 @@ def test_after_a_break_the_day_starts_with_the_words_known_best(user):
     assert _words(day_plan(user, NOW)) == ["solide0", "moyen0", "fragile0"]
 
 
+def test_yesterdays_forgotten_words_open_the_day(user):
+    lesson = _lesson()
+    _due(user, lesson, 1, interval=30, prefix="solide")
+    forgotten, known, old = _seed(user, lesson, 3)
+    _rate(user, old, "again", now=NOW - 3 * DAY)
+    _rate(user, known, now=NOW - DAY)
+    _rate(user, forgotten, "again", now=NOW - DAY)
+
+    # After a longer break success comes first again, so only yesterday's count.
+    assert _words(day_plan(user, NOW)) == ["mot0", "solide0", "mot1", "mot2"]
+
+
+def test_a_card_never_comes_back_on_the_day_it_was_answered(user):
+    """The day the clocks go back has 25 hours: a day later can still be the same day."""
+    user.timezone = "Europe/Paris"
+    (card,) = _seed(user, _lesson(), 1)
+    morning = datetime(2026, 10, 24, 1, 10, tzinfo=timezone.utc)  # 03:10 in Paris
+    _rate(user, card, now=morning)
+    card.refresh_from_db()
+    assert day_of(user, card.next_review_at) == day_of(user, morning)
+
+    assert _numbers(day_plan(user, morning + timedelta(hours=14))) == (0, 0, 1, 0)
+    assert _numbers(day_plan(user, morning + timedelta(hours=26))) == (1, 0, 0, 0)
+
+
+def test_a_new_word_answered_yesterday_leaves_todays_allowance(user):
+    _seed(user, _lesson(), 30)
+    late = day_plan(user, NOW).cards[:3]
+    for card in late:
+        review_card(user, card.pk, rating="good", answered_at=NOW - DAY, now=NOW)
+
+    # They count for yesterday, and their first review is today's.
+    assert _numbers(day_plan(user, NOW)) == (3, 5, 0, 0)
+    assert day_plan(user, NOW - DAY).done == 3
+
+
 def test_a_review_whose_time_comes_tonight_belongs_to_today(user):
     lesson = _lesson()
     for hours, prefix in ((12, "soir"), (17, "nuit"), (18, "demain")):
@@ -283,10 +320,10 @@ def test_an_undone_new_word_is_back_in_the_day(user):
     _seed(user, _lesson(), 30)
     cards = day_plan(user, NOW).cards
     for card in cards:
-        _rate(user, card)
+        _, last, _ = _rate(user, card)
     assert day_plan(user, NOW).finished is True
 
-    undo_review(user, cards[-1].pk, now=NOW)
+    undo_review(user, cards[-1].pk, last.ref, now=NOW)
 
     plan = day_plan(user, NOW)
     assert _numbers(plan) == (0, 1, 4, 0)
@@ -317,11 +354,11 @@ def test_a_few_more_gives_waiting_reviews_then_new_words(user):
     assert len(plan.cards) == 10
 
     for card in plan.cards:
-        _rate(user, card)
+        _, last, _ = _rate(user, card)
     assert _numbers(day_plan(user, NOW)) == (0, 0, 70, 0)
 
     # Undoing the last of them does not reopen a finished day.
-    undo_review(user, plan.cards[-1].pk, now=NOW)
+    undo_review(user, plan.cards[-1].pk, last.ref, now=NOW)
     assert _numbers(day_plan(user, NOW)) == (0, 0, 69, 0)
 
 

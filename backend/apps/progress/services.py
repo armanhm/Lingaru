@@ -6,6 +6,7 @@ import re
 import unicodedata
 from datetime import date, datetime, timedelta
 from typing import Optional
+from uuid import uuid4
 
 from django.db import IntegrityError, transaction
 from django.db.models import Q
@@ -14,7 +15,7 @@ from django.utils import timezone
 from apps.content.models import Question, Vocabulary
 from apps.core.activity import day_of
 from apps.core.attempts import safe_forget_attempt
-from apps.core.sm2 import sm2_update
+from apps.core.sm2 import PASS_QUALITY, sm2_update
 from apps.notes.constants import OUR_NOTES_LESSON_TITLE, OUR_NOTES_TOPIC_NAME
 
 from .models import MistakeEntry, ReviewLog, SRSCard
@@ -96,13 +97,15 @@ SCHEDULE_FIELDS = (
 )
 # The SM-2 quality of each button, as the page sent it before it had names for them.
 RATING_QUALITY = {"again": 1, "hard": 3, "good": 5}
+# How far back an answer that waited offline can count; an older one counts from here.
+ANSWER_MAX_AGE = timedelta(days=14)
 
 
 def rating_of(quality: int) -> str:
     """The button an SM-2 quality (0 to 5) stands for."""
-    if quality < 3:
+    if quality < PASS_QUALITY:
         return "again"
-    return "hard" if quality == 3 else "good"
+    return "hard" if quality == PASS_QUALITY else "good"
 
 
 def schedule(card: SRSCard, quality: int, now: datetime) -> None:
@@ -149,37 +152,45 @@ def review_card(
     rating: str = "",
     quality: int | None = None,
     ref: str = "",
+    answered_at: datetime | None = None,
     now: datetime | None = None,
 ) -> tuple[SRSCard, ReviewLog, bool]:
     """Save one answer to a card: (the card, its log row, whether it was saved now).
 
     Only the first answer of a session day moves the schedule. An answer whose `ref` the
-    card already has was sent again: its row comes back and nothing is saved. Takes a
-    `rating`, or the SM-2 `quality` of an older page. Raises SRSCard.DoesNotExist for a
-    card that is not the learner's.
+    card already has was sent again, also when it was undone since: its row comes back and
+    nothing is saved. Takes a `rating`, or the SM-2 `quality` of an older page.
+
+    `answered_at` is when an answer that waited offline was given: its day and its
+    interval start there. It is never later than now, nor more than ANSWER_MAX_AGE ago.
+    When a later answer already moved the card, it is practice.
+
+    Raises SRSCard.DoesNotExist for a card that is not the learner's.
     """
     now = now or timezone.now()
     card = _locked_card(user, card_id)
     if ref:
-        sent_before = card.reviews.filter(ref=ref).first()
+        sent_before = ReviewLog.with_undone.filter(card=card, ref=ref).first()
         if sent_before is not None:
             return card, sent_before, False
     if quality is None:
         quality = RATING_QUALITY[rating]
-    day = day_of(user, now)
+    at = max(now - ANSWER_MAX_AGE, min(answered_at or now, now))
+    day = day_of(user, at)
+    overtaken = card.last_reviewed_at is not None and card.last_reviewed_at > at
     log = ReviewLog(
         card=card,
         user=user,
         rating=rating_of(quality),
-        reviewed_at=now,
+        reviewed_at=at,
         day=day,
-        counted=not card.reviews.filter(day=day, counted=True).exists(),
+        counted=not overtaken and not card.reviews.filter(day=day, counted=True).exists(),
         before=_schedule_state(card),
-        ref=ref,
+        ref=ref or uuid4().hex,
     )
     log.save()
     if log.counted:
-        schedule(card, quality, now)
+        schedule(card, quality, at)
         card.save(update_fields=SCHEDULE_FIELDS)
     return card, log, True
 
@@ -189,24 +200,37 @@ def review_attempt_ref(log_id: int) -> str:
     return f"{SRS_REVIEW_ACTIVITY}:{log_id}"
 
 
-def undo_review(user, card_id: int, *, now: datetime | None = None) -> SRSCard | None:
-    """Take back the learner's last answer to a card today, or None when there is none.
+class NotTheLatestAnswer(Exception):
+    """An undo of an answer that is not the card's latest one of today."""
 
-    The card, the log and what the answer said about the word go back. The XP and the day
-    of practice stay: the same card earns no second XP that day. Raises
-    SRSCard.DoesNotExist for a card that is not the learner's.
+
+@transaction.atomic
+def undo_review(
+    user, card_id: int, ref: str, *, now: datetime | None = None
+) -> tuple[SRSCard, ReviewLog]:
+    """Take back an answer, the card's latest one of today: (the card, its log row).
+
+    The card and what the answer said about the word go back; the row stays, marked as
+    undone. The XP and the day of practice stay: the same card earns no second XP that
+    day. An answer already undone changes nothing, so an undo can be sent again.
+
+    Raises SRSCard.DoesNotExist for a card that is not the learner's, ReviewLog.DoesNotExist
+    for a `ref` the card never had, and NotTheLatestAnswer.
     """
-    with transaction.atomic():
-        card = _locked_card(user, card_id)
-        log = card.reviews.filter(day=day_of(user, now or timezone.now())).order_by("-pk").first()
-        if log is None:
-            return None
-        ref = review_attempt_ref(log.pk)
-        if log.counted:
-            _restore_schedule(card, log.before)
-        log.delete()
-        safe_forget_attempt(user, source=FLASHCARD_SOURCE, source_ref=ref)
-    return card
+    now = now or timezone.now()
+    card = _locked_card(user, card_id)
+    log = ReviewLog.with_undone.get(card=card, ref=ref)
+    if log.undone_at is not None:
+        return card, log
+    latest = card.reviews.order_by("-reviewed_at", "-pk").first()
+    if log != latest or log.day != day_of(user, now):
+        raise NotTheLatestAnswer
+    if log.counted:
+        _restore_schedule(card, log.before)
+    log.undone_at = now
+    log.save(update_fields=["undone_at"])
+    safe_forget_attempt(user, source=FLASHCARD_SOURCE, source_ref=review_attempt_ref(log.pk))
+    return card, log
 
 
 def get_or_create_card(user, vocabulary) -> SRSCard:

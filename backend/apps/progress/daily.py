@@ -9,7 +9,19 @@ from dataclasses import dataclass, field
 from datetime import datetime, time, timedelta
 from functools import cached_property
 
-from django.db.models import Case, Exists, F, IntegerField, OuterRef, QuerySet, Value, When
+from django.db.models import (
+    BooleanField,
+    Case,
+    Exists,
+    ExpressionWrapper,
+    F,
+    IntegerField,
+    OuterRef,
+    Q,
+    QuerySet,
+    Value,
+    When,
+)
 from django.utils import timezone
 
 from apps.core.learner.difficulty import effective_level
@@ -18,7 +30,7 @@ from apps.core.sessions.builder import DAY_START_HOUR, local_now, session_date
 from apps.users.constants import SRS_NEW_PER_DAY_CHOICES, SRS_NEW_PER_DAY_DEFAULT
 
 from .models import ReviewLog, SRSCard
-from .services import cards_in_language
+from .services import PASS_QUALITY, cards_in_language
 
 MAX_PER_DAY = 60
 
@@ -34,6 +46,7 @@ class DayPlan:
     new: int  # new words left
     done: int  # cards already counted today
     waiting: int  # due reviews that do not fit in the day
+    _yesterday: datetime = field(repr=False, compare=False)  # when yesterday began
     _user: object = field(repr=False, compare=False)
     _due: QuerySet = field(repr=False, compare=False)
     _unseen: QuerySet = field(repr=False, compare=False)
@@ -51,12 +64,17 @@ class DayPlan:
     def cards(self) -> list[SRSCard]:
         """The cards left today, reviews first.
 
-        The reviews start with the longest intervals, the words most likely still known:
-        coming back after a break starts with success.
+        The reviews start with the words the learner did not know yesterday, then the
+        longest intervals, the words most likely still known: coming back after a break
+        starts with success.
         """
         cards = []
         if self.reviews:
-            due = self._due.order_by("-interval_days", "-next_review_at", "pk")
+            forgotten = ExpressionWrapper(
+                Q(last_quality__lt=PASS_QUALITY, last_reviewed_at__gte=self._yesterday),
+                output_field=BooleanField(),
+            )
+            due = self._due.order_by(forgotten.desc(), "-interval_days", "-next_review_at", "pk")
             cards += due.select_related("vocabulary")[: self.reviews]
         if self.new:
             unseen = _in_learning_order(self._unseen, self._user)
@@ -81,7 +99,11 @@ def day_plan(user, now: datetime | None = None, extra: int = 0) -> DayPlan:
     """
     local = local_now(user, now or timezone.now())
     day = session_date(user, local)
-    day_end = datetime.combine(day + timedelta(days=1), time(DAY_START_HOUR), tzinfo=local.tzinfo)
+
+    def opens(of_day):
+        return datetime.combine(of_day, time(DAY_START_HOUR), tzinfo=local.tzinfo)
+
+    day_end = opens(day + timedelta(days=1))
     language = user.target_language
 
     logged = list(
@@ -95,6 +117,7 @@ def day_plan(user, now: datetime | None = None, extra: int = 0) -> DayPlan:
 
     cards = SRSCard.objects.filter(user=user).filter(cards_in_language(language))
     counted_today = ReviewLog.objects.filter(card=OuterRef("pk"), day=day, counted=True)
+    # The log and not the clock: the day the clocks go back lasts 25 hours.
     due = cards.filter(last_reviewed_at__isnull=False, next_review_at__lt=day_end).filter(
         ~Exists(counted_today)
     )
@@ -112,6 +135,7 @@ def day_plan(user, now: datetime | None = None, extra: int = 0) -> DayPlan:
         new=unseen.order_by()[:new].count(),
         done=done,
         waiting=due_count - reviews,
+        _yesterday=opens(day - timedelta(days=1)),
         _user=user,
         _due=due,
         _unseen=unseen,

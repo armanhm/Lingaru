@@ -4,13 +4,17 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 from django.contrib.auth import get_user_model
-from django.db import IntegrityError, transaction
+from django.db import DatabaseError, IntegrityError, connection, transaction
+from django.test.utils import CaptureQueriesContext
 from rest_framework.test import APIClient
 
 from apps.content.models import Lesson, Topic, Vocabulary
 from apps.core import activity
+from apps.core.attempts import record_attempt
+from apps.core.learner.state import rebuild_learner_state
 from apps.core.models import Attempt, LearnerPointState, MapPoint
-from apps.gamification.models import UserStats, XPTransaction
+from apps.gamification.models import Badge, UserBadge, UserStats, XPTransaction
+from apps.gamification.services import check_streak
 from apps.progress.models import ReviewLog, SRSCard
 
 pytestmark = pytest.mark.django_db
@@ -70,8 +74,10 @@ def _rate(api, card, **body):
     return response.data
 
 
-def _undo(api, card):
-    response = api.post(UNDO, {"card_id": card.pk}, format="json")
+def _undo(api, card, ref=None):
+    """Undo the answer with this ref, or the last one saved."""
+    ref = ref or ReviewLog.objects.filter(card=card).latest("pk").ref
+    response = api.post(UNDO, {"card_id": card.pk, "ref": ref}, format="json")
     card.refresh_from_db()
     return response
 
@@ -166,16 +172,19 @@ def test_only_the_first_answer_of_the_day_moves_the_card(api, user, card, clock)
 def test_the_database_keeps_one_counted_review_per_card_and_day(api, user, card):
     _rate(api, card, rating="good")
     log = ReviewLog.objects.get()
-    log.pk = None
+    log.pk, log.ref = None, "another"
     with pytest.raises(IntegrityError), transaction.atomic():
         log.save(force_insert=True)
 
 
 def test_an_answer_sent_again_with_its_ref_is_the_same_answer(api, user, card, clock):
-    _rate(api, card, rating="good", ref="abc-1")
+    sent = _rate(api, card, rating="good", ref="abc-1")
     first = _state(card)
     clock.now += timedelta(days=2)  # an offline copy, sent much later
-    _rate(api, card, rating="good", ref="abc-1")
+    again = _rate(api, card, rating="good", ref="abc-1")
+
+    assert sent["answer"] == {"ref": "abc-1", "saved": True, "counted": True, "undone": False}
+    assert again["answer"] == {"ref": "abc-1", "saved": False, "counted": True, "undone": False}
 
     assert _state(card) == first
     assert ReviewLog.objects.count() == 1
@@ -197,18 +206,78 @@ def test_undo_takes_the_card_back(api, user, card, clock):
     assert ReviewLog.objects.count() == 1
 
 
-def test_undo_takes_back_the_last_answer_only(api, card):
-    _rate(api, card, rating="again")
+def test_an_answer_without_a_ref_gets_one_and_can_be_undone(api, card):
+    before = _state(card)
+    answer = _rate(api, card, rating="good")["answer"]
+    assert answer["ref"]
+
+    assert _undo(api, card, answer["ref"]).status_code == 200
+    assert _state(card) == before
+
+
+def test_only_the_latest_answer_of_today_can_be_undone(api, card):
+    first = _rate(api, card, rating="again", ref="first")
     after_first = _state(card)
-    _rate(api, card, rating="good")
+    _rate(api, card, rating="good", ref="second")
 
-    assert _undo(api, card).status_code == 200
+    assert _undo(api, card, "first").status_code == 409
     assert _state(card) == after_first
-    assert list(ReviewLog.objects.values_list("rating", flat=True)) == ["again"]
 
-    assert _undo(api, card).status_code == 200
+    response = _undo(api, card, "second")
+    assert response.data["answer"] == {"ref": "second", "counted": False, "undone": True}
+    assert _state(card) == after_first
+    assert first["interval_days"] == 1
+
+    assert _undo(api, card, "first").status_code == 200
     assert card.last_reviewed_at is None
-    assert _undo(api, card).status_code == 409
+
+
+def test_undo_sent_twice_changes_nothing_more(api, card):
+    """The reply to the first undo was lost: its repeat must not take back another answer."""
+    _rate(api, card, rating="again", ref="first")
+    after_first = _state(card)
+    _rate(api, card, rating="good", ref="second")
+
+    replies = [_undo(api, card, "second") for _ in range(3)]
+
+    assert [r.status_code for r in replies] == [200, 200, 200]
+    assert replies[0].data == replies[2].data
+    assert _state(card) == after_first
+    assert ReviewLog.objects.get().ref == "first"
+
+
+def test_an_undone_answer_that_arrives_again_saves_nothing(api, user, card, clock):
+    before = _state(card)
+    _rate(api, card, rating="again", ref="swipe")
+    _undo(api, card, "swipe")
+
+    for wait in (0, 2):  # at once, and from an offline queue days later
+        clock.now += timedelta(days=wait)
+        data = _rate(api, card, rating="again", ref="swipe")
+        assert data["answer"] == {"ref": "swipe", "saved": False, "counted": True, "undone": True}
+        assert _state(card) == before
+    assert not ReviewLog.objects.exists()
+    assert not Attempt.objects.filter(user=user).exists()
+
+
+def test_an_undone_answer_is_kept_but_no_reader_sees_it(api, card):
+    _rate(api, card, rating="good", ref="swipe")
+    _undo(api, card)
+
+    assert not ReviewLog.objects.exists()
+    assert not card.reviews.exists()
+    kept = ReviewLog.with_undone.get()
+    assert (kept.ref, kept.rating) == ("swipe", "good")
+    assert kept.undone_at is not None
+    # A deleted card takes it along.
+    card.delete()
+    assert not ReviewLog.with_undone.exists()
+
+
+def test_undo_of_an_answer_the_server_never_had(api, card):
+    _rate(api, card, rating="good")
+    assert _undo(api, card, "never sent").status_code == 404
+    assert ReviewLog.objects.count() == 1
 
 
 def test_yesterdays_answer_cannot_be_undone(api, card, clock):
@@ -225,9 +294,10 @@ def test_undo_is_for_ones_own_cards(card):
     client = APIClient()
     client.force_authenticate(other)
 
-    assert client.post(UNDO, {"card_id": card.pk}, format="json").status_code == 404
-    assert client.post(UNDO, {}, format="json").status_code == 400
-    assert APIClient().post(UNDO, {"card_id": card.pk}, format="json").status_code == 401
+    body = {"card_id": card.pk, "ref": "x"}
+    assert client.post(UNDO, body, format="json").status_code == 404
+    assert client.post(UNDO, {"card_id": card.pk}, format="json").status_code == 400
+    assert APIClient().post(UNDO, body, format="json").status_code == 401
 
 
 def test_xp_and_the_day_stay_after_an_undo_and_are_given_once(api, user, card, clock):
@@ -265,3 +335,219 @@ def test_undoing_the_only_answer_forgets_the_word(api, user, card):
 
     assert not LearnerPointState.objects.filter(user=user).exists()
     assert not Attempt.objects.filter(user=user).exists()
+
+
+# -- one post, one transaction -----------------------------------------------------------
+
+
+def _saved(user):
+    """Log rows, XP awards, attempts, and the last day of practice."""
+    stats = UserStats.objects.filter(user=user).first()
+    return (
+        ReviewLog.with_undone.filter(user=user).count(),
+        XPTransaction.objects.filter(user=user).count(),
+        Attempt.objects.filter(user=user, source="flashcard").count(),
+        str(stats.last_active_date) if stats else None,
+    )
+
+
+def test_an_answer_that_could_not_be_saved_whole_is_saved_whole_when_sent_again(
+    api, user, card, monkeypatch
+):
+    before = _state(card)
+    api.raise_request_exception = False
+
+    def broken(*args, **kwargs):
+        raise DatabaseError("database is locked")
+
+    with monkeypatch.context() as patched:
+        patched.setattr("apps.progress.views.award_xp", broken)
+        body = {"card_id": card.pk, "rating": "good", "ref": "r1"}
+        assert api.post(REVIEW, body, format="json").status_code == 500
+    card.refresh_from_db()
+    assert _state(card) == before
+    assert _saved(user) == (0, 0, 0, None)
+
+    assert _rate(api, card, rating="good", ref="r1")["answer"]["saved"] is True
+    assert _saved(user) == (1, 1, 1, "2026-03-10")
+    _rate(api, card, rating="good", ref="r1")
+    assert _saved(user) == (1, 1, 1, "2026-03-10")
+
+
+def test_a_streak_that_fails_costs_only_itself(api, user, card, broken_streak):
+    _rate(api, card, rating="good")
+    assert _saved(user) == (1, 1, 1, "None")
+
+
+def test_an_attempt_that_fails_costs_only_itself(api, user, card, monkeypatch):
+    def broken(*args, **kwargs):
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1 FROM no_such_table")
+
+    monkeypatch.setattr("apps.progress.views.points_for_vocabulary", broken)
+    _rate(api, card, rating="good")
+    assert _saved(user) == (1, 1, 0, "2026-03-10")
+
+
+@pytest.mark.parametrize("url", [REVIEW, UNDO])
+def test_the_card_is_locked_before_anything_is_read(api, card, url):
+    """Two answers at once must not both read the old state. On SQLite only a write locks."""
+    _rate(api, card, rating="good", ref="r1")
+    body = {"card_id": card.pk, "ref": "r1"} | ({"rating": "hard"} if url == REVIEW else {})
+
+    with CaptureQueriesContext(connection) as queries:
+        assert api.post(url, body, format="json").status_code == 200
+
+    statements = [q["sql"] for q in queries if "SAVEPOINT" not in q["sql"]]
+    assert statements[0].startswith('UPDATE "progress_srs_cards"')
+
+
+# -- answers given offline ---------------------------------------------------------------
+
+
+def _late(clock, **ago):
+    return (clock.now - timedelta(**ago)).isoformat()
+
+
+def test_an_offline_answer_belongs_to_when_it_was_given(api, user, card, clock):
+    yesterday = clock.now - timedelta(days=1)
+
+    data = _rate(api, card, rating="good", answered_at=yesterday.isoformat())
+
+    log = ReviewLog.objects.get()
+    assert (log.reviewed_at, str(log.day), log.counted) == (yesterday, "2026-03-09", True)
+    assert card.last_reviewed_at == yesterday
+    assert card.next_review_at == clock.now
+    assert data["interval_days"] == 1
+    award = XPTransaction.objects.get(user=user)
+    assert award.source_id == f"srs_card_{card.pk}_2026-03-09"
+    assert award.created_at == yesterday
+    assert Attempt.objects.get(user=user).created_at == yesterday
+    assert activity.day_counts(user, yesterday.date(), clock.now.date()) == {yesterday.date(): 1}
+
+
+@pytest.mark.parametrize(
+    ("ago", "kept"),
+    [
+        (timedelta(days=-3), timedelta(0)),  # a clock that runs ahead
+        (timedelta(days=14), timedelta(days=14)),
+        (timedelta(days=40), timedelta(days=14)),
+    ],
+)
+def test_the_time_of_an_answer_stays_within_two_weeks(api, card, clock, ago, kept):
+    _rate(api, card, rating="good", answered_at=(clock.now - ago).isoformat())
+    assert ReviewLog.objects.get().reviewed_at == clock.now - kept
+
+
+@pytest.mark.parametrize("bad", ["", "yesterday", None, 5, "2026-13-01T10:00:00Z", ["x"]])
+def test_a_time_that_is_none_is_refused(api, card, bad):
+    body = {"card_id": card.pk, "rating": "good", "answered_at": bad}
+    assert api.post(REVIEW, body, format="json").status_code == 400
+    assert not ReviewLog.objects.exists()
+
+
+@pytest.mark.parametrize("edge", ["0001-01-01T00:00:00+14:00", "9999-12-31T23:59:59-12:00"])
+def test_a_time_at_the_edge_of_the_calendar_is_no_server_error(api, card, edge):
+    body = {"card_id": card.pk, "rating": "good", "answered_at": edge}
+    assert api.post(REVIEW, body, format="json").status_code in (200, 400)
+
+
+def test_an_answer_that_arrives_after_a_later_one_is_practice(api, user, card, clock):
+    _rate(api, card, rating="good")
+    state = _state(card)
+
+    data = _rate(api, card, rating="again", answered_at=_late(clock, days=2), ref="late")
+
+    assert data["answer"] == {"ref": "late", "saved": True, "counted": False, "undone": False}
+    assert _state(card) == state
+    assert Attempt.objects.filter(user=user).count() == 1
+    # The learner did practise that day.
+    assert XPTransaction.objects.filter(user=user).count() == 2
+    # Today's answer is still the latest one.
+    assert _undo(api, card, "late").status_code == 409
+
+
+def test_offline_answers_of_two_days_arrive_in_order(api, card, clock):
+    for days in (3, 2):
+        _rate(api, card, rating="good", answered_at=_late(clock, days=days))
+    assert (card.repetitions, card.interval_days) == (2, 6)
+    assert card.next_review_at == clock.now + timedelta(days=4)
+
+
+def test_a_late_answer_is_folded_into_the_word_in_its_place(api, user, card, clock):
+    """The word was missed elsewhere since: the state is as if the answers came in order."""
+    point = MapPoint.objects.get(key="word:pomme")
+    record_attempt(
+        user,
+        source="core_session",
+        source_ref="s1",
+        skill="structures",
+        is_correct=False,
+        points=[point],
+        created_at=clock.now,
+    )
+    missed_at = clock.now
+
+    _rate(api, card, rating="good", answered_at=_late(clock, days=2))
+
+    states = LearnerPointState.objects.filter(user=user, point=point)
+    fields = ("attempts", "strength", "repetitions", "last_practised_at", "due_at")
+    folded = states.values_list(*fields).get()
+    assert folded[2:4] == (0, missed_at)
+    rebuild_learner_state(user)
+    assert states.values_list(*fields).get() == folded
+
+
+def _practised(user, clock, *days_ago):
+    for ago in days_ago:
+        at = clock.now - timedelta(days=ago)
+        Attempt.objects.create(
+            user=user,
+            source="core_session",
+            source_ref=f"d{ago}",
+            skill="structures",
+            is_correct=True,
+            created_at=at,
+        )
+        check_streak(user, activity.day_of(user, at))
+
+
+def _streak(user):
+    stats = UserStats.objects.get(user=user)
+    return stats.current_streak, stats.longest_streak, str(stats.last_active_date)
+
+
+def test_a_late_day_joins_the_runs_on_both_sides(api, user, card, clock):
+    _practised(user, clock, 4, 3, 1, 0)
+    assert _streak(user) == (2, 2, "2026-03-10")
+
+    _rate(api, card, rating="good", answered_at=_late(clock, days=2))
+
+    assert _streak(user) == (5, 5, "2026-03-10")
+    today = clock.now.date()
+    days = activity.day_counts(user, activity.BEGINNING, today)
+    assert activity.runs(days, today).current == 5
+
+
+def test_a_late_day_after_the_last_one_goes_on_with_the_run(api, user, card, clock):
+    _practised(user, clock, 3, 2)
+
+    _rate(api, card, rating="good", answered_at=_late(clock, days=1))
+    assert _streak(user) == (3, 3, "2026-03-09")
+
+
+def test_a_late_day_far_back_leaves_the_run_going_on(api, user, card, clock):
+    _practised(user, clock, 1, 0)
+
+    _rate(api, card, rating="good", answered_at=_late(clock, days=9))
+    assert _streak(user) == (2, 2, "2026-03-10")
+
+
+def test_a_late_day_earns_the_streak_badge_it_completes(api, user, card, clock):
+    badge = Badge.objects.create(
+        name="Five", description="d", icon="i", criteria_type="streak_days", criteria_value=5
+    )
+    _practised(user, clock, 4, 3, 1, 0)
+
+    _rate(api, card, rating="good", answered_at=_late(clock, days=2))
+    assert UserBadge.objects.filter(user=user, badge=badge).exists()

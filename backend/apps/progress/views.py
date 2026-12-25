@@ -1,4 +1,5 @@
 from django.core.cache import cache
+from django.db import transaction
 from rest_framework import generics, permissions, status
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
@@ -7,11 +8,12 @@ from rest_framework.views import APIView
 from apps.content.models import Question, Vocabulary
 from apps.core.attempts import new_ref, safe_record_attempt
 from apps.core.grading import Strictness, answers_match
+from apps.core.sm2 import PASS_QUALITY
 from apps.core.tagging import points_for_question, points_for_text, points_for_vocabulary
-from apps.gamification.services import award_xp, safe_check_streak
+from apps.gamification.services import award_xp, safe_check_streak, safe_mark_day
 
 from .daily import day_plan
-from .models import LessonCompletion, MistakeEntry, SRSCard
+from .models import LessonCompletion, MistakeEntry, ReviewLog, SRSCard
 from .serializers import (
     GameMistakesSerializer,
     MistakeEntrySerializer,
@@ -24,6 +26,7 @@ from .serializers import (
 from .services import (
     FLASHCARD_SOURCE,
     SRS_REVIEW_ACTIVITY,
+    NotTheLatestAnswer,
     can_save_words,
     game_mistakes_apply,
     mistakes_in_language,
@@ -86,8 +89,13 @@ class SRSDueCardsView(APIView):
         )
 
 
-def _card_not_found() -> Response:
-    return Response({"detail": "Card not found."}, status=status.HTTP_404_NOT_FOUND)
+def _card_with_answer(card, **answer) -> Response:
+    """The card, and what became of the answer the request was about."""
+    return Response({**SRSCardSerializer(card).data, "answer": answer})
+
+
+def _not_found(what: str) -> Response:
+    return Response({"detail": f"{what} not found."}, status=status.HTTP_404_NOT_FOUND)
 
 
 class SRSReviewView(APIView):
@@ -95,6 +103,10 @@ class SRSReviewView(APIView):
 
     permission_classes = (permissions.IsAuthenticated,)
 
+    # One transaction: the answer, its XP, the day and the attempt are saved together or not
+    # at all, so an answer sent again after an error is a new one. The safe_ calls run in
+    # savepoints of their own and cost the answer nothing when they fail.
+    @transaction.atomic
     def post(self, request):
         serializer = SRSReviewSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -104,42 +116,53 @@ class SRSReviewView(APIView):
         try:
             card, log, saved = review_card(request.user, card_id, **answer)
         except SRSCard.DoesNotExist:
-            return _card_not_found()
+            return _not_found("Card")
+        if saved:
+            self._record(request.user, card, log, late="answered_at" in answer)
+        return _card_with_answer(
+            card,
+            ref=log.ref,
+            saved=saved,
+            counted=log.counted,
+            undone=log.undone_at is not None,
+        )
 
-        # One award per card per session day. An answer sent again asks too, for its own
-        # day: the first time may have failed after the review was saved.
+    def _record(self, user, card, log, *, late: bool) -> None:
+        """What an answer gives the learner, dated by when they gave it."""
+        # One award per card per session day.
         award_xp(
-            request.user,
+            user,
             activity_type=SRS_REVIEW_ACTIVITY,
             xp_amount=10,
             source_id=srs_review_source_id(card.id, log.day),
+            created_at=log.reviewed_at if late else None,
         )
-        if saved:
-            safe_check_streak(request.user)
-        if saved and log.counted:
-            quality = card.last_quality
-            safe_record_attempt(
-                request.user,
-                source=FLASHCARD_SOURCE,
-                source_ref=review_attempt_ref(log.pk),
-                skill="structures",
-                is_correct=quality >= 3,
-                score=quality / 5,
-                prompt=card.french_text,
-                expected_answer=card.english_text,
-                points=lambda: (
-                    points_for_vocabulary(card.vocabulary)
-                    if card.vocabulary_id is not None
-                    # The card's French side: a learner of English saved the English word.
-                    else points_for_text(card.french_text)
-                ),
-            )
-
-        return Response(SRSCardSerializer(card).data)
+        safe_mark_day(user, log.day)
+        if not log.counted:
+            return
+        quality = card.last_quality
+        safe_record_attempt(
+            user,
+            source=FLASHCARD_SOURCE,
+            source_ref=review_attempt_ref(log.pk),
+            skill="structures",
+            is_correct=quality >= PASS_QUALITY,
+            score=quality / 5,
+            prompt=card.french_text,
+            expected_answer=card.english_text,
+            created_at=log.reviewed_at,
+            late=late,
+            points=lambda: (
+                points_for_vocabulary(card.vocabulary)
+                if card.vocabulary_id is not None
+                # The card's French side: a learner of English saved the English word.
+                else points_for_text(card.french_text)
+            ),
+        )
 
 
 class SRSUndoView(APIView):
-    """POST /api/progress/srs/undo/, take back the last answer to a card today."""
+    """POST /api/progress/srs/undo/, take back a card's latest answer of today."""
 
     permission_classes = (permissions.IsAuthenticated,)
 
@@ -147,15 +170,17 @@ class SRSUndoView(APIView):
         serializer = SRSUndoSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         try:
-            card = undo_review(request.user, serializer.validated_data["card_id"])
+            card, log = undo_review(request.user, **serializer.validated_data)
         except SRSCard.DoesNotExist:
-            return _card_not_found()
-        if card is None:
+            return _not_found("Card")
+        except ReviewLog.DoesNotExist:
+            return _not_found("Answer")
+        except NotTheLatestAnswer:
             return Response(
-                {"detail": "This card has no answer today to take back."},
+                {"detail": "Only the latest answer of today can be taken back."},
                 status=status.HTTP_409_CONFLICT,
             )
-        return Response(SRSCardSerializer(card).data)
+        return _card_with_answer(card, ref=log.ref, counted=log.counted, undone=True)
 
 
 class SRSCardCreateView(APIView):

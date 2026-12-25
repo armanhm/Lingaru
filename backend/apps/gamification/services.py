@@ -2,7 +2,7 @@
 
 import logging
 from collections.abc import Iterable
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from typing import Optional
 
 from django.contrib.auth import get_user_model
@@ -52,13 +52,15 @@ def award_xp(
     activity_type: str,
     xp_amount: int,
     source_id: Optional[str] = None,
+    created_at: Optional[datetime] = None,
 ) -> tuple[UserStats, Optional[XPTransaction], list[UserBadge]]:
     """Award XP to a user, at most once per (activity_type, source_id).
 
     source_id is the idempotency key: it must identify the real-world event the
     XP is for (e.g. a quiz session, or a card review on a given day). If the user
     already has a transaction with the same activity_type and source_id, nothing
-    is awarded. Awards without a source_id are never de-duplicated.
+    is awarded. Awards without a source_id are never de-duplicated. `created_at` dates an
+    award for practice done earlier, such as an answer that waited offline.
 
     Returns (stats, transaction, new_badges). transaction is None and new_badges
     is empty when the award was a duplicate.
@@ -81,6 +83,11 @@ def award_xp(
         )
         if not created:
             return stats, None, []
+
+    if created_at is not None:
+        # auto_now_add ignores a value given to create().
+        txn.created_at = created_at
+        txn.save(update_fields=["created_at"])
 
     UserStats.objects.filter(pk=stats.pk).update(total_xp=F("total_xp") + xp_amount)
     stats.refresh_from_db(fields=["total_xp"])
@@ -158,6 +165,24 @@ def safe_check_streak(user, today: Optional[date] = None) -> Optional[UserStats]
     except Exception:
         logger.exception("check_streak failed")
         return None
+
+
+def safe_mark_day(user, day: date) -> None:
+    """Mark the session day of practice that may arrive late, and never raise.
+
+    `check_streak` marks today, or a day after the last marked one. A past day before the
+    last one can join two runs, which only the rows can tell: `recount_streak` reads them,
+    so the practice must be saved before this. Badges as in check_streak.
+    """
+    try:
+        with transaction.atomic():
+            today = _session_date(user)
+            stats = check_streak(user, day)
+            if day < today and day < stats.last_active_date:
+                recount_streak(user)
+                check_badges(user, criteria_types=("streak_days",))
+    except Exception:
+        logger.exception("mark_day failed")
 
 
 def _session_date(user) -> date:

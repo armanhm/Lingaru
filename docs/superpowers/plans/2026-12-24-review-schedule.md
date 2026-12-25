@@ -38,8 +38,8 @@
 - `ReviewLog(card, user, rating, reviewed_at, day, counted, before: JSON, predicted: float|null)`; unique per card and day where `counted`.
 - `daily.day_plan(user, now=None, extra=0) -> DayPlan(reviews, new, done, waiting, total, cards)`: `reviews` and `new` are what is left today, `waiting` the due reviews beyond the limit.
 - `GET /api/progress/srs/due/` keeps `cards` and `count` and adds `plan: {reviews, new, done, waiting, finished}`; `?more=10` gives waiting reviews first, then new words.
-- `POST /api/progress/srs/review/` takes `rating` (`again`, `hard`, `good`) or the old `quality` (0 to 2 again, 3 hard, 4 and 5 good). Only the first rating of a card on a day moves its schedule; a later one is logged with `counted: false`. A row lock makes a double send harmless.
-- `POST /api/progress/srs/undo/` takes the card back to the state before its last review of today and removes that log row. XP already given stays and is not given twice.
+- `POST /api/progress/srs/review/` takes `rating` (`again`, `hard`, `good`) or the old `quality` (0 to 2 again, 3 hard, 4 and 5 good). Only the first rating of a card on a day moves its schedule; a later one is logged with `counted: false`. A row lock makes a double send harmless. Optional `ref` (the name of the answer) and `answered_at` (an answer that waited offline); the reply has `answer: {ref, saved, counted, undone}`.
+- `POST /api/progress/srs/undo/` takes `card_id` and `ref`, takes the card back to the state before that answer, its last of today, and marks the log row as undone. Sent again it changes nothing. XP already given stays and is not given twice.
 - Preferences `srs_new_per_day` (0, 5, 10, 20) and later `srs_target` (85, 90, 95), validated like the other preferences.
 
 - [ ] **Step 1: failing tests** for the plan: seeded cards only; saved words first, then the learner's level by frequency (through map points), then lesson order; reviews filling the limit so that new words shrink to none; new words counted by first review today, also after an undo; another language's cards left out; a second device; `more`; the counts in home, trend and the bot equal to the plan.

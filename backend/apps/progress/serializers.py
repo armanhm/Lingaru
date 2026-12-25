@@ -33,8 +33,10 @@ class SRSReviewSerializer(serializers.Serializer):
     card_id = serializers.IntegerField()
     rating = serializers.ChoiceField(choices=ReviewLog.RATING_CHOICES, required=False)
     quality = serializers.IntegerField(min_value=0, max_value=5, required=False)
-    # The page's own mark for this answer: sent again with it, the answer counts once.
+    # The page's own name for this answer: sent again with it, the answer counts once.
     ref = serializers.CharField(max_length=64, required=False, allow_blank=True)
+    # When it was given, for an answer that had to wait for the network.
+    answered_at = serializers.DateTimeField(required=False)
 
     def validate(self, attrs):
         if ("rating" in attrs) == ("quality" in attrs):
@@ -44,6 +46,8 @@ class SRSReviewSerializer(serializers.Serializer):
 
 class SRSUndoSerializer(serializers.Serializer):
     card_id = serializers.IntegerField()
+    # The answer to take back, as the review's reply names it.
+    ref = serializers.CharField(max_length=64)
 
 
 class SRSSaveWordSerializer(serializers.Serializer):

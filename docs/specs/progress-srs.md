@@ -15,7 +15,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 | FR-1 | Each user has at most one SRS card per vocabulary item. |
 | FR-2 | The flashcards of a day are the due reviews, then a few new words (`srs_new_per_day`, 5 by default), at most 60 cards, in the learner's `target_language`. Every place that shows or counts them reads the same plan (section 5). |
 | FR-3 | Cards in other languages are retained and reappear when the user switches back. |
-| FR-4 | Rating a card (again, hard, good) applies SM-2 (section 5) and stores the answer in `ReviewLog`. Only the first answer to a card on a session day moves its schedule; it earns XP once that day. Only the owner can rate a card (`404` otherwise). |
+| FR-4 | Rating a card (again, hard, good) applies SM-2 (section 5) and stores the answer in `ReviewLog`. Only the first answer to a card on a session day moves its schedule; it earns XP once that day. An answer that waited offline belongs to the day it was given. Only the owner can rate a card (`404` otherwise). |
 | FR-5 | Wrong quiz and conjugation answers are recorded as `MistakeEntry` rows with a `mistake_type`. |
 | FR-6 | The mistake list returns only the user's entries, newest first, paginated, optionally filtered by `type` and `reviewed`. |
 | FR-7 | A user can mark 1-100 of their own mistakes as reviewed in one request; ids belonging to others are ignored. |
@@ -26,7 +26,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 | FR-12 | Topic progress returns the total number of lessons in a topic and which of them the user has completed. |
 | FR-13 | A learner can save a tapped word (from a news article or a lesson) to their flashcards, with its meaning and the sentence it was read in. The same word in another form (case, Unicode composition, a curly or straight apostrophe, runs of spaces) is one saved word. A word the learner's lessons already teach reuses that vocabulary row's card; any other word becomes a personal card. Saving again creates nothing. A saved word comes first among the new words, a seeded card's too. |
 | FR-14 | A page can ask which of its words the learner has already saved, in the learner's language. |
-| FR-15 | The last answer to a card today can be undone: the card, the log and what the answer said about the word go back. XP and the day of practice stay, and the same card earns no second XP that day. |
+| FR-15 | The last answer to a card today can be undone: the card and what the answer said about the word go back. An undo, or an undone answer, that arrives again changes nothing. XP and the day of practice stay, and the same card earns no second XP that day. |
 | FR-16 | A finished day can go on: "a few more" gives the waiting reviews first, then new words. |
 
 ## 3. Data model
@@ -65,17 +65,18 @@ Migration `0010_backfill_review_dates` fills the dates of older cards: `last_rev
 
 ### `ReviewLog` (`progress_review_log`)
 
-One row for each answer, for undo and for tuning the schedule later.
+One row for each answer, for undo and for tuning the schedule later. `ReviewLog.objects` and `card.reviews` give only the answers that stand; the undone ones are reached through `ReviewLog.with_undone` alone, so no count, plan or later tuning can include them by mistake.
 
 | Field | Notes |
 |-------|-------|
 | `card`, `user` | FKs, `CASCADE` |
 | `rating` | `again`, `hard`, `good` |
-| `reviewed_at`, `day` | The moment, and the learner's session day (03:00 to 02:59 in their time zone) |
-| `counted` | True for the first answer of the card that day, the one that moved its schedule. Unique per `(card, day)` where true. |
+| `reviewed_at`, `day` | When the learner answered (for an offline answer earlier than when it arrived), and the learner's session day (03:00 to 02:59 in their time zone) |
+| `counted` | True for the first answer of the card that day, the one that moved its schedule. False when a later answer had already moved it. Unique per `(card, day)` where true and not undone. |
 | `before` | JSON: the card's schedule before the answer (`SCHEDULE_FIELDS` in `services.py`) |
 | `predicted` | The chance of remembering the schedule gave; null with SM-2 |
-| `ref` | The page's own mark for the answer, or empty |
+| `ref` | The name of the answer, from the page or made by the server. Unique per card, undone answers included. |
+| `undone_at` | When the answer was taken back; null while it stands |
 
 ### `MistakeEntry` (`progress_mistakes`), ordering `["-created_at"]`
 
@@ -130,12 +131,22 @@ Not DRF-paginated. Language-scoped: `vocabulary__language` for a vocabulary card
 
 | | |
 |---|---|
-| Request | `{card_id: int, rating: "again" \| "hard" \| "good", ref?: str}`, or the older `quality` (0 to 5) in place of `rating` |
-| 200 | The card (same shape as above), updated when the answer counted |
-| 400 | Validation errors: both or neither of `rating` and `quality`, or one out of range |
+| Request | `{card_id: int, rating: "again" \| "hard" \| "good", ref?: str, answered_at?: str}`, or the older `quality` (0 to 5) in place of `rating` |
+| 200 | The card (same shape as above), updated when the answer counted, and `answer: {ref: str, saved: bool, counted: bool, undone: bool}` |
+| 400 | Validation errors: both or neither of `rating` and `quality`, one out of range, or an `answered_at` that is not an ISO 8601 time |
 | 404 | `{"detail": "Card not found."}` |
 
-`quality` 0 to 2 is logged as again, 3 as hard, 4 and 5 as good. `ref` (at most 64 characters) is the page's own mark for the answer, such as a UUID: sent again with it, also days later, the answer is saved once. Without it, a repeat on the same day is logged with `counted: false` and moves nothing. Only a counted answer records an attempt.
+`quality` 0 to 2 is logged as again, 3 as hard, 4 and 5 as good. `ref` (at most 64 characters) is the page's own name for the answer, such as a UUID: sent again with it, also days later, the answer is saved once, and the reply says `saved: false`. The same holds for an answer undone since (`undone: true`). Without a `ref` the server makes one and returns it, so the answer can be undone, but a repeat on the same day is then logged with `counted: false` and moves nothing. Only a counted answer records an attempt.
+
+The post is one transaction: the answer, its XP, the day of practice and the attempt are saved together or not at all. An error in the streak or the attempt costs only that part (savepoints). The card is locked first, by an UPDATE, so that two answers at once wait for each other on SQLite too.
+
+**Answers given offline.** `answered_at` is when the learner answered. It is meant for an answer that had to wait; without it the time of arrival counts.
+
+- It is never later than now, and at most 14 days ago (`ANSWER_MAX_AGE`): an older one counts as 14 days ago.
+- The session day, the interval, the XP's date and the attempt's date come from it. A new word answered on an earlier day does not use today's allowance.
+- When a later answer has already moved the card, the late one is practice (`counted: false`): no attempt, and the schedule stays. Answers from an offline queue should therefore be sent oldest first.
+- The states of the word's points are rebuilt from the attempts in order (`replay_points`), as if the answer had come in time.
+- The day of practice is marked by `safe_mark_day` in `apps/gamification/services.py`: `check_streak` for that day, and when later days are already marked, `recount_streak`, the rebuild that the streak command uses, so a day that closes a gap joins the two runs.
 
 A personal card is reviewed the same way. Its attempt's prompt is `french_text` and its expected answer `english_text`; its points come from `points_for_text(word)` (a vocabulary card's from `points_for_vocabulary`).
 
@@ -143,12 +154,13 @@ A personal card is reviewed the same way. Its attempt's prompt is `french_text` 
 
 | | |
 |---|---|
-| Request | `{card_id: int}` |
-| 200 | The card as it was before its last answer today (same shape as above) |
-| 404 | `{"detail": "Card not found."}` |
-| 409 | `{"detail": ...}`: no answer to this card today |
+| Request | `{card_id: int, ref: str}`: the `answer.ref` of the review's reply |
+| 200 | The card as it was before that answer (same shape as above), and `answer: {ref: str, counted: bool, undone: true}`. The same for an answer already undone: nothing changes. |
+| 400 | `card_id` or `ref` missing |
+| 404 | `{"detail": "Card not found."}`, or `{"detail": "Answer not found."}` when the card never had this `ref` |
+| 409 | `{"detail": "Only the latest answer of today can be taken back."}` |
 
-Takes back one answer: practice first, then the counted one. For a counted answer the schedule goes back to `ReviewLog.before`, its attempt is deleted, and the state of the points it touched is replayed from the attempts left (`replay_points` in `apps/core/learner/state.py`).
+Takes back one answer, the card's latest: practice first, then the counted one. The log row stays, with `undone_at`. For a counted answer the schedule goes back to `ReviewLog.before`, its attempt is deleted, and the state of the points it touched is replayed from the attempts left (`replay_points` in `apps/core/learner/state.py`).
 
 ### POST `/api/progress/srs/cards/`
 
@@ -226,8 +238,9 @@ The days are the learner's session days. `day_plan(user, now=None, extra=0)` ret
 
 - A review is due on the session day of its `next_review_at`, from 03:00 on, whatever its hour. A card counted today is never due today.
 - At most `MAX_PER_DAY` (60) cards a day, those already done included. Reviews fill the day first; new words take what is left, up to the learner's number minus the new words first reviewed today.
-- Reviews start with the longest interval, then the least overdue: after a break the first words are those most likely still known.
+- Reviews start with the words marked "again" the day before. Then the longest interval, then the least overdue: after a break the first words are those most likely still known.
 - New words: those the learner saved, the oldest first. Then, for French, the words of topics at the learner's level (`effective_level`; C2 takes the highest topics), the most frequent first (`Vocabulary.frequency_rank`, copied from the map by `build_map`; words without a rank after them). Then the order of topics and lessons. Learners of English get the saved words, then the order of the lessons.
+- A session day follows the learner's time zone of the moment. Moving the zone west during a day can turn the clock back to the day before, or start the same day again later: a few more new words may then come. Nothing is lost, and it is left so.
 - The learner's number is `preferences.srs_new_per_day`: 0, 5, 10 or 20 (`PATCH /api/users/me/` refuses anything else; `null` goes back to 5).
 - Three queries for the counts and up to three for the cards, however many cards there are.
 

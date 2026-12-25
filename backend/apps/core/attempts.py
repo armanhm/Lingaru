@@ -38,6 +38,7 @@ def record_attempt(
     spot: bool = True,
     helped: bool = False,
     level: str = "",
+    late: bool = False,
 ) -> Attempt | None:
     """Record an attempt; idempotent on (source, source_ref).
 
@@ -48,7 +49,8 @@ def record_attempt(
     False (an answer that is not the right form, such as a spot-the-error or reorder
     drill). `helped` marks an answer given after a hint; it is stored on a new attempt.
     `level` is the CEFR level an answer was judged at (writing and speaking); stored on a
-    new attempt.
+    new attempt. `late` says others may have been saved since `created_at` (an answer that
+    waited offline): the points' states are then rebuilt in the order of the answers.
     """
     if getattr(user, "target_language", None) != "fr":
         return None
@@ -99,6 +101,7 @@ def record_attempt(
                     bool(attempt.is_correct),
                     attempt.created_at or timezone.now(),
                     helped=attempt.helped,
+                    replay=late,
                 )
     return attempt
 

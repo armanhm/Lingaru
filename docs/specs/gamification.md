@@ -121,9 +121,10 @@ DRF pagination envelope, 20 per page: `results: [{id, activity_type, description
 
 | Function | Contract |
 |----------|----------|
-| `award_xp(user, activity_type, xp_amount, source_id=None) -> (UserStats, XPTransaction, list[UserBadge])` | Atomic. Inserts a transaction, adds to `total_xp`, recomputes `level`, runs `check_badges`. |
+| `award_xp(user, activity_type, xp_amount, source_id=None, created_at=None) -> (UserStats, XPTransaction, list[UserBadge])` | Atomic. `created_at` dates an award for practice done earlier (an offline answer). Inserts a transaction, adds to `total_xp`, recomputes `level`, runs `check_badges`. |
 | `check_streak(user, today=None) -> UserStats` | Applies the streak rule (FR-4) for `today` (default: the learner's session day), with the stats row locked. Called after each save of practice, in its transaction. Grants the streak badges the day reaches; never awards XP. |
 | `safe_check_streak(user, today=None) -> UserStats \| None` | `check_streak` in its own savepoint: an error, in the badge check too, is logged and gives None. Its day is not marked; the next practice after the gap finds it in the rows. |
+| `safe_mark_day(user, day) -> None` | For practice that may arrive late (an offline flashcard answer): `check_streak` for `day`; when `day` is past and later days are already marked, `recount_streak` and the streak badges. Own savepoint, never raises. |
 | `live_streak(stats, today) -> int` | The streak to show on session day `today`: the stored one, or 0 when the last active day is before yesterday. |
 | `recount_streak(user, today=None, *, save=True) -> (before, after)` | Rebuilds current, longest and last active day from the stored rows (section 6). |
 | `check_badges(user, criteria_types=None) -> list[UserBadge]` | Grants newly met badges, of every type or only the given ones. |

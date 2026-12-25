@@ -73,7 +73,7 @@ class SRSCard(models.Model):
         ]
         ordering = ["next_review_at"]
         indexes = [
-            # get_due_cards and the insights counts: one learner's cards by due time.
+            # The cards of a day (daily.py): one learner's cards by due time.
             models.Index(fields=["user", "next_review_at"], name="srs_user_due_idx"),
         ]
 
@@ -110,11 +110,20 @@ class SRSCard(models.Model):
         return self.example
 
 
+class AnswerManager(models.Manager):
+    """The answers that stand: those the learner took back are left out."""
+
+    def get_queryset(self):
+        return super().get_queryset().filter(undone_at__isnull=True)
+
+
 class ReviewLog(models.Model):
     """One answer to a flashcard, kept to undo it and to tune the schedule later.
 
-    Only the first answer of a card on a session day moves its schedule (`counted`); later
-    ones that day are practice.
+    Only the first answer of a card on a session day moves its schedule (`counted`), and
+    only when no later one has moved it; the others are practice. An answer taken back
+    keeps its row, so that it is known when it is sent again, but `objects` and
+    `card.reviews` never show it. Only `with_undone` does.
     """
 
     RATING_CHOICES = [("again", "Again"), ("hard", "Hard"), ("good", "Good")]
@@ -126,6 +135,7 @@ class ReviewLog(models.Model):
         related_name="srs_reviews",
     )
     rating = models.CharField(max_length=5, choices=RATING_CHOICES)
+    # When the learner answered, which can be days before the answer arrived.
     reviewed_at = models.DateTimeField()
     # The learner's session day (03:00 to 02:59 in their time zone).
     day = models.DateField()
@@ -134,17 +144,24 @@ class ReviewLog(models.Model):
     before = models.JSONField()
     # The chance of remembering the schedule gave the card; null while it makes no prediction.
     predicted = models.FloatField(null=True, blank=True)
-    # The page's own mark for this answer, so that one sent again is not a second answer.
-    ref = models.CharField(max_length=64, blank=True, default="")
+    # The name of this answer, from the page or made here: one sent again is not a second
+    # answer, and an undo says which one it takes back.
+    ref = models.CharField(max_length=64)
+    undone_at = models.DateTimeField(null=True, blank=True)
+
+    # The first manager is the default one, which card.reviews uses too.
+    objects = AnswerManager()
+    with_undone = models.Manager()
 
     class Meta:
         db_table = "progress_review_log"
         constraints = [
             models.UniqueConstraint(
                 fields=["card", "day"],
-                condition=Q(counted=True),
+                condition=Q(counted=True, undone_at__isnull=True),
                 name="one_counted_review_per_card_day",
             ),
+            models.UniqueConstraint(fields=["card", "ref"], name="one_review_per_card_ref"),
         ]
         indexes = [models.Index(fields=["user", "day"], name="review_log_user_day_idx")]
 

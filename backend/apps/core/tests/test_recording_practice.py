@@ -285,7 +285,7 @@ def test_flashcard_response_unchanged_when_recording_fails(fr_user, vocab):
     body = resp.json()
     assert resp.status_code == 200
     # ids, the vocabulary text and the next review timestamp differ between the two cards
-    volatile = {"id", "french", "next_review_at"}
+    volatile = {"id", "french", "next_review_at", "answer"}
     assert {k: v for k, v in body.items() if k not in volatile} == {
         k: v for k, v in expected.items() if k not in volatile
     }

@@ -61,7 +61,8 @@ def update_state(user, points, is_correct: bool, at: datetime, *, helped: bool =
 
 def replay_points(user, points) -> None:
     """Rebuild the learner's state for these points only, after an attempt on them was
-    deleted: the same result as rebuild_learner_state, in a few queries per point."""
+    deleted or came late: the same result as rebuild_learner_state, in a few queries per
+    point."""
     for point in sorted(points, key=lambda p: p.pk):
         old = LearnerPointState.objects.select_for_update().filter(user=user, point=point).first()
         if old is None:
@@ -83,12 +84,17 @@ def replay_points(user, points) -> None:
 
 
 def safe_update_state(
-    user, points, is_correct: bool, at: datetime, *, helped: bool = False
+    user, points, is_correct: bool, at: datetime, *, helped: bool = False, replay: bool = False
 ) -> None:
-    """update_state in its own savepoint; errors are logged, never raised."""
+    """update_state in its own savepoint; errors are logged, never raised.
+
+    `replay` puts a late answer in its place: the states are rebuilt from the attempts.
+    """
     try:
         with transaction.atomic():
             update_state(user, points, is_correct, at, helped=helped)
+            if replay:
+                replay_points(user, points)
     except Exception:
         logger.exception(
             "update_state failed",

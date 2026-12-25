@@ -6,7 +6,7 @@ import pytest
 
 from apps.media.models import AudioClip
 from services.tts.keys import clip_cache_key
-from services.tts.service import find_cached_audio
+from services.tts.service import find_cached_audio, find_cached_audios
 
 pytestmark = pytest.mark.django_db
 
@@ -53,3 +53,16 @@ def test_marks_the_clip_used():
     find_cached_audio("Bonjour", "fr")
     clip.refresh_from_db()
     assert clip.last_used_at > old + timedelta(days=30)
+
+
+@patch("services.tts.service._synthesize")
+def test_several_texts_are_looked_up_at_once(synth, django_assert_num_queries):
+    first, second = _clip("Un"), _clip("Deux", provider="gemini_tts")
+    _clip("Deux")
+    AudioClip.objects.update(last_used_at=None)
+    with django_assert_num_queries(2):  # the clips, then their use
+        found = find_cached_audios(["Un", "Deux", "Trois"], "fr")
+    assert found == {"Un": first, "Deux": second}
+    with django_assert_num_queries(0):
+        assert find_cached_audios([], "fr") == {}
+    synth.assert_not_called()

@@ -68,6 +68,8 @@ def test_the_reply_holds_the_verdict_and_the_running_score(user, topic, session)
         "correct": True,
         "spelling": "reçois",
         "running_score": 1,
+        "correct_answer": "reçois",
+        "explanation": "",
     }
 
 

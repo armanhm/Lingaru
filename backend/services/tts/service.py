@@ -73,10 +73,12 @@ def speakable(text: str) -> str:
     return clean[: space if space > 0 else limit].strip()
 
 
-def _mark_used(clip: AudioClip) -> None:
+def _mark_used(*clips: AudioClip) -> None:
     now = timezone.now()
-    if clip.last_used_at is None or clip.last_used_at < now - _TOUCH_EVERY:
-        AudioClip.objects.filter(pk=clip.pk).update(last_used_at=now)
+    stale = [c for c in clips if c.last_used_at is None or c.last_used_at < now - _TOUCH_EVERY]
+    if stale:
+        AudioClip.objects.filter(pk__in=[c.pk for c in stale]).update(last_used_at=now)
+    for clip in stale:
         clip.last_used_at = now
 
 
@@ -139,6 +141,28 @@ def find_cached_audio(text: str, language: str) -> AudioClip | None:
         return None
     _mark_used(found[0])
     return found[0]
+
+
+def find_cached_audios(texts: list[str], language: str) -> dict[str, AudioClip]:
+    """find_cached_audio for several texts at once: text -> clip, those without one left out.
+
+    One query, and one more when clips are to be marked used, however many texts.
+    """
+    keys = {
+        text: [clip_cache_key(strip_markdown(text), language, p) for p in ("gemini_tts", "gtts")]
+        for text in texts
+    }
+    if not keys:
+        return {}
+    wanted = [key for pair in keys.values() for key in pair]
+    clips = {c.cache_key: c for c in AudioClip.objects.filter(cache_key__in=wanted)}
+    found = {
+        text: next(clips[key] for key in pair if key in clips)
+        for text, pair in keys.items()
+        if any(key in clips for key in pair)
+    }
+    _mark_used(*found.values())
+    return found
 
 
 def get_or_create_audio(text: str, language: str) -> AudioClip:

@@ -22,6 +22,7 @@ from .models import (
     GrammarSession,
     GrammarTopic,
 )
+from .reopen import open_body, topic_body
 from .scoring import status_for, update_mastery
 from .serializers import (
     CompleteSessionSerializer,
@@ -247,6 +248,7 @@ class StartSessionView(APIView):
                 )
             random.shuffle(drills)
             drills = drills[:10]
+            items = GrammarDrillItemSerializer(drills, many=True).data
 
             mastery, _ = GrammarMastery.objects.get_or_create(user=request.user, topic=topic)
             session = GrammarSession.objects.create(
@@ -254,6 +256,7 @@ class StartSessionView(APIView):
                 topic=topic,
                 mode="drill",
                 total=len(drills),
+                items=_kept(items),
                 mastery_before=mastery.mastery_score,
             )
         else:
@@ -278,11 +281,13 @@ class StartSessionView(APIView):
                     {"detail": "No drills available yet."}, status=status.HTTP_400_BAD_REQUEST
                 )
 
+            items = GrammarDrillItemSerializer(drills, many=True).data
             session = GrammarSession.objects.create(
                 user=request.user,
                 topic=None,
                 mode="diagnostic",
                 total=len(drills),
+                items=_kept(items),
             )
 
         return Response(
@@ -294,10 +299,49 @@ class StartSessionView(APIView):
                 ).data
                 if session.topic
                 else None,
-                "items": GrammarDrillItemSerializer(drills, many=True).data,
+                "items": items,
             },
             status=status.HTTP_201_CREATED,
         )
+
+
+def _kept(items):
+    """What a session keeps of its questions: which, and their choices as shown."""
+    return [{"id": item["id"], "options": item["options"]} for item in items]
+
+
+class SessionView(APIView):
+    """One drill of the learner, to open it again from its link.
+
+    An open one as it was started, with what was answered; a finished one its result.
+    410 for one that cannot be shown again: it was begun before a session kept its
+    questions, or none of them is left.
+    """
+
+    permission_classes = (permissions.IsAuthenticated,)
+
+    def get(self, request, session_id):
+        session = (
+            GrammarSession.objects.select_related("topic")
+            .filter(id=session_id, user=request.user)
+            .first()
+        )
+        if session is None:
+            return Response(
+                {"detail": "Session not found.", "code": "session_not_found"},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        about = {"mode": session.mode, "topic": topic_body(session)}
+        if session.completed_at:
+            session.user = request.user
+            result = CompleteSessionSerializer(session).data
+            return Response(
+                {"completed": True, "session_id": session.id, **about, "result": result}
+            )
+        body = open_body(session)
+        if body is None:
+            return Response({"code": "not_resumable", **about}, status=status.HTTP_410_GONE)
+        return Response({"completed": False, "session_id": session.id, **about, **body})
 
 
 def _check(drill, given):
@@ -341,9 +385,10 @@ class SubmitAnswerView(APIView):
         serializer = SubmitAnswerSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        drill = GrammarDrillItem.objects.filter(
-            id=serializer.validated_data["drill_item_id"]
-        ).first()
+        item_id = serializer.validated_data["drill_item_id"]
+        # A session from before its questions were kept takes any item, as it did.
+        asked = session.items is None or any(row["id"] == item_id for row in session.items)
+        drill = GrammarDrillItem.objects.filter(id=item_id).first() if asked else None
         if drill is None:
             return Response(
                 {"detail": "Drill item not found.", "code": "item_gone"},
@@ -361,6 +406,8 @@ class SubmitAnswerView(APIView):
                 "correct": verdict.correct,
                 "spelling": verdict.spelling,
                 "running_score": session.score,
+                "correct_answer": drill.correct_answer,
+                "explanation": drill.explanation,
             }
         )
 

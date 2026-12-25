@@ -109,8 +109,8 @@ class GrammarDrillItemSerializer(serializers.ModelSerializer):
     """Drill item. The correct_answer is included so the page can show it beside a wrong
     answer; the server decides whether an answer is right (SubmitAnswerView).
 
-    Used once per session, when it starts: the options are mixed here, and the page keeps
-    the items it was given, so a reload shows the same order."""
+    Used once per session, when it starts: the options are mixed here, and the session
+    keeps their order (`GrammarSession.items`), so it is the same when it is reopened."""
 
     options = serializers.SerializerMethodField()
 
@@ -120,6 +120,14 @@ class GrammarDrillItemSerializer(serializers.ModelSerializer):
 
     def get_options(self, obj):
         return mixed(obj.options)
+
+
+class SessionTopicSerializer(serializers.ModelSerializer):
+    """What the drill page needs of its topic."""
+
+    class Meta:
+        model = GrammarTopic
+        fields = ("id", "title", "slug", "cefr_level")
 
 
 class StartSessionSerializer(serializers.Serializer):

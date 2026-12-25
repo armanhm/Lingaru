@@ -65,6 +65,7 @@ class QuestionSerializer(serializers.ModelSerializer):
             "wrong_answers",
             "explanation",
             "difficulty",
+            "source",
         )
 
 

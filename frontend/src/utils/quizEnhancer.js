@@ -8,6 +8,10 @@ import { shuffle } from "../lib/text.js";
  * interactive question types: match_pairs, odd_one_out, reorder, error_detect, listen_choose
  */
 
+// A question made from the lesson's video asks about what is said there, so it
+// says nothing as a word of a pair or as the group of an odd-one-out.
+const isFromVideo = (q) => q.source === "video";
+
 function pickRandom(arr, n) {
   return shuffle(arr).slice(0, n);
 }
@@ -17,9 +21,9 @@ function pickRandom(arr, n) {
  * Groups 4 word pairs (french→english) for the user to match.
  */
 function generateMatchPairs(vocabQuestions) {
-  // Need at least 4 questions to form pairs, skip [VIDEO] questions
+  // Need at least 4 questions to form pairs, skip those from the video
   const candidates = vocabQuestions.filter(
-    (q) => q.correct_answer && q.prompt && !q.prompt.startsWith("[VIDEO]")
+    (q) => q.correct_answer && q.prompt && !isFromVideo(q)
   );
   if (candidates.length < 4) return null;
 
@@ -53,7 +57,7 @@ function generateMatchPairs(vocabQuestions) {
  * Works with frontend data (no correct_answer needed).
  */
 function generateOddOneOut(questions) {
-  const mcqs = questions.filter((q) => q.options && q.options.length >= 3 && !q.prompt.startsWith("[VIDEO]"));
+  const mcqs = questions.filter((q) => q.options && q.options.length >= 3 && q.prompt && !isFromVideo(q));
   if (mcqs.length < 2) return null;
 
   const shuffled = shuffle(mcqs);

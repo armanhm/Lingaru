@@ -157,7 +157,10 @@ class TestLanguage:
         questions = Question.objects.filter(lesson=video.lesson)
         assert questions.count() == 2
         assert set(questions.values_list("language", flat=True)) == {"fr"}
-        assert all(q.prompt.startswith("[VIDEO] ") for q in questions)
+        assert set(questions.values_list("source", "prompt")) == {
+            ("video", "Qa0"),
+            ("video", "Qa1"),
+        }
         assert VideoVocabulary.objects.filter(video_lesson=video).count() == 1
         assert VideoExpression.objects.filter(video_lesson=video).count() == 1
 
@@ -205,7 +208,7 @@ class TestLanguage:
         _run(video, transcript=("Hello", ""))
         assert video.status == "ready"
         assert video.language == "en"
-        assert Question.objects.get(lesson=video.lesson, prompt__endswith="Qa0").language == "en"
+        assert Question.objects.get(lesson=video.lesson, prompt="Qa0").language == "en"
 
 
 @pytest.mark.django_db
@@ -224,7 +227,7 @@ class TestAtomicWrites:
         _run(video, reply=_reply("b", questions=2))
 
         prompts = set(Question.objects.filter(lesson=video.lesson).values_list("prompt", flat=True))
-        assert prompts == {"Hand written", "[VIDEO] Qb0", "[VIDEO] Qb1"}
+        assert prompts == {"Hand written", "Qb0", "Qb1"}
         assert other.pk in Question.objects.values_list("pk", flat=True)
         assert list(video.vocabulary.values_list("french", flat=True)) == ["motb"]
         assert list(video.expressions.values_list("expression_fr", flat=True)) == ["exprb"]

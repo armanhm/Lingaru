@@ -67,7 +67,15 @@ class ReadingTextInline(admin.StackedInline):
 class QuestionInline(admin.TabularInline):
     model = Question
     extra = 1
-    fields = ("type", "language", "prompt", "correct_answer", "wrong_answers", "difficulty")
+    fields = (
+        "type",
+        "language",
+        "source",
+        "prompt",
+        "correct_answer",
+        "wrong_answers",
+        "difficulty",
+    )
 
 
 class VideoLessonInline(admin.StackedInline):
@@ -143,8 +151,8 @@ class ReadingTextAdmin(admin.ModelAdmin):
 
 @admin.register(Question)
 class QuestionAdmin(admin.ModelAdmin):
-    list_display = ("prompt_short", "type", "language", "difficulty", "lesson")
-    list_filter = ("language", "type", "difficulty")
+    list_display = ("prompt_short", "type", "language", "source", "difficulty", "lesson")
+    list_filter = ("language", "source", "type", "difficulty")
     search_fields = ("prompt", "correct_answer")
 
     @admin.display(description="Prompt")

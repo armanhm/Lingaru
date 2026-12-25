@@ -138,6 +138,7 @@ REST_FRAMEWORK = {
         "login": "10/minute",
         "account_export": "5/hour",
         "account_delete": "10/hour",
+        "training_unblock": "10/hour",
     },
     # Throttles count per client address. nginx works the client out (realip, trusting
     # only TRUSTED_PROXY_CIDR) and sends Django that one address as X-Forwarded-For, so

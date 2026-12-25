@@ -9,6 +9,7 @@ export { ExamReview } from "./ExamReview";
 export { ExamPausePane } from "./ExamPausePane";
 export { PlainLayer } from "./PlainLayer";
 export { WritingPane } from "./WritingPane";
+export { WritingTask } from "./WritingTask";
 export { WritingReview } from "./WritingReview";
 export { useWritingResult } from "./useWritingResult";
 export { useDraftSave } from "./useDraftSave";

@@ -409,6 +409,146 @@ describe("useDraftSave", () => {
     expect(h.result.current.state).toBe("saved");
   });
 
+  describe("with onStale, never over a text of another page", () => {
+    // The server: a save is taken only above the seq it holds.
+    let server;
+    beforeEach(() => {
+      server = { text: "OLD", seq: 4 };
+      saveExamDraft.mockImplementation(async (_, { text, seq }) => {
+        if (seq <= server.seq) return { data: { saved_seq: server.seq, stored: false } };
+        server = { text, seq };
+        return { data: { saved_seq: seq, stored: true } };
+      });
+      saveExamDraftOnHide.mockImplementation((...args) => saveExamDraft(...args));
+    });
+    const elsewhere = (text) => (server = { text, seq: server.seq + 1 });
+    const stale = (onStale = vi.fn()) => ({ onStale, ...setup({ text: "OLD", initialSeq: 4, onStale }) });
+
+    it("asks what to do and keeps the server's text, however often it tries", async () => {
+      const h = stale();
+      elsewhere("PHONE");
+      h.type("OLD.");
+      await wait(3000);
+      expect(h.onStale).toHaveBeenCalledTimes(1);
+      await wait(60_000);
+      expect(await h.flush()).toBe(false);
+      expect(server.text).toBe("PHONE");
+      expect(h.result.current.unsaved).toBe(true);
+    });
+
+    it("keeps it after saves that never arrived", async () => {
+      const h = stale();
+      elsewhere("PHONE");
+      const online = saveExamDraft.getMockImplementation();
+      saveExamDraft.mockImplementation(offline);
+      h.type("OLD.");
+      await wait(30_000);
+      saveExamDraft.mockImplementation(online);
+      await wait(10_000);
+      expect(h.onStale).toHaveBeenCalled();
+      expect(server.text).toBe("PHONE");
+    });
+
+    it("keeps it when the learner types while a save is on its way", async () => {
+      const h = stale();
+      const online = saveExamDraft.getMockImplementation();
+      const first = held();
+      saveExamDraft.mockReturnValueOnce(first.promise);
+      h.type("OLD.");
+      await wait(3000);
+      elsewhere("PHONE");
+      h.type("OLD..");
+      await wait(3000);
+      // One save at a time: the second waits for the first one's answer.
+      expect(saveExamDraft).toHaveBeenCalledTimes(1);
+      await act(async () => first.resolve(await online(7, { text: "OLD.", seq: 5 })));
+      await wait(20_000);
+      expect(server.text).toBe("PHONE");
+      expect(h.onStale).toHaveBeenCalled();
+    });
+
+    it("sends what was typed meanwhile once a save has arrived", async () => {
+      const h = stale();
+      const first = held();
+      saveExamDraft.mockReturnValueOnce(first.promise);
+      h.type("a");
+      await wait(3000);
+      h.type("ab");
+      await wait(3000);
+      server = { text: "a", seq: 5 };
+      await act(async () => first.resolve({ data: { saved_seq: 5, stored: true } }));
+      await wait(0);
+      expect(server).toEqual({ text: "ab", seq: 6 });
+      expect(h.result.current.state).toBe("saved");
+      expect(h.onStale).not.toHaveBeenCalled();
+    });
+
+    it("knows its own text when the answer to a save got lost", async () => {
+      const online = saveExamDraft.getMockImplementation();
+      const found = [];
+      let h;
+      const onStale = vi.fn(async () => {
+        found.push(h.result.current.compare(server));
+        await h.result.current.settle({ seq: server.seq, saved: server.text, text: "ab" });
+      });
+      h = stale(onStale);
+      saveExamDraft.mockImplementationOnce(async (...args) => {
+        await online(...args);
+        throw new Error("timeout");
+      });
+      h.type("a");
+      await wait(3000);
+      h.type("ab");
+      await wait(3000);
+      expect(found).toEqual(["own"]);
+      expect(server).toEqual({ text: "ab", seq: 6 });
+      expect(h.result.current.unsaved).toBe(false);
+    });
+
+    it("tells a text of another page from what it has seen", () => {
+      const { result } = stale();
+      expect(result.current.compare({ text: "OLD", seq: 4 })).toBe("same");
+      expect(result.current.compare({ text: "earlier", seq: 3 })).toBe("same");
+      expect(result.current.compare({ text: "OLD", seq: 5 })).toBe("own");
+      expect(result.current.compare({ text: "PHONE", seq: 5 })).toBe("other");
+    });
+
+    it("saves the text the learner keeps, or takes the other one without a save", async () => {
+      const h = stale();
+      elsewhere("PHONE");
+      h.type("OLD.");
+      await wait(3000);
+      await act(() => h.result.current.settle({ seq: 5, saved: "PHONE", text: "OLD." }));
+      expect(server).toEqual({ text: "OLD.", seq: 6 });
+      expect(h.result.current.unsaved).toBe(false);
+
+      elsewhere("PHONE 2");
+      h.type("OLD..");
+      await wait(3000);
+      const calls = saveExamDraft.mock.calls.length;
+      await act(() => h.result.current.settle({ seq: 7, saved: "PHONE 2", text: "PHONE 2" }));
+      h.type("PHONE 2");
+      await wait(30_000);
+      expect(saveExamDraft).toHaveBeenCalledTimes(calls);
+      expect(h.result.current.unsaved).toBe(false);
+      h.type("PHONE 2.");
+      await wait(3000);
+      expect(server).toEqual({ text: "PHONE 2.", seq: 8 });
+    });
+
+    it("waits for the answer before flush says it is not saved", async () => {
+      let answered = false;
+      const h = stale(vi.fn(async () => {
+        await Promise.resolve();
+        answered = true;
+      }));
+      elsewhere("PHONE");
+      h.type("OLD.");
+      expect(await h.flush()).toBe(false);
+      expect(answered).toBe(true);
+    });
+  });
+
   it.each(["completed", "deadline_passed"])("stops on 409 %s and reports it once", async (code) => {
     const onClosed = vi.fn();
     saveExamDraft.mockImplementation(() => refused(409, code));

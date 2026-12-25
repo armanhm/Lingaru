@@ -1,0 +1,172 @@
+{
+  "task3": {
+    "starters": [
+      {
+        "use_fr": "Présenter le sujet",
+        "use_en": "Introduce the subject",
+        "items": [
+          {
+            "fr": "Ces deux documents parlent de",
+            "en": "These two documents are about"
+          },
+          {
+            "fr": "De nos jours, on entend souvent dire que",
+            "en": "Nowadays, we often hear that"
+          },
+          {
+            "fr": "La question est de savoir si",
+            "en": "The question is whether"
+          }
+        ]
+      },
+      {
+        "use_fr": "Présenter les documents",
+        "use_en": "Present the documents",
+        "items": [
+          {
+            "fr": "Selon le premier document,",
+            "en": "According to the first document,"
+          },
+          {
+            "fr": "Le second document défend l'idée que",
+            "en": "The second document defends the idea that"
+          },
+          {
+            "fr": "Les deux auteurs ne sont pas d'accord sur",
+            "en": "The two authors disagree about"
+          }
+        ]
+      }
+    ],
+    "phrases": [
+      {
+        "use_fr": "Comparer les points de vue",
+        "use_en": "Compare the points of view",
+        "items": [
+          {
+            "fr": "D'un côté,",
+            "en": "On the one hand,"
+          },
+          {
+            "fr": "De l'autre,",
+            "en": "On the other hand,"
+          },
+          {
+            "fr": "En revanche,",
+            "en": "By contrast,"
+          },
+          {
+            "fr": "alors que",
+            "en": "whereas"
+          },
+          {
+            "fr": "Contrairement au premier document,",
+            "en": "Unlike the first document,"
+          }
+        ]
+      },
+      {
+        "use_fr": "Donner ton opinion",
+        "use_en": "Give your opinion",
+        "items": [
+          {
+            "fr": "À mon avis,",
+            "en": "In my opinion,"
+          },
+          {
+            "fr": "Je suis convaincu que",
+            "en": "I am convinced that (said by a man)"
+          },
+          {
+            "fr": "Je suis convaincue que",
+            "en": "I am convinced that (said by a woman)"
+          },
+          {
+            "fr": "Il me semble que",
+            "en": "It seems to me that"
+          },
+          {
+            "fr": "Je ne partage pas cet avis, car",
+            "en": "I do not share this opinion, because"
+          }
+        ]
+      },
+      {
+        "use_fr": "Donner une raison ou un exemple",
+        "use_en": "Give a reason or an example",
+        "items": [
+          {
+            "fr": "En effet,",
+            "en": "Indeed,"
+          },
+          {
+            "fr": "De plus,",
+            "en": "Moreover,"
+          },
+          {
+            "fr": "Prenons l'exemple de",
+            "en": "Let us take the example of"
+          },
+          {
+            "fr": "Cela permet de",
+            "en": "This makes it possible to"
+          }
+        ]
+      },
+      {
+        "use_fr": "Nuancer",
+        "use_en": "Qualify your point",
+        "items": [
+          {
+            "fr": "Certes,",
+            "en": "Admittedly,"
+          },
+          {
+            "fr": "Il est vrai que",
+            "en": "It is true that"
+          },
+          {
+            "fr": "Cependant,",
+            "en": "However,"
+          },
+          {
+            "fr": "Cela dépend surtout de",
+            "en": "It depends above all on"
+          }
+        ]
+      },
+      {
+        "use_fr": "Conclure",
+        "use_en": "Conclude",
+        "items": [
+          {
+            "fr": "En conclusion,",
+            "en": "In conclusion,"
+          },
+          {
+            "fr": "Pour toutes ces raisons, je pense que",
+            "en": "For all these reasons, I think that"
+          },
+          {
+            "fr": "La meilleure solution serait de",
+            "en": "The best solution would be to"
+          }
+        ]
+      }
+    ],
+    "tips": [
+      {
+        "fr": "Présente d'abord les deux documents avec tes propres mots, puis donne ton avis.",
+        "en": "First present the two documents in your own words, then give your opinion."
+      },
+      {
+        "fr": "Donne au moins deux raisons, avec un exemple pour chacune.",
+        "en": "Give at least two reasons, with an example for each."
+      }
+    ]
+  },
+  "tip": {
+    "fr": "Trouve la phrase qui répond à la question. La bonne réponse dit souvent la même idée avec d'autres mots.",
+    "en": "Find the sentence that answers. The right choice often says the same idea in other words."
+  }
+}

@@ -10,7 +10,7 @@ import { CRITERIA, GradingResult } from "./GradingResult";
 const EXAM_COLOURS =
   "[--glass-edge:var(--exam-line)] [--pp-fg:var(--exam-ink)] [--pp-fg-2:var(--exam-ink-2)] " +
   "[--pp-accent:var(--exam-accent)] [--pp-accent-strong:var(--exam-accent)] " +
-  "[--pp-err:var(--exam-bad)] [--pp-ok:var(--color-ok-700)]";
+  "[--pp-err:var(--exam-bad)] [--pp-ok:var(--exam-ok,var(--color-ok-700))]";
 
 // The most a task taken on its own can show (the server holds the level there);
 // task 3 has no ceiling.
@@ -23,7 +23,8 @@ const TASK_CEILING = { 1: "B1", 2: "B2" };
  * learner's text, its word count and its grade (in French, the grader's
  * French feedback). A task whose grading failed or stalled offers
  * `onRetry(response_id)`; `retryFailedId` is the response whose retry could
- * not be started.
+ * not be started. A training (`kind`) says that it was done with help, in
+ * place of the clock, and leads back to training.
  *
  * One status stays in place for the grading line: it says the marking goes
  * on, then announces the total once it is there (screen readers only, the
@@ -33,6 +34,7 @@ export function WritingReview({ result, onRetry, retryFailedId = null }) {
   const { t, i18n } = useTranslation();
   const alone = result.kind === "exam_short" ? result.tasks?.[0]?.task_number : null;
   const ceiling = TASK_CEILING[alone];
+  const training = result.kind === "training";
   const score = new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 1 }).format(result.score ?? 0);
 
   return (
@@ -48,9 +50,11 @@ export function WritingReview({ result, onRetry, retryFailedId = null }) {
             <p className="text-small text-exam-ink-2">{t("examMode.writing.ceiling", { n: alone, level: ceiling })}</p>
           )}
           <p>
-            {result.timed
-              ? t("examMode.review.timed", { count: result.pause_count ?? 0 })
-              : t("examMode.review.untimed")}
+            {training && t("examTraining.notCounted")}
+            {!training &&
+              (result.timed
+                ? t("examMode.review.timed", { count: result.pause_count ?? 0 })
+                : t("examMode.review.untimed"))}
           </p>
         </div>
       )}
@@ -61,8 +65,11 @@ export function WritingReview({ result, onRetry, retryFailedId = null }) {
       {(result.tasks ?? []).map((task) => (
         <Task key={task.exercise_id} task={task} onRetry={onRetry} retryFailed={retryFailedId === task.response_id} />
       ))}
-      <Link to={`/exam-prep/${result.section}`} className={cx(SECONDARY, "mt-8 no-underline")}>
-        {t("examMode.page.back")}
+      <Link
+        to={training ? `/exam-prep/${result.section}/training` : `/exam-prep/${result.section}`}
+        className={cx(SECONDARY, "mt-8 no-underline")}
+      >
+        {t(training ? "examTraining.again" : "examMode.page.back")}
       </Link>
     </div>
   );

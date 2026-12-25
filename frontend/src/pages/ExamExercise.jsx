@@ -5,6 +5,7 @@ import {
   submitExamResponse,
   completeExamSession,
   startExamSession,
+  startExamTraining,
   pollExamGrading,
   ExamGradingPollError,
 } from "../api/examPrep";
@@ -38,6 +39,10 @@ import { resolveMediaUrl } from "../lib/media";
  * writing (EE) and speaking (EO) each exercise is a step, graded on the
  * server (submitted, then polled). The end shows the score, the estimated
  * level and the XP; Again starts a new session at the same level in place.
+ *
+ * A training session (kind "training", reading and listening) is the same with a
+ * tip above the choices of each question; its end shows no level, since it was
+ * done with help, and Again starts another training.
  *
  * Leaving stops everything: the passage's sound, the microphone and the
  * grading poll; whatever settles later is dropped.
@@ -130,7 +135,9 @@ function ExamRound({ section, sessionId, again, onStarted }) {
   const steps = useMemo(() => (data ? stepsOf(section, data.exercises) : []), [data, section]);
   const choice = CHOICE_SECTIONS.has(section);
   const level = data?.cefr_level;
-  const sectionHref = level ? `/exam-prep/${section}?level=${level}` : `/exam-prep/${section}`;
+  const training = data?.kind === "training";
+  const sectionPath = training ? `/exam-prep/${section}/training` : `/exam-prep/${section}`;
+  const sectionHref = level ? `${sectionPath}?level=${level}` : sectionPath;
 
   const [stepIdx, setStepIdx] = useState(0);
   const [answered, setAnswered] = useState(0);         // steps with a result
@@ -257,7 +264,9 @@ function ExamRound({ section, sessionId, again, onStarted }) {
     setStarting(true);
     focusCard();
     try {
-      const res = await startExamSession(section, level, "practice");
+      const res = await (training
+        ? startExamTraining(section, { level })
+        : startExamSession(section, level, "practice"));
       if (!aliveRef.current) return;
       sessionStorage.setItem(`exam_session_${res.data.session_id}`, JSON.stringify(res.data));
       onStarted(res.data.session_id);
@@ -268,7 +277,7 @@ function ExamRound({ section, sessionId, again, onStarted }) {
       setStarting(false);
       focusCard();
     }
-  }, [section, level, onStarted, focusCard]);
+  }, [section, level, training, onStarted, focusCard]);
 
   // While a result shows, Enter or Space goes on (Escape is the bar's, the
   // digits the answer buttons'); in the reading passage they are the
@@ -336,6 +345,7 @@ function ExamRound({ section, sessionId, again, onStarted }) {
             {summary.cefr_estimate && (
               <p className="m-0 mt-1 text-body text-fg">{t("examPrep.exercise.level", { level: summary.cefr_estimate })}</p>
             )}
+            {training && <p className="m-0 mt-1 text-body text-fg">{t("examTraining.notCounted")}</p>}
             {xp > 0 && <p className="m-0 mt-1 text-body font-semibold text-fg">{t("examPrep.exercise.xp", { count: xp })}</p>}
           </>
         }
@@ -438,7 +448,7 @@ function ExamRound({ section, sessionId, again, onStarted }) {
                 {listen.playing
                   ? t("examPrep.exercise.playing")
                   : listen.ready
-                    ? t("examPrep.exercise.listen")
+                    ? t(training && listen.heard ? "examTraining.questions.listenAgain" : "examPrep.exercise.listen")
                     : t("examPrep.exercise.preparing")}
               </button>
             )}
@@ -450,6 +460,7 @@ function ExamRound({ section, sessionId, again, onStarted }) {
             <h2 id={promptId} lang="fr" className="m-0 mt-6 text-h3 break-words text-fg">
               {step.question.prompt}
             </h2>
+            {training && step.question.tip && <QuestionTip tip={step.question.tip} />}
             {answerFailed && (
               <p role="alert" className="m-0 mx-auto mt-4 max-w-sm text-small text-err">
                 {t("examPrep.exercise.answerError")}
@@ -515,6 +526,17 @@ function ExamRound({ section, sessionId, again, onStarted }) {
   );
 }
 
+// Training: how to look for the answer to this type of question.
+function QuestionTip({ tip }) {
+  const { t, i18n } = useTranslation();
+  return (
+    <p className="m-0 mx-auto mt-4 max-w-md rounded-lg border border-(--glass-edge) px-4 py-3 text-left text-small text-fg-2">
+      <span className="font-semibold text-fg">{t("examTraining.questions.tip")}</span>{" "}
+      {tip[i18n.language.startsWith("fr") ? "fr" : "en"]}
+    </p>
+  );
+}
+
 /*
  * The listening passage's sound: the backend's audio_url, else the passage
  * spoken (TTS; a failure only means there is nothing to play). One sound at
@@ -526,6 +548,7 @@ function usePassageAudio(exercise) {
   const passage = exercise?.content?.passage_fr || "";
   const [spoken, setSpoken] = useState({ id: null, url: null, failed: false });
   const [playingId, setPlayingId] = useState(null);
+  const [heardId, setHeardId] = useState(null);
   const audioRef = useRef(null);
 
   useEffect(() => {
@@ -564,10 +587,11 @@ function usePassageAudio(exercise) {
     audio.onended = end;
     audio.onerror = end;
     setPlayingId(id);
+    setHeardId(id);
     audio.play()?.catch?.(end);
   }, [url, id]);
 
-  return { ready: Boolean(url), playing, failed, play };
+  return { ready: Boolean(url), playing, heard: id !== null && heardId === id, failed, play };
 }
 
 // The grading request of a step: a fresh AbortController for each poll, the

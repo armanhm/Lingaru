@@ -312,4 +312,75 @@ describe("ExamPrepHub", () => {
       expect(fr.examMode.hub.untimed).toBe("Sans chrono");
     });
   });
+
+  describe("training", () => {
+    const withTraining = (extra = {}) =>
+      api.getExamHub.mockResolvedValue({
+        data: {
+          sections: SECTIONS.map((s) => ({ ...s, training_available: s.code !== "EO", ...extra[s.code] })),
+        },
+      });
+    const trainingLinks = () => screen.queryAllByRole("link", { name: /Entraînement With help, no timer/ });
+
+    it("stands under reading, listening and writing, and the page says what sets it apart", async () => {
+      withTraining();
+      renderPage();
+      await screen.findByRole("list", { name: en.examPrep.hub.sectionsLabel });
+      expect(trainingLinks().map((a) => a.getAttribute("href"))).toEqual([
+        "/exam-prep/CO/training",
+        "/exam-prep/CE/training",
+        "/exam-prep/EE/training",
+      ]);
+      const lines = screen.getByText(/like the day of the exam/).parentElement.children;
+      expect([...lines].map((line) => line.textContent)).toEqual([
+        "Exercises: open a section below. They count towards your level.",
+        "Mode examen: like the day of the exam, with no help. It counts too.",
+        "Entraînement: with help, no timer. It does not count.",
+      ]);
+      expect(within(lines[0]).getByText("Exercises")).not.toHaveAttribute("lang");
+      expect(within(lines[1]).getByText("Mode examen")).toHaveAttribute("lang", "fr");
+    });
+
+    it("keeps the actions of every section in the same place, the small links under them", async () => {
+      withTraining({
+        CO: { unfinished_exam: { session_id: 77, kind: "exam_short", timed: false } },
+        CE: { exam_short_available: true },
+        EE: { exam_short_available: true, unfinished_training: { session_id: 5 } },
+      });
+      renderPage();
+      const list = await screen.findByRole("list", { name: en.examPrep.hub.sectionsLabel });
+      const items = within(list).getAllByRole("listitem");
+      // One row for the tile, one for exam mode, one for training, one for the small links.
+      items.forEach((item) => {
+        expect(item).toHaveClass("grid", "row-span-4", "grid-rows-subgrid");
+        expect(item.children).toHaveLength(4);
+      });
+      const names = (row) => items.map((item) => item.children[row].textContent);
+      expect(names(1)).toEqual(["Reprendre Without timer", "Mode examen Short test, with or without timer", expect.stringMatching(/^Mode examen/), ""]);
+      expect(names(2)).toEqual([
+        expect.stringMatching(/^Entraînement/),
+        expect.stringMatching(/^Entraînement/),
+        expect.stringMatching(/^Reprendre l'entraînement/),
+        "",
+      ]);
+      expect(names(3)).toEqual(["New test", "", "New training", ""]);
+    });
+
+    it("leads back to a text in progress, or to a new one", async () => {
+      withTraining({ EE: { unfinished_training: { session_id: 5 } } });
+      renderPage();
+      const back = await screen.findByRole("link", { name: /Reprendre l'entraînement/ });
+      expect(back).toHaveAttribute("href", "/exam-prep/EE/training/5");
+      expect(screen.getByRole("link", { name: "New training" })).toHaveAttribute("href", "/exam-prep/EE/training");
+    });
+
+    it("a learner of English sees nothing new, whatever the server says", async () => {
+      authValue = { user: { target_language: "en" } };
+      withTraining({ EE: { unfinished_training: { session_id: 5 } } });
+      renderPage();
+      await screen.findByRole("list", { name: en.examPrep.hub.sectionsLabel });
+      expect(screen.queryByText(/ntraînement/)).toBeNull();
+      expect(screen.queryByText(/like the day of the exam/)).toBeNull();
+    });
+  });
 });

@@ -7,6 +7,8 @@
 // still reaches the practice replies.
 import { countWords } from "../../components/exam/wordCount";
 import examSession from "./examSession.json";
+// A copy of the task 3 help and of one tip in data/exam_training_fr.json.
+import trainingHelp from "./trainingHelp.json";
 
 const CE_EXERCISES = examSession.exercises.filter((ex) => ex.id === 301 || ex.id === 302);
 
@@ -299,6 +301,45 @@ const WRITING_RESULT = {
   ],
 };
 
+// Session 97 is a writing training on task 3, with the app's own help and the same
+// text under way; "Je bloque" answers with two ideas.
+const trainingBody = () => ({
+  session_id: 97,
+  section: "EE",
+  kind: "training",
+  exercises: [{ ...WRITING_TASKS[2], help: trainingHelp.task3 }],
+  drafts: { 503: { text: DRAFT_3, seq: 3 } },
+});
+const TRAINING_RESULT = {
+  ...WRITING_RESULT,
+  kind: "training",
+  score: 13,
+  cefr_estimate: "",
+  timed: false,
+  tasks: [{ ...WRITING_RESULT.tasks[0] }],
+};
+const NUDGE = {
+  ideas: [
+    "Dis pourquoi les enfants sont plus en sécurité.",
+    "Donne l'exemple d'une ville que tu connais.",
+  ],
+  sentence: null,
+};
+
+// A reading training: the practice session with a tip for each question.
+const readingTraining = {
+  ...examSession,
+  session_id: 98,
+  kind: "training",
+  exercises: examSession.exercises.map((ex) => ({
+    ...ex,
+    content: {
+      ...ex.content,
+      questions: ex.content.questions.map((q) => ({ ...q, tip: trainingHelp.tip })),
+    },
+  })),
+};
+
 // Each kit session has its own routes: a reply gets the body, not the path.
 const forSession = (id, method, suffix, reply) => ({
   method,
@@ -317,6 +358,7 @@ function respond(id) {
 // Start answers an exam start by section; any other start (a practice
 // session) gets the practice session Practice 2's frames show.
 const start = ({ body: sent }) => {
+  if (sent?.kind === "training") return sent.section === "EE" ? trainingBody() : readingTraining;
   if (sent?.section === "EE" && sent.kind) return writingBody();
   if (sent?.kind !== "exam_short") return examSession;
   return sent.section === "CO" ? body(92, 17) : body(91, 11);
@@ -332,6 +374,12 @@ export const examModeRoutes = [
   forSession(95, "post", "draft", ({ body: sent }) => ({ saved_seq: sent.seq, stored: true })),
   forSession(95, "post", "complete", () => WRITING_RESULT),
   forSession(96, "get", "resume", () => ({ completed: true, session_id: 96, result: WRITING_RESULT })),
+  forSession(97, "get", "resume", trainingBody),
+  forSession(97, "post", "draft", ({ body: sent }) => ({ saved_seq: sent.seq, stored: true })),
+  forSession(97, "post", "complete", () => TRAINING_RESULT),
+  // The last marked training, linked from the training start.
+  forSession(99, "get", "resume", () => ({ completed: true, session_id: 99, result: TRAINING_RESULT })),
+  { method: "post", path: "/exam-prep/training/unblock/", reply: () => NUDGE },
   forSession(91, "post", "respond", respond(91)),
   forSession(92, "post", "respond", respond(92)),
   ...[91, 92, 93].map((id) => forSession(id, "post", "complete", () => RESULT)),

@@ -180,6 +180,12 @@ describe("ExamWriting", () => {
     });
   });
 
+  it("does not open a training", async () => {
+    resumeExamSession.mockResolvedValue({ data: { ...eeBody(), kind: "training" } });
+    renderAt();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Cette épreuve est introuvable.");
+  });
+
   it("renders the task and the writing area side by side", async () => {
     resumeExamSession.mockResolvedValue({ data: eeBody() });
     renderAt();

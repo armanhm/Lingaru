@@ -1,23 +1,25 @@
 import { bigSize } from "../layout.mjs";
 import { Big } from "../parts/Big.jsx";
+import { useIdeas } from "../parts/ideas.jsx";
 import { Sign, Time } from "../parts/Time.jsx";
-import { tenses } from "../theme.mjs";
+import { typeset } from "../script/typography.mjs";
 
-// One tense: its name, and its sign on the line of time. The sentence is the caption.
+// One idea: its name, and its sign, bigger than anywhere else. The sentence is the caption.
 export function Rule({ frames, scene, look, room }) {
-  const { name, colour } = tenses[scene.tense];
+  const ideas = useIdeas();
+  const idea = ideas[scene.idea];
   const { padding } = look.panel;
   return (
     <>
       <Big
-        size={bigSize(scene, look)}
-        colour={colour}
+        size={bigSize(scene, look, ideas)}
+        colour={idea.colour}
         style={{ position: "absolute", left: padding, top: padding - 24, width: room.width, lineHeight: 1.1 }}
       >
-        {name}
+        {typeset(idea.label)}
       </Big>
       <Time look={look}>
-        <Sign until={frames} tense={scene.tense} look={look} start={12} frames={60} />
+        <Sign until={frames} idea={idea} look={look} start={12} frames={60} scale={1.5} />
       </Time>
     </>
   );

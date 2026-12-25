@@ -2,8 +2,9 @@ import io
 from unittest.mock import MagicMock, patch
 
 import pytest
+from groq.types.audio import Transcription
 
-from services.stt.base import BaseSTTProvider, STTResult
+from services.stt.base import BaseSTTProvider, HeardWord, STTResult
 from services.stt.formats import UnsupportedAudioError
 from services.stt.groq_whisper import GroqWhisperProvider
 
@@ -116,3 +117,34 @@ def test_an_unsupported_format_is_not_sent(MockGroq, name, content_type):
             audio_file=_upload(name, content_type), language="fr"
         )
     MockGroq.return_value.audio.transcriptions.create.assert_not_called()
+
+
+@patch("services.stt.groq_whisper.Groq")
+def test_hear_words_asks_for_word_times(MockGroq, caplog):
+    create = MockGroq.return_value.audio.transcriptions.create
+    create.return_value = Transcription.construct(
+        text="Il pleuvait.",
+        words=[
+            {"word": "Il", "start": 0, "end": 0.24},
+            {"word": "pleuvait.", "start": 0.24, "end": 0.9},
+        ],
+    )
+    caplog.set_level("INFO", logger="services.stt")
+    words = GroqWhisperProvider(api_key="fake-key").hear_words(_upload("take.wav"), language="fr")
+
+    assert words == [HeardWord("Il", 0, 0.24), HeardWord("pleuvait.", 0.24, 0.9)]
+    sent = create.call_args.kwargs
+    assert sent["response_format"] == "verbose_json"
+    assert sent["timestamp_granularities"] == ["word"]
+    assert sent["language"] == "fr" and sent["file"][0] == "audio.wav"
+    # The words of the script would make Whisper hear what should be there.
+    assert "prompt" not in sent
+    assert "words=2" in caplog.text and "pleuvait" not in caplog.text
+
+
+@patch("services.stt.groq_whisper.Groq")
+def test_a_reply_without_word_times_is_an_error(MockGroq):
+    create = MockGroq.return_value.audio.transcriptions.create
+    create.return_value = Transcription.construct(text="Il pleuvait.")
+    with pytest.raises(RuntimeError, match="no word times"):
+        GroqWhisperProvider(api_key="fake-key").hear_words(_upload("take.wav"), language="fr")

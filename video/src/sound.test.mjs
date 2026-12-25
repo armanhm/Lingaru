@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { decibels, limitPeaks, parseLoudness, readWav, writeWav } from "./sound.mjs";
+import { decibels, gainFor, limitPeaks, parseLoudness, readWav, writeWav } from "./sound.mjs";
 
 const RATE = 24000;
 const tone = (hz, level, seconds = 0.5, phase = 0) =>
@@ -74,4 +74,9 @@ test("the measures of ffmpeg are read from what it prints", () => {
 test("decibels of a ratio", () => {
   assert.equal(decibels(1), 0);
   assert.equal(Math.round(decibels(0.5)), -6);
+});
+
+test("the gain that brings a line to the level, unless the recording is too quiet to be right", () => {
+  assert.equal(Math.round(gainFor({ loudness: -19 }) * 10) / 10, 2);
+  assert.throws(() => gainFor({ loudness: -40 }), /too quiet/);
 });

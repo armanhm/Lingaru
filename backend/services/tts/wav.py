@@ -121,14 +121,19 @@ def pcm_to_wav(pcm: PCM) -> bytes:
     return buf.getvalue()
 
 
-def gemini_audio_to_wav(data: bytes, mime_type: str) -> bytes:
-    """A clean WAV file from a Gemini TTS reply, whether it is a WAV or raw PCM."""
+def gemini_audio_pcm(data: bytes, mime_type: str) -> PCM:
+    """The samples of a Gemini TTS reply, whether it is a WAV or raw PCM."""
     if not is_wav(data):
-        return pcm_to_wav(PCM(data=data, rate=_parse_rate(mime_type)))
+        return PCM(data=data, rate=_parse_rate(mime_type))
     pcm = parse_wav(data)
     if pcm is None:
         raise UnsupportedWav("Gemini TTS sent a WAV this module cannot read")
-    return pcm_to_wav(pcm)
+    return pcm
+
+
+def gemini_audio_to_wav(data: bytes, mime_type: str) -> bytes:
+    """A clean WAV file from a Gemini TTS reply, whether it is a WAV or raw PCM."""
+    return pcm_to_wav(gemini_audio_pcm(data, mime_type))
 
 
 def repair_nested_wav(file_bytes: bytes) -> bytes | None:

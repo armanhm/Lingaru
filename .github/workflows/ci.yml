@@ -81,7 +81,7 @@ jobs:
               frontend/src/design/tokens.json)
                 frontend=true; video=true ;;
               # A backend test loads the videos' own scripts.
-              video/scripts/*)
+              video/scripts/*|video/src/theme.mjs)
                 backend=true; video=true ;;
               video/*)
                 video=true ;;

@@ -2,23 +2,23 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { markDifference, parseMarks, plainText, unbrokenText } from "./marks.mjs";
 
-test("a mark takes the scene's tense when it names none", () => {
+test("a mark takes the scene's idea when it names none", () => {
   assert.deepEqual(parseMarks("Il pleuv[ait].", "imparfait"), [
-    { text: "Il pleuv", tense: null },
-    { text: "ait", tense: "imparfait" },
-    { text: ".", tense: null },
+    { text: "Il pleuv", idea: null },
+    { text: "ait", idea: "imparfait" },
+    { text: ".", idea: null },
   ]);
 });
 
-test("a mark can name its own tense", () => {
+test("a mark can name its own idea", () => {
   assert.deepEqual(parseMarks("[A sonné|passe-compose] !", "imparfait"), [
-    { text: "A sonné", tense: "passe-compose" },
-    { text: " !", tense: null },
+    { text: "A sonné", idea: "passe-compose" },
+    { text: " !", idea: null },
   ]);
 });
 
 test("a sentence without marks is one plain piece", () => {
-  assert.deepEqual(parseMarks("Il pleut."), [{ text: "Il pleut.", tense: null }]);
+  assert.deepEqual(parseMarks("Il pleut."), [{ text: "Il pleut.", idea: null }]);
 });
 
 test("plainText is the sentence as it is read", () => {
@@ -43,6 +43,14 @@ test("markDifference marks what differs, and leaves both ends that are the same"
     "Nous [avons mangé|imparfait] au restaurant",
   ]);
   assert.deepEqual(marked("Il dort", "Il dort bien"), ["Il [dort|imparfait]", "Il [dort bien|imparfait]"]);
+  // An elided word is a word of its own.
+  assert.deepEqual(marked("Si j'ai une voiture", "Si j'avais une voiture"), [
+    "Si j'[ai|imparfait] une voiture",
+    "Si j'[avais|imparfait] une voiture",
+  ]);
+  assert.deepEqual(marked("Tu y joues", "Tu en joues"), ["Tu [y|imparfait] joues", "Tu [en|imparfait] joues"]);
+  // No space comes in after an elided word.
+  assert.deepEqual(marked("Je l'ai vu", "Je t'ai vu"), ["Je [l'|imparfait]ai vu", "Je [t'|imparfait]ai vu"]);
   assert.deepEqual(marked("Non", "Oui"), ["[Non|imparfait]", "[Oui|imparfait]"]);
 });
 
@@ -51,8 +59,7 @@ for (const [name, show, message] of [
   ["a bracket inside a bracket", "Il [pleu[vait]].", /inside another/],
   ["a closing bracket alone", "Il pleuvait].", /closes nothing/],
   ["an empty mark", "Il pleuv[|imparfait].", /empty/],
-  ["a wrong tense name", "Il [pleuvait|imparfai].", /"imparfai"/],
-  ["no tense at all", "Il [pleuvait].", /names no tense/],
+  ["no idea at all", "Il [pleuvait].", /names no idea/],
 ]) {
   test(`parseMarks refuses ${name}`, () => {
     assert.throws(() => parseMarks(show), message);

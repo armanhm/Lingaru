@@ -513,13 +513,15 @@ The owner found the first page boring: "too many of the inputs, just, this is a 
 **For a developer.**
 
 - The parts of `GET /api/core/home/` are built, loaded and shown on their own: one that fails is named, and never drawn as a first day.
-- The path, the compass and the rows of cards are laid out by plain functions (`lib/pathLayout.js`, `lib/compassLayout.js`, `lib/boardRows.js`) with unit tests that check that no label meets another, at every width and in both languages.
+- The path, the compass and the rows of cards are laid out by plain functions (`lib/pathLayout.js`, `lib/compassLayout.js`, `lib/boardRows.js`) with unit tests in both languages. For the path they check many lengths, dates and widths from 288 to 1104 px: no label meets another, and the newest confirmed level is always drawn.
 - The kit shows the page for four histories: no practice yet, three days, five months with exams, and a year with four active weeks.
 
 **Lessons learned**
 
 - **No number the app cannot defend.** No percent towards a level, no target on the compass, no "0 days in a row". A level the learner typed is an open circle; only one an exam test confirmed is filled.
 - **Draw the empty and the broken page as carefully as the full one.** The first day, a long break, an exam tomorrow and a failed request each had their own picture before the code was called done.
+- **Measure what only shows while loading.** The finished pictures were right and the page still jumped as its data came. Room is now kept for each part, and the shift is measured.
+- **A link is a promise.** A skill on the compass first led to exam practice, which the compass does not count. It now leads only where the value can grow.
 - **Look with the real typeface.** The first pictures were taken with the web font blocked, and the labels were judged on the wrong widths.
 
 ---

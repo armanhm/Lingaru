@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { getStats, getBadges, getLeaderboard, getXPHistory, getTrendReport } from "../api/gamification";
-import { getOpenMistakeCount } from "../api/progress";
+import { getKnownWords, getOpenMistakeCount } from "../api/progress";
 import { useAuth } from "../contexts/AuthContext";
 import { useRetryFocus } from "../hooks/useRetryFocus";
 import { GLASS_FOCUS, MarginNote, Mark, RuledList, ShortOnPhone, cx } from "../components/ui";
@@ -13,6 +13,7 @@ import { YOU_PANEL } from "../components/you/styles";
 import { badgeKey, markWord } from "../lib/marks";
 import { marginDate } from "../lib/frenchDate";
 import { activityLabel } from "../lib/activityLabel";
+import KnownWords from "../components/progress/KnownWords";
 import HybridHeader from "../components/progress/HybridHeader";
 import RecentActivity from "../components/progress/RecentActivity";
 import ExamCountdown from "../components/progress/ExamCountdown";
@@ -20,14 +21,16 @@ import ExamCountdown from "../components/progress/ExamCountdown";
 /*
  * Progress: a library page on the sky (the Library pattern), top to bottom:
  * the header, the overview, the three numbers as stat cards of one height,
- * then the marks, the ranking and the recent XP, each a glass panel with its
- * note in red pen beside its heading, and the mistake journal line.
+ * then how well the learner knows their words, the marks, the ranking and the
+ * recent XP, each a glass panel with its note beside its heading, and the
+ * mistake journal line.
  *
  * Real data only: the label from /gamification/stats/ (level from next_level,
  * not the stored `level`, which can lag behind total_xp) and the trend's
  * week; the marks from /gamification/badges/; the ranking from the
  * leaderboard (all time) plus the learner's own rank from the stats; the
- * history from /gamification/history/; the mistake count from the journal.
+ * history from /gamification/history/; the words from /progress/srs/words/;
+ * the mistake count from the journal.
  */
 
 const TOP_LEVEL = 5;
@@ -44,7 +47,7 @@ function Overview({ user, stats, trend }) {
       <HybridHeader user={user} stats={stats} />
       <div className="mt-6 flex min-w-0 flex-col gap-6">
         <ExamCountdown examDate={user?.tcf_exam_date} />
-        <RecentActivity trend={trend} />
+        {trend !== null && <RecentActivity trend={trend} />}
       </div>
     </div>
   );
@@ -291,11 +294,13 @@ export default function Progress() {
   const { user } = useAuth();
   const username = user?.username ?? "";
   const [primary, setPrimary] = useState({ status: "loading" });
-  const [trend, setTrend] = useState(null);
+  // undefined while pending, null when it failed or took too long; the same for the words.
+  const [trend, setTrend] = useState(undefined);
   const week = trend?.week?.total_xp ?? null;
   const [mistakes, setMistakes] = useState(0);
   // undefined while pending, null when it failed, else the entries.
   const [history, setHistory] = useState(undefined);
+  const [words, setWords] = useState(undefined);
   const titleRef = useRef(null);
   const messageRef = useRef(null);
   const [attempt, setAttempt] = useState(0);
@@ -310,10 +315,14 @@ export default function Progress() {
       .catch(() => {
         if (live) setPrimary({ status: "error" });
       });
-    // Secondary: each fails quietly and its line is simply absent.
+    // Secondary: each fails quietly and its line is simply absent. The two with a time
+    // limit go first, as the browser sends only a few requests at once.
+    getKnownWords()
+      .then((r) => live && setWords(r.data ?? null))
+      .catch(() => live && setWords(null));
     getTrendReport()
       .then((r) => live && setTrend(r.data ?? null))
-      .catch(() => {});
+      .catch(() => live && setTrend(null));
     getOpenMistakeCount()
       .then((n) => live && setMistakes(n || 0))
       .catch(() => {});
@@ -337,6 +346,8 @@ export default function Progress() {
   const retry = useCallback(() => {
     markRetry();
     setPrimary({ status: "loading" });
+    setTrend(undefined);
+    setWords(undefined);
     setAttempt((a) => a + 1);
   }, [markRetry]);
 
@@ -371,11 +382,24 @@ export default function Progress() {
         <div className="space-y-6">
           <Overview user={user} stats={primary.stats} trend={trend} />
           <ProgressLabel t={t} stats={primary.stats} week={week} nf={nf} />
-          <Marks t={t} badges={primary.badges} nf={nf} lang={lang} spell={spell} />
-          <Ranking t={t} board={primary.board} stats={primary.stats} username={username} nf={nf} />
-          {history && <History t={t} history={history} nf={nf} />}
-          {/* Only once the history has settled, so the line never moves. */}
-          {history !== undefined && mistakes > 0 && <MistakesLine t={t} count={mistakes} spell={spell} />}
+          {/* Only once the trend report and the words have settled: the first grows the
+              overview above, the second is a panel or none, and nothing from here on
+              ever moves. Both requests have a time limit, so this waits a few seconds
+              at most, with a quiet line in its place. */}
+          {trend === undefined || words === undefined ? (
+            <PageState kind="loading" />
+          ) : (
+            <>
+              {words?.total > 0 && (
+                <KnownWords words={words} learnsEnglish={user?.target_language === "en"} nf={nf} />
+              )}
+              <Marks t={t} badges={primary.badges} nf={nf} lang={lang} spell={spell} />
+              <Ranking t={t} board={primary.board} stats={primary.stats} username={username} nf={nf} />
+              {history && <History t={t} history={history} nf={nf} />}
+              {/* Only once the history has settled, so the line never moves. */}
+              {history !== undefined && mistakes > 0 && <MistakesLine t={t} count={mistakes} spell={spell} />}
+            </>
+          )}
         </div>
       )}
     </div>

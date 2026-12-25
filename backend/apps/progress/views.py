@@ -13,6 +13,7 @@ from apps.core.tagging import points_for_question, points_for_text, points_for_v
 from apps.gamification.services import award_xp, safe_check_streak, safe_mark_day
 
 from .daily import day_plan
+from .known_words import known_words
 from .models import LessonCompletion, MistakeEntry, ReviewLog, SRSCard
 from .serializers import (
     GameMistakesSerializer,
@@ -219,6 +220,15 @@ class SRSSavedWordsView(APIView):
             )
         words = [word for word in words if len(word) <= SAVED_WORD_MAX_LENGTH]
         return Response({"saved": saved_words(request.user, words)})
+
+
+class KnownWordsView(APIView):
+    """GET /api/progress/srs/words/, how well the learner knows the words they started."""
+
+    permission_classes = (permissions.IsAuthenticated,)
+
+    def get(self, request):
+        return Response(known_words(request.user))
 
 
 class MistakeListView(generics.ListAPIView):

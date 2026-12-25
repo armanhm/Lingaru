@@ -90,6 +90,13 @@ refuses("an empty context", (s, first) => (first("question").context = ""),
   /scene 7 \(question\): "context" must be/);
 refuses("a context that is only an ellipsis", (s, first) => (first("question").context = "\u2026"),
   /scene 7 \(question\): "context" has no words/);
+test("a question may name the words of its answer that are marked", () => {
+  assert.deepEqual(errorsAfter((s, first) => (first("question").mark = "dormait")), []);
+});
+for (const mark of ["dorm", "a dormi", "Claire dormait bien"]) {
+  refuses(`the mark "${mark}", which is not in the right option`, (s, first) => (first("question").mark = mark),
+    /scene 7 \(question\): "mark" must be words of "Claire dormait", the right option, said there once/);
+}
 refuses("a context outside a question", (s, first) => (first("outro").context = "Retrouve"),
   /scene 8 \(outro\): unknown field "context"/);
 

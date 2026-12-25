@@ -74,7 +74,7 @@ Every scene has a `type` and `lines`: what the voice says, one recording per lin
 | `swap` | A group of words gives way to a small one | `idea`, `from` and `to` (the two sentences, one line each, with one mark each and the same words around it), `translation` (English, of the second sentence) |
 | `both` | Both ideas in one or two sentences, their signs in one drawing. Each line said starts a line on the screen | `show`, with both ideas marked. Optional: `note`, a short remark, said last |
 | `mistake` | A common mistake, struck through under "On ne dit pas" and a cross, then the right words under "On dit" and a tick | `idea`, `wrong` (no mark), `right` (with a mark). Its two lines are exactly `On ne dit pas : <wrong>.` and `On dit : <right>.` |
-| `question` | Two choices, time to think, the answer | `options` (two texts, no marks), `answer` (0 or 1), `answerIdea`, `think` (seconds), `answerLines` (said after the pause). Optional: `context`, the clue shown above the choices, in the words of the voice (`Quand Paul est arrivé…`) |
+| `question` | Two choices, time to think, the answer | `options` (two texts, no marks), `answer` (0 or 1), `answerIdea`, `think` (seconds), `answerLines` (said after the pause). Optional: `context`, the clue shown above the choices, in the words of the voice (`Quand Paul est arrivé…`); `mark`, the words of the right option to mark in the answer (`me la`). Without it, all that differs from the other option is marked |
 | `outro` | The name Lingaru, over the two signs | none |
 
 ### The two ideas
@@ -91,8 +91,8 @@ Every scene has a `type` and `lines`: what the voice says, one recording per lin
 | `act` and `acted` | The one who acts, the thing someone acts on: the coloured one is the one we speak of | qui, que; mieux, meilleur; gérondif, participe présent |
 | `after` and `before` | The thing comes afterwards and changes nothing, the thing comes first and passes something on | the participle with avoir, and of verbs with se |
 | `some` and `none` | Some of a thing, only its empty places | du, pas de |
-| `earlier` and `next` | On a line of time, what had happened before a moment, what happened after it | plus-que-parfait, passé composé; the condition, what follows from it |
-| `soon` and `later` | On a line of time that starts now, what is near and what is far | futur proche, futur simple |
+| `earlier` and `next` | On a line of time, what had happened before a moment, what happened after it | plus-que-parfait, passé composé |
+| `soon` and `later` | On a line of time that starts now, what is near and what is far | futur proche, futur simple; si + présent and its result in the futur |
 | `ahead` and `behind` | A small word before a wide one, a small word after it | pronouns with the impératif, the place of the adjective |
 | `chosen` and `nameless` | One thing among others of its kind, a thing without a name | celui qui, ce qui |
 | `act` and `anyone` | Someone acts, nobody says who acts | il faut que, il faut |

@@ -5,7 +5,7 @@ import { useIdeas } from "../parts/ideas.jsx";
 import { Marked } from "../parts/Marked.jsx";
 import { ease, steady } from "../parts/motion.mjs";
 import { Sign, Time } from "../parts/Time.jsx";
-import { markDifference, unbrokenText } from "../script/marks.mjs";
+import { markOptions, unbrokenText } from "../script/marks.mjs";
 import { FPS } from "../script/timeline.mjs";
 import { typeset } from "../script/typography.mjs";
 import { colours } from "../theme.mjs";
@@ -42,7 +42,7 @@ export function Question({ frames, scene, answerFrom, look, room }) {
         </div>
       )}
       <Choice look={look} top={padding + above} height={room.height - above}>
-        {markDifference(scene.options, scene.answerIdea).map((option, i) => {
+        {markOptions(scene).map((option, i) => {
           const right = i === scene.answer;
           return (
             <Big key={option} size={size} style={{ opacity: right ? 1 : faded }}>

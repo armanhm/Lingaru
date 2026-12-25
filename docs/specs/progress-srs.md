@@ -255,7 +255,7 @@ It is read by `srs/due/`, `rhythm.srs_due` of `/api/core/home/`, `srs.due` of th
 | Quality range | 0-5; outside raises `ValueError` (API validates first). |
 | EF update | `EF' = max(1.3, EF + 0.1 - (5 - q) * (0.08 + (5 - q) * 0.02))`, applied on every review. |
 | Lapse threshold | `q < 3` -> `repetitions = 0`, `interval = 1`. |
-| Intervals on success | 1st: 1 day; 2nd: 6 days; nth: `round(prev_interval * EF')`. |
+| Intervals on success | 1st: 1 day; 2nd: 6 days; nth: `round(prev_interval * EF')`, for a flashcard at most 365 days (`MAX_INTERVAL_DAYS`). |
 | Next review | The answer's time plus `interval_days`. |
 | Mastered (trend report) | `interval_days >= 21`. |
 

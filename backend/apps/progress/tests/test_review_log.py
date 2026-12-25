@@ -389,6 +389,17 @@ def test_an_attempt_that_fails_costs_only_itself(api, user, card, monkeypatch):
     assert _saved(user) == (1, 1, 0, "2026-03-10")
 
 
+def test_a_card_comes_back_after_a_year_at_the_latest(api, user, card, clock):
+    """SM-2 has no ceiling of its own: a long run of known answers went past the calendar."""
+    for _ in range(40):
+        _rate(api, card, rating="good")
+        assert card.interval_days <= 365
+        clock.now += timedelta(days=1)
+
+    assert (card.interval_days, card.repetitions) == (365, 40)
+    assert card.next_review_at == card.last_reviewed_at + timedelta(days=365)
+
+
 @pytest.mark.parametrize("url", [REVIEW, UNDO])
 def test_the_card_is_locked_before_anything_is_read(api, card, url):
     """Two answers at once must not both read the old state. On SQLite only a write locks."""

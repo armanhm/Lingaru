@@ -97,6 +97,8 @@ SCHEDULE_FIELDS = (
 )
 # The SM-2 quality of each button, as the page sent it before it had names for them.
 RATING_QUALITY = {"again": 1, "hard": 3, "good": 5}
+# SM-2 has no ceiling: known words would leave for good, and in the end leave the calendar.
+MAX_INTERVAL_DAYS = 365
 # How far back an answer that waited offline can count; an older one counts from here.
 ANSWER_MAX_AGE = timedelta(days=14)
 
@@ -111,12 +113,13 @@ def rating_of(quality: int) -> str:
 def schedule(card: SRSCard, quality: int, now: datetime) -> None:
     """Move a card's schedule by one answer (SM-2), without saving it. The one place that
     decides when a flashcard comes back."""
-    card.repetitions, card.ease_factor, card.interval_days = sm2_update(
+    card.repetitions, card.ease_factor, days = sm2_update(
         quality=quality,
         repetitions=card.repetitions,
         ease_factor=card.ease_factor,
         interval_days=card.interval_days,
     )
+    card.interval_days = min(days, MAX_INTERVAL_DAYS)
     card.last_quality = quality
     card.last_reviewed_at = now
     card.next_review_at = now + timedelta(days=card.interval_days)

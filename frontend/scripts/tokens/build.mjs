@@ -27,6 +27,7 @@ function menuVars(m) {
     ...menuFills(m),
     `  --menu-blur: ${m.blur};`,
     `  --menu-saturate: ${m.saturate};`,
+    `  --menu-limit: ${m.limit};`,
     `  --menu-edge: ${m.edge};`,
     `  --menu-shadow: ${m.shadow};`,
     `  --menu-rim: ${m.rim ?? 'none'};`,
@@ -96,6 +97,7 @@ function ownSurfaces(tokens, id) {
     ...(own.menuLabel ? [`  --menu-label: ${menu.label};`] : []),
     // The buttons on the sky (glass-control) are as calm as the menu.
     ...(own.menuSaturate ? [`  --menu-saturate: ${menu.saturate};`, `  --control-saturate: ${menu.saturate};`] : []),
+    ...(own.menuLimit ? [`  --menu-limit: ${menu.limit};`] : []),
     ...lines(own.extras, ''),
   ];
 }
@@ -103,7 +105,7 @@ function ownSurfaces(tokens, id) {
 // What a scene must have by day and by night, and what it may name beside that
 // (scenesUsage in tokens.json).
 const SCENE_NEEDS = ['mode', 'field', 'glow', 'glowOpacity', 'ground'];
-const SCENE_MAY = ['glassAlpha', 'sheetAlpha', 'menuLabel', 'menuSaturate', 'semantic'];
+const SCENE_MAY = ['glassAlpha', 'sheetAlpha', 'menuLabel', 'menuSaturate', 'menuLimit', 'semantic'];
 
 // A misspelled name would be lost without a word, and the page would keep the
 // colour of the mode: the build stops instead.
@@ -167,6 +169,9 @@ export function buildCss(tokens, pictures) {
       `  --glass-fill: ${rgba(glass.fill, glass.alpha)};`,
       `  --glass-edge: ${glass.edge};`,
       `  --glass-blur: ${glass.blur};`,
+      // The limit of the pills, and which side of it the page is kept on (.bar-limit).
+      `  --control-limit: ${glass.limit};`,
+      `  --bar-blend: ${mode === 'dark' ? 'darken' : 'lighten'};`,
       `  --sheet-fill: ${rgba(sheet.fill, sheet.alpha)};`,
       // The learner's chat bubble: the accent tint over the sky.
       `  --bubble-fill: ${rgba(bubble.fill, bubble.alpha)};`,

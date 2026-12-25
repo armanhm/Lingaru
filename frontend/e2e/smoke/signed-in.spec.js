@@ -144,3 +144,12 @@ test("an expired token is renewed unseen, an ended session asks to sign in and l
   await signIn(page);
   await expect(title(page, "My Notes")).toBeVisible();
 });
+
+test("with very large text on a small phone, the page does not move sideways", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/today");
+  await expect(place(page, "Today")).toBeVisible();
+  await page.addStyleTag({ content: "html { font-size: 32px !important; }" });
+  const width = () => page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
+  await expect.poll(width).toEqual([320, 320]);
+});

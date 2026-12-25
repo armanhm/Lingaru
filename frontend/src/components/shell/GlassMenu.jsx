@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { cx } from "../ui";
 import { GLASS_FOCUS } from "../ui/focus";
+import BarGlass from "./BarGlass";
 import { PLACES, PLACE_ICONS, placeFor } from "./places";
 
 /*
@@ -22,6 +23,10 @@ import { PLACES, PLACE_ICONS, placeFor } from "./places";
  * It has its own glass (glass-menu in index.css, sky.menu in tokens.json),
  * so it stands apart from the panels: liquid glass on the light skies, the
  * smoked dock on the dark one, switched by .dark like the text on the sky.
+ * The page scrolls on behind it, so it lies on BarGlass, which keeps its labels
+ * readable over dark and light content. That is why the bar is placed with
+ * `absolute` and margins, not with `fixed` and a transform: at the bottom in the
+ * zero-height box the shell puts at its lower edge, at the top in the header.
  * The chosen place's light is one element that slides from place to place
  * when the route changes (in place under reduced motion, and on a resize or a
  * font load, which only measure again).
@@ -99,11 +104,13 @@ function useIndicator(current, position) {
   return { links, box: current ? box : null };
 }
 
-// Where the bar sits, and how its places stand, by position.
-const NAV = {
-  bottom: "left-1/2 -translate-x-1/2 rounded-full p-1.5 bottom-[calc(1rem+env(safe-area-inset-bottom))] w-max max-w-[calc(100vw-1rem)]",
-  top: "left-1/2 -translate-x-1/2 rounded-full p-1 top-[2.125rem] -translate-y-1/2 w-max",
+// Where the bar sits, and how its places stand, by position. At the top its middle
+// is the middle of the header's row (0.75rem down, 2.75rem tall).
+const BAR = {
+  bottom: "inset-x-0 mx-auto w-max max-w-[calc(100vw-1rem)] bottom-[calc(1rem+env(safe-area-inset-bottom))] [--bar-layer:40]",
+  top: "inset-x-0 top-3 m-auto h-max w-max bottom-0 [--bar-layer:30]",
 };
+const PAD = { bottom: "p-1.5", top: "p-1" };
 const LIST = {
   bottom: "flex items-stretch gap-0.5 min-[400px]:gap-1",
   top: "flex items-stretch gap-1",
@@ -120,69 +127,71 @@ export default function GlassMenu({ position = "bottom" }) {
   const { t } = useTranslation();
   const { pathname } = useLocation();
   const current = placeFor(pathname);
-  const where = NAV[position] ? position : "bottom";
+  const where = BAR[position] ? position : "bottom";
   const { links, box } = useIndicator(current, where);
 
   return (
-    <nav
-      aria-label={t("layout.mainNav")}
-      data-position={where}
-      // pointer-events-auto: at the top it sits inside the header, which lets
-      // clicks through to the page everywhere but its own pieces.
-      className={cx("glass-menu pointer-events-auto fixed z-40", NAV[where])}
-    >
-      {box && (
-        <span
-          aria-hidden="true"
-          data-menu-indicator=""
-          data-moving={String(box.moving)}
-          className="menu-indicator"
-          style={{ left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px` }}
-        />
-      )}
-      <ul role="list" className={cx("m-0 list-none p-0", LIST[where])}>
-        {PLACES.map(({ key, to }) => {
-          const Icon = PLACE_ICONS[key];
-          const active = key === current;
-          return (
-            <li key={key}>
-              <Link
-                ref={(el) => {
-                  links.current[key] = el;
-                }}
-                to={to}
-                aria-label={t(`shell.places.${key}`)}
-                aria-current={active ? "page" : undefined}
-                className={cx(
-                  "relative z-1 flex min-h-11 items-center justify-center font-medium",
-                  LINK[where],
-                  "[text-shadow:var(--menu-label-shadow)]",
-                  "transition-colors duration-150 ease-out motion-reduce:transition-none",
-                  GLASS_FOCUS,
-                  active
-                    ? "text-(--menu-label-on)"
-                    : "text-(--menu-label) hover:bg-(--menu-hover) hover:text-(--menu-label-on)",
-                )}
-              >
-                <Icon mono size={20} className="shrink-0" />
-                {where === "bottom" ? (
-                  <>
-                    <span aria-hidden="true" className="max-[400px]:hidden">
-                      {t(`shell.places.${key}`)}
-                    </span>
-                    <span aria-hidden="true" data-short-label="" className="min-[400px]:hidden">
-                      {t(`shell.placesShort.${key}`)}
-                    </span>
-                  </>
-                ) : (
-                  // The top exists only from lg, where the full label fits.
-                  <span aria-hidden="true">{t(`shell.places.${key}`)}</span>
-                )}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
+    <BarGlass glass="menu" className={cx("absolute", BAR[where])}>
+      <nav
+        aria-label={t("layout.mainNav")}
+        data-position={where}
+        // pointer-events-auto: at the top it sits inside the header, which lets
+        // clicks through to the page everywhere but its own pieces.
+        className={cx("glass-menu pointer-events-auto relative rounded-full", PAD[where])}
+      >
+        {box && (
+          <span
+            aria-hidden="true"
+            data-menu-indicator=""
+            data-moving={String(box.moving)}
+            className="menu-indicator"
+            style={{ left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px` }}
+          />
+        )}
+        <ul role="list" className={cx("m-0 list-none p-0", LIST[where])}>
+          {PLACES.map(({ key, to }) => {
+            const Icon = PLACE_ICONS[key];
+            const active = key === current;
+            return (
+              <li key={key}>
+                <Link
+                  ref={(el) => {
+                    links.current[key] = el;
+                  }}
+                  to={to}
+                  aria-label={t(`shell.places.${key}`)}
+                  aria-current={active ? "page" : undefined}
+                  className={cx(
+                    "relative z-1 flex min-h-11 items-center justify-center font-medium",
+                    LINK[where],
+                    "[text-shadow:var(--menu-label-shadow)]",
+                    "transition-colors duration-150 ease-out motion-reduce:transition-none",
+                    GLASS_FOCUS,
+                    active
+                      ? "text-(--menu-label-on)"
+                      : "text-(--menu-label) hover:bg-(--menu-hover) hover:text-(--menu-label-on)",
+                  )}
+                >
+                  <Icon mono size={20} className="shrink-0" />
+                  {where === "bottom" ? (
+                    <>
+                      <span aria-hidden="true" className="max-[400px]:hidden">
+                        {t(`shell.places.${key}`)}
+                      </span>
+                      <span aria-hidden="true" data-short-label="" className="min-[400px]:hidden">
+                        {t(`shell.placesShort.${key}`)}
+                      </span>
+                    </>
+                  ) : (
+                    // The top exists only from lg, where the full label fits.
+                    <span aria-hidden="true">{t(`shell.places.${key}`)}</span>
+                  )}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+    </BarGlass>
   );
 }

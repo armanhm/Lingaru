@@ -58,6 +58,22 @@ function renderAt(path = "/today") {
 
 const sheet = () => screen.getByRole("main").querySelector(".page-sheet");
 
+// What shines through a bar stops at a limit, a blend (.bar-limit), and a blend
+// reaches only what is in its own stacking context: nothing from the bar to the
+// root may start one, or the limit would lie over the sky as a grey plate.
+const STARTS_A_CONTEXT =
+  /(^|\s)(-?z-|fixed|sticky|isolate|opacity-|-?translate|scale-|-?rotate|transform|filter|blur|backdrop|mask|mix-blend|contain|will-change|glass)/;
+const bars = () => [...document.querySelectorAll(".bar-glass")];
+const nothingBlocksTheBlend = () => {
+  for (const bar of bars()) {
+    expect([...bar.children].map((el) => el.className).slice(0, 2)).toEqual(["bar-blur", "bar-limit"]);
+    expect(bar.children).toHaveLength(3);
+    for (let el = bar; el !== document.body; el = el.parentElement) {
+      expect(el.getAttribute("class") ?? "").not.toMatch(STARTS_A_CONTEXT);
+    }
+  }
+};
+
 describe("Layout shell", () => {
   it("sends flashcard answers that wait on the device, from any page", () => {
     renderAt("/read");
@@ -197,6 +213,28 @@ describe("Layout shell", () => {
     } finally {
       authValue.user.target_language = "en";
     }
+  });
+
+  it("lays the menu and both pills on the glass that keeps their labels readable", () => {
+    renderAt("/today");
+    expect(bars().map((bar) => bar.dataset.glass)).toEqual(["control", "control", "menu"]);
+    expect(bars()[0]).toContainElement(screen.getByRole("link", { name: "Lingaru" }));
+    expect(bars()[1].lastElementChild).toBe(screen.getByRole("button", { name: en.shell.searchDictionary }));
+    expect(bars()[2].lastElementChild).toBe(screen.getByRole("navigation", { name: en.layout.mainNav }));
+    nothingBlocksTheBlend();
+  });
+
+  it("keeps the limit off where blur is missing or transparency is reduced: the glass is solid there", () => {
+    for (const start of [
+      "@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {",
+      "@media (prefers-reduced-transparency: reduce) {",
+    ]) {
+      expect(block(start)).toMatch(/\.bar-blur,\s*\.bar-limit\s*\{\s*display:\s*none;\s*\}/);
+    }
+    // The blur of the bar lies behind the limit, not on the bar itself.
+    expect(css).toMatch(/\.bar-glass > \.glass-menu \{\s*-webkit-backdrop-filter: none;\s*backdrop-filter: none;/);
+    expect(css).toMatch(/> \.bar-limit \{\s*background-color: var\(--control-limit\);\s*mix-blend-mode: var\(--bar-blend\);/);
+    expect(css).toMatch(/&\[data-glass="menu"\] > \.bar-limit \{\s*background-color: var\(--menu-limit\);/);
   });
 
   // The scroll area's scrollbar is thin and translucent, with no track.
@@ -386,6 +424,8 @@ describe("Layout: where the menu sits", () => {
     renderAt("/today");
     expect(root).toHaveAttribute("data-menu", "top");
     expect(nav()).toHaveAttribute("data-position", "top");
+    expect(nav().parentElement).toHaveClass("[--bar-layer:30]");
+    nothingBlocksTheBlend();
     expect(document.querySelector("header")).not.toBeNull();
     expect(document.querySelector("[data-scroll-fade]")).toBeNull();
     // The page still starts with the header's room, which the attribute grows.

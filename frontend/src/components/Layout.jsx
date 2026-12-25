@@ -6,6 +6,7 @@ import { cx } from "./ui";
 import { LearningLanguageFlag } from "./ui/LearningLanguageFlag";
 import OnboardingModal from "./OnboardingModal";
 import PageErrorBoundary from "./PageErrorBoundary";
+import BarGlass from "./shell/BarGlass";
 import GlassMenu from "./shell/GlassMenu";
 import SideMenu from "./shell/SideMenu";
 import DictionarySearch from "./shell/DictionarySearch";
@@ -136,27 +137,29 @@ export default function Layout() {
         {!focus && (
           <header
             className={cx(
-              "pointer-events-none absolute inset-x-0 top-0 z-30 flex items-center gap-2 px-3 pt-3 sm:px-5",
+              "pointer-events-none absolute inset-x-0 top-0 [--bar-layer:30] flex items-center gap-2 px-3 pt-3 sm:px-5",
               onLeft ? "justify-end" : "justify-between",
             )}
           >
             {!onLeft && (
-              <div className="glass-control pointer-events-auto flex h-11 min-w-0 items-center pr-2">
-                <Link
-                  to="/"
-                  className="inline-flex h-11 items-center rounded-full px-3 text-h3 text-fg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
-                >
-                  Lingaru
-                </Link>
-                {user && <LearningLanguageFlag language={user.target_language} />}
-              </div>
+              <BarGlass glass="control" className="relative min-w-0">
+                <div className="glass-control pointer-events-auto relative flex h-11 min-w-0 items-center pr-2">
+                  <Link
+                    to="/"
+                    className="inline-flex h-11 items-center rounded-full px-3 text-h3 text-fg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+                  >
+                    Lingaru
+                  </Link>
+                  {user && <LearningLanguageFlag language={user.target_language} />}
+                </div>
+              </BarGlass>
             )}
             {/* At the top the menu is in the header row, so Tab reaches it
                between the wordmark and the search, as it is seen. */}
             {menuPosition === "top" && <GlassMenu position="top" />}
-            <div className="pointer-events-auto">
+            <BarGlass glass="control" className="pointer-events-auto relative">
               <DictionarySearch open={searching} onOpenChange={setSearching} />
-            </div>
+            </BarGlass>
           </header>
         )}
 
@@ -214,7 +217,12 @@ export default function Layout() {
             data-scroll-fade=""
             className="pointer-events-none fixed inset-x-0 bottom-0 z-20 h-14 bg-linear-to-b from-transparent to-(--sky-ground)/85"
           />
-          <GlassMenu position="bottom" />
+          {/* The shell's lower edge, where the bar hangs: `relative` alone, with no
+             z-index, so the bar's limit can blend with the page (BarGlass). With very
+             large text the bar is wider than a phone: clipped, or the page would move. */}
+          <div className="relative overflow-x-clip">
+            <GlassMenu position="bottom" />
+          </div>
         </>
       )}
 

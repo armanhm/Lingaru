@@ -1,0 +1,65 @@
+{
+  "slug": "grace-a-ou-a-cause-de",
+  "title": "« Grâce à » ou « à cause de » ?",
+  "level": "B1",
+  "lesson": "liaison-cause",
+  "ideas": [
+    { "id": "cause", "label": "à cause de", "sign": "blocked" },
+    { "id": "grace", "label": "grâce à", "sign": "act" }
+  ],
+  "scenes": [
+    {
+      "type": "hook",
+      "lines": ["Grâce à la neige, ou à cause de la neige ?", "Pense au résultat."],
+      "options": ["[Grâce à|grace] la neige", "[À cause de|cause] la neige"]
+    },
+    {
+      "type": "rule",
+      "idea": "grace",
+      "lines": ["Grâce à : pour un bon résultat."]
+    },
+    {
+      "type": "example",
+      "idea": "grace",
+      "lines": ["Grâce à toi, j'ai trouvé un travail."],
+      "show": "[Grâce à] toi, j'ai trouvé un travail.",
+      "translation": "Thanks to you, I found a job."
+    },
+    {
+      "type": "rule",
+      "idea": "cause",
+      "lines": ["À cause de : souvent pour un mauvais résultat."]
+    },
+    {
+      "type": "example",
+      "idea": "cause",
+      "lines": ["À cause de la pluie, le match est annulé."],
+      "show": "[À cause de] la pluie, le match est annulé.",
+      "translation": "Because of the rain, the match is cancelled."
+    },
+    {
+      "type": "both",
+      "lines": [
+        "À cause du bus, je suis en retard.",
+        "Grâce au bus, je suis à l'heure.",
+        "De le devient du, à le devient au."
+      ],
+      "show": "[À cause du|cause] bus, je suis en retard. [Grâce au|grace] bus, je suis à l'heure.",
+      "note": "De le devient du, à le devient au."
+    },
+    {
+      "type": "question",
+      "lines": ["À toi. Mon train a du retard.", "C'est grâce à la grève, ou à cause de la grève ?"],
+      "context": "Mon train a du retard.",
+      "options": ["Grâce à la grève", "À cause de la grève"],
+      "answer": 1,
+      "answerIdea": "cause",
+      "think": 3,
+      "answerLines": ["À cause de la grève : c'est un problème."]
+    },
+    {
+      "type": "outro",
+      "lines": ["Retrouve la leçon et les exercices sur Lingaru."]
+    }
+  ]
+}

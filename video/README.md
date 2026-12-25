@@ -74,7 +74,7 @@ Every scene has a `type` and `lines`: what the voice says, one recording per lin
 | `swap` | A group of words gives way to a small one | `idea`, `from` and `to` (the two sentences, one line each, with one mark each and the same words around it), `translation` (English, of the second sentence) |
 | `both` | Both ideas in one or two sentences, their signs in one drawing. Each line said starts a line on the screen | `show`, with both ideas marked. Optional: `note`, a short remark, said last |
 | `mistake` | A common mistake, struck through under "On ne dit pas" and a cross, then the right words under "On dit" and a tick | `idea`, `wrong` (no mark), `right` (with a mark). Its two lines are exactly `On ne dit pas : <wrong>.` and `On dit : <right>.` |
-| `question` | Two choices, time to think, the answer | `options` (two texts, no marks), `answer` (0 or 1), `answerIdea`, `think` (seconds), `answerLines` (said after the pause). Optional: `context`, the clue shown above the choices, in the words of the voice (`Quand Paul est arrivé…`) |
+| `question` | Two choices, time to think, the answer | `options` (two texts, no marks), `answer` (0 or 1), `answerIdea`, `think` (seconds), `answerLines` (said after the pause). Optional: `context`, the clue shown above the choices, in the words of the voice (`Quand Paul est arrivé…`); `mark`, the words of the right option to mark in the answer (`me la`). Without it, all that differs from the other option is marked |
 | `outro` | The name Lingaru, over the two signs | none |
 
 ### The two ideas
@@ -88,12 +88,17 @@ Every scene has a `type` and `lines`: what the voice says, one recording per lin
 | `act` and `move` | The one who acts reaches a thing, the one who acts moves | avoir, être |
 | `open` and `imagined` | A road that is there, a road that is only imagined | si + présent, si + imparfait; indicatif, subjonctif; the real past, the imagined past |
 | `act` and `via` | The one who acts reaches a thing straight away, or through a small word in between | le, lui |
-| `act` and `acted` | The one who acts, the thing someone acts on: the coloured one is the one we speak of | qui, que |
-| `after` and `before` | The thing comes afterwards and changes nothing, the thing comes first and passes something on | the participle with avoir |
+| `act` and `acted` | The one who acts, the thing someone acts on: the coloured one is the one we speak of | qui, que; mieux, meilleur; gérondif, participe présent |
+| `after` and `before` | The thing comes afterwards and changes nothing, the thing comes first and passes something on | the participle with avoir, and of verbs with se |
 | `some` and `none` | Some of a thing, only its empty places | du, pas de |
 | `earlier` and `next` | On a line of time, what had happened before a moment, what happened after it | plus-que-parfait, passé composé |
+| `soon` and `later` | On a line of time that starts now, what is near and what is far | futur proche, futur simple; si + présent and its result in the futur |
+| `ahead` and `behind` | A small word before a wide one, a small word after it | pronouns with the impératif, the place of the adjective |
+| `chosen` and `nameless` | One thing among others of its kind, a thing without a name | celui qui, ce qui |
+| `act` and `anyone` | Someone acts, nobody says who acts | il faut que, il faut |
+| `act` and `blocked` | What is done reaches its thing, what is done is stopped before it | grâce à, à cause de |
 
-All pairs but the first share one alphabet: a disc moves, acts or happens, a ring is a place, a square is a thing, an upright mark is a small word in between or another moment, dashes are only imagined or not there.
+All pairs but the first share one alphabet: a disc moves, acts or happens, a ring is a place, a square is a thing, an upright mark is a small word in between or another moment, dashes are only imagined or not there. Two blocks are two words, the small one beside the wide one.
 
 **Marks.** In `show`, and in the `options` of a hook, put the key words in brackets: `Il pleuv[ait].` takes the idea of the scene, `Je [lisais|imparfait]` names its own. Without its brackets, `show` must be exactly the lines joined by a space, and an option must be part of what is said.
 

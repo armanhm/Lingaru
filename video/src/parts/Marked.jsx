@@ -8,7 +8,7 @@ import { ease } from "./motion.mjs";
 // no underline: a small one under a letter reads as an accent, so it is only ever drawn big,
 // on the line of time.
 const NO_LINE = ["point"];
-const DASHED = ["imagined", "none"];
+const DASHED = ["imagined", "none", "anyone"];
 
 function Mark({ children, idea, start, underlined }) {
   const { colour, sign } = useIdeas()[idea];

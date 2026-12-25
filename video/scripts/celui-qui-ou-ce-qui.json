@@ -1,0 +1,61 @@
+{
+  "slug": "celui-qui-ou-ce-qui",
+  "title": "« Celui qui » ou « ce qui » ?",
+  "level": "B1",
+  "lesson": "pronoms-demonstratifs",
+  "ideas": [
+    { "id": "ce", "label": "ce qui", "sign": "nameless" },
+    { "id": "celui", "label": "celui qui", "sign": "chosen" }
+  ],
+  "scenes": [
+    {
+      "type": "hook",
+      "lines": ["Prends celui qui te plaît, ou ce qui te plaît ?", "Le sens change."],
+      "options": ["[Celui qui|celui] te plaît", "[Ce qui|ce] te plaît"]
+    },
+    {
+      "type": "rule",
+      "idea": "celui",
+      "lines": ["Souvent pour un nom déjà dit : celui qui.", "Selon le nom : celle qui, ceux qui, celles qui."]
+    },
+    {
+      "type": "example",
+      "idea": "celui",
+      "lines": ["Quel pull ? Celui qui est bleu."],
+      "show": "Quel pull ? [Celui qui] est bleu.",
+      "translation": "Which jumper? The one that is blue."
+    },
+    {
+      "type": "rule",
+      "idea": "ce",
+      "lines": ["Ce qui : une chose, sans nom précis."]
+    },
+    {
+      "type": "example",
+      "idea": "ce",
+      "lines": ["Dis-moi ce qui ne va pas."],
+      "show": "Dis-moi [ce qui] ne va pas.",
+      "translation": "Tell me what is wrong."
+    },
+    {
+      "type": "both",
+      "lines": ["Quel film ? Celui qui me fait rire.", "J'aime ce qui me fait rire."],
+      "show": "Quel film ? [Celui qui|celui] me fait rire. J'aime [ce qui|ce] me fait rire."
+    },
+    {
+      "type": "question",
+      "lines": ["À toi. J'ai deux vélos.", "Prends celui qui est rouge, ou ce qui est rouge ?"],
+      "context": "J'ai deux vélos.",
+      "options": ["Celui qui est rouge", "Ce qui est rouge"],
+      "answer": 0,
+      "answerIdea": "celui",
+      "mark": "Celui qui",
+      "think": 3,
+      "answerLines": ["Celui qui est rouge : le nom, vélo, est déjà dit."]
+    },
+    {
+      "type": "outro",
+      "lines": ["Retrouve la leçon et les exercices sur Lingaru."]
+    }
+  ]
+}

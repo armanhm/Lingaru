@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { lazy, use, useState } from "react";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
@@ -518,6 +519,62 @@ describe("SideMenu, the panel by keyboard", () => {
       await user.tab({ shift: true });
       expect(el).toHaveFocus();
     }
+  });
+
+  it("Tab is the same in the strip and in the menu that lies over the page", async () => {
+    const user = userEvent.setup();
+    const cases = [
+      { width: 90, open: false },
+      { width: 70, open: false },
+      { width: 70, open: true },
+    ];
+    for (const { width, open } of cases) {
+      screenOf(width);
+      localStorage.setItem("menu-side", "closed");
+      const { unmount } = renderAt("/today");
+      if (open) await user.click(openButton());
+      expect(nav()).toHaveAttribute("data-open", String(open));
+      act(() => place("you").focus());
+      await user.keyboard("{Enter}");
+      const inside = [place("you"), ...rows(), open ? glass() : openButton()];
+      for (const el of inside.slice(1)) {
+        await user.tab();
+        expect(el).toHaveFocus();
+      }
+      for (const el of [...inside.slice(0, -1).reverse(), place("ask")]) {
+        await user.tab({ shift: true });
+        expect(el).toHaveFocus();
+      }
+      expect(panel()).not.toBeNull();
+      // Past the end: the page, with nothing of the menu left over it.
+      act(() => inside.at(-1).focus());
+      await user.tab();
+      expect(panel()).toBeNull();
+      // jsdom does not know `inert`: step over what the browser skips.
+      while (!reachable(document.activeElement)) await user.tab();
+      expect(screen.getByRole("button", { name: en.shell.searchDictionary })).toHaveFocus();
+      expect(beside()).toBeNull();
+      expect(nav()).toHaveAttribute("data-open", "false");
+      unmount();
+    }
+  });
+
+  it("leaves Ctrl+Tab and Cmd+Tab to the browser and the system; Option+Tab is Safari's Tab", () => {
+    renderAt("/today");
+    openPanel("you");
+    // The last stop of the menu too, where Tab closes the panel.
+    for (const from of [place("you"), glass()]) {
+      act(() => from.focus());
+      for (const held of [{ ctrlKey: true }, { metaKey: true }, { ctrlKey: true, shiftKey: true }]) {
+        // fireEvent answers false when the press was taken from the browser.
+        expect(fireEvent.keyDown(from, { key: "Tab", ...held })).toBe(true);
+        expect(from).toHaveFocus();
+        expect(panel()).not.toBeNull();
+      }
+    }
+    act(() => place("you").focus());
+    expect(fireEvent.keyDown(place("you"), { key: "Tab", altKey: true })).toBe(false);
+    expect(rows()[0]).toHaveFocus();
   });
 
   it("after the last place comes the end of the menu, then the page, never the panel again", async () => {
@@ -1147,6 +1204,39 @@ describe("SideMenu, the rest", () => {
     press("back");
     expect(nav()).toHaveAttribute("data-open", "true");
     expect(panel()).toBeNull();
+  });
+
+  it("a panel opened while an exercise loads does not come back when the exercise loads some more", async () => {
+    // Until its code is there an exercise has the whole shell around it. When it
+    // waits again the shell is back, on the same page all the time.
+    const parts = [0, 1].map(() => {
+      let done;
+      const wait = new Promise((resolve) => (done = resolve));
+      return { wait, done };
+    });
+    function Exercise() {
+      const [part, setPart] = useState(0);
+      use(parts[part].wait);
+      return <button type="button" onClick={() => setPart(1)}>part {part}</button>;
+    }
+    const Page = lazy(() => parts[0].wait.then(() => ({ default: Exercise })));
+    render(
+      <MemoryRouter initialEntries={["/practice/dictation"]}>
+        <Routes>
+          <Route element={<Layout />}>
+            <Route path="*" element={<Surface sky focus><Page /></Surface>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>,
+    );
+    openPanel("read");
+    expect(panel()).not.toBeNull();
+    await act(async () => parts[0].done());
+    expect(screen.queryByRole("navigation", { name: en.layout.mainNav })).toBeNull();
+    await act(async () => press("part 0"));
+    expect(nav()).toBeInTheDocument();
+    expect(panel()).toBeNull();
+    expect(beside()).toBeNull();
   });
 
   it("the page's room and the panel move with the same time and curve, only while data-menu-moving is on", () => {

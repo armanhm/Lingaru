@@ -253,8 +253,10 @@ export default function SideMenu({ open, over, setOpen, panel, togglePanel, clos
   // Tab while a panel is open: its rows come right after its place. From the end
   // of the menu the browser would go into the panel, which comes next in the
   // document, so the panel goes first and the browser finds the page.
+  // With Ctrl or Cmd held it is the browser's own. Not with Option: that is how
+  // Safari reaches links.
   const onTab = (e) => {
-    if (e.key !== "Tab" || !panel) return;
+    if (e.key !== "Tab" || e.ctrlKey || e.metaKey || !panel) return;
     const [menu, pages] = [...nav.current.children].map((box) =>
       [...box.querySelectorAll("a, button")].filter((el) => !el.closest("[inert]")),
     );

@@ -15,7 +15,9 @@ import { useMediaQuery } from "./useMediaQuery";
  * again on the next page, and never remembered.
  *
  * The panel belongs to the page it was opened on, at every width: on any other
- * page it is closed. It closes too when the window goes past 80rem, either way.
+ * page it is closed. It closes too when the window goes past 80rem, either way,
+ * and when its page goes in focus: an exercise has the menu until it is loaded,
+ * and again if it has to wait later, all on one path.
  *
  * `inFocus`: the page has put the menu aside (Layout.jsx).
  */

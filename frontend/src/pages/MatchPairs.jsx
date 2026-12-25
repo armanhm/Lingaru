@@ -28,7 +28,7 @@ const MISS_MS = 800;
 const CARD =
   "glass-control h-full min-h-24 min-w-11 cursor-pointer rounded-xl p-2 text-fg [overflow-wrap:anywhere] [perspective:600px] " +
   "transition-colors duration-150 ease-out motion-reduce:transition-none " +
-  "not-aria-disabled:hover:bg-(--sheet-fill) aria-disabled:cursor-default";
+  "not-aria-disabled:hover:bg-(--control-hover) aria-disabled:cursor-default";
 
 // A face of a card: both share one grid cell, so the taller one sizes it.
 const FACE = "flex flex-col items-center justify-center gap-1 [grid-area:1/1] [backface-visibility:hidden]";

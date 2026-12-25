@@ -439,11 +439,14 @@
    fill for reading surfaces, `glass-control` a lighter, fully rounded fill
    for buttons and chips. The radius is the component's (rounded-panel,
    rounded-lg, rounded-full). Where blur is missing, or "reduce transparency"
-   is on, the rules at the end of the utilities layer make the fill solid. */
+   is on, the rules at the end of the utilities layer make the fill solid.
+   Everywhere in this file -webkit-backdrop-filter comes before
+   backdrop-filter: in the other order the build (Lightning CSS) drops the
+   plain one and Chromium shows no blur. npm run check:build guards it. */
 @utility glass {
   background-color: var(--glass-fill);
-  backdrop-filter: blur(var(--glass-blur)) saturate(160%);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(160%);
   border: 1px solid var(--glass-edge);
   box-shadow:
     inset 0 1px 0 var(--glass-edge),
@@ -451,8 +454,8 @@
 }
 @utility glass-sheet {
   background-color: var(--sheet-fill);
-  backdrop-filter: blur(var(--glass-blur)) saturate(160%);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(160%);
   border: 1px solid var(--glass-edge);
   box-shadow:
     inset 0 1px 0 var(--glass-edge),
@@ -464,8 +467,8 @@
    (bubbleTextPairs). */
 @utility glass-bubble {
   background-color: var(--bubble-fill);
-  backdrop-filter: blur(var(--glass-blur)) saturate(160%);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(160%);
   border: 1px solid var(--glass-edge);
   box-shadow:
     inset 0 1px 0 var(--glass-edge),
@@ -480,8 +483,8 @@
    border drawn by ::before, its middle cut away by the mask. */
 @utility glass-menu {
   background-image: var(--menu-fill);
-  backdrop-filter: blur(var(--menu-blur)) saturate(var(--menu-saturate));
   -webkit-backdrop-filter: blur(var(--menu-blur)) saturate(var(--menu-saturate));
+  backdrop-filter: blur(var(--menu-blur)) saturate(var(--menu-saturate));
   border: 1px solid var(--menu-edge);
   box-shadow: var(--menu-shadow);
   &::before {
@@ -510,7 +513,6 @@
   background: var(--menu-indicator);
   box-shadow: var(--menu-indicator-shadow);
   pointer-events: none;
-  /* Along the bar (left, width) or down the rail (top, height). */
   &[data-moving="true"] {
     transition:
       left 0.35s cubic-bezier(0.3, 0.7, 0.2, 1),
@@ -534,18 +536,14 @@
       bottom: 3px;
     }
   }
-  /* On the rail (GlassMenu data-axis="y") the light is a rounded tile, as
-     its links are, and the dot stands at its left, level with the middle of
-     the icon (the link's 0.5rem top padding and half the 20 px icon), so a
-     long label under the icon never runs into it. */
-  [data-axis="y"] > & {
+  /* In the left menu (shell/SideMenu.jsx) the light fills the place's own
+     row, a rounded tile as the row is, and has no dot: the row is wide, and
+     its icon stands where the dot would be. */
+  .side-menu & {
     border-radius: 1rem;
   }
-  [data-axis="y"] > &::after {
-    left: 8px;
-    top: calc(0.5rem + 10px);
-    bottom: auto;
-    transform: translateY(-50%);
+  .side-menu &::after {
+    content: none;
   }
   @media (prefers-reduced-motion: reduce) {
     transition: none !important;
@@ -590,15 +588,20 @@
    Top: the bar sits in the header row, its middle on the header's middle
    (2.125rem down) and about 3.4rem tall, so the header's room grows to its
    lower edge and a small gap; the bottom keeps only the safe area.
-   Left: the rail is 1.25rem from the edge and 6rem wide; the page keeps
-   that and a 1rem gap free; the bottom keeps only the safe area. */
+   Left: the strip is 0.875rem from the edge and 4.5rem wide; the page keeps
+   that and a gap as wide as the edge's free. From 80rem the open panel
+   (data-menu-side="open") is 16.5rem wide and the gap 1.125rem. The bottom
+   keeps only the safe area. */
 :root[data-menu="top"] {
   --menu-clearance: env(safe-area-inset-bottom);
   --header-clearance: 4.25rem;
 }
 :root[data-menu="left"] {
   --menu-clearance: env(safe-area-inset-bottom);
-  --menu-clearance-left: 8.25rem;
+  --menu-clearance-left: 6.25rem;
+}
+:root[data-menu-side="open"] {
+  --menu-clearance-left: 18.5rem;
 }
 /* A page in focus (<Surface sky focus>) puts the menu aside (Layout.jsx), in
    every position, so only the safe area is left to clear. It comes after
@@ -608,13 +611,348 @@
   --menu-clearance-left: 0px;
 }
 
+/* The menu as the whole left side (shell/SideMenu.jsx): a panel of 16.5rem that
+   closes to a strip of 4.5rem. All its measures are in rem, so it grows with
+   the learner's text as the breakpoints do.
+     --side-in      the width inside the open panel's padding and edge; texts
+                    keep it while the panel moves, so they never wrap anew
+     --side-column  the same inside the strip: the column every icon stands in,
+                    in the middle, so an icon never moves sideways */
+.side-menu {
+  --side-in: calc(16.5rem - 1.25rem - 2px);
+  --side-column: calc(4.5rem - 1.25rem - 2px);
+  left: 0.875rem;
+  top: 0.875rem;
+  bottom: calc(0.875rem + env(safe-area-inset-bottom));
+  width: 4.5rem;
+  border-radius: 1.75rem;
+  &[data-open="true"] {
+    width: 16.5rem;
+  }
+  .side-row {
+    min-height: 2.75rem;
+  }
+  &[data-open="false"] .side-places .side-row {
+    min-height: 3rem;
+  }
+  .side-list {
+    padding-top: 0.875rem;
+    /* The rows go soft under the wordmark and over the bottom row, inside the
+       list's own padding, so an unscrolled list shows nothing of it. */
+    mask-image: linear-gradient(transparent, #000 0.75rem, #000 calc(100% - 0.75rem), transparent);
+  }
+  &[data-open="false"] .side-list {
+    padding-top: 1.25rem;
+  }
+  .side-places {
+    gap: 0.125rem;
+  }
+  &[data-open="false"] .side-places {
+    gap: 0.375rem;
+  }
+  .side-icon {
+    display: flex;
+    flex: none;
+    justify-content: center;
+    width: var(--side-column);
+  }
+  /* Up to the small button at the row's end. */
+  .side-name {
+    flex: none;
+    width: calc(var(--side-in) - var(--side-column) - 2.5rem);
+    margin-left: -0.25rem;
+    padding-block: 0.375rem;
+    line-height: 1.25;
+  }
+  .side-name-long {
+    width: calc(var(--side-in) - var(--side-column) - 0.25rem);
+  }
+  &[data-open="false"] .side-places .side-name {
+    height: 0;
+    padding-block: 0;
+  }
+  .side-whole {
+    width: var(--side-in);
+  }
+  .side-closed-part {
+    width: var(--side-column);
+  }
+  .side-end {
+    left: calc(var(--side-in) - 2.5rem);
+  }
+  .side-page {
+    width: calc(var(--side-in) - 1.375rem);
+    min-height: 2.25rem;
+    margin-left: 1.375rem;
+    padding: 0.25rem 0.75rem 0.25rem 0.875rem;
+    gap: 0.625rem;
+  }
+  .side-pages {
+    gap: 0.125rem;
+  }
+  .side-pages > :first-child {
+    padding-top: 0.125rem;
+  }
+  /* The L of the wordmark is the L of the strip: it only steps to the middle. */
+  .side-brand {
+    padding-inline: 0.75rem 0.625rem;
+    font-size: 1.4375rem;
+    letter-spacing: -0.01em;
+    font-weight: 500;
+  }
+  &[data-open="false"] .side-initial {
+    transform: translateX(0.4375rem);
+  }
+  /* A place's pages fold away. */
+  .side-fold {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.2s ease-out;
+    &[data-shown="true"] {
+      grid-template-rows: 1fr;
+    }
+  }
+  &[data-open="false"] .side-part,
+  &[data-open="true"] .side-closed-part {
+    opacity: 0;
+  }
+  /* Over the page the lens would let its words through: most of the solid
+     fill lies behind it, and all of it where there is no blur (the fallbacks
+     of glass-menu below). */
+  &[data-over="true"] {
+    background-color: color-mix(in srgb, var(--menu-solid) var(--menu-backing, 82%), transparent);
+  }
+}
+/* Opening and closing: the panel, the page and what is in the panel go
+   together, on one clock, only while useSideMenu.js says so. */
+:root {
+  --menu-move: 0.25s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+:root[data-menu-moving] #main-content {
+  transition: padding-left var(--menu-move);
+}
+:root[data-menu-moving] .side-menu {
+  transition: width var(--menu-move), background-color var(--menu-move);
+  .side-row {
+    transition: min-height var(--menu-move);
+  }
+  .side-list {
+    transition: padding-top var(--menu-move);
+  }
+  .side-places {
+    transition: gap var(--menu-move);
+  }
+  .side-initial {
+    transition: transform var(--menu-move);
+  }
+  .side-fold {
+    transition: grid-template-rows var(--menu-move), opacity var(--menu-move);
+  }
+  .side-part:not(.side-fold),
+  .side-closed-part {
+    transition: opacity var(--menu-move);
+  }
+}
+
 @utility glass-control {
   background-color: color-mix(in srgb, var(--glass-fill) 65%, transparent);
-  backdrop-filter: blur(var(--glass-blur)) saturate(160%);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(160%);
   border: 1px solid var(--glass-edge);
   box-shadow: inset 0 1px 0 var(--glass-edge);
   border-radius: 9999px;
+}
+
+/* Two fills on glass. --item-chosen: the chosen item of a list (the Settings
+   sections, the chats) and the chosen tile of a quiz. --control-hover: a button
+   or a tile under the pointer. Both are the sheet's fill, which stands out from
+   the glass by day. At night the sheet and the glass are nearly one colour, so
+   the chosen item takes a light tint; the dark themes (tokens.json) bring a
+   lighter fill of their own for both. */
+:root {
+  --item-chosen: var(--sheet-fill);
+  --control-hover: var(--sheet-fill);
+}
+.dark {
+  --item-chosen: rgba(200, 212, 255, 0.12);
+}
+
+/* The drawings of the first page (components/today/dashboard). One blue, on the
+   sky and on glass: solid is what was practised, pale is what was not or is
+   still to come. The night has its own steps, where lighter is more. */
+:root {
+  --draw-rest: #FFFFFF;
+  --draw-rest-edge: rgba(31, 58, 168, 0.5);
+  --draw-open: #FFFFFF;
+  --draw-halo: rgba(255, 255, 255, 0.55);
+  --draw-plate: rgba(20, 40, 80, 0.07);
+  --draw-spoke: rgba(20, 40, 80, 0.16);
+  --draw-shape: rgba(31, 58, 168, 0.2);
+  --draw-track: rgba(20, 40, 80, 0.1);
+  --day-0: rgba(20, 40, 80, 0.08);
+  --day-1: #A9BBF8;
+  --day-2: #7389EC;
+  --day-3: #3E59C9;
+  --day-4: #172B86;
+}
+.dark {
+  --draw-rest: #97A3CC;
+  --draw-rest-edge: transparent;
+  --draw-open: #171C31;
+  --draw-halo: rgba(163, 182, 255, 0.26);
+  --draw-plate: rgba(200, 212, 255, 0.08);
+  --draw-spoke: rgba(200, 212, 255, 0.18);
+  --draw-shape: rgba(163, 182, 255, 0.24);
+  --draw-track: rgba(200, 212, 255, 0.13);
+  --day-0: rgba(200, 212, 255, 0.1);
+  --day-1: #3A4A8C;
+  --day-2: #5D74CC;
+  --day-3: #8CA2F8;
+  --day-4: #D3DDFF;
+}
+
+@layer components {
+  .path-drawing,
+  .compass-drawing,
+  .ring-drawing,
+  .step-mark {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  /* Pale on any sky: white with a fine blue edge, as the open marks. */
+  .path-rest {
+    stroke: var(--draw-rest);
+    stroke-width: 3;
+  }
+  .path-rest-edge {
+    stroke: var(--draw-rest-edge);
+    stroke-width: 5;
+  }
+  .path-ahead,
+  .path-ahead-edge {
+    stroke: var(--draw-rest);
+    stroke-width: 5;
+    stroke-dasharray: 0.1 16;
+  }
+  .path-ahead-edge {
+    stroke: var(--draw-rest-edge);
+    stroke-width: 8;
+  }
+  .path-solid {
+    stroke: var(--pp-accent);
+    stroke-width: 9;
+  }
+  .path-mark-filled {
+    fill: var(--pp-accent);
+    stroke: var(--draw-open);
+    stroke-width: 3;
+  }
+  .path-mark-open {
+    fill: var(--draw-open);
+    stroke: var(--pp-accent);
+    stroke-width: 3;
+  }
+  .path-level-filled,
+  .path-level-open {
+    font-weight: 600;
+    text-anchor: middle;
+    dominant-baseline: central;
+    fill: var(--pp-on-accent);
+  }
+  .path-level-open {
+    fill: var(--pp-fg);
+  }
+  .path-halo {
+    fill: var(--draw-halo);
+  }
+  .path-now {
+    fill: var(--pp-accent);
+    stroke: var(--draw-open);
+    stroke-width: 3.5;
+  }
+
+  .compass-plate {
+    fill: var(--draw-plate);
+  }
+  .compass-spoke,
+  .compass-spoke-open {
+    stroke: var(--draw-spoke);
+    stroke-width: 1.5;
+  }
+  .compass-spoke-open {
+    stroke-dasharray: 0.1 6;
+    stroke-width: 2.5;
+  }
+  .compass-shape {
+    fill: var(--draw-shape);
+    stroke: var(--pp-accent);
+    stroke-width: 2.5;
+  }
+  .compass-ray {
+    stroke: var(--pp-accent);
+    stroke-width: 4;
+  }
+  .compass-pin {
+    fill: var(--pp-accent);
+  }
+  .compass-point {
+    fill: var(--pp-accent);
+    stroke: var(--draw-open);
+    stroke-width: 2;
+    transition: r 150ms ease-out;
+  }
+
+  .ring-track {
+    stroke: var(--draw-track);
+    stroke-width: 9;
+  }
+  .ring-fill {
+    stroke: var(--pp-accent);
+    stroke-width: 9;
+  }
+  .step-mark {
+    stroke: var(--pp-fg-3);
+    stroke-width: 1.75;
+  }
+  .step-part {
+    stroke: var(--pp-accent);
+    stroke-width: 8;
+    stroke-linecap: butt;
+  }
+
+  .day-square,
+  .day-none {
+    display: block;
+    aspect-ratio: 1;
+    border: 0;
+    border-radius: 28%;
+    padding: 0;
+    background-color: var(--day-0);
+  }
+  .day-none {
+    background-color: transparent;
+  }
+  .day-ahead {
+    box-shadow: inset 0 0 0 1.5px var(--day-0);
+  }
+  .day-square[data-step="1"] {
+    background-color: var(--day-1);
+  }
+  .day-square[data-step="2"] {
+    background-color: var(--day-2);
+  }
+  .day-square[data-step="3"] {
+    background-color: var(--day-3);
+  }
+  .day-square[data-step="4"] {
+    background-color: var(--day-4);
+  }
+  .day-square[aria-current] {
+    box-shadow:
+      0 0 0 2px var(--draw-open),
+      0 0 0 4px var(--pp-fg);
+  }
 }
 
 /* Tailwind 3 had no native cascade layers: its component classes, its
@@ -818,8 +1156,8 @@
      main, never around it. Where blur is missing, or "reduce transparency"
      is on, it is left out (the fallbacks at the end of this layer). */
   .scroll-blur-top {
-    backdrop-filter: blur(6px);
     -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
     mask-image: linear-gradient(to bottom, #000 35%, transparent);
     -webkit-mask-image: linear-gradient(to bottom, #000 35%, transparent);
   }
@@ -865,19 +1203,20 @@
     .glass-sheet,
     .glass-control {
       background-color: var(--pp-card);
-      backdrop-filter: none;
       -webkit-backdrop-filter: none;
+      backdrop-filter: none;
     }
     .glass-bubble {
       background-color: var(--bubble-solid);
-      backdrop-filter: none;
       -webkit-backdrop-filter: none;
+      backdrop-filter: none;
     }
     .glass-menu {
       background-image: none;
       background-color: var(--menu-solid);
-      backdrop-filter: none;
+      --menu-backing: 100%;
       -webkit-backdrop-filter: none;
+      backdrop-filter: none;
     }
     .page-sheet {
       background-color: var(--pp-card);
@@ -890,20 +1229,21 @@
     .glass-menu {
       background-image: none;
       background-color: var(--menu-solid);
-      backdrop-filter: none;
+      --menu-backing: 100%;
       -webkit-backdrop-filter: none;
+      backdrop-filter: none;
     }
     .glass,
     .glass-sheet,
     .glass-control {
       background-color: var(--pp-card);
-      backdrop-filter: none;
       -webkit-backdrop-filter: none;
+      backdrop-filter: none;
     }
     .glass-bubble {
       background-color: var(--bubble-solid);
-      backdrop-filter: none;
       -webkit-backdrop-filter: none;
+      backdrop-filter: none;
     }
     .page-sheet {
       background-color: var(--pp-card);
@@ -972,6 +1312,11 @@
 
   body {
     @apply bg-canvas text-fg transition-colors duration-200 font-sans antialiased;
+  }
+  /* Until React has drawn the sky (SkyBackdrop), the page is already the
+     colour of the theme: index.html has set the attributes. */
+  body:has(> #root:empty) {
+    background-color: var(--sky-field, var(--pp-canvas));
   }
 
   /* Scrollbar styling */

@@ -49,7 +49,7 @@ All backend containers set `DJANGO_SETTINGS_MODULE=config.settings.prod` and get
 
 ### Images
 
-`backend/Dockerfile` is multi-stage. The `builder` stage creates a virtualenv and installs `backend/requirements.txt` (the hashed lock) with `--require-hashes`. The `runtime` stage (`python:3.12-slim-trixie`) copies only that virtualenv, the code (`/app`) and `data/` (`/data`). Every dependency installs from a wheel (`psycopg2-binary` bundles libpq), so neither stage needs gcc or `libpq-dev`; if a future dependency must compile, add the compiler to the builder stage only.
+`backend/Dockerfile` is multi-stage. The `builder` stage creates a virtualenv and installs `backend/requirements.txt` (the hashed lock) with `--require-hashes`. The `runtime` stage (`python:3.12-slim-trixie`) copies only that virtualenv, the code (`/app`), `data/` (`/data`) and the scripts of the lesson videos (`/video/scripts`). Every dependency installs from a wheel (`psycopg2-binary` bundles libpq), so neither stage needs gcc or `libpq-dev`; if a future dependency must compile, add the compiler to the builder stage only.
 
 - **Non-root.** The image runs as user `app` (uid 10001). The one-shot `volume-perms` service (root, `chown` of the static and media volumes, then exits) runs before `django` on every `up`, so volumes created root-owned by older deploys need no manual step. The code is owned by root; only `/app/staticfiles` and `/app/media` belong to `app`. The nginx image is `nginxinc/nginx-unprivileged` (user `nginx`, listens on 8080; compose maps the host port to it). Postgres and Redis use the official images, which start as root only to fix volume ownership and then drop to their own user.
 - **No test tooling.** The image installs the runtime lock only (`requirements.txt`). Test dependencies are in `backend/requirements-dev.txt`, used by CI and local development.
@@ -156,7 +156,7 @@ docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
 | `/api/` | `proxy_pass http://django` with `Host`, `X-Real-IP`, `X-Forwarded-For` (overwritten with the client address, never appended), `X-Forwarded-Proto` (the outer proxy's value, see below). Requests with dot segments in the path are rejected (400) |
 | `/admin/` | Same proxy headers and path rule as `/api/`; limited to `ADMIN_ALLOWED_IPS` when that is set |
 | `/static/` | `alias /app/staticfiles/` (Django `collectstatic` output, admin CSS/JS) |
-| `/media/` | `alias /app/media/` (Django `MEDIA_ROOT`, e.g. generated TTS audio), with a restrictive Content-Security-Policy |
+| `/media/` | `alias /app/media/` (Django `MEDIA_ROOT`, e.g. generated TTS audio and lesson videos), with a restrictive Content-Security-Policy. nginx answers range requests here, which the video player needs; in development `backend/config/dev_media.py` does |
 
 **Client address.** `nginx/templates/realip.conf.template` is rendered into `conf.d/realip.conf` when the container starts (the image's envsubst step). It uses the realip module: `set_real_ip_from $TRUSTED_PROXY_CIDR`, `real_ip_header X-Forwarded-For`, `real_ip_recursive on`. A request from that address or range names its client in `X-Forwarded-For`; any other request's client is the connecting peer. Compose passes `TRUSTED_PROXY_CIDR` from `.env` and refuses to start while it is unset or empty, as with `REDIS_PASSWORD`; `127.0.0.1/32` trusts no outside proxy (nginx reached directly, local Docker, the dev override). Requirements for an outer proxy:
 
@@ -279,7 +279,7 @@ crontab -e
 
 Check that it ran: `ls -lh ~/backups | tail` and `tail ~/backups/backup.log`.
 
-Scope today: Postgres only, kept on the same host. The `media_files` and `redis_data` volumes are not backed up. TTS audio can be regenerated; other files under media cannot.
+Scope today: Postgres only, kept on the same host. The `media_files` and `redis_data` volumes are not backed up. TTS audio can be regenerated and lesson videos can be [loaded again](Content-Data-Pipeline.md#load-a-lesson-video); other files under media cannot.
 
 ### Restore
 

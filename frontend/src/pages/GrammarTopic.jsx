@@ -7,15 +7,16 @@ import { useAuth } from "../contexts/AuthContext";
 import { Button, Example, ReadingMarkdown, Formula, SheetSection } from "../components/ui";
 import { PageState } from "../components/patterns";
 import { ReadingMeta, ReadingSheet } from "../components/patterns/reading";
+import TopicVideo from "../components/TopicVideo";
 
 /*
  * A grammar topic, opened (/grammar/topics/:slug), on the Reading pattern:
  * one reading sheet on the sky, the way back to the library first, then the
- * level, the category and the mastery as chips, the title, and the topic:
- * explanation, formula, examples, exceptions, common mistakes, then the
- * drill. The language being learned comes first; for a learner of English
- * the example and its translation swap. A topic with no drill items yet
- * offers no drill, only a calm line.
+ * level, the category and the mastery as chips, the title, and the topic: our
+ * own video when it has one, explanation, formula, examples, exceptions,
+ * common mistakes, then the drill. The language being learned comes first;
+ * for a learner of English the example and its translation swap. A topic with
+ * no drill items yet offers no drill, only a calm line.
  */
 
 // A drill session serves at most this many items (StartSessionView).
@@ -124,6 +125,8 @@ function TopicSheet({ slug }) {
       titleRef={titleRef}
     >
       {topic.summary && <p className="m-0 mb-8 text-body leading-[1.6] text-fg-2">{topic.summary}</p>}
+
+      {topic.video && <TopicVideo video={topic.video} title={topic.title} />}
 
       <SheetSection id="topic-explanation" title={t("grammar.topic.explanation")}>
         <ReadingMarkdown>{topic.explanation}</ReadingMarkdown>

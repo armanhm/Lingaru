@@ -1,6 +1,7 @@
 """Assemble the TCF report from exam sessions, daily answers and point states."""
 
 from datetime import datetime, timedelta
+from typing import NamedTuple
 
 from apps.core.models import Attempt, LearnerPointState
 from apps.core.sessions.builder import local_now
@@ -37,18 +38,80 @@ _LEVEL_KINDS = ("word", "grammar", "trap")
 NOT_IN_BANDS = ("exam", "core_chat", "mini_game")
 
 
-def _exam_tests(user, since) -> dict[str, list[ExamTest]]:
+_SECTION_SKILL = {code: skill for skill, code in EXAM_SECTION.items()}
+
+
+class TakenTest(NamedTuple):
+    """A counted test with its dates. `ended_at` is when the learner was last at it: the
+    deadline, or their last answer, when the app closed the test after that."""
+
+    skill: str
+    completed_at: datetime
+    ended_at: datetime
+    test: ExamTest
+
+
+def _ended_at(completed_at, deadline_at, last_activity_at, by_learner) -> datetime:
+    ends = [completed_at, deadline_at, None if by_learner else last_activity_at]
+    return min(end for end in ends if end is not None)
+
+
+def first_full_writing(user) -> datetime | None:
+    """When the learner's first full writing test ended, whatever its mark (the report leaves
+    out one under A1). One query."""
+    row = (
+        ExamSession.objects.filter(
+            ExamSession.taken(),
+            user=user,
+            language=user.target_language,
+            section=EXAM_SECTION["writing"],
+            kind="exam_full",
+            completed_at__isnull=False,
+        )
+        .order_by("completed_at", "pk")
+        .values_list("completed_at", "deadline_at", "last_activity_at", "closed_by_learner")
+        .first()
+    )
+    return None if row is None else _ended_at(*row)
+
+
+def taken_tests(user, since: datetime | None = None) -> list[TakenTest]:
+    """The tests the report counts, oldest first, from `since` or of all time. One query."""
     rows = ExamSession.objects.filter(
         ExamSession.taken(),
         user=user,
         language=user.target_language,
-        completed_at__gte=since,
+        completed_at__isnull=False,
         score__isnull=False,
         max_score__gt=0,
         cefr_level__in=LEVELS,
-    ).values_list("section", "kind", "cefr_level", "score", "max_score", "weight")
-    by_code: dict[str, list[ExamTest]] = {}
-    for code, kind, level, score, max_score, weight in rows:
+    ).order_by("completed_at", "pk")
+    if since is not None:
+        rows = rows.filter(completed_at__gte=since)
+    out = []
+    for (
+        code,
+        kind,
+        level,
+        score,
+        max_score,
+        weight,
+        completed_at,
+        deadline_at,
+        last_activity_at,
+        by_learner,
+    ) in rows.values_list(
+        "section",
+        "kind",
+        "cefr_level",
+        "score",
+        "max_score",
+        "weight",
+        "completed_at",
+        "deadline_at",
+        "last_activity_at",
+        "closed_by_learner",
+    ):
         # Practice is passed or not at the level the learner picked. An exam has no
         # picked level: its level is what the score showed, so it is passed there.
         exam = kind in ExamSession.EXAM_KINDS
@@ -62,8 +125,16 @@ def _exam_tests(user, since) -> dict[str, list[ExamTest]]:
             # The level stored is under what the score gives: a ceiling held it.
             held=exam and higher_level(level, by_score) != level,
         )
-        by_code.setdefault(code, []).append(test)
-    return {skill: by_code.get(code, []) for skill, code in EXAM_SECTION.items()}
+        ended_at = _ended_at(completed_at, deadline_at, last_activity_at, by_learner)
+        out.append(TakenTest(_SECTION_SKILL[code], completed_at, ended_at, test))
+    return out
+
+
+def _exam_tests(user, since) -> dict[str, list[ExamTest]]:
+    tests: dict[str, list[ExamTest]] = {skill: [] for skill in SECTIONS}
+    for taken in taken_tests(user, since):
+        tests[taken.skill].append(taken.test)
+    return tests
 
 
 def _daily_answers(user, since) -> dict[str, list[tuple[str, bool]]]:

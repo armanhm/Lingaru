@@ -271,8 +271,7 @@ def test_a_lapsed_streak_shows_as_zero_everywhere_and_the_best_stays(user, at_no
     assert (stats["current_streak"], stats["longest_streak"]) == (0, 9)
     assert _get(user, "/api/gamification/trend/")["streak"] == 0
     assert _get(user, "/api/gamification/leaderboard/")["results"][0]["current_streak"] == 0
-    rhythm = _get(user, "/api/core/home/")["rhythm"]
-    assert (rhythm["streak"], rhythm["longest_streak"]) == (0, 9)
+    assert _get(user, "/api/core/home/")["days"] is None  # no activity on record, so no days
     bot = get_user_stats(user)
     assert (bot["current_streak"], bot["longest_streak"]) == (0, 9)
 

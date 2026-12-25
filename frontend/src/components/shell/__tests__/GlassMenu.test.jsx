@@ -252,33 +252,6 @@ describe("GlassMenu indicator", () => {
   });
 });
 
-// The rail on the left: the places stand in a column, so each link reports a
-// box by its place down the rail.
-const COLUMN = {
-  [en.shell.places.today]: { top: 6, height: 60 },
-  [en.shell.places.practice]: { top: 70, height: 60 },
-  [en.shell.places.read]: { top: 134, height: 60 },
-  [en.shell.places.ask]: { top: 198, height: 60 },
-  [en.shell.places.you]: { top: 262, height: 60 },
-};
-function layOutColumn() {
-  const of = (el) => COLUMN[el.getAttribute?.("aria-label")];
-  const props = {
-    offsetLeft: (el) => (of(el) ? 6 : 0),
-    offsetWidth: (el) => (of(el) ? 84 : 0),
-    offsetTop: (el) => of(el)?.top ?? 0,
-    offsetHeight: (el) => of(el)?.height ?? 0,
-  };
-  for (const [k, get] of Object.entries(props)) {
-    Object.defineProperty(HTMLElement.prototype, k, {
-      configurable: true,
-      get() {
-        return get(this);
-      },
-    });
-  }
-}
-
 describe("GlassMenu positions", () => {
   afterEach(() => {
     for (const [k, d] of Object.entries(saved)) {
@@ -293,60 +266,17 @@ describe("GlassMenu positions", () => {
   it("is at the bottom by default, a row", () => {
     renderAt("/today");
     expect(nav()).toHaveAttribute("data-position", "bottom");
-    expect(nav()).toHaveAttribute("data-axis", "x");
     expect(nav().querySelector("ul")).not.toHaveClass("flex-col");
   });
 
   it("at the top sits centred in the header row, a row of icons beside their labels", () => {
     renderAt("/today", "top");
     expect(nav()).toHaveAttribute("data-position", "top");
-    expect(nav()).toHaveAttribute("data-axis", "x");
     expect(nav()).toHaveClass("glass-menu", "fixed", "rounded-full", "left-1/2", "-translate-x-1/2", "z-40");
     // Its middle on the header's middle (0.75rem down, 2.75rem tall).
     expect(nav()).toHaveClass("top-[2.125rem]", "-translate-y-1/2");
     expect(nav().className).not.toMatch(/\bbottom-/);
     for (const link of within(nav()).getAllByRole("link")) expect(link).toHaveClass("flex-row");
-  });
-
-  it("on the left is a vertical rail, each icon over its full label", () => {
-    renderAt("/today", "left");
-    expect(nav()).toHaveAttribute("data-position", "left");
-    expect(nav()).toHaveAttribute("data-axis", "y");
-    expect(nav()).toHaveClass("glass-menu", "fixed", "z-40", "left-5", "top-1/2", "-translate-y-1/2", "w-24");
-    expect(nav()).not.toHaveClass("left-1/2");
-    expect(nav().querySelector("ul")).toHaveClass("flex-col");
-    const links = within(nav()).getAllByRole("link");
-    // The same five places, the same names and order: only the axis changes.
-    expect(links.map((a) => a.getAttribute("aria-label"))).toEqual(PLACE_NAMES);
-    for (const link of links) {
-      expect(link).toHaveClass("flex-col", "w-full");
-      expect(link).toHaveClass("focus-visible:ring-2", "focus-visible:ring-accent");
-      // The full label shows on the rail, never the short one.
-      expect(link.querySelector("[data-short-label]")).toBeNull();
-    }
-  });
-
-  it("on the left the light measures down the rail and slides there", () => {
-    layOutColumn();
-    setReducedMotion(false);
-    renderAt("/practice", "left");
-    expect(indicator().style.top).toBe("70px");
-    expect(indicator().style.height).toBe("60px");
-    expect(indicator().style.left).toBe("6px");
-    expect(indicator().style.width).toBe("84px");
-    expect(indicator()).toHaveAttribute("data-moving", "false");
-    fireEvent.click(screen.getByRole("link", { name: en.shell.places.ask }));
-    expect(indicator().style.top).toBe("198px");
-    expect(indicator()).toHaveAttribute("data-moving", "true");
-  });
-
-  it("on the left the light moves in place under reduced motion", () => {
-    layOutColumn();
-    setReducedMotion(true);
-    renderAt("/today", "left");
-    fireEvent.click(screen.getByRole("link", { name: en.shell.places.you }));
-    expect(indicator().style.top).toBe("262px");
-    expect(indicator()).toHaveAttribute("data-moving", "false");
   });
 
   it("measures again when the position changes on the same axis (bottom to top), without sliding", () => {
@@ -380,13 +310,11 @@ describe("GlassMenu positions", () => {
     }
   });
 
-  it("the light's slide runs on both axes, and not under reduced motion", () => {
+  it("the light's slide runs along the bar, and not under reduced motion", () => {
     const css = readFileSync("src/index.css", "utf8");
     const at = css.indexOf("@utility menu-indicator");
     const rule = css.slice(at, css.indexOf("\n}", at));
-    for (const prop of ["left", "width", "top", "height"]) {
-      expect(rule).toMatch(new RegExp(`\\n\\s+${prop} 0\\.35s`));
-    }
+    for (const prop of ["left", "width"]) expect(rule).toMatch(new RegExp(`\\n\\s+${prop} 0\\.35s`));
     expect(rule).toContain("prefers-reduced-motion: reduce");
   });
 });

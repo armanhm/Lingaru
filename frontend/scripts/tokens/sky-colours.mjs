@@ -35,3 +35,38 @@ export function skyColours(tokens) {
   }
   return out;
 }
+
+// The themes' skies, in the order of tokens.json: one colour each, with no
+// weather mixed in.
+export function themeColours(tokens) {
+  return Object.entries(tokens.sky.themes).map(([theme, t]) => ({
+    theme,
+    mode: t.mode,
+    field: t.field,
+    glow: t.glow,
+    ground: t.ground,
+    glowOpacity: t.glowOpacity,
+  }));
+}
+
+// Every colour that lies on a sky, for `id`: a mode ("light" or "dark", what
+// the living sky wears) or a theme, which is its mode with its own surfaces.
+export function lookOf(tokens, id) {
+  const theme = tokens.sky.themes[id] ?? {};
+  const mode = theme.mode ?? id;
+  const { glass, sheet, bubble, menu } = tokens.sky;
+  const fill = (layer, own) => (own ? { ...layer[mode], fill: own } : layer[mode]);
+  return {
+    mode,
+    semantic: {
+      ...Object.fromEntries(Object.entries(tokens.semantic).map(([name, v]) => [name, v[mode]])),
+      ...theme.semantic,
+    },
+    ramps: { ...tokens.ramps, surface: { ...tokens.ramps.surface, ...theme.surface } },
+    glass: fill(glass, theme.glass),
+    sheet: fill(sheet, theme.sheet),
+    bubble: bubble[mode],
+    menu: { ...fill(menu, theme.menu), ...(theme.menuSolid ? { solid: theme.menuSolid } : {}) },
+    extras: theme.extras ?? {},
+  };
+}

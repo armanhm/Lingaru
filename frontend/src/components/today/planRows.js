@@ -12,7 +12,7 @@ function practiceValue(t, item, row) {
   return status === "skipped" ? t("today.plan.skipped") : t("today.plan.done");
 }
 
-/** Scroll smoothly (or instantly under reduced motion) to a Today section and focus it. */
+/** Scroll smoothly (or instantly under reduced motion) to a section of the session page and focus it. */
 export function jumpToSection(targetId) {
   if (typeof document === "undefined" || !targetId) return false;
   const el = document.getElementById(targetId);

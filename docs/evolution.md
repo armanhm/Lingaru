@@ -34,7 +34,13 @@ This is the story of Lingaru, a French and English learning app, from its first 
 14. [Side quests: paying down the debt](#14-side-quests-paying-down-the-debt)
 15. [v3.0.0: the third release](#15-v300-the-third-release)
 16. [After v3.0.0: a day of review-driven fixes](#16-after-v300-a-day-of-review-driven-fixes)
-17. [Where things stand](#where-things-stand)
+17. [Exam mode, an interactive Today, and the majors](#17-exam-mode-an-interactive-today-and-the-majors)
+18. [The first page becomes a dashboard](#18-the-first-page-becomes-a-dashboard)
+19. [A review schedule that adapts](#19-a-review-schedule-that-adapts)
+20. [Seven more themes](#20-seven-more-themes)
+21. [The left side becomes the menu](#21-the-left-side-becomes-the-menu)
+22. [Our own lesson videos](#22-our-own-lesson-videos)
+23. [Where things stand](#where-things-stand)
 
 ---
 
@@ -494,6 +500,160 @@ The release notes are in [`releases/v3.0.0.md`](releases/v3.0.0.md), written for
 
 ---
 
+## 18. The first page becomes a dashboard
+
+The owner found the first page boring: "too many of the inputs, just, this is a quiz, this is the text". They missed the animations, charts and statistics of the earlier dashboard, and chose a mix of the two, with the path on top.
+
+**For a learner.**
+
+- **Your path** lies across the sky: a line from the first day of practice to the goal, solid for the weeks with practice, pale for those without, dotted for what is to come, with the levels your exam tests confirmed.
+- **Today's session** has its own page. On the first page it is one card with the clearest button, a ring with the minutes of the day, and one thing to do next when all is done.
+- **Your compass** shows the share of right answers in five skills, **your days** a square for each day, and the small cards the word of the day, the TCF in one sentence and the flashcards.
+- **Customize** hides and moves every card but the session. Choices made before are kept.
+
+| | |
+|---|---|
+| Before: the session, then three equal cards ![Before](evolution/2026-12/today-before-dashboard.png) | After: five months of practice, by day ![After, day](evolution/2026-12/dashboard-day.png) |
+| The night version, chosen and not inverted ![After, night](evolution/2026-12/dashboard-night.png) | A phone ![After, phone](evolution/2026-12/dashboard-phone.png) |
+
+**For a developer.**
+
+- The parts of `GET /api/core/home/` are built, loaded and shown on their own: one that fails is named, and never drawn as a first day.
+- The path, the compass and the rows of cards are laid out by plain functions (`lib/pathLayout.js`, `lib/compassLayout.js`, `lib/boardRows.js`) with unit tests in both languages. For the path they check many lengths, dates and widths from 288 to 1104 px: no label meets another, and the newest confirmed level is always drawn.
+- The kit shows the page for four histories: no practice yet, three days, five months with exams, and a year with four active weeks.
+
+**Lessons learned**
+
+- **No number the app cannot defend.** No percent towards a level, no target on the compass, no "0 days in a row". A level the learner typed is an open circle; only one an exam test confirmed is filled.
+- **Draw the empty and the broken page as carefully as the full one.** The first day, a long break, an exam tomorrow and a failed request each had their own picture before the code was called done.
+- **Measure what only shows while loading.** The finished pictures were right and the page still jumped as its data came. Room is now kept for each part, and the shift is measured.
+- **A link is a promise.** A skill on the compass first led to exam practice, which the compass does not count. It now leads only where the value can grow.
+- **Look with the real typeface.** The first pictures were taken with the web font blocked, and the labels were judged on the wrong widths.
+
+---
+
+## 19. A review schedule that adapts
+
+The owner asked whether the app learns how a learner learns. It did not: fixed rules, and for flashcards a formula from the 1980s (SM-2). A look at the real data changed the order of the work. Both accounts had 1,839 flashcards, all "due", and not one review. No algorithm repairs that, so the pile went first (#321) and the memory model came second.
+
+**For a learner.**
+
+- **A day that ends.** The reviews whose time has come, then five new words (0, 10 or 20 if you prefer), at most 60 cards, and "Done for today".
+- **Again, Hard, I knew it.** A word you did not know comes back at the end of the round and the next day. The last answer can be taken back.
+- **Without a connection** answers are kept and sent later, for the day they were given.
+- **Each word at its own pace.** A model of memory (FSRS) guesses how likely you are to still know a word, and shows it when that chance falls to the level you chose in "How sure do you want to be?". After a break, the day starts with the words you probably still know.
+- **The daily session too.** The words and traps it asks about follow the same model, and a word you miss there makes its flashcard due.
+- **How well you know your words,** a chart on the Progress page: four groups from "still fresh" to "here to stay", how many words you are likely to remember for three weeks or more, and the words that are hardest for you right now.
+
+| | |
+|---|---|
+| Today's cards, reviews first ![A flashcard](evolution/2026-12/flashcards-day.png) | A day that ends ![Done for today](evolution/2026-12/flashcards-done.png) |
+| Both choices, each with the work it means ![Settings](evolution/2026-12/flashcards-settings.png) | The words known, on the Progress page ![The words chart](evolution/2026-12/words-day.png) |
+
+**For a developer.**
+
+- `daily.py` decides the cards of a day for every place that shows or counts them. `scheduling.py` decides when a card comes back and is the only code that calls the `fsrs` package.
+- Every answer is a row in `ReviewLog`, with a name of its own, so one sent twice counts once and an undo knows what it takes back. The row also keeps what the model predicted, for a later check and tuning.
+- Cards that SM-2 had scheduled keep their dates. Grammar stays with SM-2: a topic is a skill practised with many questions, not one fact to remember.
+- In the learner state only the point a question asks about moves by the model. A word that merely appears in a dictation keeps the old rule. A rebuild from the answers gives exactly the live result, which a test checks with random histories.
+- `known_words.py` counts the started words for the chart in two queries. The limits of the groups are there alone.
+
+**Lessons learned**
+
+- **Look at the data before choosing the algorithm.** The clever half of the design would have changed nothing for a learner in front of 1,839 cards.
+- **Read a library, then switch off what does not fit.** Its steps in minutes and its random spread were wrong for whole days and for answers that arrive twice. Both are off, and the spread is now drawn from the card and the day.
+- **Simulate the work before promising it.** The first notes in Settings came from SM-2 and said 30 cards a day for five new words. With the new model it is about 35, and it depends on both choices, so each list now follows the other.
+- **A chart must say something on the first day.** The words chart was drawn twice before it was built, with 240 words and with the five of the first day. A line over time would have stayed empty for weeks, so it is bars by group.
+- **Let what stands below wait, not move.** The chart arrives after the rest of the page and may not come at all, so no room can be kept for it. The panels below it are drawn once its answer is known, and that answer has a time limit.
+- **Made-up data must have the real shape.** "Recent activity" on the same page said "+0 XP" and hid the learner's mistakes: the page, its test and the kit agreed on field names the server does not send. A backend test now pins the names the page reads.
+
+---
+
+## 20. Seven more themes
+
+The app had one light look and one dark blue one. The owner asked for more: darker ones without the blue, and other light ones. They were drawn on the real first page first, and the owner chose from the pictures.
+
+**For a learner.**
+
+- **Ten themes in Settings, Appearance,** each with a small drawing of its colours. Follow the sky is still the start. Light: Day, Afternoon, Garden, Lilac, Mist. Dark: Night, Charcoal, Black, Forest.
+- **The new ones keep one colour,** whatever the hour and the weather. Day and Night still show the weather, and the greeting still knows what time it is.
+- **A theme fades into the next one** quickly, and a reload starts in the right colour.
+
+| | |
+|---|---|
+| Garden ![The first page in Garden](evolution/2026-12/theme-garden.png) | Black ![The first page in Black](evolution/2026-12/theme-black.png) |
+| Forest ![The first page in Forest](evolution/2026-12/theme-forest.png) | The choice ![The themes in Settings](evolution/2026-12/themes-settings.png) |
+
+**For a developer.**
+
+- `sky.themes` in `tokens.json` is the one list. The CSS and `design/themes.js` are generated from it; the provider, Settings and the kit read that file, and a test runs the first-paint script of `index.html` beside the provider for every theme.
+- A theme takes the place of the phase on the page (`data-sky-phase="garden"`), so nothing else had to learn about themes.
+- The contrast gate checks every pair it had in every theme too: 111 backgrounds instead of 90.
+
+**Lessons learned**
+
+- **"Dark" had meant "dark blue".** The mockups changed four colours. In the app the blue was also in the solid cards used without blur, the newsprint, the lines, the older components and the inside of the marks on the path. A dark theme now names all of them, and a test fails if one is missing.
+- **A gate on text does not see everything.** In Black the glass and the sheet have the same colour, so the chosen chat in the list passed every check and could not be seen. The pictures showed it. The gate now also asks whether a chosen or hovered piece can be told from what is around it.
+- **A slow fade suits the sky, not a choice.** Three seconds is pleasant when the evening comes. From Garden to Forest the text was light at once and the sky was not dark yet, so nothing on it could be read. A choice now takes 300 ms.
+- **The first frame is drawn before the app.** A reload showed cream paper for a moment before any sky, in Day as well. The page now has the colour of its sky from the start.
+
+---
+
+## 21. The left side becomes the menu
+
+On a wide screen the owner keeps the menu on the left. It was a small rail in the middle of a tall empty side. Three ideas were drawn on the real first page, and the owner chose the one that uses the whole side. The design is in [`specs/2026-12-24-left-menu-design.md`](superpowers/specs/2026-12-24-left-menu-design.md).
+
+**For a learner.**
+
+- **Left is now a full panel of glass:** the wordmark, the five places with their pages under them, and the dictionary at the bottom. Every page of the app is one click away.
+- **It closes to a strip of icons,** and the page takes the room. The device remembers which one it was.
+- **On a smaller laptop window the menu opens over the page** and closes after a choice. Bottom, Top and the phone are as before.
+
+| | |
+|---|---|
+| Open ![The first page with the open menu on the left](evolution/2026-12/left-menu-open.png) | Closed, at night ![The first page with the strip of icons](evolution/2026-12/left-menu-closed-night.png) |
+
+**For a developer.**
+
+- `SideMenu.jsx` draws one tree for both states, `useSideMenu.js` holds the state, and the pages under a place come from the list the hub pages already use.
+- The page reads one variable, `--menu-clearance-left`, as before. No page was changed.
+- The panel's width and the page's padding move on one clock. Measured on eight pages, also with the processor slowed four times: frames of 16 to 18 ms, now and then a first one of up to 29 ms.
+
+**Lessons learned**
+
+- **Put a mark inside the thing it marks.** The light of the chosen place was measured and placed from outside. With lists that open above it, that would mean measuring in every frame. Inside the row it is always right, and only the slide between two places is calculated.
+- **Look at the low window too.** Bringing the current page into sight pushed the icons of the closed strip half out of it, because the hidden names count as width. No test saw it; the picture at 620 px did.
+
+---
+
+## 22. Our own lesson videos
+
+Until now a lesson could only show somebody else's YouTube video. Lingaru now makes its own, from code in this repository: a script of a few scenes gives a video of under a minute, with captions and a French voice. The first one, on the passé composé and the imparfait, is on its grammar topic. The place and the look were approved from pictures of the real page.
+
+**For a learner.**
+
+- **The video stands under the summary of the topic,** with its cover, a play button and its length. It never starts by itself, and nothing of it loads before play.
+- **"Read what is said"** opens the French text, one line per caption, for a learner without sound or who wants to read it again.
+- **No outside service:** no ads, no tracking, no other videos beside ours.
+
+| | |
+|---|---|
+| By day ![A grammar topic with its video](evolution/2026-12/topic-video-day.png) | On a phone, in Forest, with the text open ![The same topic on a phone](evolution/2026-12/topic-video-phone.png) |
+
+**For a developer.**
+
+- `load_lesson_videos` takes the finished files from a folder and finds the topic and the text in the video's own script, so the text cannot differ from the captions. It checks everything before it writes.
+- The topic detail gives `video` or null. The topic list costs no extra query.
+- The designs: [the videos](superpowers/specs/2026-12-24-lesson-videos-design.md) and [their place on the page](superpowers/specs/2026-12-25-topic-video-design.md).
+
+**Lessons learned**
+
+- **Do not choose for the person.** Two versions of the first video lay side by side in one folder. A command that takes "the newest" or "the first" would have been right that day and wrong another. This one names both and stops.
+- **A player is a client with its own needs.** It asks for parts of a file to jump, and Safari plays nothing without them. nginx answers, Django's development server does not, so the page would have worked on the server and not on the computer where it is made.
+- **Read the length from the file.** A few bytes at the start of an MP4 hold it. No library was needed, and a file that was cut while copying is refused in the same step.
+
+---
+
 ## Where things stand
 
 **19 December 2026, at v3.1.0.** About 880 commits since v2.0.0 and 132 merged pull requests since then, counting this release's notes (31 of them dependency updates). The front end, which had no unit tests in November, runs 1,466; the backend suite runs 2,723. The release notes are in [`releases/v3.1.0.md`](releases/v3.1.0.md); the earlier ones are in [`releases/v3.0.0.md`](releases/v3.0.0.md).
@@ -504,7 +664,6 @@ The release notes are in [`releases/v3.0.0.md`](releases/v3.0.0.md), written for
 
 **Next**
 
-- **Today phase 2b:** choosing and ordering the cards, a readiness card and a quick question box. Built by another agent and handed over; its review found one critical and four important problems to fix first.
 - **Exam mode, next phases:** writing and speaking in exam mode, the training mode without a timer (phrases, starters, help when stuck), the full 39-question test, and a larger question bank as a side quest.
 - **Side quests on open issues,** alongside the main work: the open issues that are already done and only need closing, account deletion and data export (#125), and the Phase 2 ideas still open (tool calling #122, streamed replies #124, memory of past conversations #126, adapting the tutor's level #127, reopenable sessions #128). The English trivia bank (#129) stays parked by the owner.
 - **Deploy:** paused while the server is off; the deploy-day steps from v3.1.0 to v3.3.0 add up.

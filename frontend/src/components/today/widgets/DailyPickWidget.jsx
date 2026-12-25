@@ -15,7 +15,7 @@ import { GLASS_FOCUS, cx } from "../../ui";
 
 const ACTION =
   "inline-flex min-h-9 cursor-pointer items-center rounded-sm border-0 bg-transparent p-0 text-left " +
-  `text-caption font-medium text-accent-strong underline-offset-4 hover:underline ${GLASS_FOCUS}`;
+  `text-small text-accent-strong underline ${GLASS_FOCUS}`;
 
 const REASON_KEYS = new Set(["came_back", "due", "weak", "new_word", "new_trap", "at_your_level"]);
 
@@ -78,22 +78,15 @@ export function DailyPickWidget({ pick }) {
       aria-labelledby={titleId}
       data-widget="word_of_day"
       onKeyDown={onKeyDown}
-      className="glass flex min-w-0 flex-col justify-between rounded-panel p-4"
+      className="glass flex min-w-0 flex-col justify-between rounded-panel p-5 sm:p-6"
     >
       <div className="min-w-0">
-        <div className="flex items-center justify-between gap-2">
-          <h2 id={titleId} className="m-0 text-small font-semibold text-fg-2">
-            {t(isTrap ? "today.dailyPick.trapTitle" : "today.dailyPick.wordTitle")}
-          </h2>
-          {isTrap && (
-            <span className="shrink-0 rounded-full bg-warn-bg px-2 py-0.5 text-caption font-medium text-warn">
-              {t("today.dailyPick.falseFriend")}
-            </span>
-          )}
-        </div>
+        <h2 id={titleId} className="m-0 text-small font-semibold text-fg-2">
+          {t(isTrap ? "today.dailyPick.trapTitle" : "today.dailyPick.wordTitle")}
+        </h2>
 
         <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-x-2">
-          <p lang="fr" className="m-0 min-w-0 break-words text-h3 font-semibold text-fg">
+          <p lang="fr" className="m-0 min-w-0 break-words text-h4 text-fg">
             {pick.headword}
           </p>
           <AudioPlayButton text={pick.headword} lang="fr" />
@@ -139,7 +132,7 @@ export function DailyPickWidget({ pick }) {
         )}
       </div>
 
-      <div className="mt-3 border-t border-line-soft pt-2">
+      <div className="mt-1">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
           {canSave && (
             <button

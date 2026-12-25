@@ -82,7 +82,7 @@ export function FocusPanel({ targets, returningMistakes = 0, onOpenChange }) {
                     GLASS_FOCUS,
                     selected
                       ? "border-accent bg-(--sheet-fill) font-medium text-fg"
-                      : "border-(--glass-edge) bg-(--glass-fill) text-fg hover:bg-(--sheet-fill)",
+                      : "border-(--glass-edge) bg-(--glass-fill) text-fg hover:bg-(--control-hover)",
                   )}
                 >
                   <span lang="fr">{point.label_fr}</span>

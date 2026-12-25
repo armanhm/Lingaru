@@ -1,14 +1,17 @@
 /* eslint-disable react-refresh/only-export-components -- the hook and the first-paint helper live with their provider, as in the other contexts */
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { getSky } from "../api/core";
+import { THEMES } from "../design/themes";
 import { skyFor } from "../lib/sky";
 import { useAuth } from "./AuthContext";
 
-// The learner's sky choice: "sky" follows the place and the clock, "day" and
-// "night" pin the phase (the weather stays live). Stored under the old
-// "theme" key; the earlier "dark" and "light" values migrate.
+// The learner's theme (design/themes.js, generated from tokens.json): "sky"
+// follows the place and the clock, "day" and "night" pin the phase (the weather
+// stays live), and the others are skies of one colour, whatever the hour and the
+// weather. Stored under the old "theme" key; the earlier "dark" and "light"
+// values migrate, and anything unknown is "sky".
 const STORAGE_KEY = "theme";
-const THEMES = ["sky", "day", "night"];
+const BY_ID = new Map(THEMES.map((theme) => [theme.id, theme]));
 const CACHE_KEY = "sky-body";
 const RECHECK_MS = 10 * 60 * 1000;
 
@@ -19,7 +22,7 @@ function readTheme() {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (stored === "dark") return "night";
     if (stored === "light") return "sky";
-    return THEMES.includes(stored) ? stored : "sky";
+    return BY_ID.has(stored) ? stored : "sky";
   } catch {
     return "sky";
   }
@@ -29,9 +32,10 @@ function readTheme() {
 // sky, for what follows the time of day whatever the look (the greeting).
 function withTheme(theme, sky) {
   const live = { ...sky, livePhase: sky.phase };
-  if (theme === "day") return { ...live, phase: "day", dark: false };
-  if (theme === "night") return { ...live, phase: "night", dark: true };
-  return live;
+  const { mode, fixed } = BY_ID.get(theme);
+  if (!mode) return live;
+  // A theme of one colour stands in for the phase, and has no weather to mix in.
+  return { ...live, phase: theme, weather: fixed ? "clear" : live.weather, dark: mode === "dark" };
 }
 
 function resolveSky(theme, nowMs, sky) {
@@ -158,7 +162,7 @@ export function SkyProvider({ children, override = null }) {
   }, [pinned, theme]);
 
   const setTheme = useCallback((next) => {
-    if (THEMES.includes(next)) setThemeState(next);
+    if (BY_ID.has(next)) setThemeState(next);
   }, []);
 
   const value = useMemo(() => ({ ...state, theme, setTheme }), [state, theme, setTheme]);

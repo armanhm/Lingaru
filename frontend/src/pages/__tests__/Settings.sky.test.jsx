@@ -40,10 +40,10 @@ describe("Settings sky choice", () => {
     const user = userEvent.setup();
     renderPage();
     await user.click(screen.getByRole("link", { name: en.settings.tabs.appearance }));
-    expect(screen.getByRole("radio", { name: en.settings.sky.follow })).toBeChecked();
-    await user.click(screen.getByRole("radio", { name: en.settings.sky.night }));
+    expect(screen.getByRole("radio", { name: en.settings.sky.themes.sky })).toBeChecked();
+    await user.click(screen.getByRole("radio", { name: en.settings.sky.themes.night }));
     expect(setTheme).toHaveBeenCalledWith("night");
-    await user.click(screen.getByRole("radio", { name: en.settings.sky.day }));
+    await user.click(screen.getByRole("radio", { name: en.settings.sky.themes.day }));
     expect(setTheme).toHaveBeenCalledWith("day");
   });
 

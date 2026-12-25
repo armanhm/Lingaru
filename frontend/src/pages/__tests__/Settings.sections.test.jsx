@@ -93,6 +93,7 @@ const S = en.settings;
 const L = S.learning.rows;
 const G = S.games.rows;
 const more = (label) => en.settingsLayout.more.replace("{{label}}", label);
+const described = (control) => document.getElementById(control.getAttribute("aria-describedby")).textContent;
 const less = (label) => en.settingsLayout.less.replace("{{label}}", label);
 
 // The window's width as matchMedia reports it (lg is 64rem).
@@ -304,16 +305,15 @@ describe("Settings: every field still saves as before", () => {
     const user = userEvent.setup();
     renderAt("/settings/appearance");
     const group = screen.getByRole("radiogroup", { name: en.settings.sky.title });
-    expect(within(group).getByRole("radio", { name: en.settings.sky.follow })).toBeChecked();
-    await user.click(within(group).getByRole("radio", { name: en.settings.sky.night }));
+    expect(within(group).getByRole("radio", { name: en.settings.sky.themes.sky })).toBeChecked();
+    await user.click(within(group).getByRole("radio", { name: en.settings.sky.themes.night }));
     expect(setTheme).toHaveBeenCalledWith("night");
   });
 
   it("learning: steppers, choices and switches save together as preferences", async () => {
     const user = userEvent.setup();
     renderAt("/settings/learning");
-    await user.click(screen.getByRole("button", { name: more(L.flashcard_count.label) }));
-    await user.selectOptions(screen.getByLabelText(L.flashcard_order.label), "random");
+    await user.click(screen.getByRole("radio", { name: L.srs_new_per_day.options["10"] }));
     await user.click(screen.getByRole("switch", { name: L.autoplay_audio.label }));
     await user.click(screen.getByRole("radio", { name: S.learning.difficulty.hard }));
     await user.click(screen.getByRole("button", { name: less(L.dictation_rounds.label) }));
@@ -322,8 +322,7 @@ describe("Settings: every field still saves as before", () => {
     await waitFor(() => expect(patch).toHaveBeenCalledTimes(1));
     expect(patch.mock.calls[0][0]).toBe("/users/me/");
     expect(patch.mock.calls[0][1].preferences).toMatchObject({
-      flashcard_count: 25,
-      flashcard_order: "random",
+      srs_new_per_day: 10,
       autoplay_audio: true,
       quiz_difficulty: "hard",
       dictation_rounds: 4,
@@ -333,22 +332,71 @@ describe("Settings: every field still saves as before", () => {
     await waitFor(() => expect(showToast).toHaveBeenCalledWith(S.prefs.savedToast, "success"));
   });
 
+  it("learning: how sure to be, each choice with the work to expect; both choices follow each other", async () => {
+    authValue.user = { ...USER, preferences: { srs_target: null } };
+    const user = userEvent.setup();
+    renderAt("/settings/learning");
+    const group = screen.getByRole("radiogroup", { name: "How sure do you want to be?" });
+    expect(group).toHaveAccessibleDescription(L.srs_target.hint);
+    const choices = within(group).getAllByRole("radio");
+    expect(choices.map((c) => [c.value, c.checked])).toEqual([["85", false], ["90", true], ["95", false]]);
+    expect(choices.map(described)).toEqual([
+      "about 30 cards a day", "about 35 cards a day", "about 50 cards a day",
+    ]);
+
+    const newWords = screen.getByRole("radiogroup", { name: L.srs_new_per_day.label });
+    await user.click(choices[2]);
+    expect(described(within(newWords).getByRole("radio", { name: "5 words" }))).toBe("about 50 cards a day");
+    // Without new words the work depends on the words met so far.
+    await user.click(within(newWords).getByRole("radio", { name: "None" }));
+    expect(choices.map(described)).toEqual(["fewest reviews", "more reviews", "most reviews"]);
+
+    await user.click(screen.getByRole("button", { name: S.prefs.save }));
+    await waitFor(() => expect(patch).toHaveBeenCalledTimes(1));
+    expect(patch.mock.calls[0][1].preferences).toMatchObject({ srs_target: 95, srs_new_per_day: 0 });
+  });
+
+  it("learning: new words a day, each choice with the work to expect; the settings the day replaced are gone", async () => {
+    // An old number of cards per session is ignored, and a null means the default.
+    authValue.user = { ...USER, preferences: { flashcard_count: 30, flashcard_order: "random", srs_new_per_day: null } };
+    const user = userEvent.setup();
+    renderAt("/settings/learning");
+    const group = screen.getByRole("radiogroup", { name: L.srs_new_per_day.label });
+    expect(group).toHaveAccessibleDescription(L.srs_new_per_day.hint);
+    const choices = within(group).getAllByRole("radio");
+    expect(choices.map((c) => c.value)).toEqual(["0", "5", "10", "20"]);
+    expect(choices.map(described)).toEqual([
+      "only the reviews", "about 35 cards a day", "about 60 cards a day", "about 60 cards a day",
+    ]);
+    expect(choices[1]).toBeChecked();
+    expect(screen.queryByText("Cards per session")).toBeNull();
+    expect(screen.queryByText("Card order")).toBeNull();
+
+    await user.click(choices[0]);
+    await user.click(screen.getByRole("button", { name: S.prefs.save }));
+    await waitFor(() => expect(patch).toHaveBeenCalledTimes(1));
+    const sent = patch.mock.calls[0][1].preferences;
+    expect(sent.srs_new_per_day).toBe(0);
+    expect(sent).not.toHaveProperty("flashcard_count");
+    expect(sent).not.toHaveProperty("flashcard_order");
+  });
+
   it("learning: the save sends only the form's own keys, never menu_position or today_widgets", async () => {
     authValue.user = {
       ...USER,
       preferences: {
         menu_position: "top",
         today_widgets: { order: ["rhythm"], hidden: ["quick_ask"] },
-        flashcard_count: 30,
+        quiz_questions: 30,
       },
     };
     const user = userEvent.setup();
     renderAt("/settings/learning");
-    await user.click(screen.getByRole("button", { name: more(L.flashcard_count.label) }));
+    await user.click(screen.getByRole("button", { name: more(L.quiz_questions.label) }));
     await user.click(screen.getByRole("button", { name: S.prefs.save }));
     await waitFor(() => expect(patch).toHaveBeenCalledTimes(1));
     const sent = patch.mock.calls[0][1].preferences;
-    expect(sent.flashcard_count).toBe(35);
+    expect(sent.quiz_questions).toBe(35);
     expect(sent).not.toHaveProperty("menu_position");
     expect(sent).not.toHaveProperty("today_widgets");
   });

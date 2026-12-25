@@ -136,6 +136,16 @@ def _build_words(csv_path: Path, themes: dict[int, MapPoint]) -> int:
             batch_size=500,
         )
 
+    # Each row keeps its word's rank, which orders the new flashcards in one query.
+    reranked = []
+    for v in vocab:
+        entry = words.get(normalize_lemma(v.french))
+        rank = entry["rank"] if entry else None
+        if v.frequency_rank != rank:
+            v.frequency_rank = rank
+            reranked.append(v)
+    Vocabulary.objects.bulk_update(reranked, ["frequency_rank"], batch_size=500)
+
     # Theme links: add the missing ones, never remove.
     ids = {p.key: p.id for p in MapPoint.objects.filter(key__in=[f"word:{w}" for w in words])}
     through = MapPoint.themes.through

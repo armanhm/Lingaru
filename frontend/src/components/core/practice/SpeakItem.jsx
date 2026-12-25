@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { transcribeAudio } from "../../../api/media";
+import { useAnsweredFocus } from "../../../hooks/useAnsweredFocus";
 import useVoiceRecorder from "../../../hooks/useVoiceRecorder";
+import { draftsLife, dropDraft, keepDraft, readDraft } from "../../../lib/sessionDrafts";
 import { PronunciationIcon } from "../../icons";
 import { Button } from "../../ui";
 import PracticeMark from "./PracticeMark";
@@ -13,7 +15,8 @@ import { sendErrorKey, usePracticeAnswer } from "./usePracticeAnswer";
  * with a running time (recording stops by itself at 90 seconds), then "What we
  * heard:" with the transcript, read only, and "Send for marking", "Record
  * again" and "Not today". The audio is only sent to be written down; the
- * transcript is what is marked. An empty or failed transcript asks for a new
+ * transcript is what is marked, kept as a draft in memory (lib/sessionDrafts)
+ * until it is sent, so leaving the page does not lose it. An empty or failed transcript asks for a new
  * recording; a 429 says there were too many recordings. No follow-up panel
  * and no "not useful" toggle.
  * `onAnswer(itemId, answer)` hears of each stored answer (sent or skipped).
@@ -37,18 +40,14 @@ export default function SpeakItem({ sessionId, item, onAnswer }) {
   const { isRecording, startRecording, stopRecording } = useVoiceRecorder();
   const [seconds, setSeconds] = useState(0);
   const [transcribing, setTranscribing] = useState(false);
-  const [transcript, setTranscript] = useState("");
+  const [transcript, setTranscript] = useState(() => readDraft(sessionId, item.id));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
-  const sentRef = useRef(null);
   const alertRef = useRef(null);
   const heardRef = useRef(null);
-  const wasOpen = useRef(!item.answer);
-
-  useEffect(() => {
-    if (answer && wasOpen.current) sentRef.current?.focus();
-    wasOpen.current = !answer;
-  }, [answer]);
+  // The transcript that was already there when the page opened takes no focus.
+  const restored = useRef(transcript);
+  const { answeredRef: sentRef, formProps, sending } = useAnsweredFocus(answer);
 
   // The page follows the answer too (Today's line and plan).
   useEffect(() => {
@@ -60,7 +59,7 @@ export default function SpeakItem({ sessionId, item, onAnswer }) {
   }, [error]);
 
   useEffect(() => {
-    if (transcript) heardRef.current?.focus();
+    if (transcript && transcript !== restored.current) heardRef.current?.focus();
   }, [transcript]);
 
   // The microphone is let go when the item leaves the page mid-recording, and
@@ -79,17 +78,22 @@ export default function SpeakItem({ sessionId, item, onAnswer }) {
     const blob = await stopRecording();
     if (!blob) return;
     setTranscribing(true);
+    const life = draftsLife();
     try {
       const { data } = await transcribeAudio(blob);
       const text = (data?.transcription || "").trim().slice(0, MAX_CHARS);
-      if (text) setTranscript(text);
-      else setError("today.speak.empty");
+      if (text) {
+        keepDraft(sessionId, item.id, text, life);
+        setTranscript(text);
+      } else {
+        setError("today.speak.empty");
+      }
     } catch (err) {
       setError(transcribeErrorKey(err));
     } finally {
       setTranscribing(false);
     }
-  }, [stopRecording]);
+  }, [stopRecording, sessionId, item.id]);
 
   // The running time; at 90 seconds the recording stops by itself.
   useEffect(() => {
@@ -108,6 +112,8 @@ export default function SpeakItem({ sessionId, item, onAnswer }) {
 
   const record = async () => {
     setError(null);
+    restored.current = "";
+    dropDraft(sessionId, item.id);
     setTranscript("");
     setSeconds(0);
     try {
@@ -120,6 +126,7 @@ export default function SpeakItem({ sessionId, item, onAnswer }) {
   };
 
   const send = async (body) => {
+    sending();
     setBusy(true);
     setError(null);
     try {
@@ -199,7 +206,7 @@ export default function SpeakItem({ sessionId, item, onAnswer }) {
           givenLabel={t("today.speak.heard")}
         />
       ) : (
-        <div role="group" aria-labelledby={promptId} className="min-w-0">
+        <div role="group" aria-labelledby={promptId} {...formProps} className="min-w-0">
           {controls}
           {error && (
             <p ref={alertRef} tabIndex={-1} role="alert" className="m-0 mt-2 text-small text-err focus:outline-hidden">

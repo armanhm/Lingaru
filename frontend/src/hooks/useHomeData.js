@@ -1,11 +1,8 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "../contexts/AuthContext";
 import { getStats } from "../api/gamification";
-import { getSRSDueCards } from "../api/progress";
+import { getFlashcardPlan } from "../api/progress";
 import { getRandomVocabulary, normalizeVocabResponse } from "../api/content";
-
-// The due count is the number of cards the server sends back, at most this.
-export const DUE_LIMIT = 50;
 
 function localDate() {
   const d = new Date();
@@ -35,7 +32,8 @@ function keepWord(key, word) {
 }
 
 /*
- * The data of the small home panels: the streak, the flashcards due and a
+ * The data of the small home panels: the plan of the
+ * day's flashcards ({ reviews, new, done, finished }), the streak and a
  * word of the day. The calls start together on mount and never wait for
  * anything else; each value stays null when its call fails or returns
  * nothing, so its panel stays hidden. The word is fetched once a day: later
@@ -45,7 +43,7 @@ export function useHomeData() {
   const { user } = useAuth();
   const key = wordKey(user);
   const [streak, setStreak] = useState(null);
-  const [due, setDue] = useState(null);
+  const [cards, setCards] = useState(null);
   const [fetched, setFetched] = useState(null); // { key, word }, for when storage fails
 
   useEffect(() => {
@@ -56,10 +54,9 @@ export function useHomeData() {
         if (live && Number.isFinite(count)) setStreak(count);
       })
       .catch(() => {});
-    getSRSDueCards(DUE_LIMIT)
+    getFlashcardPlan()
       .then((res) => {
-        const count = res.data?.count ?? res.data?.cards?.length;
-        if (live && Number.isFinite(count)) setDue(count);
+        if (live && res.data?.plan) setCards(res.data.plan);
       })
       .catch(() => {});
     return () => {
@@ -84,5 +81,5 @@ export function useHomeData() {
   }, [key]);
 
   const word = (fetched?.key === key ? fetched.word : null) ?? readWord(key);
-  return { streak, due, word };
+  return { streak, cards, word };
 }

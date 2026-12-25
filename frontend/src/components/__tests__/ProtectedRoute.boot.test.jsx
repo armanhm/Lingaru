@@ -118,6 +118,9 @@ describe("the notice when the server could not be reached", () => {
   it("tries again by itself when the device comes back online", async () => {
     renderApp();
     await notice();
+    // The notice can be in the page a moment before the effect that listens for
+    // "online" has run; act() runs it, also on a loaded CI runner.
+    await act(async () => {});
     client.get.mockResolvedValueOnce(me);
     // The retry is a bare promise chain (no timer, no debounce), so act()
     // drains it and the page is there when it returns. Asserting right away,

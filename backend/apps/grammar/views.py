@@ -206,7 +206,7 @@ class TopicDetailView(APIView):
 
     def get(self, request, slug):
         try:
-            topic = GrammarTopic.objects.select_related("category").get(
+            topic = GrammarTopic.objects.select_related("category", "video").get(
                 slug=slug, is_active=True, language=request.user.target_language
             )
         except GrammarTopic.DoesNotExist:

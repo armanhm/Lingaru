@@ -132,7 +132,7 @@ class TestHtmlFormatting:
         update = make_update(user_id=user.telegram_id)
         await daily_command(update, make_context())
         assert_html_sends(update)
-        assert "1 card(s) due" in sent_texts(update)[0]
+        assert "1 card for today." in sent_texts(update)[0]
 
     @pytest.mark.asyncio
     async def test_word_markdown_chars(self, vocab):

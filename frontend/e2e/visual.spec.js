@@ -29,6 +29,16 @@ test.beforeEach(async ({ page }) => {
 
 const SHOT = { fullPage: true, animations: "disabled" };
 
+// Before the bundle has run, the page is already the colour of the theme: no
+// flash of another colour on reload. No picture, so no baseline.
+test("the first paint has the colour of the theme", async ({ page }) => {
+  await page.route("**/*.js", (route) => route.abort());
+  await page.addInitScript(() => window.localStorage.setItem("theme", "garden"));
+  await page.goto("/login");
+  await expect(page.locator("html")).toHaveAttribute("data-sky-phase", "garden");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(169, 194, 179)");
+});
+
 test.describe("Public surface", () => {
   test("login page", async ({ page }) => {
     await page.goto("/login");

@@ -84,6 +84,7 @@ class TestSRSDueCards:
         SRSCard.objects.create(
             user=user,
             vocabulary=vocab_item,
+            last_reviewed_at=timezone.now() - timedelta(days=1),
             next_review_at=timezone.now() + timedelta(days=5),
         )
         response = authenticated_client.get("/api/progress/srs/due/")
@@ -159,8 +160,24 @@ class TestSRSReview:
         assert response.status_code == 200
         due_card.refresh_from_db()
         assert due_card.repetitions == 1
-        assert due_card.interval_days == 1
+        assert due_card.interval_days == 2
         assert due_card.last_quality == 5
+
+    def test_an_old_page_sends_a_quality(self, authenticated_client, due_card, monkeypatch):
+        """0 to 2 is again, 3 hard, 4 and 5 good, one answer a day."""
+        start = timezone.now()
+        seen = []
+        for day, quality in enumerate((5, 4, 3, 2, 0)):
+            at = start + timedelta(days=day)
+            monkeypatch.setattr("django.utils.timezone.now", lambda at=at: at)
+            body = {"card_id": due_card.id, "quality": quality}
+            response = authenticated_client.post("/api/progress/srs/review/", body, format="json")
+            assert response.status_code == 200
+            due_card.refresh_from_db()
+            seen.append((due_card.repetitions, due_card.last_quality, due_card.interval_days))
+        assert [row[:2] for row in seen] == [(1, 5), (2, 4), (3, 3), (0, 2), (0, 0)]
+        assert seen[0][2] < seen[1][2] <= seen[2][2]
+        assert seen[3][2] <= 3 and seen[4][2] <= 3
 
     def test_review_invalid_quality(self, authenticated_client, due_card):
         response = authenticated_client.post(

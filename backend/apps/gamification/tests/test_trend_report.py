@@ -73,8 +73,11 @@ def _learner_with_data():
         SRSCard.objects.create(
             user=user,
             vocabulary=vocab,
+            last_reviewed_at=past - timedelta(days=30),
             next_review_at=past,
-            interval_days=30 if i < 2 else 1,
+            stability=21 if i < 2 else 20.9,
+            difficulty=5,
+            interval_days=30,
         )
     UserStats.objects.update_or_create(user=user, defaults={"current_streak": 4, "level": 3})
     return user
@@ -129,10 +132,24 @@ def test_report_for_a_learner_with_data():
             "text": "You made 3 mistakes this week, mostly in grammar. Review them in the Mistakes journal.",
         },
         {
-            "type": "warn",
-            "text": "7 SRS cards are due for review. Don't let them pile up!",
+            "type": "tip",
+            "text": "7 flashcards for today, then you are done.",
         },
     ]
+
+
+@pytest.mark.django_db
+def test_report_has_the_keys_the_progress_page_reads():
+    """Recent activity and the week's XP: frontend/src/components/progress/RecentActivity.jsx
+    and pages/Progress.jsx. A key renamed here must be renamed there too."""
+    body = _get(_learner_with_data()).json()
+
+    assert {"week", "streak", "top_activities", "sample_mistakes"} <= set(body)
+    assert "total_xp" in body["week"]
+    for activity in body["top_activities"]:
+        assert set(activity) == {"activity_type", "total", "count"}
+    for mistake in body["sample_mistakes"]:
+        assert set(mistake) == {"user_answer", "correct_answer", "mistake_type"}
 
 
 @pytest.mark.django_db
@@ -170,7 +187,7 @@ def test_report_query_count_is_flat(django_assert_num_queries):
     user = _learner_with_data()
 
     # Assumes the stats row exists (the fixture creates it): a first read would insert it.
-    with django_assert_num_queries(6):
+    with django_assert_num_queries(9):
         assert _get(user).status_code == 200
 
 

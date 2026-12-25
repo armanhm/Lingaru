@@ -34,13 +34,13 @@ const MAX_HINTS = 2;
 const LISTEN =
   "glass-control inline-flex size-20 cursor-pointer items-center justify-center rounded-full text-accent " +
   "transition-colors duration-150 ease-out motion-reduce:transition-none " +
-  "not-aria-disabled:hover:bg-(--sheet-fill) aria-disabled:cursor-default";
+  "not-aria-disabled:hover:bg-(--control-hover) aria-disabled:cursor-default";
 
 // The hint button: a quiet glass pill, at least 44 px tall.
 const HINT =
   "glass-control inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full px-4 text-small font-semibold text-accent " +
   "transition-colors duration-150 ease-out motion-reduce:transition-none " +
-  "not-aria-disabled:hover:bg-(--sheet-fill) aria-disabled:cursor-default aria-disabled:text-fg-2";
+  "not-aria-disabled:hover:bg-(--control-hover) aria-disabled:cursor-default aria-disabled:text-fg-2";
 
 export default function ListeningChallenge() {
   const { t } = useTranslation();

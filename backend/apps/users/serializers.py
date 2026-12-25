@@ -6,15 +6,38 @@ from rest_framework import serializers
 
 from services.weather.geocoding import geocode_city
 
+from .constants import SRS_NEW_PER_DAY_CHOICES, SRS_TARGET_CHOICES
+
 User = get_user_model()
 
 # Where the glass menu sits on a wide screen (preferences["menu_position"]);
 # phones keep it at the bottom whatever is saved.
 MENU_POSITIONS = ("bottom", "top", "left")
 
-# Allowed widget IDs for the Today Bento board (preferences["today_widgets"]).
-TODAY_WIDGET_IDS = ("daily_goal", "word_of_day", "quick_ask", "readiness", "rhythm")
+# Cards of the first page a learner may order or hide (preferences["today_widgets"]).
+# The session card is always shown, so it has no id.
+TODAY_WIDGET_IDS = (
+    "path",
+    "compass",
+    "days",
+    "word_of_day",
+    "tcf",
+    "flashcards",
+    "quick_ask",
+    # Older ids: still accepted for a page opened before the dashboard, and never
+    # rewritten. The page reads rhythm as days and readiness as tcf, and skips daily_goal.
+    "daily_goal",
+    "readiness",
+    "rhythm",
+)
 _TODAY_WIDGET_KEYS = frozenset({"order", "hidden"})
+
+
+def _validate_choice(preferences, key, choices):
+    choice = preferences.get(key)
+    # By type too: False equals 0.
+    if choice is not None and (type(choice) is not int or choice not in choices):
+        raise serializers.ValidationError(f"Unknown {key}.")
 
 
 def _validate_today_widgets(cfg):
@@ -120,6 +143,8 @@ class UserSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Unknown menu position.")
         if "today_widgets" in value:
             _validate_today_widgets(value["today_widgets"])
+        _validate_choice(value, "srs_new_per_day", SRS_NEW_PER_DAY_CHOICES)
+        _validate_choice(value, "srs_target", SRS_TARGET_CHOICES)
         return value
 
     def update(self, instance, validated_data):

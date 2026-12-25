@@ -3,7 +3,14 @@ from rest_framework import serializers
 from apps.core.grading import MAX_ANSWER_LENGTH
 from apps.core.sampling import mixed
 
-from .models import GrammarCategory, GrammarDrillItem, GrammarMastery, GrammarSession, GrammarTopic
+from .models import (
+    GrammarCategory,
+    GrammarDrillItem,
+    GrammarMastery,
+    GrammarSession,
+    GrammarTopic,
+    TopicVideo,
+)
 from .scoring import status_for
 
 
@@ -75,13 +82,26 @@ class GrammarTopicListSerializer(serializers.ModelSerializer):
         return status_for(self._user_mastery(obj))
 
 
+class TopicVideoSerializer(serializers.ModelSerializer):
+    # Full addresses, as for the audio (apps.media), because of the request in the context.
+    url = serializers.FileField(source="video", read_only=True)
+    cover_url = serializers.FileField(source="cover", read_only=True)
+
+    class Meta:
+        model = TopicVideo
+        fields = ("url", "cover_url", "seconds", "width", "height", "transcript")
+
+
 class GrammarTopicDetailSerializer(GrammarTopicListSerializer):
+    video = TopicVideoSerializer(read_only=True)  # null when the topic has none
+
     class Meta(GrammarTopicListSerializer.Meta):
         fields = GrammarTopicListSerializer.Meta.fields + (
             "explanation",
             "examples",
             "exceptions",
             "common_mistakes",
+            "video",
         )
 
 

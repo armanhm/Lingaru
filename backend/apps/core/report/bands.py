@@ -64,9 +64,19 @@ class ExamTest(NamedTuple):
     held: bool = False
 
 
+def passes(test: ExamTest, level: str) -> bool:
+    """Whether the test is a pass at this level or above."""
+    return test.passed and _idx(test.level) >= _idx(level)
+
+
 def _passed_weight(tests: list[ExamTest], level: str) -> float:
     """What the passes at this level or above weigh together."""
-    return sum(t.weight for t in tests if t.passed and _idx(t.level) >= _idx(level))
+    return sum(t.weight for t in tests if passes(t, level))
+
+
+def confirms(tests: list[ExamTest], level: str) -> bool:
+    """Whether the tests confirm this level, whatever higher level they show."""
+    return _passed_weight(tests, level) >= CONFIRM_WEIGHT
 
 
 def exam_band(tests: list[ExamTest]) -> dict:
@@ -141,7 +151,7 @@ def section_status(exam: dict, tests: list[ExamTest], target: str) -> str:
     that show less than the target weigh `CONFIRM_WEIGHT`, or the failed ones among
     them `SHOW_WEIGHT`. So a pass at the target never puts a shown level behind.
     """
-    if _passed_weight(tests, target) >= CONFIRM_WEIGHT:
+    if confirms(tests, target):
         return "at_target"
     band = exam["band"]
     if band is None or (not exam["below"] and _idx(band) >= _idx(target)):

@@ -12,9 +12,13 @@ class SRSCard(models.Model):
     """A spaced-repetition card for one learner.
 
     A card either points at a shared vocabulary row or carries the learner's
-    own word (saved from a tapped word), never both. Uses the SM-2 algorithm
-    fields: ease_factor, interval_days, repetitions, next_review_at,
-    last_quality.
+    own word (saved from a tapped word), never both. `stability` and `difficulty` are what
+    the memory model (scheduling.py) knows of the word, null until its first answer.
+    `ease_factor` was SM-2's and no longer moves; it stays for one release.
+
+    A card is new until its first review (`last_reviewed_at` is null). Then it is due from
+    the session day of `next_review_at`; a new card's `next_review_at` means nothing. What
+    a learner is shown each day is decided in daily.py.
     """
 
     SOURCE_CHOICES = [("news", "News"), ("lesson", "Lesson")]
@@ -40,11 +44,16 @@ class SRSCard(models.Model):
     source_id = models.PositiveIntegerField(null=True, blank=True)
     # fold_word(word), so the same word in another form is one card.
     word_key = models.CharField(max_length=300, blank=True, default="", editable=False)
+    stability = models.FloatField(null=True, blank=True)
+    difficulty = models.FloatField(null=True, blank=True)
     ease_factor = models.FloatField(default=2.5)
     interval_days = models.PositiveIntegerField(default=0)
     next_review_at = models.DateTimeField(default=timezone.now)
     repetitions = models.PositiveIntegerField(default=0)
     last_quality = models.PositiveIntegerField(default=0)
+    last_reviewed_at = models.DateTimeField(null=True, blank=True)
+    # When the learner saved the word themselves or took it from a note; null on a seeded card.
+    saved_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         db_table = "progress_srs_cards"
@@ -66,7 +75,7 @@ class SRSCard(models.Model):
         ]
         ordering = ["next_review_at"]
         indexes = [
-            # get_due_cards and the insights counts: one learner's cards by due time.
+            # The cards of a day (daily.py): one learner's cards by due time.
             models.Index(fields=["user", "next_review_at"], name="srs_user_due_idx"),
         ]
 
@@ -101,6 +110,66 @@ class SRSCard(models.Model):
         if self.vocabulary_id is not None:
             return self.vocabulary.example_sentence
         return self.example
+
+
+class AnswerManager(models.Manager):
+    """The answers that stand: those the learner took back are left out."""
+
+    def get_queryset(self):
+        return super().get_queryset().filter(undone_at__isnull=True)
+
+
+class ReviewLog(models.Model):
+    """One answer to a flashcard, kept to undo it and to tune the schedule later.
+
+    Only the first answer of a card on a session day moves its schedule (`counted`), and
+    only when no later one has moved it; the others are practice. An answer taken back
+    keeps its row, so that it is known when it is sent again, but `objects` and
+    `card.reviews` never show it. Only `with_undone` does.
+    """
+
+    RATING_CHOICES = [("again", "Again"), ("hard", "Hard"), ("good", "Good")]
+
+    card = models.ForeignKey(SRSCard, on_delete=models.CASCADE, related_name="reviews")
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="srs_reviews",
+    )
+    rating = models.CharField(max_length=5, choices=RATING_CHOICES)
+    # When the learner answered, which can be days before the answer arrived.
+    reviewed_at = models.DateTimeField()
+    # The learner's session day (03:00 to 02:59 in their time zone).
+    day = models.DateField()
+    counted = models.BooleanField()
+    # The card's schedule before this answer, for undo and tuning.
+    before = models.JSONField()
+    # The chance of remembering the model gave the word before this counted answer; null for
+    # a new word, for practice and for answers from before the model.
+    predicted = models.FloatField(null=True, blank=True)
+    # The name of this answer, from the page or made here: one sent again is not a second
+    # answer, and an undo says which one it takes back.
+    ref = models.CharField(max_length=64)
+    undone_at = models.DateTimeField(null=True, blank=True)
+
+    # The first manager is the default one, which card.reviews uses too.
+    objects = AnswerManager()
+    with_undone = models.Manager()
+
+    class Meta:
+        db_table = "progress_review_log"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["card", "day"],
+                condition=Q(counted=True, undone_at__isnull=True),
+                name="one_counted_review_per_card_day",
+            ),
+            models.UniqueConstraint(fields=["card", "ref"], name="one_review_per_card_ref"),
+        ]
+        indexes = [models.Index(fields=["user", "day"], name="review_log_user_day_idx")]
+
+    def __str__(self):
+        return f"Review: card {self.card_id}, {self.day}, {self.rating}"
 
 
 class MistakeEntry(models.Model):

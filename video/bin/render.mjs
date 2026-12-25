@@ -1,27 +1,41 @@
-// npm run render -- <slug> [--voice <folder>]: the two MP4s with the voice, and a cover for
-// each. Needs a complete voice; --voice takes it from another folder, for a test.
-import { mkdirSync } from "node:fs";
-import { resolve } from "node:path";
-import { parseArgs } from "node:util";
+// npm run render -- <slug> [--voice <folder>] [--out <folder>]: the two MP4s with the voice,
+// and a cover for each. Needs a complete voice. The options are for a test: they read the
+// voice, or write the videos, somewhere else.
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { renderMedia, renderStill, selectComposition } from "@remotion/renderer";
 import { loadScript, loadVoice, voiceFolder } from "../src/script/load.mjs";
 import { coverFrame } from "../src/script/stills.mjs";
-import { root, SHAPES, withBrowser } from "./browser.mjs";
+import { options, root, SHAPES, withBrowser } from "./browser.mjs";
+import { levelVoice, measure } from "./level.mjs";
 
-async function render(slug, folder) {
+const dB = (value) => `${value > 0 ? "+" : ""}${value.toFixed(1)} dB`;
+
+async function render(slug, folder, out) {
   const { script } = loadScript(slug);
   const { voice, timeline } = loadVoice(script, folder);
-  const out = `${root}out`;
   mkdirSync(out, { recursive: true });
   console.log(`${slug}: ${timeline.seconds.toFixed(1)} s`);
+  const levelled = mkdtempSync(join(tmpdir(), "lingaru-voice-"));
+  try {
+    const { least, most, lowered } = levelVoice(voice, folder, levelled);
+    console.log(`voice: each line changed by ${dB(least)} to ${dB(most)}, peaks lowered by ${lowered.toFixed(1)} dB at most`);
+    await renderBoth({ slug, script, voice, timeline, out, publicDir: levelled });
+  } finally {
+    rmSync(levelled, { recursive: true, force: true });
+  }
+}
+
+async function renderBoth({ slug, script, voice, timeline, out, publicDir }) {
   await withBrowser(
     { script, voice },
-    async (options) => {
+    async (remotion) => {
       for (const shape of SHAPES) {
         const name = `${out}/${slug}-${shape}`;
-        const composition = await selectComposition({ ...options, id: `${slug}-${shape}` });
+        const composition = await selectComposition({ ...remotion, id: `${slug}-${shape}` });
         await renderMedia({
-          ...options,
+          ...remotion,
           composition,
           codec: "h264",
           // PNG frames and BT.709 keep the app's colours exact; yuv420p plays everywhere.
@@ -31,10 +45,11 @@ async function render(slug, folder) {
           concurrency: 2,
           outputLocation: `${name}.mp4`,
         });
-        console.log(`${name}.mp4`);
+        const { loudness, peak } = measure(`${name}.mp4`);
+        console.log(`${name}.mp4  (${loudness.toFixed(1)} LUFS, true peak ${peak.toFixed(1)} dB)`);
         // JPEG, because YouTube refuses a cover over 2 MB.
         await renderStill({
-          ...options,
+          ...remotion,
           composition,
           frame: coverFrame(timeline),
           imageFormat: "jpeg",
@@ -44,15 +59,14 @@ async function render(slug, folder) {
         console.log(`${name}-cover.jpg`);
       }
     },
-    { publicDir: folder },
+    { publicDir },
   );
 }
 
 try {
-  const { values, positionals } = parseArgs({ allowPositionals: true, options: { voice: { type: "string" } } });
-  const [slug] = positionals;
+  const { slug, voice, out } = options({ voice: null, out: `${root}out` });
   if (!slug) throw new Error("Which video? npm run render -- <slug>");
-  await render(slug, voiceFolder(slug, values.voice && resolve(values.voice)));
+  await render(slug, voiceFolder(slug, voice), out);
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;

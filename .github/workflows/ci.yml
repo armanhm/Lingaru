@@ -293,7 +293,7 @@ jobs:
           cache-dependency-path: video/package-lock.json
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts
 
       - name: Unit tests (node:test)
         run: npm test

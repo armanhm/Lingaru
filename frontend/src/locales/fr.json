@@ -558,9 +558,21 @@
         "description": "Tes préférences de conseils et de notifications"
       },
       "rows": {
-        "flashcard_count": {
-          "label": "Cartes par séance",
-          "hint": "Combien de cartes réviser à chaque fois"
+        "srs_new_per_day": {
+          "label": "Nouveaux mots par jour",
+          "hint": "Les cartes à revoir passent d'abord, puis tes nouveaux mots, avec 60 cartes par jour au plus. À côté de chaque choix : le nombre de cartes par jour à prévoir après un mois ou deux.",
+          "options": {
+            "0": "Aucun",
+            "5": "5 mots",
+            "10": "10 mots",
+            "20": "20 mots"
+          },
+          "work": {
+            "0": "seulement les révisions",
+            "5": "environ 30 cartes par jour",
+            "10": "environ 50 cartes par jour",
+            "20": "environ 60 cartes par jour"
+          }
         },
         "flashcard_order": {
           "label": "Ordre des cartes",
@@ -1999,20 +2011,48 @@
     "srs": {
       "title": "Cartes mémoire",
       "subtitle": "Répétition espacée pour le vocabulaire déjà rencontré.",
+      "reviewsLeft_one": "{{count}} à revoir",
+      "reviewsLeft_other": "{{count}} à revoir",
+      "newLeft_one": "{{count}} nouvelle",
+      "newLeft_other": "{{count}} nouvelles",
+      "onlyNewLeft_one": "{{count}} nouveau mot",
+      "onlyNewLeft_other": "{{count}} nouveaux mots",
+      "repeat": "Encore une fois, pour t'entraîner",
       "reveal": "Voir la réponse",
       "revealHint": "ou appuie sur Espace",
       "rate": "Note cette carte",
-      "rateHint": "Tu connaissais bien ce mot ? Note-le ci-dessous.",
+      "rateHint": "Tu connaissais bien ce mot ? Note-le ci-dessous.",
       "again": "Encore",
       "hard": "Difficile",
-      "easy": "Facile",
+      "good": "Je le savais",
       "keys": "Touches 1, 2, 3 ou ← ↓ →, ou fais glisser la carte",
+      "undo": "Annuler",
+      "undone": "Réponse annulée. Choisis à nouveau.",
       "example": "Exemple",
-      "emptyTitle": "Rien à revoir pour l'instant",
-      "emptyLine": "Reviens plus tard pour garder tes cartes en tête, ou fais un quiz pour rester en forme.",
+      "unsent_one": "{{count}} réponse n'est pas encore envoyée. Elle est gardée sur cet appareil et partira toute seule.",
+      "unsent_other": "{{count}} réponses ne sont pas encore envoyées. Elles sont gardées sur cet appareil et partiront toutes seules.",
+      "refused_one": "{{count}} réponse n'a pas pu être enregistrée.",
+      "refused_other": "{{count}} réponses n'ont pas pu être enregistrées.",
+      "doneTitle": "C'est fini pour aujourd'hui",
+      "roundTitle": "Série terminée",
+      "allKnown_one": "Tu as vu {{count}} carte et tu la savais.",
+      "allKnown_other": "Tu as vu {{count}} cartes et tu les savais toutes.",
+      "someKnown_one": "Tu as vu {{count}} carte : {{known}} sue, {{again}} à revoir.",
+      "someKnown_other": "Tu as vu {{count}} cartes : {{known}} sues, {{again}} à revoir.",
+      "today_one": "Tu as vu {{count}} carte aujourd'hui.",
+      "today_other": "Tu as vu {{count}} cartes aujourd'hui.",
+      "sum_one": "Cela fait {{count}} carte aujourd'hui.",
+      "sum_other": "Cela fait {{count}} cartes aujourd'hui.",
+      "nextCards": "Les prochaines cartes arrivent {{when}}.",
+      "spread": "Les autres sont réparties sur les jours suivants.",
+      "leftToday": "Il reste des cartes pour aujourd'hui.",
+      "goOn": "Continuer",
+      "more": "Encore quelques cartes",
+      "emptyTitle": "Pas de cartes aujourd'hui",
+      "noCards": "Tu n'as pas encore de cartes. Enregistre un mot depuis un article ou une leçon, et il arrive ici.",
+      "learnMore": "Apprendre quelques mots",
       "takeQuiz": "Faire un quiz",
-      "loadError": "Tes cartes n'ont pas pu se charger.",
-      "saveError": "Cette note n'a pas pu être enregistrée."
+      "loadError": "Tes cartes n'ont pas pu se charger."
     }
   },
   "miniGames": {
@@ -2592,7 +2632,14 @@
       "exam-mode-ee": "Mode examen, une épreuve d'écrit",
       "exam-mode-ee-review": "Mode examen, la correction de l'écrit",
       "today-exam": "Aujourd'hui, mode examen",
-      "today-agentic": "Aujourd'hui, mode assistant"
+      "today-agentic": "Aujourd'hui, mode assistant",
+      "flashcards-day": "Cartes, un jour normal",
+      "flashcards-new": "Cartes, seulement des mots nouveaux",
+      "flashcards-last": "Cartes, la dernière avec Annuler",
+      "flashcards-done": "Cartes, fini pour aujourd'hui",
+      "flashcards-waiting": "Cartes, fini avec des révisions en attente",
+      "flashcards-nothing": "Cartes, rien aujourd'hui",
+      "flashcards-offline": "Cartes, réponses pas encore envoyées"
     },
     "sizes": {
       "phone": "{{name}}, téléphone ({{width}} px)",

@@ -247,6 +247,18 @@ The days are the learner's session days. `day_plan(user, now=None, extra=0)` ret
 
 It is read by `srs/due/`, `rhythm.srs_due` of `/api/core/home/`, `srs.due` of the trend report and the bot's `/daily`.
 
+### The flashcards page (`pages/SRSReview.jsx`, `/practice/srs`)
+
+- **The round.** The cards come in the server's order. The line over the card says what is left of the day ("12 to review, 5 new"); the bar counts each card once. A card marked Again comes back at the end of the round, as often as needed. Each of those answers is sent; the server logs the later ones as practice. At the end "known" counts the cards whose first answer was Hard or I knew it.
+- **Answers do not wait for the network.** Each goes to the outbox (`lib/flashcardOutbox.js`), which keeps it in `localStorage` (`lingaru:flashcard-answers:<user id>`), names it (`ref`) and sends it, oldest first, with a 15 second limit. What could not be sent is tried again every 15 seconds, when the connection is back, and from any page after a reload (`useSendFlashcardAnswers` in `Layout.jsx`). An answer that had to wait carries `answered_at`; one sent at once does not. No reply, `401`, `403`, `408` and `429` stop the queue until later; `5xx` holds that card's answers and lets the others pass; any other `4xx` drops the answer, and the page says how many could not be saved.
+- **Loading.** The queue goes first, then the cards are read. A card whose answer still waits is left out, as the server would give it again.
+- **Undo** (the button or `u`) takes back the last answer until the next one, also on the last card, on the last screen and after "a few more". The card returns with its answer shown. An answer never sent is dropped from the queue; one that was tried, even without a reply, is undone on the server, where a `404` or `409` ends it.
+- **The end.** Once every answer has arrived the page reads the plan again: how many cards today, when the next come (`next_day`), that the others are spread over the next days (`waiting`, never as a number), and "A few more" (`more=10`) beside the way back. When the day has more after all (another device, a changed setting) it says "Round done" and offers to go on. A day with nothing to do (`done` 0) is "No cards today", not done.
+- **Learners of English** see the English word first and its French meaning after; a word saved with itself as its meaning is not shown twice.
+- The chat's flashcards (`FlashcardsInline.jsx`) use the same cards, ratings and outbox.
+
+The setting "New words a day" (Settings, Learning) is `preferences.srs_new_per_day`, with the cards a day to expect beside each choice: about 30 for 5 new words, 50 for 10 and 60, the most a day holds, for 20 (a simulation of SM-2 with nine answers in ten known, after a month or two). The older `flashcard_count` is ignored and no longer saved.
+
 ### SM-2 (`sm2_update` in `apps/core/sm2.py`, applied by `schedule` in `apps/progress/services.py`)
 
 `schedule` is the one place that decides when a flashcard comes back. The ratings are the qualities 1 (again), 3 (hard) and 5 (good).

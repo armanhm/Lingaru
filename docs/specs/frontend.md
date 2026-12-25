@@ -95,6 +95,7 @@ The client persists no domain data. Server data is fetched per page.
 | `lingaru.sidebar.collapsedSections.v1` | local | `{[labelKey]: boolean}` |
 | `myNotes:splitPct` | local | number from 25 to 75 |
 | `lingaru:last-activity` | session | `{label, url, ts}`, expires after 10 min |
+| `lingaru:flashcard-answers:<user id>` | local | Flashcard answers and undos the server has not confirmed: `[{ref, cardId, rating, at, tried?, undo?}]`, ids and ratings only, no words. Removed once sent. |
 | `exam_session_<sessionId>` | session | Payload from `POST /exam-prep/sessions/start/` |
 | `grammar_session_<sessionId>` | session | Payload from `POST /grammar/sessions/start/` |
 | `celebrated-streak-<n>` | session | `"1"` |
@@ -133,7 +134,7 @@ The client persists no domain data. Server data is fetched per page.
 | `/practice/quiz/:lessonId` | `POST /practice/quiz/start/`, `POST /practice/quiz/:sid/answer/`, `POST /practice/quiz/:sid/complete/`, `POST /progress/lessons/:id/complete/`, `POST /media/tts/` |
 | `/practice/dictation` | `GET /media/dictation/start/`, `POST /media/dictation/check/` |
 | `/practice/pronunciation` | `GET /content/vocabulary/random/`, `POST /media/pronunciation/check/` (multipart), `POST /media/tts/` |
-| `/practice/srs` | `GET /progress/srs/due/`, `POST /progress/srs/review/` |
+| `/practice/srs` | `GET /progress/srs/due/`, `POST /progress/srs/review/`, `POST /progress/srs/undo/`; the last two through the flashcard outbox, which the shell also runs on every page ([progress-srs.md](progress-srs.md), section 5) |
 | `/practice/conjugation` | `GET /progress/conjugation/verbs/`, `POST /progress/conjugation/check/` |
 | `/progress` | `GET /gamification/stats/`, `/badges/`, `/leaderboard/`, `/history/` |
 | `/progress/mistakes` | `GET /progress/mistakes/`, `POST /progress/mistakes/reviewed/` |

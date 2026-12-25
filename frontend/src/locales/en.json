@@ -558,9 +558,21 @@
         "description": "Feedback and notification preferences"
       },
       "rows": {
-        "flashcard_count": {
-          "label": "Cards per session",
-          "hint": "How many flashcards to review each time"
+        "srs_new_per_day": {
+          "label": "New words a day",
+          "hint": "Cards due for review come first, then your new words, at most 60 cards a day. Beside each choice: about how many cards a day to expect after a month or two.",
+          "options": {
+            "0": "None",
+            "5": "5 words",
+            "10": "10 words",
+            "20": "20 words"
+          },
+          "work": {
+            "0": "only the reviews",
+            "5": "about 30 cards a day",
+            "10": "about 50 cards a day",
+            "20": "about 60 cards a day"
+          }
         },
         "flashcard_order": {
           "label": "Card order",
@@ -1999,20 +2011,48 @@
     "srs": {
       "title": "Flashcards",
       "subtitle": "Spaced repetition for vocabulary you've seen.",
+      "reviewsLeft_one": "{{count}} to review",
+      "reviewsLeft_other": "{{count}} to review",
+      "newLeft_one": "{{count}} new",
+      "newLeft_other": "{{count}} new",
+      "onlyNewLeft_one": "{{count}} new word",
+      "onlyNewLeft_other": "{{count}} new words",
+      "repeat": "Once more, for practice",
       "reveal": "Show answer",
       "revealHint": "or press Space",
       "rate": "Rate this card",
       "rateHint": "Did you know this word? Rate it below.",
       "again": "Again",
       "hard": "Hard",
-      "easy": "Easy",
+      "good": "I knew it",
       "keys": "Keys 1, 2, 3 or ← ↓ →, or swipe the card",
+      "undo": "Undo",
+      "undone": "Answer taken back. Choose again.",
       "example": "Example",
-      "emptyTitle": "Nothing due right now",
-      "emptyLine": "Come back later to keep your cards fresh, or take a quiz to stay sharp.",
+      "unsent_one": "{{count}} answer is not sent yet. It is kept on this device and goes out on its own.",
+      "unsent_other": "{{count}} answers are not sent yet. They are kept on this device and go out on their own.",
+      "refused_one": "{{count}} answer could not be saved.",
+      "refused_other": "{{count}} answers could not be saved.",
+      "doneTitle": "Done for today",
+      "roundTitle": "Round done",
+      "allKnown_one": "You went through {{count}} card and knew it.",
+      "allKnown_other": "You went through {{count}} cards and knew them all.",
+      "someKnown_one": "You went through {{count}} card: {{known}} known, {{again}} to see again.",
+      "someKnown_other": "You went through {{count}} cards: {{known}} known, {{again}} to see again.",
+      "today_one": "You went through {{count}} card today.",
+      "today_other": "You went through {{count}} cards today.",
+      "sum_one": "That makes {{count}} card today.",
+      "sum_other": "That makes {{count}} cards today.",
+      "nextCards": "The next cards come {{when}}.",
+      "spread": "The others are spread over the next days.",
+      "leftToday": "There are still cards for today.",
+      "goOn": "Go on",
+      "more": "A few more",
+      "emptyTitle": "No cards today",
+      "noCards": "You have no flashcards yet. Save a word from an article or a lesson, and it comes here.",
+      "learnMore": "Learn a few words",
       "takeQuiz": "Take a quiz",
-      "loadError": "Your cards could not load.",
-      "saveError": "That rating could not be saved."
+      "loadError": "Your cards could not load."
     }
   },
   "miniGames": {
@@ -2592,7 +2632,14 @@
       "exam-mode-ee": "Exam mode, a writing test",
       "exam-mode-ee-review": "Exam mode, the writing result",
       "today-exam": "Today, exam mode",
-      "today-agentic": "Today, agentic mode"
+      "today-agentic": "Today, agentic mode",
+      "flashcards-day": "Flashcards, a normal day",
+      "flashcards-new": "Flashcards, only new words",
+      "flashcards-last": "Flashcards, the last card with Undo",
+      "flashcards-done": "Flashcards, done for today",
+      "flashcards-waiting": "Flashcards, done with reviews waiting",
+      "flashcards-nothing": "Flashcards, no cards today",
+      "flashcards-offline": "Flashcards, answers not sent yet"
     },
     "sizes": {
       "phone": "{{name}}, phone ({{width}} px)",

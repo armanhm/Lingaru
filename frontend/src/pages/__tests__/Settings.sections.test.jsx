@@ -312,7 +312,7 @@ describe("Settings: every field still saves as before", () => {
   it("learning: steppers, choices and switches save together as preferences", async () => {
     const user = userEvent.setup();
     renderAt("/settings/learning");
-    await user.click(screen.getByRole("button", { name: more(L.flashcard_count.label) }));
+    await user.click(screen.getByRole("radio", { name: L.srs_new_per_day.options["10"] }));
     await user.selectOptions(screen.getByLabelText(L.flashcard_order.label), "random");
     await user.click(screen.getByRole("switch", { name: L.autoplay_audio.label }));
     await user.click(screen.getByRole("radio", { name: S.learning.difficulty.hard }));
@@ -322,7 +322,7 @@ describe("Settings: every field still saves as before", () => {
     await waitFor(() => expect(patch).toHaveBeenCalledTimes(1));
     expect(patch.mock.calls[0][0]).toBe("/users/me/");
     expect(patch.mock.calls[0][1].preferences).toMatchObject({
-      flashcard_count: 25,
+      srs_new_per_day: 10,
       flashcard_order: "random",
       autoplay_audio: true,
       quiz_difficulty: "hard",
@@ -333,22 +333,43 @@ describe("Settings: every field still saves as before", () => {
     await waitFor(() => expect(showToast).toHaveBeenCalledWith(S.prefs.savedToast, "success"));
   });
 
+  it("learning: new words a day, each choice with the work to expect; cards per session is gone", async () => {
+    // An old number of cards per session is ignored, and a null means the default.
+    authValue.user = { ...USER, preferences: { flashcard_count: 30, srs_new_per_day: null } };
+    const user = userEvent.setup();
+    renderAt("/settings/learning");
+    const group = screen.getByRole("radiogroup", { name: L.srs_new_per_day.label });
+    expect(group).toHaveAccessibleDescription(L.srs_new_per_day.hint);
+    const choices = within(group).getAllByRole("radio");
+    expect(choices.map((c) => c.value)).toEqual(["0", "5", "10", "20"]);
+    choices.forEach((c) => expect(c).toHaveAccessibleDescription(L.srs_new_per_day.work[c.value]));
+    expect(choices[1]).toBeChecked();
+    expect(screen.queryByText("Cards per session")).toBeNull();
+
+    await user.click(choices[0]);
+    await user.click(screen.getByRole("button", { name: S.prefs.save }));
+    await waitFor(() => expect(patch).toHaveBeenCalledTimes(1));
+    const sent = patch.mock.calls[0][1].preferences;
+    expect(sent.srs_new_per_day).toBe(0);
+    expect(sent).not.toHaveProperty("flashcard_count");
+  });
+
   it("learning: the save sends only the form's own keys, never menu_position or today_widgets", async () => {
     authValue.user = {
       ...USER,
       preferences: {
         menu_position: "top",
         today_widgets: { order: ["rhythm"], hidden: ["quick_ask"] },
-        flashcard_count: 30,
+        quiz_questions: 30,
       },
     };
     const user = userEvent.setup();
     renderAt("/settings/learning");
-    await user.click(screen.getByRole("button", { name: more(L.flashcard_count.label) }));
+    await user.click(screen.getByRole("button", { name: more(L.quiz_questions.label) }));
     await user.click(screen.getByRole("button", { name: S.prefs.save }));
     await waitFor(() => expect(patch).toHaveBeenCalledTimes(1));
     const sent = patch.mock.calls[0][1].preferences;
-    expect(sent.flashcard_count).toBe(35);
+    expect(sent.quiz_questions).toBe(35);
     expect(sent).not.toHaveProperty("menu_position");
     expect(sent).not.toHaveProperty("today_widgets");
   });

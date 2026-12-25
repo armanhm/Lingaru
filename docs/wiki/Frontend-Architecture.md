@@ -75,7 +75,7 @@ Every authenticated route is nested under `/` → `<ProtectedRoute><Layout/></Pr
 | `/practice/quiz/:lessonId` | `Quiz` | `startQuiz`, `submitAnswer`, `completeQuiz`, `completeLesson`, `generateTTS` |
 | `/practice/dictation` | `Dictation` | `startDictation`, `checkDictation` |
 | `/practice/pronunciation` | `Pronunciation` | `GET /content/vocabulary/random/`, `checkPronunciation`, `generateTTS` |
-| `/practice/srs` | `SRSReview` | `getSRSDueCards`, `submitSRSReview` |
+| `/practice/srs` | `SRSReview` | `getFlashcards`; `submitSRSReview` and `undoSRSReview` through `useFlashcardOutbox` |
 | `/practice/conjugation` | `ConjugationDrill` | `getConjugationVerbs`, `checkConjugation` |
 | `/progress` | `Progress` | `getStats`, `getBadges`, `getLeaderboard`, `getXPHistory` |
 | `/progress/mistakes` | `MistakeJournal` | `getMistakes`, `markMistakesReviewed` |
@@ -160,6 +160,7 @@ Client-side storage keys, excluding session credentials:
 | `sky-body` | local | The learner's sky from `GET /api/core/sky/`, kept for the local date and city |
 | `lingaru-ui-language` | local | i18next detector cache |
 | `myNotes:splitPct` | local | Editor/preview split (25-75) |
+| `lingaru:flashcard-answers:<user id>` | local | Flashcard answers still to send (`lib/flashcardOutbox.js`) |
 | `exam_session_<id>` | session | Exam session payload, from `ExamSection` to `ExamExercise` |
 | `grammar_session_<id>` | session | Grammar drill payload, from `GrammarTopic` to `GrammarDrill` |
 | `celebrated-streak-<n>` | session | Show the streak confetti once per session |

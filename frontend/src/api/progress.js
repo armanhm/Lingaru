@@ -3,8 +3,27 @@ import client from "./client";
 export const getSRSDueCards = (limit = 20) =>
   client.get("/progress/srs/due/", { params: { limit } });
 
-export const submitSRSReview = (cardId, quality) =>
-  client.post("/progress/srs/review/", { card_id: cardId, quality });
+// Today's flashcards: { cards, count, plan }, the reviews first, then the new
+// words (docs/specs/progress-srs.md). `more` asks for that many beyond the day.
+export const getFlashcards = ({ more } = {}) =>
+  client.get("/progress/srs/due/", { params: more ? { more } : {} });
+
+// A send without a reply by then counts as unknown and is sent again.
+const SRS_TIMEOUT_MS = 15000;
+
+// One answer: "again", "hard" or "good". `ref` names it, so that it counts once
+// however often it is sent; `answeredAt` dates one that had to wait. Pages send
+// theirs through the outbox (hooks/useFlashcardOutbox.js).
+export const submitSRSReview = ({ cardId, rating, ref, answeredAt }) =>
+  client.post(
+    "/progress/srs/review/",
+    { card_id: cardId, rating, ref, answered_at: answeredAt },
+    { timeout: SRS_TIMEOUT_MS },
+  );
+
+// Takes the answer named `ref` back, the card's latest one of today.
+export const undoSRSReview = ({ cardId, ref }) =>
+  client.post("/progress/srs/undo/", { card_id: cardId, ref }, { timeout: SRS_TIMEOUT_MS });
 
 export const getMistakes = (params = {}) =>
   client.get("/progress/mistakes/", { params });

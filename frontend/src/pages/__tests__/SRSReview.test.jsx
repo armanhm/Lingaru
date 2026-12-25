@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
+import { act, render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { shellRoute } from "../../test/routeTable";
@@ -8,18 +8,19 @@ import en from "../../locales/en.json";
 import fr from "../../locales/fr.json";
 
 const authValue = {
-  user: { username: "camille", mode: "general", target_language: "fr", preferences: { flashcard_count: 20 } },
+  user: { id: 1, username: "camille", mode: "general", target_language: "fr", preferences: {} },
   logout: vi.fn(),
 };
 vi.mock("../../contexts/AuthContext", () => ({ useAuth: () => authValue }));
 vi.mock("../../components/OnboardingModal", () => ({ default: () => null }));
 vi.mock("../../api/progress", () => ({
-  getSRSDueCards: vi.fn(),
-  submitSRSReview: vi.fn(() => Promise.resolve({ data: {} })),
+  getFlashcards: vi.fn(),
+  submitSRSReview: vi.fn(),
+  undoSRSReview: vi.fn(),
 }));
 vi.mock("../../api/media", () => ({ generateTTS: vi.fn() }));
 
-import { getSRSDueCards, submitSRSReview } from "../../api/progress";
+import { getFlashcards, submitSRSReview, undoSRSReview } from "../../api/progress";
 import Layout from "../../components/Layout";
 import Surface from "../../components/shell/Surface";
 import SRSReview from "../SRSReview";
@@ -30,9 +31,23 @@ const CARDS = [
   { id: 13, french: "la gare", english: "station", pronunciation: "", example_sentence: "" },
 ];
 
-function due(cards = CARDS) {
-  getSRSDueCards.mockResolvedValue({ data: { cards, count: cards.length } });
+const PLAN = { reviews: 0, new: 0, done: 0, waiting: 0, finished: false, next_day: null, more: false };
+
+// The day as the server gives it: the cards, then (asked again at the end)
+// the finished plan.
+function due(cards = CARDS, plan = {}, after = {}) {
+  const day = { cards, count: cards.length, plan: { ...PLAN, reviews: cards.length, finished: !cards.length, ...plan } };
+  const end = { cards: [], count: 0, plan: { ...PLAN, done: cards.length, finished: true, next_day: tomorrow(), ...after } };
+  getFlashcards.mockReset();
+  getFlashcards.mockResolvedValueOnce({ data: day }).mockResolvedValue({ data: end });
 }
+
+function dayFromNow(days) {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
+}
+const tomorrow = () => dayFromNow(1);
 
 // Where the card sits, read from its inline transform as numbers. The string
 // itself is not stable across jsdom versions: jsdom 29 keeps
@@ -69,17 +84,30 @@ function open() {
 }
 
 const word = (text) => screen.findByText(text, { selector: "[data-card-front]" });
-const rated = () => submitSRSReview.mock.calls.map(([id, quality]) => [id, quality]);
+const rated = () => submitSRSReview.mock.calls.map(([answer]) => [answer.cardId, answer.rating]);
+const srs = en.practice.srs;
+const done = () => screen.findByRole("heading", { name: srs.doneTitle });
+const undoButton = () => screen.queryByRole("button", { name: srs.undo });
+const goOnline = (online) => {
+  vi.spyOn(navigator, "onLine", "get").mockReturnValue(online);
+  if (online) act(() => { window.dispatchEvent(new Event("online")); });
+};
+const noNetwork = () => Promise.reject(new Error("Network Error"));
 
 beforeEach(async () => {
   await i18n.changeLanguage("en");
-  vi.clearAllMocks();
+  vi.restoreAllMocks();
+  submitSRSReview.mockReset().mockResolvedValue({ data: {} });
+  undoSRSReview.mockReset().mockResolvedValue({ data: {} });
+  // Each test is another learner, with nothing waiting on the device.
+  localStorage.clear();
+  authValue.user = { ...authValue.user, id: authValue.user.id + 1 };
   // jsdom has no pointer capture.
   Element.prototype.setPointerCapture = vi.fn();
 });
 
 describe("Flashcards", () => {
-  it("Space/Enter reveal, ArrowLeft/Down/Right rate 1/3/5, keys 1/2/3 rate the same", async () => {
+  it("Space/Enter reveal, ArrowLeft/Down/Right rate again/hard/good, keys 1/2/3 the same", async () => {
     const user = userEvent.setup();
     due([...CARDS, { id: 14, french: "le pont", english: "bridge" }, { id: 15, french: "la rue", english: "street" }, { id: 16, french: "le parc", english: "park" }]);
     open();
@@ -95,15 +123,26 @@ describe("Flashcards", () => {
     await user.keyboard("{ArrowDown}");
     await word("la gare");
     await user.keyboard(" {ArrowRight}");
-    // Keys 1, 2, 3 are Again, Hard, Easy.
+    // Keys 1, 2, 3 are Again, Hard, I knew it.
     await word("le pont");
     await user.keyboard(" 1");
     await word("la rue");
     await user.keyboard(" 2");
     await word("le parc");
     await user.keyboard(" 3");
-    await screen.findByRole("heading", { name: en.exercise.end.title });
-    expect(rated()).toEqual([[11, 1], [12, 3], [13, 5], [14, 1], [15, 3], [16, 5]]);
+    // The two marked Again come back.
+    await word("la bibliothèque");
+    await user.keyboard(" 3");
+    await word("le pont");
+    await user.keyboard(" 2");
+    await done();
+    expect(rated()).toEqual([
+      [11, "again"], [12, "hard"], [13, "good"], [14, "again"], [15, "hard"], [16, "good"], [11, "good"], [14, "hard"],
+    ]);
+    const refs = submitSRSReview.mock.calls.map(([answer]) => answer.ref);
+    expect(new Set(refs).size).toBe(8);
+    // Sent at once, so none says when it was given.
+    expect(submitSRSReview.mock.calls.every(([answer]) => answer.answeredAt === undefined)).toBe(true);
   });
 
   // The next card comes from a timer (after the fly-off), outside any event.
@@ -152,7 +191,7 @@ describe("Flashcards", () => {
     const ratings = screen.getByRole("group", { name: en.practice.srs.rate });
     await user.click(within(ratings).getByRole("button", { name: en.practice.srs.hard }));
     await word("le marché");
-    expect(rated()).toEqual([[11, 3]]);
+    expect(rated()).toEqual([[11, "hard"]]);
   });
 
   it("a fast double press of a rating submits once", async () => {
@@ -160,25 +199,25 @@ describe("Flashcards", () => {
     due();
     open();
 
-    // Two clicks on Easy.
+    // Two clicks on I knew it.
     await word("la bibliothèque");
     await user.keyboard(" ");
-    const easy = within(screen.getByRole("group", { name: en.practice.srs.rate })).getByRole("button", { name: en.practice.srs.easy });
+    const easy = within(screen.getByRole("group", { name: en.practice.srs.rate })).getByRole("button", { name: en.practice.srs.good });
     await user.dblClick(easy);
     await word("le marché");
-    expect(rated()).toEqual([[11, 5]]);
+    expect(rated()).toEqual([[11, "good"]]);
 
     // Two presses of the same key, then two different keys, in one tick.
     await user.keyboard(" ");
     fireEvent.keyDown(window, { key: "ArrowRight" });
     fireEvent.keyDown(window, { key: "ArrowRight" });
     await word("la gare");
-    expect(rated()).toEqual([[11, 5], [12, 5]]);
+    expect(rated()).toEqual([[11, "good"], [12, "good"]]);
     await user.keyboard(" ");
     fireEvent.keyDown(window, { key: "3" });
     fireEvent.keyDown(window, { key: "ArrowLeft" });
-    await screen.findByRole("heading", { name: en.exercise.end.title });
-    expect(rated()).toEqual([[11, 5], [12, 5], [13, 5]]);
+    await done();
+    expect(rated()).toEqual([[11, "good"], [12, "good"], [13, "good"]]);
   });
 
   it("focus moves to the card on reveal and after each rating, not on load", async () => {
@@ -189,7 +228,7 @@ describe("Flashcards", () => {
     expect(document.body).toHaveFocus();
     await user.click(screen.getByRole("button", { name: en.practice.srs.reveal }));
     expect(screen.getByRole("region", { name: "la bibliothèque" })).toHaveFocus();
-    await user.click(screen.getByRole("button", { name: en.practice.srs.again }));
+    await user.click(screen.getByRole("button", { name: en.practice.srs.hard }));
     await word("le marché");
     await waitFor(() => expect(screen.getByRole("region", { name: "le marché" })).toHaveFocus());
     await user.keyboard(" ");
@@ -199,20 +238,29 @@ describe("Flashcards", () => {
     await waitFor(() => expect(screen.getByRole("region", { name: "la gare" })).toHaveFocus());
     await user.keyboard(" 2");
     // The end is a card too.
-    const end = await screen.findByRole("region", { name: en.exercise.end.title });
+    const end = await screen.findByRole("region", { name: srs.doneTitle });
     await waitFor(() => expect(end).toHaveFocus());
   });
 
-  it("an English-target card with no example says to rate it after the reveal", async () => {
+  it("learners of English see the meaning, unless the card has none of its own", async () => {
     const user = userEvent.setup();
     authValue.user = { ...authValue.user, target_language: "en" };
     try {
-      due([{ id: 21, french: "emprunter", english: "to borrow", pronunciation: "", example_sentence: "" }]);
+      due([
+        { id: 21, french: "emprunter", english: "to borrow", pronunciation: "", example_sentence: "" },
+        // A word of Our Notes: the same word on both sides.
+        { id: 22, french: "gist", english: "gist", pronunciation: "", example_sentence: "" },
+      ]);
       open();
       await word("to borrow");
-      expect(screen.queryByText(en.practice.srs.rateHint)).toBeNull();
+      expect(screen.queryByText("emprunter")).toBeNull();
       await user.keyboard(" ");
-      expect(screen.getByText(en.practice.srs.rateHint)).toBeInTheDocument();
+      expect(screen.getByText("emprunter")).toHaveAttribute("lang", "fr");
+      await user.keyboard("3");
+      await word("gist");
+      await user.keyboard(" ");
+      expect(screen.getAllByText("gist")).toHaveLength(1);
+      expect(screen.getByText(srs.rateHint)).toBeInTheDocument();
     } finally {
       authValue.user = { ...authValue.user, target_language: "fr" };
     }
@@ -229,11 +277,11 @@ describe("Flashcards", () => {
       fireEvent.pointerMove(card, { clientX: 200 + dx, clientY: 200 + dy, pointerId: 1 });
       fireEvent.pointerUp(card, { clientX: 200 + dx, clientY: 200 + dy, pointerId: 1 });
     };
-    await swipe("la bibliothèque", 120, 0); // right: Easy
+    await swipe("la bibliothèque", 120, 0); // right: I knew it
     await swipe("le marché", -120, 0); // left: Again
     await swipe("la gare", 0, 120); // down: Hard
-    await screen.findByRole("heading", { name: en.exercise.end.title });
-    expect(rated()).toEqual([[11, 5], [12, 1], [13, 3]]);
+    await word("le marché");
+    expect(rated()).toEqual([[11, "good"], [12, "again"], [13, "hard"]]);
   });
 
   it("a short drag snaps back and rates nothing", async () => {
@@ -253,43 +301,361 @@ describe("Flashcards", () => {
     expect(cardPose(card)).toEqual({ x: 0, y: 0, rotate: 0, scale: 1 });
   });
 
-  it("nothing due shows the calm empty state", async () => {
-    due([]);
+  it("says what is left of the day, reviews then new words", async () => {
+    const user = userEvent.setup();
+    due(CARDS, { reviews: 1, new: 2 });
     open();
-    expect(await screen.findByRole("heading", { name: en.practice.srs.emptyTitle })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: en.common.backToPractice })).toHaveAttribute("href", "/practice");
-    expect(screen.getByRole("link", { name: en.practice.srs.takeQuiz })).toHaveAttribute("href", "/practice/quiz/random");
-    // Leave stays, so the learner is never stuck without the menu.
-    expect(screen.getByRole("link", { name: en.exercise.leave })).toHaveAttribute("href", "/practice");
+    await word("la bibliothèque");
+    expect(screen.getByText("1 to review, 2 new")).toBeInTheDocument();
+    await user.keyboard(" 3");
+    await word("le marché");
+    expect(screen.getByText("2 new words")).toBeInTheDocument();
+    await user.keyboard(" 3");
+    await word("la gare");
+    expect(screen.getByText("1 new word")).toBeInTheDocument();
   });
 
-  it("the end shows the summary with Again and Back to Practice", async () => {
+  it("asks for the whole day, whatever an old cards-per-session setting says", async () => {
+    authValue.user = { ...authValue.user, preferences: { flashcard_count: 5 } };
+    due();
+    open();
+    await word("la bibliothèque");
+    expect(getFlashcards).toHaveBeenCalledWith({});
+  });
+
+  it("a card marked Again comes back at the end, not counted twice", async () => {
     const user = userEvent.setup();
     due();
     open();
     await word("la bibliothèque");
-    await user.keyboard(" 3"); // Easy: right
+    await user.keyboard(" 1");
     await word("le marché");
-    await user.keyboard(" 2"); // Hard: to review
-    await word("la gare");
-    await user.keyboard(" 1"); // Again: to review
-    await screen.findByRole("heading", { name: en.exercise.end.title });
-    expect(screen.getByText("1 of 3 right")).toBeInTheDocument();
-    expect(screen.getByText("2 to review")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: en.common.backToPractice })).toHaveAttribute("href", "/practice");
-
-    // Again restarts the due queue: the cards are asked for anew, on the same
-    // address (no remount on the location), and the new card takes focus.
-    expect(getSRSDueCards).toHaveBeenCalledTimes(1);
-    await user.click(screen.getByRole("button", { name: en.exercise.end.again }));
-    await word("la bibliothèque");
-    expect(getSRSDueCards).toHaveBeenCalledTimes(2);
     expect(screen.getByText("0 of 3")).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByRole("region", { name: "la bibliothèque" })).toHaveFocus());
-    // The new round counts from zero: one Easy is one of one right.
+    await user.keyboard(" 2");
+    await word("la gare");
     await user.keyboard(" 3");
-    await word("le marché");
-    expect(screen.getByText("1 of 3")).toBeInTheDocument();
+    await word("la bibliothèque");
+    expect(screen.getByText("2 of 3")).toBeInTheDocument();
+    expect(screen.getByText(srs.repeat)).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "la bibliothèque" })).toHaveAccessibleDescription(srs.repeat);
+    await user.keyboard(" 3");
+    await done();
+    // Hard is known; the first answer says what was not.
+    expect(screen.getByText("You went through 3 cards: 2 known, 1 to see again.")).toBeInTheDocument();
+  });
+
+  describe("undo", () => {
+    const refOf = (n) => submitSRSReview.mock.calls[n][0].ref;
+
+    it("by button, after a key: the card is back, its answer shown, and the server told", async () => {
+      const user = userEvent.setup();
+      due();
+      open();
+      await word("la bibliothèque");
+      expect(undoButton()).toBeNull();
+      await user.keyboard(" 1");
+      await word("le marché");
+      await user.click(undoButton());
+      await word("la bibliothèque");
+      expect(screen.getByText("library")).toBeInTheDocument();
+      expect(screen.getByRole("group", { name: srs.rate })).toBeInTheDocument();
+      expect(undoButton()).toBeNull();
+      await waitFor(() => expect(undoSRSReview).toHaveBeenCalledWith({ cardId: 11, ref: refOf(0) }));
+      await waitFor(() => expect(screen.getByRole("region", { name: "la bibliothèque" })).toHaveFocus());
+      expect(screen.getByText(srs.undone)).toHaveAttribute("role", "status");
+
+      // Rated anew: it does not come back at the end any more.
+      await user.keyboard("3");
+      await word("le marché");
+      await user.keyboard(" 3");
+      await word("la gare");
+      await user.keyboard(" 3");
+      await done();
+      expect(rated()).toEqual([[11, "again"], [11, "good"], [12, "good"], [13, "good"]]);
+      expect(screen.getByText("You went through 3 cards and knew them all.")).toBeInTheDocument();
+    });
+
+    it("by the key u, after a swipe and after a click, even while the card flies off", async () => {
+      const user = userEvent.setup();
+      due();
+      open();
+      await word("la bibliothèque");
+      await user.keyboard(" ");
+      const card = screen.getByRole("region", { name: "la bibliothèque" });
+      fireEvent.pointerDown(card, { clientX: 200, clientY: 200, pointerId: 1 });
+      fireEvent.pointerMove(card, { clientX: 80, clientY: 200, pointerId: 1 });
+      fireEvent.pointerUp(card, { clientX: 80, clientY: 200, pointerId: 1 });
+      await user.keyboard("u");
+      // It never left.
+      expect(cardPose(screen.getByRole("region", { name: "la bibliothèque" }))).toMatchObject({ x: 0, y: 0 });
+      await new Promise((resolve) => { setTimeout(resolve, 400); });
+      expect(screen.getByRole("region", { name: "la bibliothèque" })).toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: srs.good }));
+      await word("le marché");
+      await user.keyboard("u");
+      await word("la bibliothèque");
+      expect(screen.getByText("0 of 3")).toBeInTheDocument();
+      await waitFor(() => expect(undoSRSReview.mock.calls.map(([u]) => u.ref)).toEqual([refOf(0), refOf(1)]));
+      // Nothing more to take back.
+      await user.keyboard("u");
+      expect(undoSRSReview).toHaveBeenCalledTimes(2);
+    });
+
+    it("on the last card, from Done for today", async () => {
+      const user = userEvent.setup();
+      due([CARDS[0]]);
+      open();
+      await word("la bibliothèque");
+      await user.keyboard(" 3");
+      await done();
+      await user.click(undoButton());
+      await word("la bibliothèque");
+      expect(screen.queryByRole("heading", { name: srs.doneTitle })).toBeNull();
+      await user.keyboard("2");
+      await done();
+      expect(rated()).toEqual([[11, "good"], [11, "hard"]]);
+    });
+
+    it("after a few more were asked for: the card comes before them", async () => {
+      const user = userEvent.setup();
+      due([CARDS[0]], {}, { waiting: 1, more: true });
+      open();
+      await word("la bibliothèque");
+      await user.keyboard(" 3");
+      await done();
+      getFlashcards.mockResolvedValueOnce({ data: { cards: [CARDS[1]], count: 1, plan: { ...PLAN, reviews: 1, done: 1 } } });
+      await user.click(await screen.findByRole("button", { name: srs.more }));
+      await word("le marché");
+      await user.click(undoButton());
+      await word("la bibliothèque");
+      expect(screen.getByText("0 of 2")).toBeInTheDocument();
+      await user.keyboard("3");
+      await word("le marché");
+    });
+  });
+
+  describe("the end of the day", () => {
+    const finish = async (user) => {
+      await word("la bibliothèque");
+      await user.keyboard(" 3");
+      await done();
+    };
+
+    it("says what was done and when the next cards come", async () => {
+      const user = userEvent.setup();
+      due([CARDS[0]], {}, { done: 6 });
+      open();
+      await finish(user);
+      expect(screen.getByText("You went through 1 card and knew it.")).toBeInTheDocument();
+      expect(await screen.findByText("That makes 6 cards today.")).toBeInTheDocument();
+      expect(screen.getByText("The next cards come tomorrow.")).toBeInTheDocument();
+      // Nothing waits: no word about others, and nothing more to offer.
+      expect(screen.queryByText(srs.spread)).toBeNull();
+      expect(screen.queryByRole("button", { name: srs.more })).toBeNull();
+      expect(screen.getByRole("link", { name: en.common.backToPractice })).toHaveAttribute("href", "/practice");
+    });
+
+    it("with reviews waiting: spread over the next days, without a number, and a few more", async () => {
+      const user = userEvent.setup();
+      due([CARDS[0]], {}, { waiting: 140, more: true });
+      open();
+      await finish(user);
+      expect(await screen.findByText(srs.spread)).toBeInTheDocument();
+      expect(document.body.textContent).not.toContain("140");
+
+      getFlashcards.mockResolvedValueOnce({ data: { cards: [CARDS[1]], count: 1, plan: { ...PLAN, reviews: 1, done: 1 } } });
+      await user.click(screen.getByRole("button", { name: srs.more }));
+      await word("le marché");
+      expect(getFlashcards).toHaveBeenLastCalledWith({ more: 10 });
+      expect(screen.getByText("0 of 1")).toBeInTheDocument();
+      await waitFor(() => expect(screen.getByRole("region", { name: "le marché" })).toHaveFocus());
+    });
+
+    it("a finished day opened again says so", async () => {
+      due([], { done: 17, next_day: tomorrow(), more: true });
+      open();
+      await done();
+      expect(screen.getByText("You went through 17 cards today.")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: srs.more })).toBeInTheDocument();
+      expect(undoButton()).toBeNull();
+    });
+
+    it("cards that joined the day meanwhile are offered, and the day is not called done", async () => {
+      const user = userEvent.setup();
+      due([CARDS[0]], {}, { finished: false, reviews: 1, next_day: null });
+      open();
+      await word("la bibliothèque");
+      await user.keyboard(" 3");
+      expect(await screen.findByText(srs.leftToday)).toBeInTheDocument();
+      expect(screen.queryByRole("heading", { name: srs.doneTitle })).toBeNull();
+      expect(screen.getByRole("heading", { name: srs.roundTitle })).toBeInTheDocument();
+      due([CARDS[2]]);
+      await user.click(screen.getByRole("button", { name: srs.goOn }));
+      await word("la gare");
+    });
+
+    it("nothing to do is not done: it says when the next cards come", async () => {
+      due([], { next_day: dayFromNow(9) });
+      open();
+      expect(await screen.findByRole("heading", { name: srs.emptyTitle })).toBeInTheDocument();
+      expect(screen.queryByRole("heading", { name: srs.doneTitle })).toBeNull();
+      const day = new Intl.DateTimeFormat("en", { day: "numeric", month: "long" }).format(new Date(`${dayFromNow(9)}T12:00:00`));
+      expect(screen.getByText(`The next cards come on ${day}.`)).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: en.common.backToPractice })).toHaveAttribute("href", "/practice");
+      expect(screen.getByRole("link", { name: srs.takeQuiz })).toHaveAttribute("href", "/practice/quiz/random");
+      // Leave stays, so the learner is never stuck without the menu.
+      expect(screen.getByRole("link", { name: en.exercise.leave })).toHaveAttribute("href", "/practice");
+    });
+
+    it("a learner without any card is told where cards come from", async () => {
+      due([]);
+      open();
+      expect(await screen.findByText(srs.noCards)).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: srs.learnMore })).toBeNull();
+    });
+
+    it("a learner who wants no new words may still learn a few", async () => {
+      due([], { more: true });
+      open();
+      expect(await screen.findByRole("button", { name: srs.learnMore })).toBeInTheDocument();
+      expect(screen.queryByText(srs.noCards)).toBeNull();
+    });
+  });
+
+  describe("without a connection", () => {
+    it("an answer is kept, said to wait, and sent once when it is back, with its time", async () => {
+      const user = userEvent.setup();
+      due();
+      open();
+      await word("la bibliothèque");
+      goOnline(false);
+      const before = Date.now();
+      await user.keyboard(" 1");
+      await word("le marché");
+      await user.keyboard(" 3");
+      await word("la gare");
+      const line = await screen.findByText(/^2 answers are not sent yet/);
+      expect(line.closest('[role="status"]')).not.toBeNull();
+      expect(submitSRSReview).not.toHaveBeenCalled();
+      expect(screen.queryByRole("alert")).toBeNull();
+
+      vi.spyOn(Date, "now").mockReturnValue(before + 60_000);
+      goOnline(true);
+      await waitFor(() => expect(rated()).toEqual([[11, "again"], [12, "good"]]));
+      for (const [answer] of submitSRSReview.mock.calls) {
+        expect(Date.parse(answer.answeredAt)).toBeGreaterThanOrEqual(before);
+        expect(Date.parse(answer.answeredAt)).toBeLessThan(before + 60_000);
+      }
+      await waitFor(() => expect(screen.queryByText(/not sent yet/)).toBeNull());
+    });
+
+    it("undo of an answer that waits sends nothing at all", async () => {
+      const user = userEvent.setup();
+      due();
+      open();
+      await word("la bibliothèque");
+      goOnline(false);
+      await user.keyboard(" 1");
+      await word("le marché");
+      await user.keyboard("u");
+      await word("la bibliothèque");
+      goOnline(true);
+      await user.keyboard("3");
+      await word("le marché");
+      await waitFor(() => expect(rated()).toEqual([[11, "good"]]));
+      expect(undoSRSReview).not.toHaveBeenCalled();
+    });
+
+    it("undo after a send without a reply goes to the server; 404 there is the end of it", async () => {
+      const user = userEvent.setup();
+      due();
+      submitSRSReview.mockImplementationOnce(noNetwork);
+      undoSRSReview.mockRejectedValueOnce(Object.assign(new Error("none"), { response: { status: 404 } }));
+      open();
+      await word("la bibliothèque");
+      await user.keyboard(" 1");
+      await word("le marché");
+      await screen.findByText(/^1 answer is not sent yet/);
+      await user.keyboard("u");
+      await word("la bibliothèque");
+      await waitFor(() => expect(undoSRSReview).toHaveBeenCalledTimes(1));
+      await waitFor(() => expect(screen.queryByText(/not sent yet/)).toBeNull());
+      expect(submitSRSReview).toHaveBeenCalledTimes(1);
+      expect(screen.queryByText(/could not be saved/)).toBeNull();
+    });
+
+    it("Done for today works offline, and says more once the answers are sent", async () => {
+      const user = userEvent.setup();
+      due([CARDS[0]]);
+      open();
+      await word("la bibliothèque");
+      goOnline(false);
+      await user.keyboard(" 3");
+      await done();
+      await screen.findByText(/^1 answer is not sent yet/);
+      expect(screen.queryByText("The next cards come tomorrow.")).toBeNull();
+      goOnline(true);
+      expect(await screen.findByText("The next cards come tomorrow.")).toBeInTheDocument();
+    });
+
+    it("a card whose answer the server does not have yet is not asked again", async () => {
+      const user = userEvent.setup();
+      due();
+      submitSRSReview.mockRejectedValue(Object.assign(new Error("down"), { response: { status: 500 } }));
+      const first = open();
+      await word("la bibliothèque");
+      await user.keyboard(" 3");
+      await word("le marché");
+      await screen.findByText(/^1 answer is not sent yet/);
+      first.unmount();
+      due();
+      open();
+      await word("le marché");
+      expect(screen.getByText("0 of 2")).toBeInTheDocument();
+    });
+
+    it("an answer the server refuses for good is said to be lost", async () => {
+      const user = userEvent.setup();
+      due();
+      submitSRSReview.mockRejectedValueOnce(Object.assign(new Error("gone"), { response: { status: 404 } }));
+      open();
+      await word("la bibliothèque");
+      await user.keyboard(" 3");
+      await word("le marché");
+      expect(await screen.findByText("1 answer could not be saved.")).toBeInTheDocument();
+    });
+  });
+
+  it("with less motion the card does not fly off", async () => {
+    const user = userEvent.setup();
+    const matchMedia = window.matchMedia;
+    window.matchMedia = (query) => ({ matches: query.includes("reduce"), addEventListener() {}, removeEventListener() {} });
+    try {
+      due();
+      open();
+      await word("la bibliothèque");
+      await user.keyboard(" ");
+      const card = screen.getByRole("region", { name: "la bibliothèque" });
+      fireEvent.keyDown(window, { key: "3" });
+      expect(cardPose(card)).toEqual({ x: 0, y: 0, rotate: 0, scale: 1 });
+      await word("le marché");
+    } finally {
+      window.matchMedia = matchMedia;
+    }
+  });
+
+  it("a swipe the browser takes over (a scroll) rates nothing", async () => {
+    due();
+    open();
+    await word("la bibliothèque");
+    fireEvent.keyDown(window, { key: " " });
+    const card = screen.getByRole("region", { name: "la bibliothèque" });
+    fireEvent.pointerDown(card, { clientX: 200, clientY: 200, pointerId: 1 });
+    fireEvent.pointerMove(card, { clientX: 200, clientY: 320, pointerId: 1 });
+    fireEvent.pointerCancel(card, { pointerId: 1 });
+    expect(cardPose(card)).toEqual({ x: 0, y: 0, rotate: 0, scale: 1 });
+    expect(submitSRSReview).not.toHaveBeenCalled();
   });
 
   it("shows progress in the bar and leaves with Escape", async () => {
@@ -316,6 +682,7 @@ describe("Flashcards", () => {
     const dash = String.fromCodePoint(0x2014);
     for (const strings of [en.practice.srs, fr.practice.srs, en.exercise, fr.exercise]) {
       expect(JSON.stringify(strings)).not.toContain(dash);
+      expect(JSON.stringify(strings)).not.toContain(String.fromCodePoint(0x2013));
     }
     expect(JSON.stringify(fr.practice.srs)).not.toMatch(/\bvous\b|\bvotre\b|\bvos\b/i);
   });
@@ -338,7 +705,7 @@ describe("Flashcards", () => {
   });
 
   it("cards that cannot load say so, with Leave still there", async () => {
-    getSRSDueCards.mockRejectedValue(new Error("offline"));
+    getFlashcards.mockReset().mockRejectedValue(new Error("offline"));
     open();
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent(en.practice.srs.loadError);
@@ -350,32 +717,23 @@ describe("Flashcards", () => {
 
   it("Retry asks for the cards again, and the card takes focus", async () => {
     const user = userEvent.setup();
-    getSRSDueCards.mockRejectedValueOnce(new Error("offline"));
     due();
+    const day = await getFlashcards();
+    getFlashcards.mockReset().mockRejectedValueOnce(new Error("offline")).mockResolvedValue(day);
     open();
     await screen.findByRole("alert");
     await user.click(screen.getByRole("button", { name: en.common.retry }));
     await word("la bibliothèque");
-    expect(getSRSDueCards).toHaveBeenCalledTimes(2);
+    expect(getFlashcards).toHaveBeenCalledTimes(2);
     await waitFor(() => expect(screen.getByRole("region", { name: "la bibliothèque" })).toHaveFocus());
   });
 
   it("says it is loading in one quiet line on the sky", async () => {
-    getSRSDueCards.mockReturnValue(new Promise(() => {}));
+    getFlashcards.mockReset().mockReturnValue(new Promise(() => {}));
     open();
-    const line = screen.getByRole("status");
-    expect(line).toHaveTextContent(en.common.loading);
+    const line = screen.getByText(en.common.loading);
+    expect(line).toHaveAttribute("role", "status");
     expect(line).toHaveClass("text-fg");
     expect(line).toHaveAttribute("data-page-state", "loading");
-  });
-
-  it("a rating that cannot be saved says so", async () => {
-    const user = userEvent.setup();
-    due();
-    submitSRSReview.mockRejectedValueOnce(new Error("offline"));
-    open();
-    await word("la bibliothèque");
-    await user.keyboard(" 3");
-    await waitFor(() => expect(screen.getByText(en.practice.srs.saveError)).toBeInTheDocument());
   });
 });

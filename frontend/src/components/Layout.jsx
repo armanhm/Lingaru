@@ -10,6 +10,7 @@ import GlassMenu from "./shell/GlassMenu";
 import DictionarySearch from "./shell/DictionarySearch";
 import { FOCUS_SKIP_TARGET, ShellChromeProvider } from "./shell/surfaceContext";
 import { useMenuPosition } from "../hooks/useMenuPosition";
+import { useSendFlashcardAnswers } from "../hooks/useFlashcardOutbox";
 import { PageState } from "./patterns";
 
 // The routed page. Pages load on demand, so one quiet line stands in until
@@ -68,6 +69,8 @@ export default function Layout() {
   const { t } = useTranslation();
   const mainRef = useRef(null);
   const menuPosition = useMenuPosition();
+  // Flashcard answers given without a connection go out from any page.
+  useSendFlashcardAnswers();
 
   // What the page's Surface declared; a page that declares nothing gets the
   // whole chrome.

@@ -1220,6 +1220,54 @@
       "correctionOne": "{{count}} correction",
       "correctionOther": "{{count}} corrections"
     },
+    "tutor": {
+      "line": "Paris · amicale",
+      "line_en": "Prof d'anglais · patiente",
+      "about": "Trentenaire parisienne. Tutoie, parle vite, taquine gentiment.",
+      "about_en": "Chaleureuse et patiente. Elle t'encourage, te corrige en douceur et relance la conversation."
+    },
+    "mentions": {
+      "grammar": {
+        "label": "Grammaire",
+        "hint": "Explique un point de grammaire"
+      },
+      "correct": {
+        "label": "Corriger",
+        "hint": "Corrige un texte français",
+        "hint_en": "Corrige un texte anglais"
+      },
+      "vocab": {
+        "label": "Vocabulaire",
+        "hint": "Définition d'un mot"
+      },
+      "conjugate": {
+        "label": "Conjuguer",
+        "hint": "Conjugue un verbe"
+      },
+      "translate": {
+        "label": "Traduire",
+        "hint": "Traduit français ↔ anglais"
+      },
+      "idiom": {
+        "label": "Expression",
+        "hint": "Explique une expression française",
+        "hint_en": "Explique une expression anglaise"
+      },
+      "culture": {
+        "label": "Culture",
+        "hint": "Note culturelle sur la France",
+        "hint_en": "Note culturelle sur le monde anglophone"
+      },
+      "pron": {
+        "label": "Prononciation",
+        "hint": "Prononciation et IPA"
+      },
+      "exam": {
+        "label": "Examen",
+        "hint": "Coach TCF / TEF",
+        "hint_en": "Coach TOEFL / IELTS"
+      }
+    },
     "composer": {
       "fieldLabel": "Ton message",
       "removeImage": "Retirer l'image",

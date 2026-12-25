@@ -28,6 +28,7 @@ from apps.exam_prep.scoring import (
     score_to_cefr,
 )
 from apps.exam_prep.writing_bank import TASK_RANGES
+from config.logging_setup import without_text
 
 logger = logging.getLogger(__name__)
 
@@ -179,7 +180,9 @@ def _dispatch_grading(response_id: int, task_id: str) -> None:
     try:
         grade_response.apply_async(args=[response_id], task_id=task_id)
     except Exception as exc:
-        logger.exception("Exam grading of response %s did not go through", response_id)
+        logger.error(
+            "Exam grading of response %s did not go through: %s", response_id, without_text(exc)
+        )
         ExamResponse.objects.filter(
             pk=response_id, grading_task_id=task_id, grading_status=ExamResponse.GRADING_PENDING
         ).update(

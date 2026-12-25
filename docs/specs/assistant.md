@@ -27,13 +27,14 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 - **FR-3** A new conversation is titled with the first 50 chars of the message (plus `...` if truncated).
 - **FR-4** Nothing is persisted before the reply. After a successful call the new conversation, the user message and the assistant message are persisted in one transaction, the assistant message with `provider`, `tokens_used` and `blocks`.
 - **FR-5** The LLM receives `build_history(conversation)` (`apps/assistant/history.py`, shared by web chat, voice chat and the bot): the newest messages, oldest first, as `{role, content}`, within `CHAT_HISTORY_MAX_TOKENS` (6000 approximate tokens, characters / 4, the rolling summary included). The newest learner message is always sent. Messages the summary covers are never sent again; a window cut by the budget starts on a learner message.
-- **FR-6** `compose_system_prompt(user, mode=, agent=, documents=, learner_context=, summary=)` (`apps/assistant/system_prompt.py`) builds the system prompt at request time from these parts, in this fixed order (`PART_ORDER`), joined by a blank line. Each part is optional and appears at most once:
+- **FR-6** `compose_system_prompt(user, mode=, agent=, documents=, learner_context=, summary=, mention=)` (`apps/assistant/system_prompt.py`) builds the system prompt at request time from these parts, in this fixed order (`PART_ORDER`), joined by a blank line. Each part is optional and appears at most once:
   1. Learner context: if `LINGARU_MEMORY_ENABLED` and `assemble_user_context` is non-empty; cut on a line end to `CHAT_LEARNER_CONTEXT_MAX_TOKENS` (600).
   2. Base: the active agent's persona (`system_prompt_en` for `target_language == "en"` when non-empty, else `system_prompt`, with a known legacy `structured-payloads:v1` copy removed), else `get_system_prompt(target_language, mode)`.
   3. Block instruction (`BLOCK_INSTRUCTION[lang]`): on agent turns and for `user.mode == "agentic"`.
   4. Documents: if `mode == "conversation"`, no agent is active and RAG returns excerpts, a section with the excerpts between `<documents>` tags; whole excerpts, most relevant first, within `CHAT_DOCUMENTS_MAX_TOKENS` (1600).
   5. Agentic footer (`AGENTIC_FOOTER[lang]`): if `user.mode == "agentic"`.
-  6. Summary: the conversation's rolling summary between `<summary>` tags, under "Earlier in this conversation", last so the messages read as its continuation.
+  6. Summary: the conversation's rolling summary between `<summary>` tags, under "Earlier in this conversation", after the rules so the messages read as its continuation.
+  7. Mention: the instruction of the turn's @-mention (FR-17), last because it is about the newest message only.
 - **FR-7** RAG and memory-assembly failures never fail the turn. They are logged and skipped.
 - **FR-8** If both LLM providers fail, the endpoint returns 503 with a generic message and stores nothing (text, voice and image alike). Ask and the agent page remove the bubble, put the text back in the field with the focus, and say so in the UI language; a picture is attached again in the chat it was for. A text whose page was left before the answer comes back when that page opens again, unless its turn was stored, and is never sent by itself. The same send repeated with its `send_key` is stored once, and nothing that runs after the turn is stored fails its reply.
 - **FR-9** The reply is passed through `extract_blocks`. The stored `content` is the prose with block fences removed, and `blocks` is the validated list.
@@ -50,6 +51,9 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 **History**
 - **FR-15** Users can list their conversations (paginated, with `message_count`, the newest activity first) and fetch one conversation a page of messages at a time, newest page first.
 - **FR-16** When a turn's history window was cut, or its reply makes the window longer than `CHAT_HISTORY_MAX_TOKENS`, the turn queues `assistant.summarize_conversation` on commit (decided from the history alone, no extra query). The task summarises ahead: besides the part not sent and not yet summarised, it covers the oldest messages of the window until what is left fits `CHAT_HISTORY_MAX_TOKENS - CHAT_SUMMARY_MAX_TOKENS - CHAT_SUMMARY_TRIGGER_TOKENS` (4100) and starts on a learner message, never the newest learner message. It reads the newest `CHAT_SUMMARY_INPUT_MAX_TOKENS` (4000) of those messages with the summary so far, asks the AI pool's `light` job (background priority) for a short neutral recap in the conversation's language that adds nothing, and stores it (cut to `CHAT_SUMMARY_MAX_TOKENS`) with `summary_through`, only over the summary it started from. A failed call, an empty reply or a queue that is down keeps the old summary and never fails the turn; nothing is logged but the error type.
+
+**@-mentions**
+- **FR-17** `mention` is the key of the @-mention that counts, the last one in the message: `grammar`, `correct`, `vocab`, `conjugate`, `translate`, `idiom`, `culture`, `pron` or `exam`. The server (`apps/assistant/mentions.py`) sets the turn's mode from it, whatever `mode` says, and adds its instruction to the system prompt, French or English by `target_language`. The model (and the document search) gets the message without its mentions, or as written when nothing else is left. The message is stored, and sent as history later, as the learner wrote it. It is never checked for mistakes. Messages stored before this (#106) still hold the instruction the page used to put in them.
 
 ## 3. Data model
 
@@ -103,9 +107,11 @@ Request (JSON):
 | Field | Type | Required | Notes |
 |---|---|---|---|
 | `message` | string, min length 1 | yes | |
-| `mode` | enum | no (default `conversation`) | `conversation`, `grammar_correction`, `grammar_explanation`, `roleplay_hotel`, `roleplay_airport`, `roleplay_bank`, `roleplay_school`, `roleplay_job_interview`, `roleplay_restaurant`, `roleplay_doctor`, `roleplay_market`, `roleplay_train`, `roleplay_pharmacy` |
+| `mode` | enum | no (default `conversation`) | `conversation`, `grammar_correction`, `grammar_explanation`, `roleplay_hotel`, `roleplay_airport`, `roleplay_bank`, `roleplay_school`, `roleplay_job_interview`, `roleplay_restaurant`, `roleplay_doctor`, `roleplay_market`, `roleplay_train`, `roleplay_pharmacy`, `roleplay_deli` |
 | `conversation_id` | int \| null | no | |
 | `agent_slug` | string \| null \| "" | no | an unknown or inactive slug is ignored |
+| `mention` | enum \| null | no | the key of an @-mention (FR-17); an unknown one is a 400 on this field |
+| `check_mistakes` | boolean | no (default true) | sent as false by pages from before `mention`; still honoured |
 | `send_key` | string, at most 64 characters | no | repeated for the same send after a failure: the first answer comes back, or 409 while it is still being made (`send_once.py`) |
 
 200:
@@ -163,7 +169,7 @@ Query: `before` (a message id, optional) and `limit` (default 50, at most 100). 
 See FR-6. Invariants:
 - Every chat path (text chat, agent runs, voice chat) calls `compose_system_prompt`; no path appends or replaces prompt text itself, so no part can be dropped (#78).
 - An active agent disables RAG for the turn.
-- The memory block is always the outermost prefix; the agentic footer is always last.
+- The memory block is always the outermost prefix; the agentic footer comes after every other rule, then only the summary and the turn's mention.
 - A part whose text is already in the prompt (for example pasted into a persona by an admin) is not added again. The block instruction and the footer are also skipped when their heading (first line) is in the persona, so a copy an admin edited there wins. Only the persona is checked for headings, never the learner context.
 - Excerpts are concatenated, never passed through `str.format`, so braces in a document are safe. A closing `</documents>` tag inside them (any case or spacing) becomes `[/documents]`.
 - The composer logs nothing; the prompt holds learner text.

@@ -8,6 +8,8 @@ from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.utils import timezone
 
+from config.logging_setup import without_text
+
 from .followups.limits import KEEP_DAYS
 from .followups.loop import run_followup
 from .models import DailySession, FollowUp
@@ -51,9 +53,10 @@ def _build_due_sessions():
             if not is_active(user, now):
                 continue
             build_session(user, local_date)
-        except Exception:
+        except Exception as exc:
             failed += 1
-            logger.exception("Building the session failed for user %s", user.pk)
+            # The session's row holds what a model wrote.
+            logger.error("Building the session failed for user %s: %s", user.pk, without_text(exc))
             continue
         built += 1
         _retry_pending(user)

@@ -348,7 +348,10 @@ describe("Assistant: corrections under the learner's message", () => {
     expect(api.getMessageCorrections).not.toHaveBeenCalled();
   });
 
-  it("an @agent turn asks for no check and never polls", async () => {
+  it("an @agent turn, which the server does not check, never polls", async () => {
+    api.sendChatMessage.mockResolvedValueOnce({
+      data: { reply: "Du pain, **parfait**.", conversation_id: 3, blocks: [], user_message_id: 77, corrections_pending: false },
+    });
     const user = setup();
     renderPage();
     await resumed();
@@ -357,10 +360,7 @@ describe("Assistant: corrections under the learner's message", () => {
     await user.type(field(), "le subjonctif{Enter}");
     await within(log()).findByText("parfait");
     expect(api.sendChatMessage).toHaveBeenCalledTimes(1);
-    const args = api.sendChatMessage.mock.calls[0];
-    expect(args[1]).toBe("grammar_explanation");
-    expect(args[3]).toBeNull();
-    expect(args[4]).toEqual({ checkMistakes: false });
+    expect(api.sendChatMessage.mock.calls[0][4]).toEqual({ mention: "grammar" });
     await wait(60000);
     expect(api.getMessageCorrections).not.toHaveBeenCalled();
   });

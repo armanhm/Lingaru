@@ -15,6 +15,7 @@ from apps.core.sampling import random_row
 from apps.core.tagging import points_for_missed_words
 from apps.core.uploads import create_with_file
 from apps.gamification.services import award_xp, safe_check_streak
+from config.logging_setup import without_text
 from .dictation import is_course_clip
 from .models import AudioClip, PronunciationAttempt
 from apps.content.models import Vocabulary
@@ -88,8 +89,8 @@ class PronunciationCheckView(APIView):
         try:
             stt = GroqWhisperProvider()
             stt_result = stt.transcribe(audio_file=audio_file, language=language)
-        except Exception:
-            logger.exception("Pronunciation STT failed")
+        except Exception as exc:
+            logger.error("Pronunciation STT failed: %s", without_text(exc))
             return _speech_unavailable()
         audio_file.seek(0)  # reset stream for saving the attempt below
 
@@ -166,8 +167,8 @@ class TranscribeView(APIView):
 
         try:
             result = GroqWhisperProvider().transcribe(audio_file=audio_file, language=language)
-        except Exception:
-            logger.exception("Transcribe STT failed")
+        except Exception as exc:
+            logger.error("Transcribe STT failed: %s", without_text(exc))
             return _speech_unavailable()
         return Response({"transcription": result.transcription}, status=status.HTTP_200_OK)
 

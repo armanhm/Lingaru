@@ -42,10 +42,11 @@ The lesson texts stay as they are. This is not a content overhaul.
     script (JSON) -> voice (one WAV per spoken line) -> timings -> scenes -> MP4 16:9 and 9:16
 
 1. **Script.** One file per video, `video/scripts/<slug>.json`: a title, the CEFR level and an ordered list of scenes. A scene has a type, the spoken lines, what is on screen, and optional pauses. The spoken line is also the caption, so the two cannot differ.
-2. **Voice.** A Django command, `voice_video <slug>`, asks the app's Gemini voice for each spoken line and writes the WAV files and a `voice.json` with the length of each.
+2. **Voice.** A Django command, `voice_video <slug>`, asks the app's Gemini voice for all missing lines in one request, cuts the recording into its lines and writes the WAV files and a `voice.json` with the length of each.
    - It tells the voice what the app's audio does not: read this in French from France, calmly, as a teacher. Otherwise the tone can change from one short line to the next.
    - Gemini reads its text word for word, so the reading instruction goes in the request's speech style, beside the text.
    - A line is kept as long as its text, voice, model and reading instruction are the same, so changing one line makes one new call.
+   - One take, because the free plan allows about 10 voice requests a day. Groq's Whisper gives the time of each word, the words are matched to the script, and the cuts are made in the pauses between lines. A line that cannot be placed for sure stops the command. The take stays on disk, so cutting again costs no request.
    - `--retake <line>` asks again for a line that was read badly. It must not get the old recording back: the app's voice code returns the stored file for a text it has seen, so the command does not go through that store.
    - If Gemini fails, the command stops and says so. It never falls back to the app's other voice (gTTS), because a video must not change voice halfway.
    - It runs on the computer, not in Docker (the container does not see `video/`). The app's own audio does not change.
@@ -114,13 +115,13 @@ This document covers step 1. The plan covers step 1 only.
 
 - The script check: unknown scene types, missing text, dashes and emoji are refused, with the file and scene named.
 - Timings from given voice lengths, including the pauses and the 60 second limit.
-- The voice command with a fake voice: one call per changed line, a retake that really asks again, stopping on failure, no fallback voice. Tests never call the real service.
+- The voice command with a fake voice: one call for all missing lines, cuts only where the words are certain, a retake that really asks again, stopping on failure, no fallback voice. Tests never call the real service.
 - CI checks the `video/` code and tests but does not render videos.
 - Before the owner sees them: every scene looked at as a still in both shapes, and the finished files checked for length, size and sound.
 
 ## Risks
 
-- **Voice quality and limits.** The free Gemini voice has a daily limit, and a line may be read oddly. One file per line keeps a retake to one call. The limit is shared with the app's own audio.
+- **Voice quality and limits.** The free Gemini voice has a daily limit, and a line may be read oddly. All missing lines are one call, and one file per line keeps a retake to one call. The limit is shared with the app's own audio.
 - **Licence.** If Lingaru becomes a company of 4 or more people, Remotion needs a paid licence. `video/README.md` says so.
 - **Rules of the platforms.** YouTube and Instagram have rules on labelling AI-made content. The owner checks them when posting.
 - **No public address.** The app is not online at the moment (its server is off), so a viewer cannot reach it. The outro shows only the name. The address is one setting in the template, to fill in when the app is back online. It is worth having it online before posting.

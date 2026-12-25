@@ -125,13 +125,14 @@ Request `{text (≤ `TTS_MAX_CHARS`, default 1000, non-blank after strip), langu
 - **Tests:**
   - `services/tts/tests/`: service, gTTS and Gemini providers, WAV building (`test_wav.py`: header sizes, length, fades, a WAV reply with a C2PA chunk).
   - `apps/media/tests/test_repair_tts_clips.py`: the repair command.
-  - `apps/media/tests/test_voice_video.py`: the voice of the lesson videos, with a fake Gemini client.
+  - `apps/media/tests/test_voice_video.py`: the voice of the lesson videos, with a fake Gemini and a fake Groq.
+  - `services/tts/tests/test_take.py`: cutting one recording into the lines of a script.
   - `services/stt/tests/`: Whisper provider, scoring.
   - `apps/media/tests/`: models, serializers, views.
 - `services/` tests are outside `pytest.ini`'s `testpaths`, so run `python -m pytest services/tts services/stt` explicitly.
 - **Mocking:** patch `services.tts.service.GeminiTTSProvider` / `GTTSProvider` and `apps.media.views.GroqWhisperProvider`.
 - **Change voice or model:** the voice is part of the Gemini file hash and of `cache_key` (`GEMINI_VOICE` in `services/tts/keys.py`), so a new voice makes new clips and the old ones age out through the prune. The model name is not in the key: cached clips keep playing after a model change. Changing the key rules needs a migration that recomputes every key (see `apps/media/migrations/0003`).
-- **The voice of our lesson videos** is separate: `manage.py voice_video <slug>` (`services/tts/video_voice.py`) writes WAV files into `video/voice/`, with a reading instruction, and never touches `AudioClip`, `MEDIA_ROOT` or gTTS. See [`video/README.md`](../../video/README.md).
+- **The voice of our lesson videos** is separate: `manage.py voice_video <slug>` (`services/tts/video_voice.py`) makes all lines in one Gemini request, cuts them with Whisper's word times (`services/tts/take.py`) and writes WAV files into `video/voice/`. It never touches `AudioClip`, `MEDIA_ROOT` or gTTS. See [`video/README.md`](../../video/README.md).
 - **Pre-generate audio** for vocab lists in a Celery task rather than on first play.
 
 ## Known gaps

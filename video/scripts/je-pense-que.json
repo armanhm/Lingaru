@@ -1,0 +1,68 @@
+{
+  "slug": "je-pense-que",
+  "title": "« Je pense que » : indicatif ou subjonctif ?",
+  "level": "B2",
+  "lesson": "subjonctif-doute",
+  "ideas": [
+    { "id": "subjonctif", "label": "subjonctif", "sign": "imagined" },
+    { "id": "indicatif", "label": "indicatif", "sign": "open" }
+  ],
+  "scenes": [
+    {
+      "type": "hook",
+      "lines": ["Je pense qu'il est malade, ou qu'il soit malade ?"],
+      "options": ["Qu'il [est|indicatif] malade", "Qu'il [soit|subjonctif] malade"]
+    },
+    {
+      "type": "rule",
+      "idea": "indicatif",
+      "lines": ["Je pense que, je crois que : l'indicatif.", "Pour toi, c'est vrai."]
+    },
+    {
+      "type": "example",
+      "idea": "indicatif",
+      "lines": ["Je pense qu'il est malade."],
+      "show": "Je [pense] qu'il [est] malade.",
+      "translation": "I think he is ill."
+    },
+    {
+      "type": "rule",
+      "idea": "subjonctif",
+      "lines": [
+        "Je ne pense pas que : souvent le subjonctif.",
+        "Tu as un doute."
+      ]
+    },
+    {
+      "type": "example",
+      "idea": "subjonctif",
+      "lines": ["Je ne pense pas qu'il soit malade."],
+      "show": "Je [ne pense pas] qu'il [soit] malade.",
+      "translation": "I don’t think he is ill."
+    },
+    {
+      "type": "both",
+      "lines": [
+        "Je crois qu'elle vient.",
+        "Je ne crois pas qu'elle vienne.",
+        "À l'oral, on entend aussi l'indicatif."
+      ],
+      "show": "Je crois qu'elle [vient|indicatif]. Je ne crois pas qu'elle [vienne|subjonctif].",
+      "note": "À l'oral, on entend aussi l'indicatif."
+    },
+    {
+      "type": "question",
+      "lines": ["À toi. Je doute qu'il a raison, ou qu'il ait raison ?"],
+      "context": "Je doute…",
+      "options": ["Qu'il a raison", "Qu'il ait raison"],
+      "answer": 1,
+      "answerIdea": "subjonctif",
+      "think": 3,
+      "answerLines": ["Qu'il ait raison : après je doute que, c'est le subjonctif."]
+    },
+    {
+      "type": "outro",
+      "lines": ["Retrouve la leçon et les exercices sur Lingaru."]
+    }
+  ]
+}

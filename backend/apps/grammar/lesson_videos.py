@@ -27,7 +27,7 @@ from .signals import drop_unused
 
 VIDEO_DIR = Path(settings.BASE_DIR).parent / "video"
 # As in video/src/theme.mjs: in these scenes the whole sentence is one caption.
-OWN_CAPTION = ("example", "timeline")
+OWN_CAPTION = ("example", "both", "swap", "mistake")
 
 
 class Problem(Exception):

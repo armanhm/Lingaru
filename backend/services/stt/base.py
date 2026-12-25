@@ -9,6 +9,15 @@ class STTResult:
     language: str
 
 
+@dataclass(frozen=True)
+class HeardWord:
+    """A word in a recording, with its times in seconds."""
+
+    text: str
+    start: float
+    end: float
+
+
 class BaseSTTProvider(ABC):
     @abstractmethod
     def transcribe(self, audio_file, language: str) -> STTResult:

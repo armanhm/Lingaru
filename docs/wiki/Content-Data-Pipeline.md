@@ -59,6 +59,7 @@ The JSON is reviewed in git, re-seeding costs nothing, and no LLM runs at seed t
 | `discover_trivia_fr.json` | 100 entries | `{_meta, entries[{slug, category, level, title, summary, fact_fr, fact_en, is_active?}]}` | `seed_discover_trivia_fr` | `(slug, "fr")` | `discover.TriviaTemplate` |
 | `conjugations_fr.json` | 36 verbs | `{_meta, verbs[{verb, auxiliary, past_participle, present_participle, tenses{<tense>{<person>: form}}}]}` | `seed_conjugations_fr` (no LLM call) | `("conjugation", "fr", infinitive)` | `dictionary.DictionaryCache` |
 | `dictionary_seed_fr.csv` | 3000 rows | `rank,lemma,part_of_speech` | `seed_dictionary_fr` (one LLM call per new lemma) | `("lookup", lemma)` | `dictionary.DictionaryCache` |
+| `exam/tcf/<ce\|co>_<level>.json` | 12 files, 234 questions | `{section, cefr_level, items[{bank_id, checked, checked_hash once checked, title, text_fr or passage_fr, questions[{prompt, options, correct_answer, explanation}]}]}` | `load_exam_tcf_bank` (see [The TCF question bank](#the-tcf-question-bank)) | `bank_id` | `exam_prep.ExamExercise` (exam only) |
 | `structured_notes.json` | 80 notes, 1275 words | `{notes[{note_number, date, title, words[{word, definition, example}]}]}` | `import_notes` | `("en", note_number)` | `notes.Note` + `NoteWord` |
 
 ### Locating `data/`
@@ -77,7 +78,7 @@ The JSON is reviewed in git, re-seeding costs nothing, and no LLM runs at seed t
 | `seed_content_en` | content | 5 EN topics, 25 lessons | Skips entirely if **any** EN `Topic` exists |
 | `seed_questions_en` | content | One MCQ per EN vocab item | Skips lessons that already have questions |
 | `seed_conjugations` | progress | "Conjugaison" topic plus conjugation questions | `get_or_create` per question |
-| `seed_exam_exercises`, `seed_exam_all_levels` | exam_prep | CE/CO/EE/EO exercises A1-C2 | `get_or_create(section, level, title)`; edits are not applied |
+| `seed_exam_exercises`, `seed_exam_all_levels` | exam_prep | CE/CO/EE/EO exercises A1-C2; the second one also loads the TCF banks | `get_or_create(section, level, title)`; edits are not applied (the banks update in place) |
 | `seed_agents` (`--clear`), `seed_agents_en` (`--force`) | agents | Agent gallery and its EN fields | `update_or_create` by slug / fills empty `_en` fields |
 | `seed_badges` | gamification | Badge definitions | `get_or_create` |
 | `seed_news [--language fr\|en]` | discover | One news card per topic from that language's RSS sources (RSS only, nothing invented) | adds; a topic with no fresh item is skipped |
@@ -167,6 +168,27 @@ for topic in [t for c in load_categories() for t in c['topics'] if 'drills' in t
 ```
 
 If one of them matters, add it to the file first.
+
+### The TCF question bank
+
+`data/exam/tcf/` holds the reading (`ce_*.json`) and listening (`co_*.json`) questions for the full TCF practice test: one file per section and level, enough for three tests of 39 questions per section without a repeat (4 at A1, 8 at A2, 10 at B1, 9 at B2, 5 at C1, 3 at C2 in each test). Every text is original.
+
+```bash
+cd backend
+python manage.py load_exam_tcf_bank --dry-run    # check and count, write nothing
+python manage.py load_exam_tcf_bank --sample 2   # print two random items per file to read, write nothing
+python manage.py load_exam_tcf_bank --read --section CE --level C1 --unchecked   # print items in order, write nothing
+python manage.py check_exam_tcf_bank tcf-ce-c1-001 ce_c2   # mark items, or a whole file, as checked in the JSON
+python manage.py load_exam_tcf_bank              # load; safe to run again
+```
+
+- **The checks are code** (`apps/exam_prep/question_bank.py`): four different choices, one right; lengths per level; a right answer that is not the only one copied from the text and does not stand out by its length; no two texts or questions that are nearly the same; French typography, no English. One problem anywhere and nothing is loaded.
+- **`checked` is false until a person has read the item.** Read with `--read` (`--section`, `--level` and `--unchecked` narrow it), run `check_exam_tcf_bank` with the ids or files you read, commit the JSON and load again. No exam draws an unchecked item, and `warm_exam_audio` makes no clip for it.
+- **A check belongs to one content.** `check_exam_tcf_bank` stores a hash of the id, title, text and questions in `checked_hash`. If any of them changes later, the bank is refused and the message names the item: read it again and check it again, or run the command with `--uncheck`. Checking a whole file also approves its changed items; the command names them, so read those again. Do not set `checked` by hand.
+- **The JSON decides about the text and about `checked`.** Every load writes them again, so a change made to them in the admin is lost. Only `is_active` is left as it is: switch it off in the admin to hold an item back at once.
+- **A listening text is at most 1000 characters** (`TTS_MAX_CHARS`) and is read by one voice, so it must be clear without hearing who speaks.
+- **Bank rows never show in practice mode or in the short test.** The full test that will draw them is not switched on yet.
+- **Never reuse a `bank_id`.** To retire an item, set it to unchecked (`check_exam_tcf_bank <bank_id> --uncheck`) and load. Never delete its row in the admin: that also deletes the answers learners gave to it. An item removed from its file keeps its row, and the next load sets the row to unchecked and prints how many there were. Never delete a whole file: a load only looks at the levels it has a file for, so the rows of a deleted file would stay checked.
 
 ### Load a lesson video
 

@@ -169,8 +169,8 @@ Grows CE and CO content to support the full test.
   - the correct answer is not copied word for word from a single sentence of the passage where the distractors are not (a simple leakage heuristic);
   - no duplicate passages or near-duplicate questions across the bank (normalised text hash);
   - level metadata present; French text has no English left in it.
-- **Owner spot review:** the command prints a sample per level for the owner to read. Flagged items are removed from the files.
-- **Stable ids and a checked flag:** every bank item carries a stable `bank_id` and a `checked` flag in the JSON data. `checked` is set once the item passed the automatic checks and the owner's spot review. Only checked items are drawn for exam mode.
+- **Owner spot review:** the command prints the items in order, or a sample per level, for the owner to read. Flagged items are repaired or left unchecked; an item removed from its file is unchecked at the next load.
+- **Stable ids and a checked flag:** every bank item carries a stable `bank_id` and a `checked` flag in the JSON data. `checked` is set once the item passed the automatic checks and the owner's spot review, with a hash of the content, so a later change needs a new check. Only checked items are drawn for exam mode.
 - **Full test switch:** the "épreuve complète" turns on for a section when every level band has enough checked items to draw a 39-question test in the TCF's progression.
 - **Audio:** after loading, the pre-generation command (shipped in phase 1) caches TTS for the new CO recordings, so tests never wait on TTS.
 - **Target:** enough checked questions per level band for several full tests without repeats. Distribution to follow the TCF's progression (more A2 to B2 than A1 or C2), to verify.

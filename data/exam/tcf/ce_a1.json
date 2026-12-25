@@ -1,0 +1,234 @@
+{
+  "section": "CE",
+  "cefr_level": "A1",
+  "items": [
+    {
+      "bank_id": "tcf-ce-a1-001",
+      "checked": false,
+      "title": "Un mot sur la porte",
+      "text_fr": "Chers clients,\nLa boulangerie est fermée du lundi 3 au mercredi 12 août. Nous partons en vacances à la mer. Pour votre pain, allez au petit marché, place des Tilleuls. Bon été !\nMariama et Paul",
+      "questions": [
+        {
+          "prompt": "Que doivent faire les clients pendant cette période ?",
+          "options": [
+            "Demander leur pain chez un voisin.",
+            "Venir à la boulangerie seulement le matin.",
+            "Commander leur pain par téléphone.",
+            "Acheter leur pain dans un autre lieu."
+          ],
+          "correct_answer": "Acheter leur pain dans un autre lieu.",
+          "explanation": "La boulangerie est fermée. Le mot dit d'aller au petit marché pour le pain. On ne peut pas venir le matin, parce que Mariama et Paul sont en vacances."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-ce-a1-002",
+      "checked": false,
+      "title": "Un message de Lina",
+      "text_fr": "Salut Hugo,\nJe suis malade aujourd'hui, je reste à la maison. Est-ce que tu peux prendre mon livre de français ? Il est dans la salle 12, sur la table du professeur. Merci beaucoup !\nLina",
+      "questions": [
+        {
+          "prompt": "Qu'est-ce que Lina demande à Hugo ?",
+          "options": [
+            "De parler au professeur.",
+            "De chercher un objet à l'école.",
+            "De lui expliquer la leçon.",
+            "De lui prêter un livre."
+          ],
+          "correct_answer": "De chercher un objet à l'école.",
+          "explanation": "Lina veut son livre de français, qui est dans la salle 12. Elle ne demande pas le livre d'Hugo : elle a déjà un livre, mais il est à l'école."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-ce-a1-003",
+      "checked": false,
+      "title": "À la piscine",
+      "text_fr": "PISCINE DES ROCHES\nBonnet obligatoire pour tous.\nDouche obligatoire avant le bain.\nLes enfants de moins de 8 ans entrent avec un adulte.\nIl est interdit de manger et de courir autour de l'eau.",
+      "questions": [
+        {
+          "prompt": "Qu'est-ce qui est interdit autour de l'eau ?",
+          "options": [
+            "Prendre son goûter.",
+            "Prendre des photos.",
+            "Écouter de la musique.",
+            "Porter un bonnet."
+          ],
+          "correct_answer": "Prendre son goûter.",
+          "explanation": "Il est interdit de manger autour de l'eau : on ne peut donc pas y prendre son goûter. Le bonnet, lui, est obligatoire."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-ce-a1-004",
+      "checked": false,
+      "title": "Chambre à louer",
+      "text_fr": "À LOUER à Namur : chambre claire dans une maison calme, avec jardin. Lit, bureau et armoire. Cuisine et salle de bains à partager avec deux étudiantes. La gare est à cinq minutes à pied. Animaux non acceptés.",
+      "questions": [
+        {
+          "prompt": "Où peut-on aller à pied en cinq minutes ?",
+          "options": [
+            "Au supermarché.",
+            "À l'école.",
+            "À la gare.",
+            "Au parc."
+          ],
+          "correct_answer": "À la gare.",
+          "explanation": "La gare est à cinq minutes à pied. Il y a un jardin à la maison, mais le texte ne parle pas d'un parc."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-ce-a1-005",
+      "checked": false,
+      "title": "L'anniversaire de Tom",
+      "text_fr": "Bonjour Inès,\nSamedi, c'est mon anniversaire ! J'ai 9 ans. Viens à la maison à 15 heures. On va jouer dans le jardin et manger un gâteau au chocolat. Prends des bottes : il y a beaucoup d'eau dans le jardin !\nTom",
+      "questions": [
+        {
+          "prompt": "Qu'est-ce qu'Inès doit apporter ?",
+          "options": [
+            "Des bottes.",
+            "Un jeu.",
+            "De l'eau.",
+            "Un gâteau."
+          ],
+          "correct_answer": "Des bottes.",
+          "explanation": "Tom écrit « Prends des bottes », parce qu'il y a beaucoup d'eau dans le jardin. On va manger un gâteau, mais Tom ne demande pas de l'apporter."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-ce-a1-006",
+      "checked": false,
+      "title": "Le menu du jour",
+      "text_fr": "CAFÉ DU PORT\nMenu du midi : 14 euros\nSoupe de légumes ou salade\nPoisson et riz ou poulet et frites\nUne boisson\nPour finir : dessert, 4 euros de plus\nNous sommes ouverts tous les jours, sauf le dimanche.",
+      "questions": [
+        {
+          "prompt": "Qu'est-ce qu'il faut payer en plus du menu ?",
+          "options": [
+            "La soupe.",
+            "La boisson.",
+            "Le poisson.",
+            "Le dessert."
+          ],
+          "correct_answer": "Le dessert.",
+          "explanation": "Le menu coûte 14 euros. Pour un dessert, on paie 4 euros de plus. La boisson, elle, est dans le menu."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-ce-a1-007",
+      "checked": false,
+      "title": "Carte postale de Dakar",
+      "text_fr": "Chère mamie,\nNous sommes à Dakar chez tante Aïssatou. Il fait très chaud. Le matin, je vais à la plage avec papa. L'après-midi, je dors un peu. Le soir, on mange tous ensemble dans la cour. J'aime beaucoup le poisson !\nBisous,\nNour",
+      "questions": [
+        {
+          "prompt": "Quand est-ce que Nour va à la plage ?",
+          "options": [
+            "L'après-midi.",
+            "Avant midi.",
+            "Le soir.",
+            "La nuit."
+          ],
+          "correct_answer": "Avant midi.",
+          "explanation": "Nour écrit : « Le matin, je vais à la plage. » L'après-midi, Nour dort un peu."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-ce-a1-008",
+      "checked": false,
+      "title": "Horaires de la bibliothèque",
+      "text_fr": "BIBLIOTHÈQUE DU PARC\nMardi et jeudi : de 14 h à 19 h\nMercredi et samedi : de 10 h à 18 h\nFermée le lundi, le vendredi et le dimanche\nPrêt : 5 livres pour 3 semaines",
+      "questions": [
+        {
+          "prompt": "Vous êtes libre seulement le matin. Quel jour pouvez-vous venir ?",
+          "options": [
+            "Le lundi.",
+            "Le mardi.",
+            "Le mercredi.",
+            "Le vendredi."
+          ],
+          "correct_answer": "Le mercredi.",
+          "explanation": "Le mercredi, la bibliothèque ouvre à 10 h. Le mardi, elle ouvre seulement à 14 h, donc l'après-midi."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-ce-a1-009",
+      "checked": false,
+      "title": "Le chat Biscuit",
+      "text_fr": "PERDU !\nNotre chat Biscuit n'est pas rentré depuis mardi. Il est petit et gris, avec une patte blanche. Il est gentil, mais il a peur des chiens. Vous voyez Biscuit ? Sonnez chez nous, au 8, rue du Lac.\nMerci ! La famille Rossi",
+      "questions": [
+        {
+          "prompt": "Que doit faire une personne qui voit Biscuit ?",
+          "options": [
+            "Amener le chat chez le docteur.",
+            "Donner du lait au chat.",
+            "Aller chez la famille Rossi.",
+            "Téléphoner à la famille Rossi."
+          ],
+          "correct_answer": "Aller chez la famille Rossi.",
+          "explanation": "L'affiche dit : « Sonnez chez nous, au 8, rue du Lac. » Il n'y a pas de numéro de téléphone."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-ce-a1-010",
+      "checked": false,
+      "title": "Un nouveau collègue",
+      "text_fr": "Bonjour à tous,\nJe m'appelle Samir Benali. Je suis le nouvel informaticien. Je viens de Genève et j'habite maintenant à Lyon. Je travaille au deuxième étage, à côté de la cafétéria. J'aime le vélo et la musique. À bientôt !",
+      "questions": [
+        {
+          "prompt": "Qu'est-ce qu'on apprend sur Samir ?",
+          "options": [
+            "Il donne des cours de musique.",
+            "Il travaille dans une cafétéria.",
+            "Il étudie l'informatique.",
+            "Il a changé de ville."
+          ],
+          "correct_answer": "Il a changé de ville.",
+          "explanation": "Samir vient de Genève et habite maintenant à Lyon. Son bureau est à côté de la cafétéria, mais il est informaticien."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-ce-a1-011",
+      "checked": false,
+      "title": "Le cours de cuisine",
+      "text_fr": "COURS DE CUISINE POUR DÉBUTANTS\nTous les jeudis, à 18 h 30, à la Maison du quartier\nCette semaine : les crêpes\nPrix : 10 euros. Apportez un tablier, nous avons les fruits, les œufs et la farine.",
+      "questions": [
+        {
+          "prompt": "Quand est-ce que ce cours a lieu ?",
+          "options": [
+            "Une fois par semaine, le soir.",
+            "Deux fois par semaine, le soir.",
+            "Une fois par mois, le matin.",
+            "Une fois par semaine, le midi."
+          ],
+          "correct_answer": "Une fois par semaine, le soir.",
+          "explanation": "Le cours a lieu tous les jeudis à 18 h 30 : c'est une fois par semaine, le soir."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-ce-a1-012",
+      "checked": false,
+      "title": "Le bus numéro 6",
+      "text_fr": "INFORMATION\nSamedi 14 mai, il y a une course à pied dans le centre-ville. Le bus 6 ne passe pas à l'arrêt Mairie. Prenez le bus à l'arrêt Théâtre, à 200 mètres. Dimanche, tout est normal.",
+      "questions": [
+        {
+          "prompt": "Que doit faire une personne qui prend le bus 6 à la mairie ce samedi ?",
+          "options": [
+            "Attendre un autre bus à la mairie.",
+            "Aller à un autre arrêt.",
+            "Prendre un autre numéro de bus.",
+            "Aller à pied au centre-ville."
+          ],
+          "correct_answer": "Aller à un autre arrêt.",
+          "explanation": "Samedi, le bus 6 ne passe pas à la mairie : il faut aller à l'arrêt Théâtre. Le numéro du bus ne change pas."
+        }
+      ]
+    }
+  ]
+}

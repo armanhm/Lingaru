@@ -21,7 +21,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 | FR-2 | Loaders find `data/` relative to the repo root (`BASE_DIR.parent` or `__file__.parents[5]`), which is `/data` in the Docker image. Every bank loader except `import_notes` (which takes only `--path`) also supports `--dry-run`, and all of them accept `--path`. |
 | FR-3 | JSON loaders validate required keys before writing and raise `CommandError` on invalid JSON, a missing file or missing keys. |
 | FR-4 | Loaders are idempotent: re-running with an unchanged bank creates no duplicates. Each upserts on the stable key listed in §3. |
-| FR-5 | By default, loaders skip rows that already exist. `--force` overwrites them. Notes always replace. Dictionary rows are never overwritten. `load_exam_tcf_ee` always updates existing rows in place, matched by `bank_id`. |
+| FR-5 | By default, loaders skip rows that already exist. `--force` overwrites them. Notes always replace. Dictionary rows are never overwritten. `load_exam_tcf_ee` and `load_exam_tcf_bank` always update existing rows in place, matched by `bank_id`; `load_exam_tcf_bank` leaves `is_active` alone and unchecks the rows whose item is gone from its file. |
 | FR-6 | `--reset` (topics, grammar booster) deletes only content belonging to the bank's own taxonomy and language, inside a transaction for grammar. |
 | FR-7 | Every row written by a FR bank loader has `language="fr"`, and `import_notes` writes `language="en"`. |
 | FR-8 | `seed_dictionary_fr` derives `cefr_level` from frequency rank (see [dictionary](dictionary.md)), writes `source="seed"`, and writes failed lemmas to `data/dictionary_seed_failures.log` for `--retry-failed`. |
@@ -108,6 +108,25 @@ Each topic produces up to 3 lessons, ordered 10, 20, 30:
 - No en dash or em dash in any string; `validate_bank` rejects the whole file otherwise.
 - Each task becomes one `ExamExercise` (section `EE`, levels A2, B1, B2 for tasks 1 to 3) with `bank_id = "<set_id>-t<n>"`. Rows with a `bank_id` are exam-only: never listed, started or counted in practice mode.
 
+### `data/exam/tcf/<ce|co>_<level>.json`
+
+```text
+{
+  section* ("CE" or "CO"), cefr_level* (A1 to C2),
+  items*: [{
+    bank_id* ("tcf-ce-a1-NNN", unique, never reused),
+    checked* (bool; false until a person has read the item),
+    title*, text_fr* (CE) or passage_fr* (CO, at most 1000 characters),
+    questions*: [{prompt*, options* (four), correct_answer* (one of them), explanation*}]
+  }]
+}
+```
+
+- The TCF reading and listening bank: 117 questions per section, enough for three full tests of 39 (4 A1, 8 A2, 10 B1, 9 B2, 5 C1, 3 C2).
+- One question per item; a reading text from B2 up may carry two.
+- `validate_bank` in `question_bank.py` rejects the whole bank on one problem: lengths per level, choices, copied or outstanding right answers, near duplicates, typography, English left in.
+- Each item becomes one `ExamExercise`, exam-only like the writing tasks. The short test does not draw it.
+
 ### Loader keys
 
 | Loader | Key | Language |
@@ -119,6 +138,7 @@ Each topic produces up to 3 lessons, ordered 10, 20, 30:
 | `seed_conjugations_fr` | `DictionaryCache(kind="conjugation", language, key=infinitive)` | `fr` |
 | `import_notes` | `Note(language, note_number)` | `en` |
 | `load_exam_tcf_ee` | `ExamExercise.bank_id` (`<set_id>-t<n>`) | `fr` |
+| `load_exam_tcf_bank` | `ExamExercise.bank_id` | `fr` |
 
 ## 4. API contract (command-line)
 
@@ -136,8 +156,10 @@ Each topic produces up to 3 lessons, ordered 10, 20, 30:
 | `seed_content_en` | none | EN topics, lessons and vocabulary. No-op if any EN `Topic` exists. |
 | `seed_questions_en` | none | One MCQ per EN vocabulary item, skipping lessons that already have questions |
 | `seed_conjugations` | none | "Conjugaison" topic, lesson and questions (`get_or_create`) |
-| `seed_exam_exercises`, `seed_exam_all_levels` | none | `get_or_create(section, cefr_level, title)`. `seed_exam_all_levels` then runs `load_exam_tcf_ee`. |
+| `seed_exam_exercises`, `seed_exam_all_levels` | none | `get_or_create(section, cefr_level, title)`. `seed_exam_all_levels` then runs `load_exam_tcf_ee` and `load_exam_tcf_bank`. |
 | `load_exam_tcf_ee` | `--path`, `--dry-run` | Loads `data/exam_tcf_ee_fr.json` only when the whole file passes `validate_bank` (otherwise prints each problem and exits non-zero). Updates existing rows in place, one transaction, no LLM call. A missing file loads nothing. |
+| `load_exam_tcf_bank` | `--dir`, `--dry-run`, `--sample N`, `--read`, `--section`, `--level`, `--unchecked` | Loads `data/exam/tcf/*.json` only when every file passes `validate_bank`. Prints the count per section and level and how many full tests they make. `--sample N` prints N random items per file with the right answer marked, `--read` prints them all in order, and `--section`, `--level` and `--unchecked` narrow both; they write nothing. Updates in place, one transaction, no LLM or TTS call. |
+| `check_exam_tcf_bank` | `<bank_id or file>...`, `--uncheck`, `--dir` | Sets `checked` in `data/exam/tcf/*.json` with a hash of the content (`checked_hash`), once a person has read the items. `validate_bank` refuses a checked item whose content no longer matches. Writes nothing to the DB. |
 | `seed_agents` / `seed_agents_en` | `--clear` / `--force` | Agent gallery |
 | `seed_badges` | none | Badge definitions |
 | `seed_flashcards` | `--username` | SRS card per vocabulary item per user |

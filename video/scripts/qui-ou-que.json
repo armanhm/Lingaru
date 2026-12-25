@@ -1,0 +1,64 @@
+{
+  "slug": "qui-ou-que",
+  "title": "« Qui » ou « que » ?",
+  "level": "B1",
+  "lesson": "pronoms-relatifs-simples",
+  "ideas": [
+    { "id": "qui", "label": "qui", "sign": "act" },
+    { "id": "que", "label": "que", "sign": "acted" }
+  ],
+  "scenes": [
+    {
+      "type": "hook",
+      "lines": ["Le film qui commence, et le film que je regarde.", "Comment choisir ?"],
+      "options": ["Le film [qui|qui] commence", "Le film [que|que] je regarde"]
+    },
+    {
+      "type": "rule",
+      "idea": "qui",
+      "lines": ["Qui, c'est le sujet du verbe.", "Juste après qui, on trouve souvent le verbe."]
+    },
+    {
+      "type": "example",
+      "idea": "qui",
+      "lines": ["J'ai une amie qui répare des vélos."],
+      "show": "J'ai une amie [qui] répare des vélos.",
+      "translation": "I have a friend who repairs bikes."
+    },
+    {
+      "type": "rule",
+      "idea": "que",
+      "lines": ["Que, c'est l'objet direct : le verbe a déjà un sujet."]
+    },
+    {
+      "type": "example",
+      "idea": "que",
+      "lines": ["Voici le gâteau que Paul a fait."],
+      "show": "Voici le gâteau [que] Paul a fait.",
+      "translation": "Here is the cake that Paul made."
+    },
+    {
+      "type": "both",
+      "lines": [
+        "C'est l'ami qui m'aide.",
+        "C'est l'ami que j'aide.",
+        "Il m'aide : qui. Je l'aide : que."
+      ],
+      "show": "C'est l'ami [qui|qui] m'aide. C'est l'ami [que|que] j'aide.",
+      "note": "Il m'aide : qui. Je l'aide : que."
+    },
+    {
+      "type": "question",
+      "lines": ["À toi. La dame que danse, ou la dame qui danse ?"],
+      "options": ["La dame que danse", "La dame qui danse"],
+      "answer": 1,
+      "answerIdea": "qui",
+      "think": 3,
+      "answerLines": ["La dame qui danse : qui, c'est le sujet."]
+    },
+    {
+      "type": "outro",
+      "lines": ["Retrouve la leçon et les exercices sur Lingaru."]
+    }
+  ]
+}

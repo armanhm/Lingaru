@@ -1,18 +1,21 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { placeFor } from "../components/shell/places";
 import { MENU_BESIDE_QUERY, MENU_SIDE_KEY, applySideAttribute } from "../lib/menuPosition";
 import { useMediaQuery } from "./useMediaQuery";
 
 /*
  * The state of the left menu (shell/SideMenu.jsx): open or closed, and which
- * places show their pages. It lives in the shell, not in the menu, so a page
- * in focus, which takes the menu away, gives it back as it was.
+ * place has its pages open in the panel beside it (shell/SidePanel.jsx). It
+ * lives in the shell, not in the menu, so a page in focus, which takes the menu
+ * away, gives it back as it was, without the panel.
  *
  * From 80rem the open panel stands beside the page and the device remembers
  * open or closed (lib/menuPosition.js). Between 64rem and 80rem it lies over
  * the page, so it is open only for a moment: closed to begin with, closed
  * again on the next page, and never remembered.
+ *
+ * The panel belongs to the page it was opened on, at every width: on any other
+ * page it is closed.
  *
  * `inFocus`: the page has put the menu aside (Layout.jsx).
  */
@@ -79,20 +82,15 @@ export function useSideMenu(active, inFocus = false) {
     [beside, pathname, root, stop],
   );
 
-  // The lists the learner opened or closed by hand; every other list is open
-  // only while its place is the current one. Going to a place forgets what
-  // was done to its list, so it is open on arrival.
-  const current = placeFor(pathname);
-  const [byHand, setByHand] = useState({});
-  const [arrived, setArrived] = useState(current);
-  if (arrived !== current) {
-    setArrived(current);
-    setByHand((now) => ({ ...now, [current]: undefined }));
-  }
-  const listOpen = (place) => byHand[place] ?? place === current;
-  const toggleList = (place) => setByHand((now) => ({ ...now, [place]: !(now[place] ?? place === current) }));
+  // The place whose panel is open and the page it was opened on, forgotten as
+  // soon as it no longer counts, as `overAt` is.
+  const [panelAt, setPanelAt] = useState(null);
+  if (panelAt !== null && (!active || inFocus || panelAt.path !== pathname)) setPanelAt(null);
+  const panel = active && !inFocus && panelAt?.path === pathname ? panelAt.place : null;
+  const togglePanel = (place) => setPanelAt(panel === place ? null : { place, path: pathname });
+  const closePanel = () => setPanelAt(null);
 
-  return { open, over, setOpen, listOpen, toggleList };
+  return { open, over, setOpen, panel, togglePanel, closePanel };
 }
 
 export default useSideMenu;

@@ -263,41 +263,50 @@ test('menu labels pass over every sky, in both looks', () => {
   assert.deepEqual(failures, []);
 });
 
-// The left menu (shell/SideMenu.jsx) lies on the same glass. The page one is on
-// has the fill --item-chosen (src/index.css by day and by night, the dark
-// themes' own in tokens.json) with the chosen label on it, and every page has
-// its icon in the accent: a mark, 3:1, at rest, under the pointer and chosen.
-test('the left menu: the chosen page and the accent icons pass over every sky and in every theme', () => {
-  const css = readFileSync(new URL('../../src/index.css', import.meta.url), 'utf8');
-  const inCss = (selector) => new RegExp(`${selector}\\s*\\{[^}]*--item-chosen:\\s*([^;]+);`).exec(css)?.[1];
+// The two ends of the clear glass (sky.menu.*.clear).
+const clearEnds = (m) => [['top', m.clear.alphaTop], ['bottom', m.clear.alphaBottom]];
+
+// The fill of a chosen page in a list on glass, --item-chosen (src/index.css by
+// day and by night, the dark themes' own in tokens.json).
+function chosenPageFill(look) {
+  const source = readFileSync(new URL('../../src/index.css', import.meta.url), 'utf8');
+  const inCss = (selector) => new RegExp(`${selector}\\s*\\{[^}]*--item-chosen:\\s*([^;]+);`).exec(source)?.[1];
   assert.equal(inCss(':root'), 'var(--sheet-fill)');
-  const chosenOf = (look) => {
-    const value = look.extras['item-chosen'] ?? (look.mode === 'dark' ? inCss('\\.dark') : null);
-    if (!value) return look.sheet;
-    const [r, g, b, alpha] = value.match(/[\d.]+/g).map(Number);
-    return { fill: `#${[r, g, b].map((n) => n.toString(16).padStart(2, '0')).join('')}`, alpha };
-  };
-  const failures = [];
-  const check = (label, fg, bg, min) => {
+  const value = look.extras['item-chosen'] ?? (look.mode === 'dark' ? inCss('\\.dark') : null);
+  if (!value) return look.sheet;
+  const [r, g, b, alpha] = value.match(/[\d.]+/g).map(Number);
+  return { fill: `#${[r, g, b].map((n) => n.toString(16).padStart(2, '0')).join('')}`, alpha };
+}
+
+// The pages of a place on the glass `bar` (shell/SidePanel.jsx). The page one is
+// on has the chosen fill with the chosen label on it; every page has its icon in
+// the accent, a mark, 3:1, on a tile in the hover tint: at rest and under the
+// pointer (tint on tint). The chosen page's tile has no tint.
+function onPageRows(failures, label, look, bar) {
+  const { menu: m, semantic } = look;
+  const check = (what, fg, bg, min) => {
     const ratio = contrastRatio(fg, bg);
-    if (ratio < min) failures.push(`${label}: ${ratio.toFixed(2)} < ${min}`);
+    if (ratio < min) failures.push(`${label} ${what}: ${ratio.toFixed(2)} < ${min}`);
   };
-  const gate = (label, look, bar) => {
-    const { menu: m, semantic } = look;
-    const c = chosenOf(look);
-    const chosen = composite(c.fill, c.alpha, bar);
-    check(`${label} chosen page`, m.labelOn, chosen, AA);
-    check(`${label} icon`, semantic.accent, bar, 3);
-    check(`${label} icon hovered`, semantic.accent, composite(m.hover.fill, m.hover.alpha, bar), 3);
-    check(`${label} icon chosen`, semantic.accent, chosen, 3);
-  };
+  const tint = (bg) => composite(m.hover.fill, m.hover.alpha, bg);
+  const c = chosenPageFill(look);
+  const chosen = composite(c.fill, c.alpha, bar);
+  check('chosen page', m.labelOn, chosen, AA);
+  check('icon', semantic.accent, bar, 3);
+  check('icon hovered', semantic.accent, tint(bar), 3);
+  check('icon chosen', semantic.accent, chosen, 3);
+  check('icon on its tile, hovered', semantic.accent, tint(tint(bar)), 3);
+}
+
+test('the left menu: the chosen page and the accent icons pass over every sky and in every theme, frosted and clear', () => {
+  const failures = [];
   for (const sky of skyBackgrounds()) {
     const m = sky.look.menu;
-    for (const [end, alpha] of [['top', m.alphaTop], ['bottom', m.alphaBottom]]) {
-      gate(`${sky.label} ${end}`, sky.look, composite(m.fill, alpha, sky.hex));
+    for (const [end, alpha] of [['top', m.alphaTop], ['bottom', m.alphaBottom], ...clearEnds(m)]) {
+      onPageRows(failures, `${sky.label} ${end} ${alpha}`, sky.look, composite(m.fill, alpha, sky.hex));
     }
   }
-  for (const look of LOOKS) gate(`${look.name} solid`, look, look.menu.solid);
+  for (const look of LOOKS) onPageRows(failures, `${look.name} solid`, look, look.menu.solid);
   assert.deepEqual(failures, []);
 });
 
@@ -424,12 +433,12 @@ test('a hovered button is readable and visible in the dark themes', () => {
   assert.deepEqual(failures, []);
 });
 
-// The panel beside the menu (the left menu) and Clear glass. The chosen place
-// lies on a white light with its own label. The panel has the solid fill behind
-// its glass, since a picture may lie under it: it is gated over pure black and
-// pure white. Clear glass is a thinner fill for the menu and the bars, so their
-// labels, the chosen light and dot, and the accent icons of the left menu are
-// gated on it over every sky.
+// The left menu, the panel beside it and Clear glass. In the left menu the
+// chosen place lies on a white light with its own label. The panel has the solid
+// fill behind its glass, since a picture may lie under it: it is gated over pure
+// black and pure white. Clear glass is a thinner fill for every menu: the labels
+// and the accent icons are gated on it over every sky, and so are the chosen
+// pill and the night dot of the bars at the bottom and top.
 test('the label on the white light passes in every look', () => {
   const failures = [];
   for (const { name, menu: m } of LOOKS) {
@@ -440,8 +449,9 @@ test('the label on the white light passes in every look', () => {
 });
 
 // What may lie on the menu's glass `bar`: its labels, plain and hovered, and
-// the accent icons of the left menu and its panel. With `dock`, also the chosen
-// light and the night dot, which only the bars at the bottom and top have.
+// the accent icons of the panel. With `dock`, also the chosen pill and the night
+// dot, which only the bars at the bottom and top have: the left menu has the
+// white light instead.
 function onMenuGlass(failures, label, look, bar, { dock = false } = {}) {
   const { menu: m, semantic } = look;
   const check = (what, fg, bg, min) => {
@@ -460,8 +470,6 @@ function onMenuGlass(failures, label, look, bar, { dock = false } = {}) {
   check('icon', semantic.accent, bar, 3);
   check('icon hovered', semantic.accent, hovered, 3);
 }
-
-const clearEnds = (m) => [['top', m.clear.alphaTop], ['bottom', m.clear.alphaBottom]];
 
 test('clear glass passes over every sky, in every look', () => {
   const failures = [];
@@ -482,8 +490,11 @@ test('the panel beside the menu passes over pure black and pure white, frosted a
     for (const picture of ['#000000', '#FFFFFF']) {
       const backing = composite(m.solid, m.panelBacking, picture);
       onMenuGlass(failures, `${look.name} ${picture} backing`, look, backing);
+      onPageRows(failures, `${look.name} ${picture} backing`, look, backing);
       for (const [end, alpha] of [['top', m.alphaTop], ['bottom', m.alphaBottom], ...clearEnds(m)]) {
-        onMenuGlass(failures, `${look.name} ${picture} ${end} ${alpha}`, look, composite(m.fill, alpha, backing));
+        const glass = composite(m.fill, alpha, backing);
+        onMenuGlass(failures, `${look.name} ${picture} ${end} ${alpha}`, look, glass);
+        onPageRows(failures, `${look.name} ${picture} ${end} ${alpha}`, look, glass);
       }
     }
   }

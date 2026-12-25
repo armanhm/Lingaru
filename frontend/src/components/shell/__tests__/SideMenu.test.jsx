@@ -14,6 +14,7 @@ vi.mock("../../../hooks/useFlashcardOutbox", () => ({ useSendFlashcardAnswers: v
 import Layout from "../../Layout";
 import Surface from "../Surface";
 import { hubPagesForUser } from "../places";
+import { useMenuGlass } from "../../../hooks/useMenuGlass";
 
 const root = document.documentElement;
 const words = en.shell.side;
@@ -42,8 +43,11 @@ function screenOf(width, { reduce = false } = {}) {
 function Page() {
   const { pathname } = useLocation();
   const go = useNavigate();
+  // Another user of the Clear glass choice, as Settings is.
+  const [clear, setClear] = useMenuGlass();
   return (
     <>
+      <input type="checkbox" aria-label="glass on the page" checked={clear} onChange={(e) => setClear(e.target.checked)} />
       <p data-testid="where">{pathname}</p>
       <button type="button" onClick={() => go("/ask")}>on the page</button>
       <button type="button" onClick={() => go(FOCUS_PAGE)}>to the exercise</button>
@@ -78,10 +82,19 @@ const reachable = (el) => Boolean(el) && !el.closest("[inert]");
 const button = (name) => within(nav()).queryAllByRole("button", { name }).find(reachable) ?? null;
 const closeButton = () => button(words.close);
 const openButton = () => button(words.open);
-const place = (key) => within(nav()).getByRole("link", { name: en.shell.places[key] });
-const listButton = (key) => within(nav()).getByRole("button", { name: words.pages.replace("{{place}}", en.shell.places[key]) });
-const list = (key) => document.getElementById(listButton(key).getAttribute("aria-controls"));
-const pages = (key) => within(list(key)).getAllByRole("link");
+const menu = () => nav().querySelector(".side-menu");
+// Today is a link; the others are buttons that open their pages beside the menu.
+const place = (key) => within(nav()).getByRole(key === "today" ? "link" : "button", { name: en.shell.places[key] });
+const panel = () => nav().querySelector(".side-panel");
+const openPanel = (key) => {
+  if (place(key).getAttribute("aria-expanded") !== "true") fireEvent.click(place(key));
+  return panel();
+};
+const rows = () => within(panel()).getAllByRole("link");
+// The pages of the open panel: every row but the last, the overview.
+const pages = () => rows().slice(0, -1);
+const pageAt = (href) => rows().find((a) => a.getAttribute("href") === href);
+const glass = () => within(nav()).getByRole("switch", { name: en.settings.menu.clearGlass.label });
 const light = () => nav().querySelector("[data-menu-indicator]");
 
 beforeEach(() => {
@@ -96,87 +109,40 @@ afterEach(() => {
 });
 
 describe("SideMenu, open", () => {
-  it("starts open: one landmark with the wordmark, the language, the five places and the search", () => {
+  it("starts open: one landmark with the wordmark, the language, the search, the five places and the glass", () => {
     renderAt("/today");
     expect(screen.getAllByRole("navigation")).toHaveLength(1);
-    expect(nav()).toHaveClass("glass-menu", "fixed", "z-40");
+    // The landmark has no look of its own: glass inside glass sees no page.
+    expect(nav()).not.toHaveAttribute("class");
+    expect(menu()).toHaveClass("glass-menu", "fixed", "z-40");
     expect(nav()).toHaveAttribute("data-position", "left");
     expect(nav()).toHaveAttribute("data-open", "true");
     expect(root).toHaveAttribute("data-menu-side", "open");
     expect(within(nav()).getByRole("link", { name: "Lingaru" })).toHaveAttribute("href", "/");
     const five = ["today", "practice", "read", "ask", "you"].map(place);
-    expect(five.map((a) => a.getAttribute("href"))).toEqual(["/today", "/practice", "/read", "/ask", "/you"]);
+    expect(five[0]).toHaveAttribute("href", "/today");
+    expect(five[0]).not.toHaveAttribute("aria-expanded");
+    for (const b of five.slice(1)) {
+      expect(b).toHaveAttribute("aria-expanded", "false");
+      expect(b).toHaveAttribute("aria-controls");
+    }
     for (const a of five) expect(a.querySelector("svg")).not.toBeNull();
-    expect(button(en.shell.searchDictionary)).not.toBeNull();
+    expect(button(words.search)).not.toBeNull();
+    expect(reachable(glass())).toBe(true);
     expect(closeButton()).toHaveAttribute("aria-expanded", "true");
     expect(openButton()).toBeNull();
     expect(nav().textContent).not.toMatch(/\p{Extended_Pictographic}/u);
   });
 
-  it("lists under each place the pages of its own page, for this learner", () => {
-    const learners = [
-      { mode: "general", target_language: "fr" },
-      { mode: "exam", target_language: "fr", tcf_target_nclc: 7 },
-      { mode: "general", target_language: "en" },
-    ];
-    for (const learner of learners) {
-      authValue.user = { username: "ada", preferences: { menu_position: "left" }, ...learner };
-      const { unmount } = renderAt("/today");
-      for (const key of ["practice", "read", "ask", "you"]) {
-        const expected = hubPagesForUser(key, authValue.user);
-        expect(pages(key).map((a) => a.getAttribute("href"))).toEqual(expected.map((it) => it.to));
-        expect(pages(key).map((a) => a.textContent)).toEqual(expected.map((it) => text(it.labelKey)));
-      }
-      expect(within(nav()).queryByText(en.nav.logout)).toBeNull();
-      unmount();
-    }
-  });
-
-  it("the place one is in is open to begin with; a button beside each name opens and closes its list", async () => {
-    const user = userEvent.setup();
-    renderAt("/news/3");
-    expect(listButton("read")).toHaveAttribute("aria-expanded", "true");
-    expect(reachable(pages("read")[0])).toBe(true);
-    for (const key of ["practice", "ask", "you"]) {
-      expect(listButton(key)).toHaveAttribute("aria-expanded", "false");
-      expect(reachable(pages(key)[0])).toBe(false);
-    }
-    await user.click(listButton("you"));
-    expect(reachable(pages("you")[0])).toBe(true);
-    // The button opens the list and goes nowhere.
-    expect(screen.getByTestId("where")).toHaveTextContent("/news/3");
-    await user.click(listButton("read"));
-    expect(reachable(pages("read")[0])).toBe(false);
-    // Today has no pages, so no button.
-    expect(within(nav()).queryByRole("button", { name: words.pages.replace("{{place}}", en.shell.places.today) })).toBeNull();
-  });
-
-  it("going to a place opens its list, and lets go the one that opened by itself", async () => {
-    const user = userEvent.setup();
-    renderAt("/practice");
-    await user.click(listButton("you"));
-    await user.click(place("ask"));
-    expect(screen.getByTestId("where")).toHaveTextContent("/ask");
-    expect(listButton("ask")).toHaveAttribute("aria-expanded", "true");
-    expect(listButton("practice")).toHaveAttribute("aria-expanded", "false");
-    // Opened by hand: it stays.
-    expect(listButton("you")).toHaveAttribute("aria-expanded", "true");
-    // Closed by hand, it is open again on the next visit.
-    await user.click(listButton("ask"));
-    await user.click(place("practice"));
-    await user.click(place("ask"));
-    expect(listButton("ask")).toHaveAttribute("aria-expanded", "true");
-  });
-
   it("marks the page one is on, and its place", () => {
     const { unmount } = renderAt("/progress/mistakes");
+    openPanel("you");
     const marked = [...nav().querySelectorAll('[aria-current="page"]')];
     expect(marked.map((a) => a.getAttribute("href"))).toEqual(["/progress/mistakes"]);
     expect(marked[0]).toHaveClass("text-(--menu-label-on)", "bg-(--item-chosen)");
     // The pointer never takes the chosen page's colour away.
     expect(marked[0].className).not.toMatch(/hover:bg/);
     expect(place("you")).toHaveAttribute("aria-current", "true");
-    expect(place("you")).toHaveClass("text-(--menu-label-on)");
     unmount();
     renderAt("/practice");
     expect([...nav().querySelectorAll("[aria-current]")]).toEqual([place("practice")]);
@@ -185,25 +151,161 @@ describe("SideMenu, open", () => {
 
   it("a page deeper than those listed marks the listed one without calling it the page itself", () => {
     renderAt("/news/3");
+    openPanel("read");
     expect(nav().querySelector('[aria-current="page"]')).toBeNull();
-    expect(pages("read").find((a) => a.getAttribute("href") === "/news")).toHaveAttribute("aria-current", "true");
+    expect(pageAt("/news")).toHaveAttribute("aria-current", "true");
   });
 
-  it("the row at the bottom opens the same search as the round button", async () => {
+  it("Search a word is the first row under the wordmark, and opens the same search as the round button", async () => {
     const user = userEvent.setup();
     renderAt("/today");
-    await user.click(button(en.shell.searchDictionary));
+    const inOrder = [...menu().querySelectorAll("a, button")].filter(reachable);
+    expect(inOrder.slice(0, 4)).toEqual([
+      within(nav()).getByRole("link", { name: "Lingaru" }), closeButton(), button(words.search), place("today"),
+    ]);
+    expect(button(words.search)).toHaveTextContent(words.search);
+    await user.click(button(words.search));
     expect(screen.getAllByRole("dialog", { name: en.shell.searchDictionary })).toHaveLength(1);
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(button(en.shell.searchDictionary)).toHaveFocus();
+    expect(button(words.search)).toHaveFocus();
+  });
+
+  it("Clear glass is the last row, one choice with the switch in Settings, and is not in the strip", async () => {
+    const user = userEvent.setup();
+    renderAt("/today");
+    const onPage = screen.getByRole("checkbox", { name: "glass on the page" });
+    expect([...menu().querySelectorAll("a, button")].filter(reachable).at(-1)).toBe(glass());
+    expect(glass()).not.toBeChecked();
+    await user.click(glass());
+    expect(glass()).toBeChecked();
+    expect(onPage).toBeChecked();
+    expect(root).toHaveAttribute("data-menu-glass", "clear");
+    await user.click(onPage);
+    expect(glass()).not.toBeChecked();
+    expect(root).not.toHaveAttribute("data-menu-glass");
+    await user.click(closeButton());
+    expect(reachable(glass())).toBe(false);
   });
 
   it("long names wrap: nothing in the menu is cut or kept on one line", () => {
     renderAt("/you");
+    openPanel("you");
     for (const el of nav().querySelectorAll("a span, button span")) {
       expect(el.className).not.toMatch(/truncate|whitespace-nowrap|line-clamp/);
     }
+  });
+});
+
+describe("SideMenu, the panel of a place", () => {
+  it("opens beside the menu, never inside it, with the pages of the place's own page for this learner", () => {
+    const learners = [
+      { mode: "general", target_language: "fr" },
+      { mode: "exam", target_language: "fr", tcf_target_nclc: 7 },
+      { mode: "general", target_language: "en" },
+    ];
+    for (const learner of learners) {
+      authValue.user = { username: "ada", preferences: { menu_position: "left" }, ...learner };
+      const { unmount } = renderAt("/today");
+      expect(panel()).toBeNull();
+      for (const key of ["practice", "read", "ask", "you"]) {
+        openPanel(key);
+        expect(nav().querySelectorAll(".side-panel")).toHaveLength(1);
+        expect(menu().nextElementSibling).toBe(panel());
+        expect(panel()).toHaveClass("glass-menu", "fixed", "z-40");
+        const expected = hubPagesForUser(key, authValue.user);
+        expect(pages().map((a) => a.getAttribute("href"))).toEqual(expected.map((it) => it.to));
+        for (const [i, a] of pages().entries()) expect(a).toHaveTextContent(text(expected[i].labelKey));
+      }
+      expect(within(nav()).queryByText(en.nav.logout)).toBeNull();
+      unmount();
+    }
+  });
+
+  it("a click goes nowhere; another place changes the panel; the same place closes it", async () => {
+    const user = userEvent.setup();
+    renderAt("/news/3");
+    await user.click(place("practice"));
+    expect(place("practice")).toHaveAttribute("aria-expanded", "true");
+    expect(document.getElementById(place("practice").getAttribute("aria-controls"))).toBe(panel());
+    expect(panel()).toHaveTextContent("7 pages");
+    await user.click(place("you"));
+    expect(place("practice")).toHaveAttribute("aria-expanded", "false");
+    expect(place("you")).toHaveAttribute("aria-expanded", "true");
+    expect(document.getElementById(place("you").getAttribute("aria-controls"))).toBe(panel());
+    expect(pageAt("/settings")).toBeDefined();
+    await user.click(place("you"));
+    expect(panel()).toBeNull();
+    expect(place("you")).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByTestId("where")).toHaveTextContent("/news/3");
+  });
+
+  it("the strip opens the same panel from its icons, and shows no name while it is open", async () => {
+    const user = userEvent.setup();
+    localStorage.setItem("menu-side", "closed");
+    renderAt("/today");
+    const tip = () => document.querySelector("[data-menu-tip]");
+    await user.hover(place("read"));
+    expect(tip()).not.toBeNull();
+    await user.click(place("read"));
+    expect(nav()).toHaveAttribute("data-open", "false");
+    expect(pages().map((a) => a.getAttribute("href"))).toEqual(hubPagesForUser("read", authValue.user).map((it) => it.to));
+    expect(tip()).toBeNull();
+    await user.hover(place("ask"));
+    expect(tip()).toBeNull();
+  });
+
+  it("closes on every choice: a page, the page one is on, the overview, Today, the wordmark, the search", async () => {
+    const user = userEvent.setup();
+    renderAt("/today");
+    const where = () => screen.getByTestId("where").textContent;
+    openPanel("you");
+    await user.click(pageAt("/my-notes"));
+    expect([where(), panel()]).toEqual(["/my-notes", null]);
+    openPanel("you");
+    await user.click(pageAt("/my-notes"));
+    expect([where(), panel()]).toEqual(["/my-notes", null]);
+    openPanel("read");
+    await user.click(rows().at(-1));
+    expect([where(), panel()]).toEqual(["/read", null]);
+    openPanel("read");
+    await user.click(place("today"));
+    expect([where(), panel()]).toEqual(["/today", null]);
+    openPanel("read");
+    await user.click(place("today"));
+    expect([where(), panel()]).toEqual(["/today", null]);
+    openPanel("read");
+    await user.click(within(nav()).getByRole("link", { name: "Lingaru" }));
+    expect([where(), panel()]).toEqual(["/", null]);
+    openPanel("read");
+    await user.click(button(words.search));
+    expect(screen.getByRole("dialog", { name: en.shell.searchDictionary })).toBeInTheDocument();
+    // The dialog hides the shell from the queries by role.
+    expect(document.querySelector(".side-panel")).toBeNull();
+    await user.keyboard("{Escape}");
+    // The wide menu itself stays open through all of it.
+    expect(nav()).toHaveAttribute("data-open", "true");
+  });
+
+  it("belongs to the page it was opened on: another page closes it, and going back does not bring it again", () => {
+    renderAt("/today");
+    openPanel("practice");
+    press("on the page");
+    expect(panel()).toBeNull();
+    press("back");
+    expect(panel()).toBeNull();
+    press("forward");
+    expect(panel()).toBeNull();
+  });
+
+  it("stays while the menu closes to the strip and opens again", async () => {
+    const user = userEvent.setup();
+    renderAt("/today");
+    openPanel("practice");
+    await user.click(closeButton());
+    expect(panel()).not.toBeNull();
+    await user.click(openButton());
+    expect(panel()).not.toBeNull();
   });
 });
 
@@ -218,10 +320,11 @@ describe("SideMenu, closing and opening", () => {
     for (const key of ["today", "practice", "read", "ask", "you"]) expect(reachable(place(key))).toBe(true);
     expect(within(nav()).getByRole("link", { name: "Lingaru" })).toHaveAttribute("href", "/");
     // What the strip does not show cannot be reached.
-    expect(reachable(pages("practice")[0])).toBe(false);
-    expect(reachable(listButton("practice"))).toBe(false);
-    expect(button(en.shell.searchDictionary)).toBeNull();
+    expect(reachable(glass())).toBe(false);
     expect(closeButton()).toBeNull();
+    // The search stays, as an icon with a name of its own.
+    expect(button(words.search).querySelector("svg")).not.toBeNull();
+    expect(button(words.search)).toHaveAttribute("aria-label", words.search);
     expect(openButton()).toHaveAttribute("aria-expanded", "false");
     unmount();
     renderAt("/practice");
@@ -229,8 +332,6 @@ describe("SideMenu, closing and opening", () => {
     await user.click(openButton());
     expect(localStorage.getItem("menu-side")).toBe("open");
     expect(root).toHaveAttribute("data-menu-side", "open");
-    // The lists are as they were left.
-    expect(reachable(pages("practice")[0])).toBe(true);
   });
 
   it("the focus goes from one button to the other", async () => {
@@ -335,7 +436,7 @@ describe("SideMenu's names, in place", () => {
     screenOf(70);
     renderAt("/practice");
     fireEvent.click(openButton());
-    act(() => pages("practice")[0].focus());
+    act(() => place("practice").focus());
     const ends = move();
     fireEvent.keyDown(document.activeElement, { key: "Escape" });
     expect(place("practice")).toHaveFocus();
@@ -389,21 +490,10 @@ describe("SideMenu's names, in place", () => {
   });
 });
 
-describe("SideMenu, the focus when a list folds", () => {
-  it("goes to the place when Back folds the list it was in", () => {
-    renderAt("/read");
-    fireEvent.click(place("you"));
-    const settings = pages("you").find((a) => a.getAttribute("href") === "/settings");
-    act(() => settings.focus());
-    press("back");
-    expect(screen.getByTestId("where")).toHaveTextContent("/read");
-    expect(reachable(settings)).toBe(false);
-    expect(place("you")).toHaveFocus();
-  });
-
+describe("SideMenu, the focus when the page changes", () => {
   it("stays where it is when it is elsewhere", () => {
     renderAt("/read");
-    fireEvent.click(place("you"));
+    press("on the page");
     for (const el of [screen.getByText("back"), place("today")]) {
       act(() => el.focus());
       press("back");
@@ -461,37 +551,40 @@ describe("SideMenu over the page (between 64rem and 80rem)", () => {
     const user = userEvent.setup();
     renderAt("/you");
     await user.click(openButton());
-    await user.click(pages("you").find((a) => a.getAttribute("href") === "/my-notes"));
+    openPanel("you");
+    await user.click(pageAt("/my-notes"));
     expect(screen.getByTestId("where")).toHaveTextContent("/my-notes");
     expect(nav()).toHaveAttribute("data-open", "false");
     expect(place("you")).toHaveFocus();
     await user.click(openButton());
-    await user.click(place("read"));
+    await user.click(place("today"));
     expect(nav()).toHaveAttribute("data-open", "false");
     await user.click(openButton());
-    await user.click(place("read"));
+    await user.click(place("today"));
     expect(nav()).toHaveAttribute("data-open", "false");
     await user.click(openButton());
-    await user.click(button(en.shell.searchDictionary));
+    await user.click(button(words.search));
     expect(screen.getByRole("dialog", { name: en.shell.searchDictionary })).toBeInTheDocument();
     await user.keyboard("{Escape}");
     expect(nav()).toHaveAttribute("data-open", "false");
-    expect(openButton()).toHaveFocus();
+    // The search is in the strip too, so the focus stays on it.
+    expect(button(words.search)).toHaveFocus();
   });
 
-  it("opening a place's list is not a choice", async () => {
+  it("opening a place's panel is not a choice", async () => {
     const user = userEvent.setup();
     renderAt("/today");
     await user.click(openButton());
-    await user.click(listButton("read"));
+    await user.click(place("read"));
     expect(nav()).toHaveAttribute("data-open", "true");
+    expect(panel()).not.toBeNull();
   });
 
   it("closes when the focus leaves it, so nothing focused is ever under it", async () => {
     const user = userEvent.setup();
     renderAt("/today");
     await user.click(openButton());
-    button(en.shell.searchDictionary).focus();
+    glass().focus();
     await user.tab();
     expect(nav().contains(document.activeElement)).toBe(false);
     expect(document.activeElement).not.toBe(document.body);
@@ -535,7 +628,8 @@ describe("SideMenu over the page (between 64rem and 80rem)", () => {
     renderAt("/practice");
     await user.click(openButton());
     expect(root).toHaveAttribute("data-menu-moving");
-    await user.click(pages("practice").find((a) => a.getAttribute("href") === FOCUS_PAGE));
+    openPanel("practice");
+    await user.click(pageAt(FOCUS_PAGE));
     expect(root).toHaveAttribute("data-chrome", "focus");
     expect(root).not.toHaveAttribute("data-menu-moving");
   });
@@ -563,11 +657,40 @@ describe("SideMenu's light", () => {
     expect(light()).toBeNull();
   });
 
+  it("is the white light, and what lies on it takes the light's own label, the icon too", () => {
+    renderAt("/practice");
+    expect(light()).toHaveClass("side-light");
+    expect(light()).not.toHaveClass("menu-indicator");
+    expect(place("practice")).toHaveClass("text-(--menu-light-label)");
+    expect(place("practice").className).not.toMatch(/hover:/);
+    // The icon draws in the row's colour.
+    expect(place("practice").querySelector("svg")).toHaveAttribute("stroke", "currentColor");
+    expect(place("practice").querySelector('[class*="text-accent"]')).toBeNull();
+    const css = readFileSync("src/index.css", "utf8");
+    const rule = css.slice(css.indexOf(".side-light {"), css.indexOf("}", css.indexOf(".side-light {")));
+    expect(rule).toMatch(/background: var\(--menu-light\);/);
+    expect(rule).toMatch(/box-shadow: var\(--menu-light-shadow\);/);
+  });
+
+  it("lies in the row of the open panel's place, and goes back to the current one", () => {
+    renderAt("/practice");
+    openPanel("read");
+    expect(nav().querySelectorAll("[data-menu-indicator]")).toHaveLength(1);
+    expect(light().parentElement).toContainElement(place("read"));
+    expect(place("read")).toHaveClass("text-(--menu-light-label)");
+    expect(place("read")).not.toHaveAttribute("aria-current");
+    // The current place is still marked, without the light.
+    expect(place("practice")).toHaveAttribute("aria-current", "page");
+    expect(place("practice")).toHaveClass("text-(--menu-label-on)");
+    fireEvent.click(place("read"));
+    expect(light().parentElement).toContainElement(place("practice"));
+  });
+
   // jsdom lays nothing out: a place's row reports a box by its order.
-  const TOPS = { "/today": 80, "/practice": 126, "/read": 172, "/ask": 218, "/you": 264 };
+  const TOPS = { today: 80, practice: 126, read: 172, ask: 218, you: 264 };
   function layOut() {
     vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function () {
-      const top = TOPS[this.querySelector?.("a[data-place]")?.getAttribute("href")] ?? 0;
+      const top = TOPS[this.querySelector?.("[data-place]")?.dataset.place] ?? 0;
       return { top, left: 0, width: 242, height: 44, bottom: top + 44, right: 242 };
     });
     Element.prototype.animate = vi.fn();
@@ -583,6 +706,10 @@ describe("SideMenu's light", () => {
     expect(Element.prototype.animate).toHaveBeenCalledTimes(1);
     expect(Element.prototype.animate.mock.contexts[0]).toBe(light());
     expect(Element.prototype.animate.mock.calls[0][0][0]).toEqual({ transform: "translateY(-138px)" });
+    // The panel closes: back to the current place.
+    await user.click(place("ask"));
+    expect(Element.prototype.animate).toHaveBeenCalledTimes(2);
+    expect(Element.prototype.animate.mock.calls[1][0][0]).toEqual({ transform: "translateY(138px)" });
   });
 
   it("moves in place under reduced motion", async () => {
@@ -597,24 +724,23 @@ describe("SideMenu's light", () => {
 });
 
 describe("SideMenu, the rest", () => {
-  it("on a low window the list begins with the current page in sight, scrolled down only", () => {
+  it("on a low window the list begins with the current place in sight, scrolled down only", () => {
     vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function () {
-      const bottom = this.classList.contains("side-list") ? 500 : this.getAttribute("href") === "/settings" ? 700 : 60;
+      const bottom = this.classList.contains("side-list") ? 500 : this.dataset.place === "you" ? 700 : 60;
       const top = this.classList.contains("side-list") ? 0 : bottom - 40;
       return { top, left: 0, width: 200, height: bottom - top, bottom, right: 200 };
     });
     const { unmount } = renderAt("/settings");
     expect(nav().querySelector(".side-list").scrollTop).toBe(216);
     unmount();
-    // The strip shows the places only, so the page under the fold does not count.
     localStorage.setItem("menu-side", "closed");
     renderAt("/settings");
-    expect(nav().querySelector(".side-list").scrollTop).toBe(0);
+    expect(nav().querySelector(".side-list").scrollTop).toBe(216);
     vi.restoreAllMocks();
   });
 
   describe("the list after later navigation", () => {
-    // The place's row and the page's lie `at` pixels down in a list 500 high.
+    // The place's row lies `at` pixels down in a list 500 high.
     let at;
     let hovered;
     const strip = () => nav().querySelector(".side-list");
@@ -622,7 +748,7 @@ describe("SideMenu, the rest", () => {
       at = {};
       hovered = false;
       vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function () {
-        const top = this.classList.contains("side-list") ? 0 : (at[this.getAttribute("href")] ?? 60);
+        const top = this.classList.contains("side-list") ? 0 : (at[this.dataset.place] ?? 60);
         const height = this.classList.contains("side-list") ? 500 : 40;
         return { top, left: 0, width: 200, height, bottom: top + height, right: 200 };
       });
@@ -637,18 +763,18 @@ describe("SideMenu, the rest", () => {
       vi.restoreAllMocks();
     });
 
-    it("shows the current page when it is out of sight, below or above", () => {
-      at["/ask"] = 660;
+    it("shows the current place when it is out of sight, below or above", () => {
+      at.ask = 660;
       renderAt("/today");
       press("on the page");
       expect(strip().scrollTop).toBe(216);
-      at["/today"] = -100;
+      at.today = -100;
       press("back");
       expect(strip().scrollTop).toBe(100);
     });
 
     it("leaves a list alone that shows it", () => {
-      at["/ask"] = 440;
+      at.ask = 440;
       renderAt("/today");
       strip().scrollTop = 30;
       press("on the page");
@@ -656,7 +782,7 @@ describe("SideMenu, the rest", () => {
     });
 
     it("leaves it alone while the learner is using it, by pointer or by keyboard", () => {
-      at["/ask"] = 660;
+      at.ask = 660;
       renderAt("/today");
       hovered = true;
       press("on the page");
@@ -668,32 +794,29 @@ describe("SideMenu, the rest", () => {
       expect(strip().scrollTop).toBe(0);
     });
 
-    it("measures once the lists have folded", async () => {
+    it("measures once the menu is still", async () => {
       renderAt("/today");
       let end;
       Element.prototype.getAnimations = () => [
-        { transitionProperty: "grid-template-rows", finished: new Promise((done) => { end = done; }) },
+        { transitionProperty: "min-height", finished: new Promise((done) => { end = done; }) },
       ];
-      at["/ask"] = 300;
+      at.ask = 300;
       press("on the page");
-      at["/ask"] = 660;
+      at.ask = 660;
       expect(strip().scrollTop).toBe(0);
       await act(async () => end());
       expect(strip().scrollTop).toBe(216);
     });
   });
 
-  it("steps aside on a page in focus and comes back as it was", () => {
+  it("steps aside on a page in focus and comes back as it was, without the panel", () => {
     renderAt("/practice");
-    // Both lists the other way round from how they are by themselves.
-    fireEvent.click(listButton("practice"));
-    fireEvent.click(listButton("you"));
+    openPanel("you");
     press("to the exercise");
     expect(screen.queryByRole("navigation", { name: en.layout.mainNav })).toBeNull();
     press("back");
     expect(nav()).toHaveAttribute("data-open", "true");
-    expect(listButton("practice")).toHaveAttribute("aria-expanded", "false");
-    expect(listButton("you")).toHaveAttribute("aria-expanded", "true");
+    expect(panel()).toBeNull();
   });
 
   it("the page's room and the panel move with the same time and curve, only while data-menu-moving is on", () => {
@@ -707,6 +830,27 @@ describe("SideMenu, the rest", () => {
     expect(rule(":root[data-menu-moving] #main-content")).toMatch(time);
     expect(rule(":root[data-menu-moving] .side-menu")).toMatch(/transition: width /);
     expect(rule(":root[data-menu-moving] .side-menu")).toMatch(time);
+    // The panel beside it goes along.
+    expect(rule(":root[data-menu-moving] .side-panel")).toMatch(/transition: left /);
+    expect(rule(":root[data-menu-moving] .side-panel")).toMatch(time);
+  });
+
+  it("the panel stands 0.875rem beside the menu in both states, and ends where the menu ends", () => {
+    const css = readFileSync("src/index.css", "utf8");
+    const from = css.indexOf("\n.side-panel {");
+    const rule = css.slice(from, css.indexOf("\n}", from));
+    expect(rule).toMatch(/top: 0\.875rem;/);
+    expect(rule).toMatch(/width: 20\.5rem;/);
+    expect(rule).toMatch(/border-radius: 1\.75rem;/);
+    expect(rule).toMatch(/left: calc\(0\.875rem \+ 4\.5rem \+ 0\.875rem\);/);
+    expect(rule).toMatch(/\[data-open="true"\] > & \{\s*left: calc\(0\.875rem \+ 16\.5rem \+ 0\.875rem\);/);
+    expect(rule).toMatch(/max-height: calc\(100dvh - 1\.75rem - env\(safe-area-inset-bottom\)\);/);
+  });
+
+  it("the panel has the solid fill behind its glass, and is all solid in both fallbacks", () => {
+    const css = readFileSync("src/index.css", "utf8");
+    expect(css).toMatch(/var\(--menu-solid\) var\(--menu-panel-backing\), transparent/);
+    expect(css.match(/--menu-panel-backing: 100%;/g)).toHaveLength(2);
   });
 
   it("over the page it is solid where there is no blur, never half clear", () => {
@@ -716,7 +860,15 @@ describe("SideMenu, the rest", () => {
   });
 
   it("has its words in both languages, French with tu", () => {
-    expect(en.shell.side).toEqual({ open: "Open the menu", close: "Close the menu", pages: "{{place}}: pages" });
-    expect(fr.shell.side).toEqual({ open: "Ouvrir le menu", close: "Fermer le menu", pages: "{{place}} : pages" });
+    expect(en.shell.side).toEqual({
+      open: "Open the menu", close: "Close the menu", search: "Search a word",
+      pageCount_one: "{{count}} page", pageCount_other: "{{count}} pages",
+      overview: "Overview", overviewOf: "{{place}}: overview",
+    });
+    expect(fr.shell.side).toEqual({
+      open: "Ouvrir le menu", close: "Fermer le menu", search: "Chercher un mot",
+      pageCount_one: "{{count}} page", pageCount_other: "{{count}} pages",
+      overview: "Vue d'ensemble", overviewOf: "{{place}} : vue d'ensemble",
+    });
   });
 });

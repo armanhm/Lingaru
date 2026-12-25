@@ -97,7 +97,11 @@
     "side": {
       "open": "Open the menu",
       "close": "Close the menu",
-      "pages": "{{place}}: pages"
+      "search": "Search a word",
+      "pageCount_one": "{{count}} page",
+      "pageCount_other": "{{count}} pages",
+      "overview": "Overview",
+      "overviewOf": "{{place}}: overview"
     },
     "searchDictionary": "Search the dictionary",
     "search": "Search",
@@ -122,6 +126,26 @@
       "myNotes": "Your own notes, private or shared.",
       "settings": "Your account, the sky, your mode and language.",
       "logout": "Sign out of Lingaru on this device."
+    },
+    "hints": {
+      "examPrep": "With or without timer",
+      "dictation": "Listen and write",
+      "pronunciation": "Say it aloud",
+      "conjugation": "Verbs and tenses",
+      "flashcards": "A short set each day",
+      "miniGames": "Short rounds",
+      "grammar": "Short drills",
+      "news": "At your level",
+      "discover": "Something new each day",
+      "topics": "Lessons by theme",
+      "ourNotes": "Words and examples",
+      "assistant": "Ask anything",
+      "agents": "Tutors for one skill",
+      "progress": "Level, streak and words",
+      "report": "Your TCF target",
+      "mistakes": "Look at them again",
+      "myNotes": "What you wrote down",
+      "settings": "Account and appearance"
     }
   },
 

@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
 import appSource from "../../../App.jsx?raw";
+import en from "../../../locales/en.json";
+import fr from "../../../locales/fr.json";
 import * as places from "../places";
 import { PLACES, HUB_ITEMS, placeFor, hubItemsFor, hubItemsForUser, hubPagesForUser, pageFor } from "../places";
 
@@ -124,6 +126,19 @@ describe("places", () => {
         expect(Boolean(item.to) !== Boolean(item.action), item.labelKey).toBe(true);
       }
     }
+  });
+
+  it("each page has a few words for the panel beside the menu, in both languages", () => {
+    const read = (locale, key) => key.split(".").reduce((o, k) => o?.[k], locale);
+    const pages = Object.values(HUB_ITEMS).flat().filter((it) => it.to);
+    expect(pages).toHaveLength(18);
+    for (const { hintKey, to } of pages) {
+      for (const locale of [en, fr]) {
+        expect(read(locale, hintKey ?? ""), to).toMatch(/^\p{Lu}[^.]{5,28}$/u);
+      }
+    }
+    expect(read(en, HUB_ITEMS.practice.find((it) => it.to === "/practice/srs").hintKey)).toBe("A short set each day");
+    expect(read(fr, HUB_ITEMS.you.find((it) => it.to === "/my-notes").hintKey)).toBe("Ce que tu as noté");
   });
 
   it("hubs filter by language and tcf", () => {

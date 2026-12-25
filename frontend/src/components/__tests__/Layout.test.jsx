@@ -64,6 +64,29 @@ describe("Layout shell", () => {
     expect(useSendFlashcardAnswers).toHaveBeenCalled();
   });
 
+  it("puts a stored choice of clear glass on the root, on any page", async () => {
+    // The choice is read once for the whole app, so this shell is a fresh one.
+    vi.resetModules();
+    localStorage.setItem("menu-glass", "clear");
+    try {
+      const { default: FreshLayout } = await import("../Layout");
+      render(
+        <MemoryRouter initialEntries={["/read"]}>
+          <Routes>
+            <Route element={<FreshLayout />}>
+              <Route path="*" element={<p>page body</p>} />
+            </Route>
+          </Routes>
+        </MemoryRouter>,
+      );
+      expect(screen.getByText("page body")).toBeInTheDocument();
+      expect(document.documentElement).toHaveAttribute("data-menu-glass", "clear");
+    } finally {
+      localStorage.removeItem("menu-glass");
+      document.documentElement.removeAttribute("data-menu-glass");
+    }
+  });
+
   it("only main scrolls: the shell around it clips, so a script can never scroll the header away", () => {
     const { container } = renderAt("/today");
     const shell = container.querySelector("[data-shell]");

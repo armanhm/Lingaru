@@ -2,38 +2,44 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../contexts/AuthContext";
-import { ChevronDownIcon, SearchIcon, SidebarCollapseIcon, SidebarExpandIcon } from "../icons";
-import { cx } from "../ui";
+import { SearchIcon, SidebarCollapseIcon, SidebarExpandIcon } from "../icons";
+import { useMenuGlass } from "../../hooks/useMenuGlass";
+import { Switch, cx } from "../ui";
 import { GLASS_FOCUS } from "../ui/focus";
 import { LearningLanguageFlag } from "../ui/LearningLanguageFlag";
-import { PLACES, PLACE_ICONS, hubPagesForUser, normalisePath, pageFor, placeFor } from "./places";
+import SidePanel from "./SidePanel";
+import { PLACES, PLACE_ICONS, hubPagesForUser, normalisePath, placeFor } from "./places";
 
 /*
  * The glass menu on the left (Settings, Appearance; from the lg breakpoint):
  * one panel over the full height that closes to a strip of icons.
  *
- *   open    the wordmark with the language and the button that closes; the
- *           five places, each with the pages of its own page (places.js), its
- *           list opened and closed by a small button beside its name; at the
- *           bottom, Search the dictionary, the same panel as the round button
- *   closed  L, the five icons with their names on hover and keyboard focus,
- *           and the button that opens
+ *   open    the wordmark with the language and the button that closes; Search
+ *           a word, the same search as the round button; the five places; at
+ *           the bottom, the Clear glass switch, the same choice as in Settings
+ *   closed  L, the search and the five places as icons with their names on
+ *           hover and keyboard focus, and the button that opens
+ *
+ * Today is a link. The other places are buttons: each opens its pages in a
+ * second panel beside the menu (SidePanel.jsx), open or closed. The <nav> has
+ * no look of its own and holds the two panels side by side: the second inside
+ * the first would be cut by its edge, and its glass would see no page.
  *
  * It is one tree in both states, so the panel can glide from one width to the
  * other: every icon stands in a column as wide as the strip and never moves
  * sideways, every text keeps the width it has in the open panel, so it never
  * wraps anew, and the panel's edge covers or uncovers it. What the strip does
  * not show is `inert`. The measures and the moves are in index.css
- * (.side-menu); the state is in hooks/useSideMenu.js.
+ * (.side-menu); the state, the open panel's too, is in hooks/useSideMenu.js.
  *
  * `over`: between 64rem and 80rem the open menu lies over the page. It is not
  * a dialog. It closes after a choice, on Escape, on a click beside it (a clear
  * layer takes that click, so it presses nothing on the page) and when the
  * focus leaves it, so what has the focus is never under it.
  *
- * The chosen place's light lies in the place's own row. So it follows the row
- * by itself when a list opens above it or the panel changes width; when the
- * place changes, it slides over from the old row.
+ * The white light lies in the row of the place whose panel is open, else of the
+ * place one is in. So it follows the row by itself when the menu changes width;
+ * when the place changes, it slides over from the old row.
  */
 
 const SLIDE = { duration: 350, easing: "cubic-bezier(0.3, 0.7, 0.2, 1)" };
@@ -46,6 +52,11 @@ const ROW = cx(
 // The menu's own hover, as in the bar: on this glass --control-hover would look
 // like the chosen page by day and vanish at night.
 const QUIET = "text-(--menu-label) hover:bg-(--menu-hover) hover:text-(--menu-label-on)";
+// The place one is in, while the light is at another whose panel is open.
+const CURRENT = "text-(--menu-label-on) hover:bg-(--menu-hover)";
+// On the white light the icon takes the label's colour too: the accent of the
+// dark looks would not show on it.
+const ON_LIGHT = "text-(--menu-light-label)";
 const TOGGLE = cx("flex items-center justify-center rounded-md transition-colors duration-150 ease-out", GLASS_FOCUS, QUIET);
 
 const stillPreferred = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
@@ -53,7 +64,7 @@ const stillPreferred = () => window.matchMedia?.("(prefers-reduced-motion: reduc
 // is still, else after the moves (index.css) that are on their way. Until then
 // every box is that of the old layout, under reduced motion too, where a move
 // is as good as nothing but still takes a frame. Returns what calls it off.
-const MOVES = /^(width|min-height|padding-top|row-gap|grid-template-rows)$/;
+const MOVES = /^(width|min-height|padding-top|row-gap)$/;
 function whenStill(el, done) {
   const moves = (el.getAnimations?.({ subtree: true }) ?? []).filter((a) => MOVES.test(a.transitionProperty));
   if (!moves.length) {
@@ -74,20 +85,20 @@ const byKeyboard = (el) => {
   }
 };
 
-// The light slides to the chosen place's row from the row it was in.
-function useLight(current) {
+// The light slides to the row of the place `lit` from the row it was in.
+function useLight(lit) {
   const light = useRef(null);
   const rows = useRef({});
-  const last = useRef(current);
+  const last = useRef(lit);
   useLayoutEffect(() => {
     const from = rows.current[last.current];
-    const to = rows.current[current];
-    const same = last.current === current;
-    last.current = current;
+    const to = rows.current[lit];
+    const same = last.current === lit;
+    last.current = lit;
     if (same || !from || !to || !light.current?.animate || stillPreferred()) return;
     const down = from.getBoundingClientRect().top - to.getBoundingClientRect().top;
     light.current.animate([{ transform: `translateY(${down}px)` }, { transform: "none" }], SLIDE);
-  }, [current]);
+  }, [lit]);
   return { light, rows };
 }
 
@@ -146,10 +157,25 @@ function useTip(nav, shown) {
   return { tip: shown && tip && at ? { name: tip.name, ...at } : null, tipFor, stay, leave, hide, scrolled };
 }
 
-export default function SideMenu({ open, over, setOpen, listOpen, toggleList, onSearch }) {
+// A row's icon and its name; the row itself has the name as its label.
+function RowBody({ icon: Icon, name }) {
+  return (
+    <>
+      <span className="side-icon">
+        <Icon mono size={20} />
+      </span>
+      <span aria-hidden="true" className="side-part side-name">
+        {name}
+      </span>
+    </>
+  );
+}
+
+export default function SideMenu({ open, over, setOpen, panel, togglePanel, closePanel, onSearch }) {
   const { t } = useTranslation();
   const { user } = useAuth();
   const { pathname } = useLocation();
+  const [clear, setClear] = useMenuGlass();
   const id = useId();
   const nav = useRef(null);
   const list = useRef(null);
@@ -157,20 +183,19 @@ export default function SideMenu({ open, over, setOpen, listOpen, toggleList, on
   const closer = useRef(null);
   const current = placeFor(pathname);
   const here = normalisePath(pathname);
-  const { light, rows } = useLight(current);
-  const { tip, tipFor, stay, leave, hide, scrolled } = useTip(nav, !open);
+  const lit = panel ?? current;
+  const { light, rows } = useLight(lit);
+  const { tip, tipFor, stay, leave, hide, scrolled } = useTip(nav, !open && !panel);
 
-  // Opening and closing hide some of the menu, and going to another place folds
-  // the list of the last. If the focus was there, it goes to its place's icon,
-  // or to the button that undoes the step.
+  // Opening and closing hide some of the menu. If the focus was there, it goes
+  // to the button that undoes the step.
   useLayoutEffect(() => {
     const at = document.activeElement;
     if (!nav.current?.contains(at) || !at.closest("[inert]")) return;
-    const place = at.closest("[data-place-item]")?.querySelector("a[data-place]");
-    (place ?? (open ? closer : opener).current)?.focus({ preventScroll: true });
-  }, [open, current]);
+    (open ? closer : opener).current?.focus({ preventScroll: true });
+  }, [open]);
 
-  // On a low window the list scrolls: it shows the current page to begin with
+  // On a low window the list scrolls: it shows the current place to begin with
   // and after every step to another, unless the learner is in the list just
   // then. By hand, up and down only: scrollIntoView would also push the strip's
   // rows sideways, towards the names it covers.
@@ -182,7 +207,7 @@ export default function SideMenu({ open, over, setOpen, listOpen, toggleList, on
       const first = !begun.current;
       begun.current = true;
       if (!first && inUse()) return;
-      const marked = [...box.querySelectorAll("[aria-current]")].filter((el) => !el.closest("[inert]")).at(-1);
+      const marked = box.querySelector("[aria-current]");
       if (!marked) return;
       const row = marked.getBoundingClientRect();
       const seen = box.getBoundingClientRect();
@@ -206,7 +231,17 @@ export default function SideMenu({ open, over, setOpen, listOpen, toggleList, on
     return () => document.removeEventListener("keydown", onKey);
   });
 
-  const chosen = over ? () => setOpen(false) : undefined;
+  // A choice closes the panel, and the menu where it lies over the page.
+  const chosen = () => {
+    closePanel();
+    if (over) setOpen(false);
+  };
+  // The panel goes with the row that was chosen in it, so the focus goes to its
+  // place first.
+  const chosenInPanel = () => {
+    rows.current[panel]?.querySelector("[data-place]")?.focus({ preventScroll: true });
+    chosen();
+  };
 
   return (
     <>
@@ -217,166 +252,146 @@ export default function SideMenu({ open, over, setOpen, listOpen, toggleList, on
           className="fixed inset-0 z-29"
           // The press must not take the focus from the menu: closing hands it on.
           onMouseDown={(e) => e.preventDefault()}
-          onClick={() => setOpen(false)}
+          onClick={chosen}
         />
       )}
       <nav
         ref={nav}
-        id={id}
         aria-label={t("layout.mainNav")}
         data-position="left"
         data-open={String(open)}
         data-over={String(Boolean(over))}
-        className="side-menu glass-menu fixed z-40"
         onBlur={(e) => {
           if (over && e.relatedTarget && !nav.current.contains(e.relatedTarget)) setOpen(false);
         }}
       >
-        <div className="absolute inset-0 flex flex-col overflow-clip rounded-[inherit] py-2.5">
-          <div className="relative mx-2.5 flex h-10 flex-none items-center">
-            <Link
-              to="/"
-              aria-label="Lingaru"
-              onClick={chosen}
-              className={cx("side-brand flex h-10 items-center rounded-md text-(--menu-label-on)", GLASS_FOCUS)}
-            >
-              <span className="side-initial">L</span>
-              <span className="side-part">ingaru</span>
-            </Link>
-            <span className="side-part flex flex-none" inert={!open}>
-              {user && <LearningLanguageFlag language={user.target_language} />}
-            </span>
-            <button
-              ref={closer}
-              type="button"
-              inert={!open}
-              aria-label={t("shell.side.close")}
-              aria-expanded="true"
-              aria-controls={id}
-              onClick={() => setOpen(false)}
-              className={cx("side-part side-end absolute inset-y-0 size-10", TOGGLE)}
-            >
-              <SidebarCollapseIcon mono size={20} />
-            </button>
-          </div>
+        <div id={id} className="side-menu glass-menu fixed z-40">
+          <div className="absolute inset-0 flex flex-col overflow-clip rounded-[inherit] py-2.5">
+            <div className="relative mx-2.5 flex h-10 flex-none items-center">
+              <Link
+                to="/"
+                aria-label="Lingaru"
+                onClick={chosen}
+                className={cx("side-brand flex h-10 items-center rounded-md text-(--menu-label-on)", GLASS_FOCUS)}
+              >
+                <span className="side-initial">L</span>
+                <span className="side-part">ingaru</span>
+              </Link>
+              <span className="side-part flex flex-none" inert={!open}>
+                {user && <LearningLanguageFlag language={user.target_language} />}
+              </span>
+              <button
+                ref={closer}
+                type="button"
+                inert={!open}
+                aria-label={t("shell.side.close")}
+                aria-expanded="true"
+                aria-controls={id}
+                onClick={() => setOpen(false)}
+                className={cx("side-part side-end absolute inset-y-0 size-10", TOGGLE)}
+              >
+                <SidebarCollapseIcon mono size={20} />
+              </button>
+            </div>
 
-          <div ref={list} onScroll={(e) => scrolled(e.currentTarget)} className="side-list scroll-area min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-2.5 pb-3">
-            <ul role="list" className="side-places m-0 flex list-none flex-col p-0">
-              {PLACES.map(({ key, to }) => {
-                const Icon = PLACE_ICONS[key];
-                const active = key === current;
-                const name = t(`shell.places.${key}`);
-                const pages = hubPagesForUser(key, user);
-                const page = active ? pageFor(pathname, pages) : null;
-                const shown = open && listOpen(key);
-                return (
-                  <li key={key} data-place-item="">
-                    <div
+            <div className="mx-2.5 mt-2 flex-none">
+              <button
+                type="button"
+                aria-label={t("shell.side.search")}
+                onClick={() => {
+                  chosen();
+                  onSearch();
+                }}
+                {...tipFor(t("shell.side.search"))}
+                className={cx(ROW, QUIET)}
+              >
+                <RowBody icon={SearchIcon} name={t("shell.side.search")} />
+              </button>
+            </div>
+
+            <div ref={list} onScroll={(e) => scrolled(e.currentTarget)} className="side-list scroll-area min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-2.5 pb-3">
+              <ul role="list" className="side-places m-0 flex list-none flex-col p-0">
+                {PLACES.map(({ key, to }) => {
+                  const active = key === current;
+                  const name = t(`shell.places.${key}`);
+                  const props = {
+                    "data-place": key,
+                    "aria-label": name,
+                    "aria-current": active ? (here === to ? "page" : "true") : undefined,
+                    ...tipFor(name),
+                    className: cx(ROW, key === lit ? ON_LIGHT : active ? CURRENT : QUIET),
+                  };
+                  const body = <RowBody icon={PLACE_ICONS[key]} name={name} />;
+                  return (
+                    <li
+                      key={key}
                       ref={(el) => {
                         rows.current[key] = el;
                       }}
                       className="relative"
                     >
-                      {active && <span ref={light} aria-hidden="true" data-menu-indicator="" className="menu-indicator inset-0" />}
-                      <Link
-                        to={to}
-                        data-place=""
-                        aria-label={name}
-                        aria-current={active ? (here === to ? "page" : "true") : undefined}
-                        onClick={chosen}
-                        {...tipFor(name)}
-                        className={cx(ROW, active ? "text-(--menu-label-on)" : QUIET)}
-                      >
-                        <span className="side-icon">
-                          <Icon mono size={20} />
-                        </span>
-                        <span aria-hidden="true" className="side-part side-name">
-                          {name}
-                        </span>
-                      </Link>
-                      {pages.length > 0 && (
+                      {key === lit && <span ref={light} aria-hidden="true" data-menu-indicator="" className="side-light" />}
+                      {hubPagesForUser(key, user).length > 0 ? (
                         <button
                           type="button"
-                          inert={!open}
-                          aria-label={t("shell.side.pages", { place: name })}
-                          aria-expanded={listOpen(key)}
+                          aria-expanded={key === panel}
                           aria-controls={`${id}-${key}`}
-                          onClick={() => toggleList(key)}
-                          className={cx("side-part side-end absolute inset-y-0 z-2 my-auto size-10", TOGGLE)}
+                          onClick={() => togglePanel(key)}
+                          {...props}
                         >
-                          <ChevronDownIcon
-                            mono
-                            size={18}
-                            className={cx("transition-transform duration-200 ease-out", !listOpen(key) && "-rotate-90")}
-                          />
+                          {body}
                         </button>
+                      ) : (
+                        <Link to={to} onClick={chosen} {...props}>
+                          {body}
+                        </Link>
                       )}
-                    </div>
-                    {pages.length > 0 && (
-                      <div id={`${id}-${key}`} inert={!shown} data-shown={String(shown)} className="side-fold side-part">
-                        <ul role="list" className="side-pages m-0 flex min-h-0 min-w-0 list-none flex-col overflow-clip p-0">
-                          {pages.map(({ to: href, labelKey, icon: PageIcon }) => {
-                            const on = page?.to === href;
-                            return (
-                              <li key={href}>
-                                <Link
-                                  to={href}
-                                  aria-current={on ? (here === href ? "page" : "true") : undefined}
-                                  onClick={chosen}
-                                  className={cx(
-                                    "side-page flex items-center rounded-md text-small [text-shadow:var(--menu-label-shadow)]",
-                                    "transition-colors duration-150 ease-out motion-reduce:transition-none",
-                                    GLASS_FOCUS,
-                                    on ? "bg-(--item-chosen) font-semibold text-(--menu-label-on)" : cx("font-medium", QUIET),
-                                  )}
-                                >
-                                  <PageIcon mono size={17} className="shrink-0 text-accent" />
-                                  <span className="min-w-0">{t(labelKey)}</span>
-                                </Link>
-                              </li>
-                            );
-                          })}
-                        </ul>
-                      </div>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
 
-          {/* The two bottom rows share one cell: the search in the open menu,
-             the button that opens in the strip. */}
-          <div className="mx-2.5 grid flex-none items-end">
-            <button
-              ref={opener}
-              type="button"
-              inert={open}
-              aria-label={t("shell.side.open")}
-              aria-expanded="false"
-              aria-controls={id}
-              onClick={() => setOpen(true)}
-              {...tipFor(t("shell.side.open"))}
-              className={cx("side-closed-part col-start-1 row-start-1 min-h-11", TOGGLE)}
-            >
-              <SidebarExpandIcon mono size={20} />
-            </button>
-            <button
-              type="button"
-              inert={!open}
-              onClick={() => {
-                chosen?.();
-                onSearch();
-              }}
-              className={cx("side-part side-whole col-start-1 row-start-1", ROW, QUIET)}
-            >
-              <span className="side-icon">
-                <SearchIcon mono size={20} />
-              </span>
-              <span className="side-name side-name-long">{t("shell.searchDictionary")}</span>
-            </button>
+            {/* The two bottom rows share one cell: Clear glass in the open menu,
+               the button that opens in the strip. */}
+            <div className="mx-2.5 grid flex-none items-end">
+              <button
+                ref={opener}
+                type="button"
+                inert={open}
+                aria-label={t("shell.side.open")}
+                aria-expanded="false"
+                aria-controls={id}
+                onClick={() => setOpen(true)}
+                {...tipFor(t("shell.side.open"))}
+                className={cx("side-closed-part col-start-1 row-start-1 min-h-11", TOGGLE)}
+              >
+                <SidebarExpandIcon mono size={20} />
+              </button>
+              <div
+                inert={!open}
+                className="side-part side-whole col-start-1 row-start-1 flex min-h-11 items-center justify-between gap-3 px-3"
+              >
+                <label
+                  htmlFor={`${id}-glass`}
+                  className="min-w-0 flex-1 cursor-pointer py-1.5 font-medium text-(--menu-label) [text-shadow:var(--menu-label-shadow)]"
+                >
+                  {t("settings.menu.clearGlass.label")}
+                </label>
+                <Switch id={`${id}-glass`} checked={clear} onCheckedChange={setClear} />
+              </div>
+            </div>
           </div>
         </div>
+        {panel && (
+          <SidePanel
+            id={`${id}-${panel}`}
+            place={panel}
+            pages={hubPagesForUser(panel, user)}
+            current={here}
+            onChoose={chosenInPanel}
+          />
+        )}
       </nav>
       {tip && (
         <span

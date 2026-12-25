@@ -58,37 +58,39 @@ export function placeFor(pathname) {
 
 /*
  * What each hub lists: a link (`to`) or an action (`action`), a label, one
- * line and a drawn icon. `languages` limits an item to learners of those
- * languages; `tcf` to learners of French with a TCF target; `examLead` items
- * lead the hub in exam mode and close it in the other modes.
+ * line and a drawn icon; a page also has a hint, the few words of its row in
+ * the panel beside the left menu (SidePanel.jsx). `languages` limits an item
+ * to learners of those languages; `tcf` to learners of French with a TCF
+ * target; `examLead` items lead the hub in exam mode and close it in the other
+ * modes.
  */
 export const HUB_ITEMS = {
   practice: [
-    { to: "/exam-prep", labelKey: "nav.examPrep", lineKey: "shell.lines.examPrep", icon: ExamIcon, examLead: true },
-    { to: "/practice/dictation", labelKey: "nav.dictation", lineKey: "shell.lines.dictation", icon: DictationIcon },
-    { to: "/practice/pronunciation", labelKey: "nav.pronunciation", lineKey: "shell.lines.pronunciation", icon: PronunciationIcon },
-    { to: "/practice/conjugation", labelKey: "nav.conjugation", lineKey: "shell.lines.conjugation", icon: ConjugationIcon },
-    { to: "/practice/srs", labelKey: "nav.flashcards", lineKey: "shell.lines.flashcards", icon: FlashcardsIcon },
+    { to: "/exam-prep", labelKey: "nav.examPrep", lineKey: "shell.lines.examPrep", hintKey: "shell.hints.examPrep", icon: ExamIcon, examLead: true },
+    { to: "/practice/dictation", labelKey: "nav.dictation", lineKey: "shell.lines.dictation", hintKey: "shell.hints.dictation", icon: DictationIcon },
+    { to: "/practice/pronunciation", labelKey: "nav.pronunciation", lineKey: "shell.lines.pronunciation", hintKey: "shell.hints.pronunciation", icon: PronunciationIcon },
+    { to: "/practice/conjugation", labelKey: "nav.conjugation", lineKey: "shell.lines.conjugation", hintKey: "shell.hints.conjugation", icon: ConjugationIcon },
+    { to: "/practice/srs", labelKey: "nav.flashcards", lineKey: "shell.lines.flashcards", hintKey: "shell.hints.flashcards", icon: FlashcardsIcon },
     { action: "review", labelKey: "shell.review.due", lineKey: "shell.review.line", icon: SuccessIcon, languages: ["fr"] },
-    { to: "/mini-games", labelKey: "nav.miniGames", lineKey: "shell.lines.miniGames", icon: GamesIcon },
-    { to: "/grammar", labelKey: "nav.grammarBooster", lineKey: "shell.lines.grammar", icon: GrammarIcon },
+    { to: "/mini-games", labelKey: "nav.miniGames", lineKey: "shell.lines.miniGames", hintKey: "shell.hints.miniGames", icon: GamesIcon },
+    { to: "/grammar", labelKey: "nav.grammarBooster", lineKey: "shell.lines.grammar", hintKey: "shell.hints.grammar", icon: GrammarIcon },
   ],
   read: [
-    { to: "/news", labelKey: "nav.news", lineKey: "shell.lines.news", icon: NewsIcon },
-    { to: "/discover", labelKey: "nav.discover", lineKey: "shell.lines.discover", icon: DiscoverIcon },
-    { to: "/topics", labelKey: "nav.topics", lineKey: "shell.lines.topics", icon: TopicsIcon },
-    { to: "/our-notes", labelKey: "nav.ourNotes", lineKey: "shell.lines.ourNotes", icon: OurNotesIcon, languages: ["en"] },
+    { to: "/news", labelKey: "nav.news", lineKey: "shell.lines.news", hintKey: "shell.hints.news", icon: NewsIcon },
+    { to: "/discover", labelKey: "nav.discover", lineKey: "shell.lines.discover", hintKey: "shell.hints.discover", icon: DiscoverIcon },
+    { to: "/topics", labelKey: "nav.topics", lineKey: "shell.lines.topics", hintKey: "shell.hints.topics", icon: TopicsIcon },
+    { to: "/our-notes", labelKey: "nav.ourNotes", lineKey: "shell.lines.ourNotes", hintKey: "shell.hints.ourNotes", icon: OurNotesIcon, languages: ["en"] },
   ],
   ask: [
-    { to: "/assistant", labelKey: "nav.assistant", lineKey: "shell.lines.assistant", icon: AssistantIcon },
-    { to: "/agents", labelKey: "nav.agents", lineKey: "shell.lines.agents", icon: AgentsIcon },
+    { to: "/assistant", labelKey: "nav.assistant", lineKey: "shell.lines.assistant", hintKey: "shell.hints.assistant", icon: AssistantIcon },
+    { to: "/agents", labelKey: "nav.agents", lineKey: "shell.lines.agents", hintKey: "shell.hints.agents", icon: AgentsIcon },
   ],
   you: [
-    { to: "/progress", labelKey: "nav.progress", lineKey: "shell.lines.progress", icon: ProgressIcon },
-    { to: "/report", labelKey: "nav.report", lineKey: "shell.lines.report", icon: ReportIcon, languages: ["fr"], tcf: true },
-    { to: "/progress/mistakes", labelKey: "nav.mistakes", lineKey: "shell.lines.mistakes", icon: ErrorIcon },
-    { to: "/my-notes", labelKey: "nav.myNotes", lineKey: "shell.lines.myNotes", icon: NotesIcon },
-    { to: "/settings", labelKey: "nav.settings", lineKey: "shell.lines.settings", icon: SettingsIcon },
+    { to: "/progress", labelKey: "nav.progress", lineKey: "shell.lines.progress", hintKey: "shell.hints.progress", icon: ProgressIcon },
+    { to: "/report", labelKey: "nav.report", lineKey: "shell.lines.report", hintKey: "shell.hints.report", icon: ReportIcon, languages: ["fr"], tcf: true },
+    { to: "/progress/mistakes", labelKey: "nav.mistakes", lineKey: "shell.lines.mistakes", hintKey: "shell.hints.mistakes", icon: ErrorIcon },
+    { to: "/my-notes", labelKey: "nav.myNotes", lineKey: "shell.lines.myNotes", hintKey: "shell.hints.myNotes", icon: NotesIcon },
+    { to: "/settings", labelKey: "nav.settings", lineKey: "shell.lines.settings", hintKey: "shell.hints.settings", icon: SettingsIcon },
     { action: "logout", labelKey: "nav.logout", lineKey: "shell.lines.logout", icon: LogOutIcon },
   ],
 };
@@ -112,7 +114,7 @@ export function hubItemsForUser(place, user) {
   });
 }
 
-/** The pages among them, without the actions: what the left menu lists under a place. */
+/** The pages among them, without the actions: what the panel beside the left menu lists. */
 export function hubPagesForUser(place, user) {
   return hubItemsForUser(place, user).filter((item) => item.to);
 }

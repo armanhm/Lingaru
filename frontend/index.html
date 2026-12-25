@@ -11,12 +11,15 @@
     <script>
       // First paint: the stored sky choice, today's cached sky body (when a learner is
       // signed in) or the clock (07:00 and 19:00 sun times) set the phase, the weather
-      // and .dark before the bundle runs. Keep in step with lib/sky.js and
-      // readCachedToday in contexts/SkyContext.jsx; a test runs both side by side.
+      // and .dark before the bundle runs. A theme of one colour (1: dark) takes the
+      // place of the phase and has no weather. Keep in step with lib/sky.js,
+      // design/themes.js and readCachedToday in contexts/SkyContext.jsx; a test runs
+      // both side by side.
       (function () {
         try {
           var ls = localStorage;
           var t = ls.getItem("theme");
+          var themes = { afternoon: 0, garden: 0, lilac: 0, mist: 0, charcoal: 1, black: 1, forest: 1 };
           var d = new Date();
           var now = d.getTime();
           var at = function (h) { return new Date(d.getFullYear(), d.getMonth(), d.getDate(), h).getTime(); };
@@ -60,12 +63,14 @@
             else if ((code >= 71 && code <= 77) || code === 85 || code === 86) weather = "snow";
             else if (code >= 95 && code <= 99) weather = "storm";
           }
-          if (t === "night" || t === "dark") phase = "night";
+          var fixed = Object.prototype.hasOwnProperty.call(themes, t);
+          if (fixed) { phase = t; weather = "clear"; }
+          else if (t === "night" || t === "dark") phase = "night";
           else if (t === "day") phase = "day";
           var r = document.documentElement;
           r.setAttribute("data-sky-phase", phase);
           r.setAttribute("data-sky-weather", weather);
-          if (phase === "night") r.classList.add("dark");
+          if (phase === "night" || (fixed && themes[t])) r.classList.add("dark");
           else r.classList.remove("dark");
         } catch (e) {}
       })();

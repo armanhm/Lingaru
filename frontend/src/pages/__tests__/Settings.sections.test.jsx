@@ -305,8 +305,8 @@ describe("Settings: every field still saves as before", () => {
     const user = userEvent.setup();
     renderAt("/settings/appearance");
     const group = screen.getByRole("radiogroup", { name: en.settings.sky.title });
-    expect(within(group).getByRole("radio", { name: en.settings.sky.follow })).toBeChecked();
-    await user.click(within(group).getByRole("radio", { name: en.settings.sky.night }));
+    expect(within(group).getByRole("radio", { name: en.settings.sky.themes.sky })).toBeChecked();
+    await user.click(within(group).getByRole("radio", { name: en.settings.sky.themes.night }));
     expect(setTheme).toHaveBeenCalledWith("night");
   });
 

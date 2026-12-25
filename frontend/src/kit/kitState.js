@@ -6,6 +6,7 @@ import { PRACTICE2_SCREENS } from "./places/practice2";
 import { READ_SCREENS } from "./places/read";
 import { TODAY_SCREENS } from "./places/today";
 import { YOU_SCREENS } from "./places/you";
+import { THEMES as THEME_LIST } from "../design/themes";
 
 // What the control bar sets, the screens on the board, and how the board and
 // its frames talk: a frame is the kit page itself loaded with ?frame=<route>,
@@ -13,7 +14,8 @@ import { YOU_SCREENS } from "./places/you";
 
 export const PHASES = ["night", "dawn", "morning", "day", "evening"];
 export const WEATHERS = ["clear", "cloudy", "rain", "snow", "fog", "storm"];
-export const THEMES = ["sky", "day", "night"];
+// The app's own list (design/themes.js): a new theme is in the bar at once.
+export const THEMES = THEME_LIST.map((theme) => theme.id);
 export const LANGUAGES = ["en", "fr"];
 
 export const DEFAULT_STATE = { phase: "day", weather: "clear", theme: "sky", lang: "en" };

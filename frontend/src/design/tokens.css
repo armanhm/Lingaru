@@ -530,6 +530,109 @@
   --sky-glow-opacity: 0.35;
 }
 
+:root[data-sky-phase="afternoon"] {
+  --sky-field: #E2C4AB;
+  --sky-glow: #F5E1C0;
+  --sky-ground: #F5EBE1;
+  --sky-glow-opacity: 0.7;
+}
+
+:root[data-sky-phase="garden"] {
+  --sky-field: #A9C2B3;
+  --sky-glow: #E9EDD6;
+  --sky-ground: #E9F0EA;
+  --sky-glow-opacity: 0.7;
+}
+
+:root[data-sky-phase="lilac"] {
+  --sky-field: #BDB8D0;
+  --sky-glow: #EEDFE6;
+  --sky-ground: #EEECF3;
+  --sky-glow-opacity: 0.7;
+}
+
+:root[data-sky-phase="mist"] {
+  --sky-field: #C2C6CA;
+  --sky-glow: #F4F2EE;
+  --sky-ground: #F0F1F2;
+  --sky-glow-opacity: 0.7;
+}
+
+:root[data-sky-phase="charcoal"] {
+  --sky-field: #1B1C1F;
+  --sky-glow: #9A9DA4;
+  --sky-ground: #2A2B2F;
+  --sky-glow-opacity: 0.22;
+  --pp-canvas: #151618;
+  --pp-card: #242529;
+  --pp-sheet: #242529;
+  --pp-line: #36383C;
+  --pp-line-soft: #2A2B2F;
+  --color-surface-700: #313338;
+  --color-surface-800: #2B2D31;
+  --color-surface-900: #242529;
+  --color-surface-950: #151618;
+  --glass-fill: rgba(18, 19, 21, 0.6);
+  --sheet-fill: rgba(18, 19, 21, 0.88);
+  --bubble-solid: #424E81;
+  --menu-fill: linear-gradient(180deg, rgba(10, 11, 12, 0.72), rgba(10, 11, 12, 0.72));
+  --menu-solid: #111214;
+  --newsprint: #202124;
+  --newsprint-line: #3C3E43;
+  --item-chosen: rgba(255, 255, 255, 0.1);
+  --draw-open: #1A1B1E;
+}
+
+:root[data-sky-phase="black"] {
+  --sky-field: #050506;
+  --sky-glow: #6C707A;
+  --sky-ground: #0E0F11;
+  --sky-glow-opacity: 0.14;
+  --pp-canvas: #08090A;
+  --pp-card: #1B1C1F;
+  --pp-sheet: #1B1C1F;
+  --pp-line: #2D2F33;
+  --pp-line-soft: #212326;
+  --color-surface-700: #2C2E33;
+  --color-surface-800: #222428;
+  --color-surface-900: #1B1C1F;
+  --color-surface-950: #08090A;
+  --glass-fill: rgba(14, 15, 17, 0.6);
+  --sheet-fill: rgba(14, 15, 17, 0.88);
+  --bubble-solid: #3E4A7D;
+  --menu-fill: linear-gradient(180deg, rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0.72));
+  --menu-solid: #0A0A0B;
+  --newsprint: #151618;
+  --newsprint-line: #33353A;
+  --item-chosen: rgba(255, 255, 255, 0.1);
+  --draw-open: #0E0F11;
+}
+
+:root[data-sky-phase="forest"] {
+  --sky-field: #10241D;
+  --sky-glow: #A9CDB4;
+  --sky-ground: #1B372C;
+  --sky-glow-opacity: 0.22;
+  --pp-canvas: #0D1B15;
+  --pp-card: #182D24;
+  --pp-sheet: #182D24;
+  --pp-line: #2E463B;
+  --pp-line-soft: #213A2F;
+  --color-surface-700: #21362C;
+  --color-surface-800: #1C3228;
+  --color-surface-900: #182D24;
+  --color-surface-950: #0D1B15;
+  --glass-fill: rgba(9, 24, 18, 0.6);
+  --sheet-fill: rgba(9, 24, 18, 0.88);
+  --bubble-solid: #3D527F;
+  --menu-fill: linear-gradient(180deg, rgba(5, 15, 11, 0.72), rgba(5, 15, 11, 0.72));
+  --menu-solid: #0A1A14;
+  --newsprint: #16281F;
+  --newsprint-line: #364E42;
+  --item-chosen: rgba(255, 255, 255, 0.1);
+  --draw-open: #10241D;
+}
+
 @utility text-display {
   font-family: var(--font-editorial);
   font-size: 2.5rem;

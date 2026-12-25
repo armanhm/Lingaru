@@ -27,7 +27,7 @@ export function ChatSideList({ label, items, onSelect, onNew, newLabel, emptyLab
               className={cx(
                 "block min-h-11 w-full truncate rounded-xl px-3 py-2.5 text-left text-small text-fg",
                 "transition-colors duration-150 ease-out motion-reduce:transition-none hover:bg-(--sheet-fill)",
-                item.active && "bg-(--sheet-fill) font-semibold",
+                item.active && "bg-(--item-chosen) font-semibold",
                 GLASS_FOCUS,
               )}
             >

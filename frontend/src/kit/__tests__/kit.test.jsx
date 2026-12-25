@@ -12,6 +12,7 @@ import i18n from "../../i18n";
 vi.mock("../../api/client", async () => import("../fakeClient"));
 
 import client, { setApiMode, setLearner } from "../fakeClient";
+import { THEMES } from "../../design/themes";
 import KitBoard from "../KitBoard";
 import FrameApp from "../FrameApp";
 import { DEFAULT_STATE, PATTERN_SCREENS, PLACE_SCREENS, SCREENS, STATE_MESSAGE, readFrameParams } from "../kitState";
@@ -393,6 +394,15 @@ describe("the UI kit", () => {
     vi.unstubAllGlobals();
   });
 
+  // The board offers what Settings offers, from the same list.
+  it("the control bar has every theme of the app", () => {
+    render(<KitBoard />);
+    const radios = within(screen.getByRole("group", { name: "Theme" })).getAllByRole("radio");
+    expect(radios.map((r) => r.value)).toEqual(THEMES.map((theme) => theme.id));
+    expect(readFrameParams("?frame=/today&theme=mist").state.theme).toBe("mist");
+    expect(readFrameParams("?frame=/today&theme=purple").state.theme).toBe("sky");
+  });
+
   it("the control bar changes the sky and language", async () => {
     const user = userEvent.setup();
     const { container } = render(<KitBoard />);
@@ -410,7 +420,11 @@ describe("the UI kit", () => {
       "*",
     );
 
-    await user.click(within(screen.getByRole("group", { name: "Theme" })).getByRole("radio", { name: "Always day" }));
+    await user.click(within(screen.getByRole("group", { name: "Theme" })).getByRole("radio", { name: "Forest" }));
+    expect(html).toHaveAttribute("data-sky-phase", "forest");
+    expect(html).toHaveAttribute("data-sky-weather", "clear");
+    expect(html).toHaveClass("dark");
+    await user.click(within(screen.getByRole("group", { name: "Theme" })).getByRole("radio", { name: "Day" }));
     expect(html).toHaveAttribute("data-sky-phase", "day");
     expect(html).not.toHaveClass("dark");
 

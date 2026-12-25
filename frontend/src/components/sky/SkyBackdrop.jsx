@@ -3,7 +3,7 @@ import { useSky } from "../../contexts/SkyContext";
 
 const FADE_MS = 3000;
 
-// Six fixed stars (percent positions), drawn only at night.
+// Six fixed stars (percent positions), drawn at night and on the dark themes.
 const STARS = [
   [12, 14],
   [27, 32],
@@ -70,9 +70,10 @@ function Layer({ colors, stars, style }) {
 }
 
 // The sky behind the app. The colours come from the --sky-* variables the provider's
-// attributes select. When the sky changes, the previous colours stay on a second layer
-// that fades out over three seconds (one CSS transition, no loop); with reduced motion
-// the change is immediate.
+// attributes select. When the sky or the theme changes, the previous colours stay on a
+// second layer that fades out over three seconds (one CSS transition, no loop); with
+// reduced motion the change is immediate. A change during a fade starts it again, whole:
+// the layer has a transition only on its way out.
 export default function SkyBackdrop() {
   const { phase, weather, dark } = useSky();
   const key = `${phase}|${weather}`;
@@ -106,7 +107,7 @@ export default function SkyBackdrop() {
         <Layer
           colors={fade.colors}
           stars={false}
-          style={{ opacity: out ? 0 : 1, transition: `opacity ${FADE_MS}ms ease-in-out` }}
+          style={{ opacity: out ? 0 : 1, transition: out ? `opacity ${FADE_MS}ms ease-in-out` : "none" }}
         />
       )}
     </div>

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { contrastRatio, composite, luminance } from './contrast.mjs';
-import { mixHex, skyColours } from './build.mjs';
+import { mixHex, skyColours, themeColours, lookOf } from './build.mjs';
 
 const tokens = JSON.parse(
   readFileSync(new URL('../../src/design/tokens.json', import.meta.url), 'utf8'),
@@ -20,24 +20,40 @@ test('has the full set of contrast pairs', () => {
   assert.ok(tokens.contrastPairs.length >= 14);
 });
 
-for (const mode of ['light', 'dark']) {
+// Every set of colours the app can wear: the two modes the living sky switches
+// between, and each theme, which is one of the two with colours of its own.
+const LOOKS = [
+  { name: 'light', ...lookOf(tokens, 'light') },
+  { name: 'dark', ...lookOf(tokens, 'dark') },
+  ...themeColours(tokens).map(({ theme }) => ({ name: theme, ...lookOf(tokens, theme) })),
+];
+
+test('the gates cover the seven themes', () => {
+  assert.deepEqual(
+    LOOKS.map((l) => `${l.name} ${l.mode}`),
+    [
+      'light light', 'dark dark',
+      'afternoon light', 'garden light', 'lilac light', 'mist light',
+      'charcoal dark', 'black dark', 'forest dark',
+    ],
+  );
+});
+
+for (const look of LOOKS) {
   for (const { fg, bg, min } of tokens.contrastPairs) {
-    test(`${mode}: ${fg} on ${bg} >= ${min}`, () => {
-      const ratio = contrastRatio(
-        tokens.semantic[fg][mode],
-        tokens.semantic[bg][mode],
-      );
-      assert.ok(ratio >= min, `${fg}/${bg} ${mode} is ${ratio.toFixed(2)}, needs ${min}`);
+    test(`${look.name}: ${fg} on ${bg} >= ${min}`, () => {
+      const ratio = contrastRatio(look.semantic[fg], look.semantic[bg]);
+      assert.ok(ratio >= min, `${fg}/${bg} ${look.name} is ${ratio.toFixed(2)}, needs ${min}`);
     });
   }
 }
 
 // Ramp steps that existing pages pair through explicit classes (light and
 // dark both read the same ramps). A ref is `<ramp>-<step>` or a #RRGGBB literal.
-const rampHex = (ref) => {
+const rampHex = (ref, ramps = tokens.ramps) => {
   if (ref.startsWith('#')) return ref;
   const cut = ref.lastIndexOf('-');
-  return tokens.ramps[ref.slice(0, cut)]?.[ref.slice(cut + 1)];
+  return ramps[ref.slice(0, cut)]?.[ref.slice(cut + 1)];
 };
 
 test('has ramp contrast pairs', () => {
@@ -52,6 +68,17 @@ for (const { fg, bg, min } of tokens.rampContrastPairs) {
     assert.ok(ratio >= min, `${fg}/${bg} is ${ratio.toFixed(2)}, needs ${min}`);
   });
 }
+
+test('the ramp pairs pass in every theme', () => {
+  const failures = [];
+  for (const { name, ramps } of LOOKS) {
+    for (const { fg, bg, min } of tokens.rampContrastPairs) {
+      const ratio = contrastRatio(rampHex(fg, ramps), rampHex(bg, ramps));
+      if (ratio < min) failures.push(`${name} ${fg}/${bg}: ${ratio.toFixed(2)} < ${min}`);
+    }
+  }
+  assert.deepEqual(failures, []);
+});
 
 // Exam mode colours are single-valued (the same in dark mode). A fg or bg is
 // an exam token name or a #RRGGBB literal.
@@ -75,42 +102,43 @@ test('composite blends per channel', () => {
   assert.equal(composite('#123456', 1, '#FFFFFF'), '#123456');
 });
 
-// Every sky background as shipped: field, ground and the glow as drawn
-// (the glow colour at its opacity over the field).
+// Every background as shipped, each with the look that lies on it: the living
+// sky's phases and weathers, then the themes. For each the field, the ground
+// and the glow as drawn (the glow colour at its opacity over the field).
 function skyBackgrounds() {
-  return skyColours(tokens).flatMap((c) => [
-    { label: `${c.phase}/${c.weather}/field`, mode: c.mode, hex: c.field },
-    { label: `${c.phase}/${c.weather}/ground`, mode: c.mode, hex: c.ground },
-    {
-      label: `${c.phase}/${c.weather}/glow`,
-      mode: c.mode,
-      hex: mixHex(c.field, c.glow, c.glowOpacity),
-    },
-  ]);
+  const three = (label, c, look) => [
+    { label: `${label}/field`, look, hex: c.field },
+    { label: `${label}/ground`, look, hex: c.ground },
+    { label: `${label}/glow`, look, hex: mixHex(c.field, c.glow, c.glowOpacity) },
+  ];
+  return [
+    ...skyColours(tokens).flatMap((c) => three(`${c.phase}/${c.weather}`, c, lookOf(tokens, c.mode))),
+    ...themeColours(tokens).flatMap((c) => three(c.theme, c, lookOf(tokens, c.theme))),
+  ];
 }
 
-test('the sky gate covers 90 backgrounds, with night dark and the rest light', () => {
-  assert.equal(skyBackgrounds().length, 90);
+test('the sky gate covers 90 sky backgrounds and 21 of the themes, with night dark and the rest light', () => {
+  assert.equal(skyBackgrounds().length, 90 + 21);
   for (const c of skyColours(tokens)) {
     assert.equal(c.mode, c.phase === 'night' ? 'dark' : 'light');
   }
-  const night = skyBackgrounds().filter((b) => b.label.startsWith('night/'));
-  for (const b of night.filter((x) => x.label.endsWith('/field'))) {
-    assert.ok(luminance(b.hex) < 0.12, `${b.label} ${b.hex} is not dark`);
+  for (const b of skyBackgrounds().filter((x) => x.label.endsWith('/field'))) {
+    const dark = luminance(b.hex) < 0.12;
+    assert.equal(dark, b.look.mode === 'dark', `${b.label} ${b.hex}`);
   }
 });
 
 const onSurface = tokens.contrastPairs.filter((c) => ['canvas', 'card', 'sheet'].includes(c.bg));
 
-for (const [name, layer] of [['glass', tokens.sky.glass], ['sheet', tokens.sky.sheet]]) {
+for (const name of ['glass', 'sheet']) {
   test(`text on ${name} passes over every sky`, () => {
     assert.ok(onSurface.length > 0);
     const failures = [];
     for (const sky of skyBackgrounds()) {
-      const l = layer[sky.mode];
+      const l = sky.look[name];
       const bg = composite(l.fill, l.alpha, sky.hex);
       for (const { fg, min } of onSurface) {
-        const ratio = contrastRatio(tokens.semantic[fg][sky.mode], bg);
+        const ratio = contrastRatio(sky.look.semantic[fg], bg);
         if (ratio < min) failures.push(`${sky.label} ${fg}: ${ratio.toFixed(2)} < ${min}`);
       }
     }
@@ -142,7 +170,7 @@ test('text straight on the sky passes over every sky', () => {
   const failures = [];
   for (const sky of skyBackgrounds()) {
     for (const { fg, min } of tokens.skyTextPairs) {
-      const ratio = contrastRatio(tokens.semantic[fg][sky.mode], sky.hex);
+      const ratio = contrastRatio(sky.look.semantic[fg], sky.hex);
       if (ratio < min) failures.push(`${sky.label} ${fg}: ${ratio.toFixed(2)} < ${min}`);
     }
   }
@@ -163,25 +191,24 @@ test("text on the learner's bubble passes over every sky", () => {
   const sheetPairs = tokens.contrastPairs.filter((c) => c.bg === 'sheet');
   const failures = [];
   for (const sky of skyBackgrounds()) {
-    const b = tokens.sky.bubble[sky.mode];
+    const b = sky.look.bubble;
     const bubble = composite(b.fill, b.alpha, sky.hex);
     for (const { fg, min } of tokens.bubbleTextPairs) {
-      const ratio = contrastRatio(tokens.semantic[fg][sky.mode], bubble);
+      const ratio = contrastRatio(sky.look.semantic[fg], bubble);
       if (ratio < min) failures.push(`${sky.label} ${fg}: ${ratio.toFixed(2)} < ${min}`);
     }
-    const s = tokens.sky.sheet[sky.mode];
+    const s = sky.look.sheet;
     const inset = composite(s.fill, s.alpha, bubble);
     for (const { fg, min } of sheetPairs) {
-      const ratio = contrastRatio(tokens.semantic[fg][sky.mode], inset);
+      const ratio = contrastRatio(sky.look.semantic[fg], inset);
       if (ratio < min) failures.push(`${sky.label} inset ${fg}: ${ratio.toFixed(2)} < ${min}`);
     }
   }
-  for (const mode of ['light', 'dark']) {
-    const b = tokens.sky.bubble[mode];
-    const solid = composite(b.fill, b.alpha, tokens.semantic.card[mode]);
+  for (const { name, semantic, bubble: b } of LOOKS) {
+    const solid = composite(b.fill, b.alpha, semantic.card);
     for (const { fg, min } of tokens.bubbleTextPairs) {
-      const ratio = contrastRatio(tokens.semantic[fg][mode], solid);
-      if (ratio < min) failures.push(`${mode} solid ${fg}: ${ratio.toFixed(2)} < ${min}`);
+      const ratio = contrastRatio(semantic[fg], solid);
+      if (ratio < min) failures.push(`${name} solid ${fg}: ${ratio.toFixed(2)} < ${min}`);
     }
   }
   assert.deepEqual(failures, []);
@@ -218,7 +245,7 @@ test('menu labels pass over every sky, in both looks', () => {
     if (ratio < min) failures.push(`${label}: ${ratio.toFixed(2)} < ${min}`);
   };
   for (const sky of skyBackgrounds()) {
-    const m = tokens.sky.menu[sky.mode];
+    const m = sky.look.menu;
     for (const [end, alpha] of [['top', m.alphaTop], ['bottom', m.alphaBottom]]) {
       const bar = composite(m.fill, alpha, sky.hex);
       check(`${sky.label} ${end} label`, m.label, bar);
@@ -228,11 +255,10 @@ test('menu labels pass over every sky, in both looks', () => {
       if (m.dot) check(`${sky.label} ${end} dot`, m.dot, pill, 3);
     }
   }
-  for (const mode of ['light', 'dark']) {
-    const m = tokens.sky.menu[mode];
-    check(`${mode} solid label`, m.label, m.solid);
-    check(`${mode} solid hovered`, m.labelOn, composite(m.hover.fill, m.hover.alpha, m.solid));
-    check(`${mode} solid chosen`, m.labelOn, composite(m.indicator.fill, m.indicator.alphaEdge, m.solid));
+  for (const { name, menu: m } of LOOKS) {
+    check(`${name} solid label`, m.label, m.solid);
+    check(`${name} solid hovered`, m.labelOn, composite(m.hover.fill, m.hover.alpha, m.solid));
+    check(`${name} solid chosen`, m.labelOn, composite(m.indicator.fill, m.indicator.alphaEdge, m.solid));
   }
   assert.deepEqual(failures, []);
 });
@@ -240,18 +266,20 @@ test('menu labels pass over every sky, in both looks', () => {
 // The news front page's paper (--newsprint in src/index.css) is a fixed
 // colour outside the tokens, by day (:root) and by night (.dark): the text
 // roles drawn on it hold AA on both.
-test('text on the newsprint passes by day and by night', () => {
+test('text on the newsprint passes by day, by night and in every theme', () => {
   const css = readFileSync(new URL('../../src/index.css', import.meta.url), 'utf8');
   const paper = (selector) => {
     const found = new RegExp(`${selector}\\s*\\{[^}]*--newsprint:\\s*(#[0-9A-Fa-f]{6})`).exec(css);
     assert.ok(found, `no --newsprint under ${selector}`);
     return found[1];
   };
+  const papers = { light: paper(':root'), dark: paper('\\.dark') };
   const failures = [];
-  for (const [mode, bg] of [['light', paper(':root')], ['dark', paper('\\.dark')]]) {
+  for (const { name, mode, semantic, extras } of LOOKS) {
+    const bg = extras.newsprint ?? papers[mode];
     for (const fg of ['fg', 'fg-2', 'fg-3', 'err', 'pen']) {
-      const ratio = contrastRatio(tokens.semantic[fg][mode], bg);
-      if (ratio < AA) failures.push(`${mode} ${fg} on ${bg}: ${ratio.toFixed(2)} < ${AA}`);
+      const ratio = contrastRatio(semantic[fg], bg);
+      if (ratio < AA) failures.push(`${name} ${fg} on ${bg}: ${ratio.toFixed(2)} < ${AA}`);
     }
   }
   assert.deepEqual(failures, []);
@@ -268,11 +296,43 @@ test('the word games\' letter edge keeps 3:1 on glass over every sky', () => {
   const alpha = { light: Number(m[1]) / 100, dark: Number(m[2]) / 100 };
   const failures = [];
   for (const sky of skyBackgrounds()) {
-    const glass = tokens.sky.glass[sky.mode];
+    const { glass } = sky.look;
     const card = composite(glass.fill, glass.alpha, sky.hex);
-    const edge = composite(tokens.semantic.fg[sky.mode], alpha[sky.mode], card);
+    const edge = composite(sky.look.semantic.fg, alpha[sky.look.mode], card);
     const ratio = contrastRatio(edge, card);
     if (ratio < 3) failures.push(`${sky.label}: ${ratio.toFixed(2)} < 3`);
+  }
+  assert.deepEqual(failures, []);
+});
+
+// The first page's path (index.css, .path-level-open, .path-mark-open): the
+// level's letters on an open mark, and the mark's blue edge around it.
+test('the open marks of the path are readable in every look', () => {
+  const css = readFileSync(new URL('../../src/index.css', import.meta.url), 'utf8');
+  const open = [...css.matchAll(/--draw-open:\s*(#[0-9A-Fa-f]{6})/g)].map((m) => m[1]);
+  assert.equal(open.length, 2);
+  const failures = [];
+  for (const { name, mode, semantic, extras } of LOOKS) {
+    const bg = extras['draw-open'] ?? open[mode === 'dark' ? 1 : 0];
+    if (contrastRatio(semantic.fg, bg) < AA) failures.push(`${name} letters`);
+    if (contrastRatio(semantic.accent, bg) < 3) failures.push(`${name} edge`);
+  }
+  assert.deepEqual(failures, []);
+});
+
+// The chosen item of a list on glass (--item-chosen): the sheet's fill in the
+// living sky. A dark theme's sheet has the colour of its glass, so it brings a
+// white tint of its own: text passes on it, and it can be told from the glass.
+test('the chosen item of a list is readable and visible in the dark themes', () => {
+  const failures = [];
+  const own = skyBackgrounds().filter((sky) => sky.look.extras['item-chosen']);
+  assert.equal(own.length, 9);
+  for (const { label, hex, look } of own) {
+    const alpha = Number(look.extras['item-chosen'].match(/^rgba\(255, 255, 255, ([\d.]+)\)$/)[1]);
+    const glass = composite(look.glass.fill, look.glass.alpha, hex);
+    const item = composite('#FFFFFF', alpha, glass);
+    if (contrastRatio(look.semantic.fg, item) < AA) failures.push(`${label} text`);
+    if (contrastRatio(item, glass) < 1.15) failures.push(`${label} item on glass`);
   }
   assert.deepEqual(failures, []);
 });

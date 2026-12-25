@@ -116,7 +116,7 @@ describe("SettingsLayout", () => {
     // Nothing claims to be the current page, but the first reads as chosen.
     const first = within(list()).getByRole("link", { name: "Profile" });
     expect(first).not.toHaveAttribute("aria-current");
-    expect(first.className).toMatch(/bg-\(--sheet-fill\)/);
+    expect(first.className).toMatch(/bg-\(--item-chosen\)/);
   });
 
   it("keeps a gap between the list's items, and a hovered item differs from the chosen one", () => {
@@ -126,11 +126,11 @@ describe("SettingsLayout", () => {
     expect(ul).toHaveClass("lg:grid", "lg:gap-1");
     const chosen = within(list()).getByRole("link", { name: "Profile" });
     const other = within(list()).getAllByRole("link").find((link) => link !== chosen);
-    // Chosen: the solid sheet pill with bold text, which hover does not change.
-    expect(chosen).toHaveClass("bg-(--sheet-fill)", "font-semibold");
+    // Chosen: a filled pill with bold text, which hover does not change.
+    expect(chosen).toHaveClass("bg-(--item-chosen)", "font-semibold");
     expect(chosen.className).not.toMatch(/hover:bg-/);
     // Another item: only a faint tint of that fill on hover, never the pill.
-    expect(other).toHaveClass("hover:bg-[color-mix(in_srgb,var(--sheet-fill)_40%,transparent)]");
+    expect(other).toHaveClass("hover:bg-[color-mix(in_srgb,var(--item-chosen)_40%,transparent)]");
     expect(other.className).not.toMatch(/(^|\s)bg-/);
     expect(other).not.toHaveClass("font-semibold");
   });

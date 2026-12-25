@@ -617,6 +617,13 @@
   border-radius: 9999px;
 }
 
+/* The chosen item of a list on glass (the Settings sections, the chats): the
+   sheet's fill. The dark themes (tokens.json) give it a lighter one, because
+   their sheet and their glass are the same colour. */
+:root {
+  --item-chosen: var(--sheet-fill);
+}
+
 /* The drawings of the first page (components/today/dashboard). One blue, on the
    sky and on glass: solid is what was practised, pale is what was not or is
    still to come. The night has its own steps, where lighter is more. */
@@ -1150,6 +1157,11 @@
 
   body {
     @apply bg-canvas text-fg transition-colors duration-200 font-sans antialiased;
+  }
+  /* Until React has drawn the sky (SkyBackdrop), the page is already the
+     colour of the theme: index.html has set the attributes. */
+  body:has(> #root:empty) {
+    background-color: var(--sky-field, var(--pp-canvas));
   }
 
   /* Scrollbar styling */

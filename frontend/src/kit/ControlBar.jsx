@@ -42,14 +42,13 @@ const SHORT = { en: "EN", fr: "FR" };
 /*
  * The board's controls: the time of day and the weather (the sky the frames
  * draw), the theme as Settings offers it, and the app language. Every frame
- * follows them. On wide screens the four groups stay on one line (scrolling
- * sideways if the window is narrower than the controls).
+ * follows them. On wide screens a group stays on one line.
  */
 export default function ControlBar({ state, onChange }) {
   const { t } = useTranslation();
   const set = (key) => (value) => onChange({ ...state, [key]: value });
   return (
-    <div className="glass-sheet sticky top-3 z-30 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-panel px-4 py-3 lg:flex-nowrap lg:overflow-x-auto">
+    <div className="glass-sheet sticky top-3 z-30 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-panel px-4 py-3">
       <Choice
         name="phase"
         legend={t("kit.controls.phase")}
@@ -70,8 +69,7 @@ export default function ControlBar({ state, onChange }) {
         value={state.theme}
         options={THEMES.map((key) => ({
           key,
-          label: key === "sky" ? t("settings.sky.follow") : t(`kit.phases.${key}`),
-          title: t(`settings.sky.${key === "sky" ? "follow" : key}`),
+          label: t(`settings.sky.themes.${key}`),
         }))}
         onChange={set("theme")}
       />

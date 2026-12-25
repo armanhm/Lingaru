@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { buildCss, buildArtifactTokens, mixHex } from './build.mjs';
+import { buildCss, buildArtifactTokens, buildThemes, lookOf, mixHex, themeColours } from './build.mjs';
 
 const tokens = JSON.parse(
   readFileSync(new URL('../../src/design/tokens.json', import.meta.url), 'utf8'),
@@ -182,4 +182,98 @@ test('emits the exam colours once, as variables and Tailwind colours', () => {
 test('lists the exam colours in the artifact tokens', () => {
   const names = buildArtifactTokens(tokens).color.tokens.map((t) => t.name);
   assert.ok(names.includes('exam-accent'));
+});
+
+// The themes a learner can choose beside the living sky (tokens.json
+// sky.themes). A theme is a sky of one colour, whatever the hour and the
+// weather, on one of the two modes; a dark one brings its own surfaces.
+const themeBlock = (id) => {
+  const at = css.indexOf(`:root[data-sky-phase="${id}"] {`);
+  assert.ok(at >= 0, `no block for ${id}`);
+  return css.slice(at, css.indexOf('}', at));
+};
+
+test('the seven themes have the colours of the design', () => {
+  assert.deepEqual(
+    themeColours(tokens).map((c) => [c.theme, c.mode, c.field, c.glow, c.glowOpacity, c.ground]),
+    [
+      ['afternoon', 'light', '#E2C4AB', '#F5E1C0', 0.7, '#F5EBE1'],
+      ['garden', 'light', '#A9C2B3', '#E9EDD6', 0.7, '#E9F0EA'],
+      ['lilac', 'light', '#BDB8D0', '#EEDFE6', 0.7, '#EEECF3'],
+      ['mist', 'light', '#C2C6CA', '#F4F2EE', 0.7, '#F0F1F2'],
+      ['charcoal', 'dark', '#1B1C1F', '#9A9DA4', 0.22, '#2A2B2F'],
+      ['black', 'dark', '#050506', '#6C707A', 0.14, '#0E0F11'],
+      ['forest', 'dark', '#10241D', '#A9CDB4', 0.22, '#1B372C'],
+    ],
+  );
+  const glass = ['charcoal', 'black', 'forest'].map((id) => lookOf(tokens, id));
+  assert.deepEqual(glass.map((l) => l.glass.fill), ['#121315', '#0E0F11', '#091812']);
+  assert.deepEqual(glass.map((l) => l.sheet.fill), ['#121315', '#0E0F11', '#091812']);
+  assert.deepEqual(glass.map((l) => l.menu.fill), ['#0A0B0C', '#000000', '#050F0B']);
+});
+
+test('each theme has one block, with no weather in it', () => {
+  for (const c of themeColours(tokens)) {
+    const block = themeBlock(c.theme);
+    assert.ok(block.includes(`--sky-field: ${c.field};`));
+    assert.ok(block.includes(`--sky-glow: ${c.glow};`));
+    assert.ok(block.includes(`--sky-ground: ${c.ground};`));
+    assert.ok(block.includes(`--sky-glow-opacity: ${c.glowOpacity};`));
+    assert.ok(!css.includes(`data-sky-phase="${c.theme}"][data-sky-weather`));
+  }
+});
+
+test('a light theme keeps the light surfaces: its block is the sky alone', () => {
+  for (const c of themeColours(tokens).filter((x) => x.mode === 'light')) {
+    assert.equal(themeBlock(c.theme).match(/--[a-z]/g).length, 4, c.theme);
+    assert.deepEqual(lookOf(tokens, c.theme).semantic, lookOf(tokens, 'light').semantic);
+  }
+});
+
+test("a dark theme keeps none of the night's blue surfaces, solid ones included", () => {
+  const night = lookOf(tokens, 'dark');
+  for (const c of themeColours(tokens).filter((x) => x.mode === 'dark')) {
+    const block = themeBlock(c.theme);
+    const look = lookOf(tokens, c.theme);
+    for (const v of [
+      '--glass-fill:', '--sheet-fill:', '--menu-fill:', '--menu-solid:', '--bubble-solid:',
+      '--pp-canvas:', '--pp-card:', '--pp-sheet:', '--pp-line:', '--pp-line-soft:',
+      '--color-surface-700:', '--color-surface-800:', '--color-surface-900:', '--color-surface-950:',
+      '--newsprint:', '--newsprint-line:', '--draw-open:', '--item-chosen:',
+    ]) {
+      assert.ok(block.includes(v), `${c.theme} lacks ${v}`);
+    }
+    const surfaces = (l) => [
+      l.glass.fill, l.sheet.fill, l.menu.fill, l.menu.solid,
+      l.semantic.canvas, l.semantic.card, l.semantic.sheet,
+    ];
+    for (const hex of surfaces(night)) assert.ok(!surfaces(look).includes(hex), `${c.theme} keeps ${hex}`);
+    // The bubble keeps the accent; its solid stand-in lies on the theme's own card.
+    const { bubble } = look;
+    assert.equal(bubble.fill, night.bubble.fill);
+    assert.ok(block.includes(`--bubble-solid: ${mixHex(look.semantic.card, bubble.fill, bubble.alpha)};`));
+    // One accent in every theme.
+    for (const role of ['accent', 'accent-strong', 'link-sky', 'on-accent']) {
+      assert.equal(look.semantic[role], night.semantic[role], role);
+    }
+  }
+});
+
+test('the list of themes is generated: the living sky, then light, then dark', async () => {
+  const text = buildThemes(tokens);
+  assert.equal(text, readFileSync(new URL('../../src/design/themes.js', import.meta.url), 'utf8'));
+  const { THEMES } = await import('../../src/design/themes.js');
+  assert.deepEqual(
+    THEMES.map((t) => `${t.id} ${t.mode}`),
+    [
+      'sky null', 'day light', 'afternoon light', 'garden light', 'lilac light', 'mist light',
+      'night dark', 'charcoal dark', 'black dark', 'forest dark',
+    ],
+  );
+  // `fixed` marks a sky of one colour; Day and Night keep the weather.
+  assert.deepEqual(THEMES.filter((t) => !t.fixed).map((t) => t.id), ['sky', 'day', 'night']);
+  // What a preview draws: Follow the sky shows four hours of its day.
+  assert.deepEqual(THEMES.map((t) => t.skies.length), [4, 1, 1, 1, 1, 1, 1, 1, 1, 1]);
+  assert.equal(THEMES[3].skies[0].field, tokens.sky.themes.garden.field);
+  assert.ok(!text.includes(String.fromCodePoint(0x2014)));
 });

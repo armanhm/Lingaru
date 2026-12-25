@@ -10,7 +10,7 @@
   "scenes": [
     {
       "type": "hook",
-      "lines": ["J'en parle, et j'y pense souvent.", "Comment choisir ?"],
+      "lines": ["J'en parle, et j'y pense.", "Comment choisir ?"],
       "options": ["J'[en|en] parle", "J'[y|y] pense"]
     },
     {
@@ -31,7 +31,7 @@
       "idea": "y",
       "lines": [
         "Le pronom y remplace un groupe avec à : une chose, pas une personne.",
-        "Pour un lieu : tu y es, ou tu y vas."
+        "Pour un lieu : tu y vas."
       ]
     },
     {
@@ -55,7 +55,7 @@
       "answer": 1,
       "answerIdea": "en",
       "think": 3,
-      "answerLines": ["Tu en joues, car on joue de quelque chose : du piano."]
+      "answerLines": ["Tu en joues : on joue de quelque chose."]
     },
     {
       "type": "outro",

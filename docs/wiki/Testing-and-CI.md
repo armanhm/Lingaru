@@ -1,8 +1,8 @@
 # Testing and CI
 
-> How Lingaru is tested locally and in GitHub Actions: backend pytest suite and lint, frontend token check, lint, unit and component tests and build, the screenshot sweep, Lighthouse, Playwright visual regression, Trivy image scan and Dependabot. Audience: anyone opening a PR.
+> How Lingaru is tested locally and in GitHub Actions: backend pytest suite and lint, frontend token check, lint, unit and component tests and build, signed-in smoke tests, the screenshot sweep, Lighthouse, Playwright visual regression, Trivy image scan and Dependabot. Audience: anyone opening a PR.
 
-**Code:** `backend/pytest.ini`, `backend/conftest.py`, `backend/config/settings/test.py`, `backend/pyproject.toml`, `frontend/playwright.config.js`, `frontend/vitest.config.js`, `frontend/scripts/{tokens,sweep,checks,icons}/`, `frontend/lighthouserc.json`, `.github/workflows/`, `.github/dependabot.yml` · **Spec:** [specs/infrastructure.md](../specs/infrastructure.md)
+**Code:** `backend/pytest.ini`, `backend/conftest.py`, `backend/config/settings/test.py`, `backend/pyproject.toml`, `frontend/playwright.config.js`, `frontend/playwright.smoke.config.js`, `frontend/e2e/`, `frontend/vitest.config.js`, `frontend/scripts/{tokens,sweep,checks,icons}/`, `frontend/lighthouserc.json`, `.github/workflows/`, `.github/dependabot.yml` · **Spec:** [specs/infrastructure.md](../specs/infrastructure.md)
 
 ## Overview
 
@@ -13,6 +13,7 @@ flowchart LR
   CH -->|backend or data files| BL[Backend lint: Ruff]
   CH -->|backend or data files| BT[Backend: check, makemigrations --check, pytest + coverage]
   CH -->|frontend files| FE[Frontend: tokens --check, ESLint, node:test, Vitest, vite build, check:build]
+  CH -->|frontend files| SM[Signed-in smoke tests: Playwright, made-up API]
   CH -->|Dockerfile or requirements| TV[Trivy image scan, advisory]
   CH -->|nginx files or the frontend lockfile| WI[Web image builds]
   PR -->|PR to main or dev, frontend files| LH[lighthouse.yml]
@@ -29,7 +30,8 @@ flowchart LR
 | Baselines | Committed Playwright screenshots in `frontend/e2e/__screenshots__/` |
 | Sweep | A local-only Playwright script (`npm run sweep`) that screenshots the whole app and measures contrast, overflow and computed styles; not part of CI |
 | Generated tokens | `src/design/tokens.css` and `design/paper.tokens.json`, generated from `src/design/tokens.json` and committed |
-| Advisory job | Runs and reports but never fails the pipeline (Trivy, Lighthouse) |
+| Smoke flow | A short path through the signed-in app in a real browser, with a made-up API (`frontend/e2e/smoke/`) |
+| Advisory job | Runs and reports but never fails the pipeline (Trivy findings) |
 
 ## How it works
 
@@ -87,6 +89,8 @@ npm run test:unit                     # node:test: lib, token and contrast, swee
 npm test                              # Vitest + Testing Library component tests
 npm run build
 npm run check:build                   # after build: the dev gallery is not in dist/
+npx playwright install chromium       # once, and after a new Playwright version: the browser of the next two
+npm run test:smoke                    # needs a build first; its own server on :5211 (SMOKE_PORT)
 npm run test:visual                   # needs a build first; boots vite preview on :4173
 npm run test:visual:update            # accept new baselines after an intentional UI change
 ```
@@ -99,7 +103,24 @@ npm run test:visual:update            # accept new baselines after an intentiona
 | Node unit tests | `npm run test:unit` | `node --test` over `src/lib/*.test.js`, `scripts/tokens/*.test.mjs`, `scripts/sweep/*.test.mjs` and `scripts/icons/*.test.mjs`: the save queue, the sheet route and mark helpers (including the 13-character limit on mark names), the token generator, the contrast ratios of every pair listed in `tokens.json` (fails if a pair drops below 4.5:1, or 3:1 for borders), the sweep's argument parsing and probe comparison, and the icon drawing rule (every drawing in `defs.js` is checked: see [Frontend Design System](Frontend-Design-System.md)). |
 | Token freshness | `npm run tokens -- --check` | Regenerates `tokens.css` and `paper.tokens.json` in memory from `tokens.json` and fails if the committed files differ. Fix with `npm run tokens`. |
 | Build guard | `npm run check:build` | After `npm run build`: fails if the marker `data-ui-gallery` is in any `dist/assets/*.js`, i.e. the dev-only `/dev/ui` gallery leaked into production. Also fails if a rule in `dist/assets/*.css` has only one of `backdrop-filter` and `-webkit-backdrop-filter`: in the source the prefixed line goes first, or the build drops the plain one. Exits with an error if `dist/assets` does not exist. |
+| Signed-in smoke tests | `npm run test:smoke` | See [Signed-in smoke tests](#signed-in-smoke-tests). |
 | Visual regression | `npm run test:visual` | See [Visual regression](#visual-regression). |
+
+### Signed-in smoke tests
+
+`frontend/e2e/smoke/signed-in.spec.js` walks through the built app in Chromium as a signed-in learner, six flows in under twenty seconds: signing in to Today; a chat message, its reply and its correction; a note that saves itself and is there when opened again; a mini game to its result; an exercise opened from Practice, answered and left; an expired token renewed unseen, then an ended session that asks to sign in and leads back to the page. No backend runs.
+
+| File | What it does |
+|---|---|
+| `e2e/support/mockApi.js` | The made-up API: an invented learner and answers in the backend's shapes. It keeps what is written to it for the length of a test. |
+| `e2e/support/smokeTest.js` | The `test` to import in a flow. It answers `/api` through `page.route`, starts signed in (`test.use({ signedIn: false })` turns that off) and fixes the clock. |
+| `e2e/support/server.mjs` | Serves `dist/` compressed as nginx does. It has no proxy, so a test can never reach a real backend. |
+
+A flow also fails when the app calls the API for something that has no mock (`calls without a mock`: add the route to `mockApi.js`), asks another site for anything but the fonts, or throws an error nothing catches. After the last step it waits until the page has come to rest, so a late call counts too.
+
+`backend/tests/test_smoke_mock.py` keeps the made-up API near the real one: it sends the same calls to both (the mock through `node`) and compares the statuses, refusals included, and the names of the fields. A new route in `mockApi.js` gets its call there. Not compared: the values, a part that one side leaves empty, and `GET /core/today/`, whose session the backend builds with a language model.
+
+A new flow finds things by role and name, waits for what shows (never for a time) and is worth its place only if its failure means the app is broken for everyone; details belong in component tests. In CI the trace of a failed flow is in the `smoke-traces` artifact: `npx playwright show-trace <trace.zip>`.
 
 ### Screenshot sweep
 
@@ -156,10 +177,11 @@ Celery: `config.settings.test` does not enable eager mode. Code paths that call 
 | | | `backend-lint`: Ruff check and format check (Python 3.12) | yes |
 | | | `backend`: `pip install -r requirements-dev.txt`, lock-file freshness check (`pip-compile`), `manage.py check`, `makemigrations --check --dry-run`, `pytest --cov=apps --cov=services`, PR coverage comment (`MishaKav/pytest-coverage-comment`) | yes |
 | | | `frontend`: one job, one `npm ci`: `npm run tokens -- --check`, `npm run lint`, `npm run test:unit`, `npm test`, `npm run build`, `npm run check:build` (Node version from `frontend/.nvmrc`) | yes |
+| | | `smoke`: in the Playwright image, `npm ci`, `npm run build`, `npm run test:smoke`; uploads the traces on failure (14 days) | yes |
 | | | `video`: `npm ci`, `npm test`, `npm run check` in `video/` (the lesson videos: script check, timings, theme; nothing is rendered; Node version from `video/.nvmrc`) | yes |
 | | | `security-scan`: build backend image, import its native modules, Trivy scan for CRITICAL/HIGH with known fixes, table output; on PRs only when the image's inputs change | no for findings (`exit-code: 0`); a failed build or import fails the job |
 | | | `web-image`: `docker build -f nginx/Dockerfile .` (the production web image, not pushed); on PRs only when `nginx/**`, the frontend lockfile, `frontend/.nvmrc` or `.dockerignore` change | yes |
-| `lighthouse.yml` | PR to `main`, `dev` that touches `frontend/`; manual; superseded runs are cancelled | build, `lhci autorun` on `/login`, `/register` (desktop preset); scores written to the step summary | no (`\|\| true`) |
+| `lighthouse.yml` | PR to `main`, `dev` that touches `frontend/`; manual; superseded runs are cancelled | build, Lighthouse on `/login`, `/register` and `/today` signed in (desktop preset); scores written to the step summary | yes for the script size and accessibility, for the PR check; the other scores only warn |
 | `visual-regression.yml` | PR to `main`, `dev` that touches `frontend/`; manual; superseded runs are cancelled | install Chromium, build, `npm run test:visual`; uploads `playwright-report/` on failure (14 days) | yes, for the PR check |
 | `deploy.yml` | `CI` completed on `main`; manual | SSH deploy, see [Deployment and Operations](Deployment-and-Operations.md) | n/a |
 
@@ -174,15 +196,16 @@ On pull requests, the `changes` job classifies the changed files and each other 
 | `backend/**`, `data/**` | `backend-lint`, `backend` |
 | `backend/Dockerfile`, `backend/requirements*` | `backend-lint`, `backend`, `security-scan` |
 | `.dockerignore` | `backend-lint`, `backend`, `security-scan`, `web-image` |
-| `frontend/**` | `frontend` |
-| `frontend/package.json`, `frontend/package-lock.json`, `frontend/.nvmrc` | `frontend`, `web-image` |
+| `frontend/**` | `frontend`, `smoke` |
+| `frontend/package.json`, `frontend/package-lock.json`, `frontend/.nvmrc` | `frontend`, `smoke`, `web-image` |
 | `nginx/**` | `web-image` |
 | `video/**` | `video` |
-| `frontend/src/design/tokens.json` | `frontend`, `video` |
+| `frontend/src/design/tokens.json` | `frontend`, `smoke`, `video` |
+| `frontend/e2e/support/mockApi.js` | `backend-lint`, `backend`, `frontend`, `smoke` |
 | `data/grammar_booster_fr.json` | `backend-lint`, `backend`, `video` |
 | `.github/workflows/ci.yml` | all |
 | `docs/**`, `scripts/**`, other `.github/**` files, `*.md`, `LICENSE`, `.gitignore` | none |
-| anything else (for example `docker-compose.yml`) | `backend-lint`, `backend`, `frontend` |
+| anything else (for example `docker-compose.yml`) | `backend-lint`, `backend`, `frontend`, `smoke` |
 
 If the file list cannot be read (API error) or the pull request changes 3000 or more files, every job runs.
 
@@ -192,14 +215,29 @@ CI env for the backend job: `DJANGO_SETTINGS_MODULE=config.settings.test`, a dum
 
 ### Lighthouse
 
-`frontend/lighthouserc.json` serves `./dist` statically and audits `http://localhost/login` and `/register` once each.
+`frontend/lighthouserc.json` audits `/login`, `/register` and `/today` once each. `e2e/support/server.mjs --signed-in` serves the built app with the made-up API of the [smoke tests](#signed-in-smoke-tests) and stores that learner's tokens as `/today` opens. `npm run check:lighthouse` then fails if a page ended at another address (the sign-in form), if a request to the app or its API failed (an error state, a call without a mock) or if the page threw an error: such a page loads less script and would pass every budget. If Chrome or Lighthouse itself crashes, the workflow tries once more.
 
-| Category | Threshold | Level |
+On your own computer (it needs Chrome):
+
+```bash
+cd frontend
+npm run build
+npx @lhci/cli@0.14.x collect          # its own server on :5211; writes .lighthouseci/ (git-ignored)
+npm run check:lighthouse
+npx @lhci/cli@0.14.x assert           # the budgets
+```
+
+| What | Limit | Level |
 |---|---|---|
-| Performance | 0.70 | warn |
+| Scripts on `/today`, compressed | 300,000 bytes (281,477 on 25 December 2026) | error |
+| Scripts on `/login` and `/register`, compressed | 270,000 bytes (253,312 on 25 December 2026) | error |
 | Accessibility | 0.85 | error |
+| Performance | 0.70 | warn |
 | Best practices | 0.80 | warn |
 | SEO | 0.80 | warn |
+| Errors in the console | none | warn |
+
+The script size is the same in every run of a build, so it can fail a pull request. The performance score is not (0.82 to 1.00 for the same build on one laptop), so it only warns. When a budget fails, first look for a library or a page that joined the first load; raise the limit only for a growth that is wanted.
 
 Reports upload to Lighthouse `temporary-public-storage`.
 
@@ -220,7 +258,7 @@ The `security-scan` job builds `backend/Dockerfile` as `lingaru-backend:scan` an
 | Ecosystem | Directory | Ignored |
 |---|---|---|
 | pip | `/backend` | nothing (own PR, outside the group) |
-| npm | `/frontend` | ESLint and `@eslint/js` majors; `@playwright/test` entirely (its version is tied to the visual-regression container image) |
+| npm | `/frontend` | ESLint and `@eslint/js` majors; `@playwright/test` entirely (its version is tied to the container image of the visual regression and the smoke tests) |
 | npm | `/video` | nothing (own monthly PR, outside the group, so all Remotion packages move together) |
 | github-actions | `/` | nothing |
 | docker | `/backend` | Python image major and minor versions |
@@ -254,11 +292,11 @@ The combined PR includes major versions. If one update in it breaks CI, take tha
 
 ## Known gaps
 
-- Trivy and Lighthouse are advisory and never fail a build.
+- Trivy findings are advisory and never fail a build; nor do the Lighthouse scores for performance, best practices and SEO.
 - No dependency audit step (`pip-audit` / `npm audit`) in CI.
 - Visual regression covers only two public pages; the sweep covers the rest but runs by hand, not in CI.
 - Vitest covers the `components/ui/` library, the toast context, the shell and one Settings test; most pages have no component tests.
-- No end-to-end tests against a running backend.
+- No end-to-end tests against a running backend: the smoke tests use a made-up API.
 - The `backend` job's lock check runs pip-compile with the pip-tools version Dependabot documents (7.5.3). If a Dependabot pip PR ever fails it (for example after Dependabot moves to a newer pip-tools), regenerate the lock by hand (command in [Deployment and Operations](Deployment-and-Operations.md#updating-the-dependency-lock)) and push to the PR branch.
 - GitHub Actions are pinned by tag rather than commit SHA, except the Trivy action, which is pinned to the commit of a release.
 - The README describes CI steps (filesystem Trivy scan, Playwright e2e in CI) that differ from the workflows above.

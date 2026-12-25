@@ -287,7 +287,9 @@ def test_the_real_file_validates_and_a_drilled_topic_has_six_drills_or_more():
     assert len(drilled) >= 27
     for slug, drills in drilled.items():
         assert len(drills) >= 6, slug
-        assert {d["type"] for d in drills} >= {"fill_blank", "mcq"}, slug
+        types = {d["type"] for d in drills}
+        assert "mcq" in types, slug
+        assert types - {"mcq"}, slug  # and at least one typed answer
 
 
 @pytest.mark.django_db

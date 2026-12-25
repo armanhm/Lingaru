@@ -10,8 +10,8 @@ a changed drill is updated in place, a new one is created, one no longer listed
 is deleted. A topic without a `drills` key keeps the drills it has.
 
 The file also holds the eleven starter topics that the retired `seed_grammar` command
-used to load, with the same slugs, orders and drill prompts, so a database filled by
-that command keeps its rows and its learners' history.
+used to load, with the same slugs and orders and, for most drills, the same prompt, so a
+database filled by that command keeps its topics and its learners' history.
 """
 
 import json

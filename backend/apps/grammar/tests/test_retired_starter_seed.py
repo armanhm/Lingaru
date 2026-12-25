@@ -2,7 +2,8 @@
 
 An existing database was filled by the old command. The booster loader has to take its
 eleven topics over without touching a learner's history: same topics in the same place,
-same drill rows, every answer still linked to its drill. `retired_seed_grammar_drills.json`
+same rows for every drill whose prompt did not change, each answer still linked to its
+drill. The prompts reworded since (REWORDED) are the only new rows. `retired_seed_grammar_drills.json`
 is a frozen copy of the drills the old command wrote; migration 0003 holds its lessons.
 """
 
@@ -50,6 +51,62 @@ OLD_PLACE = {
     "definite-articles": ("autres-points-frequents", 42),
     "partitive-articles": ("autres-points-frequents", 46),
 }
+# Starter drills whose prompt was reworded after the move: a new prompt is a new row.
+REWORDED = {
+    "passe-compose-avoir": {
+        "Hier, je _____ (manger) une pizza.": "Hier, vous _____ (manger) une pizza.",
+        "Tu _____ (finir) tes devoirs ?": "Tu _____ (finir, au passé composé) tes devoirs ?",
+        "Elle _____ (voir) ce film deux fois.": "Elle _____ (voir, au passé composé) ce film deux fois.",
+        "Ils _____ (faire) leurs devoirs ce matin.": "Ils _____ (faire, au passé composé) leurs devoirs ce matin.",
+    },
+    "passe-compose-etre": {
+        "Les enfants _____ (rester) à la maison.": "Les enfants _____ (rester, au passé composé) à la maison.",
+        "Nous _____ (partir) à 8 heures.": "Hier, Paul et moi, nous _____ (partir) à 8 heures.",
+        "Mes amis _____ (venir) me voir.": "Mes amis _____ (venir, au passé composé) me voir.",
+    },
+    "imparfait": {
+        "Il _____ (faire) très chaud cet été-là.": "Il _____ (faire, à l'imparfait) très chaud cet été-là.",
+        "Nous _____ (manger) toujours à 19h.": "Nous _____ (manger, à l'imparfait) toujours à 19h.",
+        "Trouve l'erreur : « Quand j'avais 10 ans, j'ai habité à Lyon. »": "Trouve l'erreur : « Quand il avait 10 ans, il habite à Lyon. »",
+        "Hier, tu _____ (avoir) raison.": "Hier, tu _____ (avoir, à l'imparfait) raison.",
+    },
+    "futur-simple": {
+        "Demain, je _____ (parler) avec lui.": "Demain, je _____ (parler, au futur simple) avec lui.",
+        "Nous _____ (être) à Paris la semaine prochaine.": "Nous _____ (être, au futur simple) à Paris la semaine prochaine.",
+        "Tu _____ (avoir) ton diplôme bientôt.": "Tu _____ (avoir, au futur simple) ton diplôme bientôt.",
+        "Ils _____ (pouvoir) le faire demain.": "Ils _____ (pouvoir, au futur simple) le faire demain.",
+        "Vous _____ (voir) la différence.": "Vous _____ (voir, au futur simple) la différence.",
+    },
+    "indirect-object-pronouns": {
+        "Utilise un pronom : « Il offre des fleurs à sa femme. »": "Remplace « à sa femme » par un pronom : « Il offre des fleurs à sa femme. »",
+    },
+    "ne-pas": {
+        "Trouve l'erreur : « Je ne mange. »": "Corrige la phrase avec « pas » : « Je ne mange. »",
+    },
+    "questions": {
+        "_____ tu viens avec nous ?": "_____ tu viens avec nous ? (question neutre, réponse par oui ou non)",
+        "Trouve l'erreur : « Va il à Paris ? »": "Corrige la phrase : « Va il à Paris ? »",
+        "_____ -tu (vouloir) un café ?": "_____ -tu (vouloir, au présent) un café ?",
+    },
+    "definite-articles": {
+        "_____ enfants jouent au parc.": "_____ enfants jouent au parc. (article défini)",
+        "J'aime _____ musique classique.": "J'aime _____ musique classique. (article défini)",
+        "_____ amour est important.": "_____ amour est important. (article défini)",
+    },
+    "partitive-articles": {
+        "Elle achète _____ pommes.": "Elle achète _____ pommes. (article, quantité non précisée)",
+        "Il y a _____ confiture sur la table.": "Il y a _____ confiture sur la table. (article partitif)",
+        "Nous n'avons pas _____ argent.": "Nous n'avons pas _____ argent. (article partitif)",
+    },
+}
+# Same prompt, so same row, with a corrected answer, type or options.
+CORRECTED = {
+    "Trouve l'erreur : « Hier, j'ai allé au marché. »",
+    "Trouve l'erreur : « Je vois lui chaque jour. »",
+    "Trouve l'erreur : « Le école est grande. »",
+    "Choisis : « Je voudrais ___ pain. »",
+    "Je _____ comprends _____ .",
+}
 LESSON_FIELDS = (
     "title",
     "cefr_level",
@@ -84,10 +141,32 @@ def _topic_rows():
     return list(GrammarTopic.objects.filter(slug__in=OLD_PLACE).order_by("id").values(*fields))
 
 
-def _drill_rows():
-    fields = ("id", "topic_id", "type", "prompt", "correct_answer", "options")
-    drills = GrammarDrillItem.objects.filter(topic__slug__in=OLD_PLACE)
-    return list(drills.order_by("id").values(*fields))
+def _drills():
+    return GrammarDrillItem.objects.filter(topic__slug__in=OLD_PLACE)
+
+
+def _kept_prompts():
+    return {(s, d["prompt"]) for s in OLD_DRILLS for d in OLD_DRILLS[s]} - {
+        (s, old) for s in REWORDED for old in REWORDED[s]
+    }
+
+
+def _kept_rows():
+    """Every drill whose prompt did not change, as (id, topic, prompt) and its content."""
+    rows = {}
+    for d in _drills().select_related("topic"):
+        if (d.topic.slug, d.prompt) in _kept_prompts():
+            content = None if d.prompt in CORRECTED else (d.type, d.correct_answer, d.options)
+            rows[d.id] = (d.topic_id, d.prompt, content)
+    return rows
+
+
+def _answer_links():
+    return dict(GrammarAnswer.objects.values_list("id", "drill_item_id"))
+
+
+def _links_to_kept(links, kept):
+    return {answer: drill if drill in kept else None for answer, drill in links.items()}
 
 
 @pytest.fixture
@@ -113,24 +192,32 @@ def old_database(db):
 @pytest.mark.django_db
 @pytest.mark.parametrize("args", [(), ("--force",), ("--reset",)])
 def test_the_loader_takes_over_an_old_database_and_keeps_its_history(old_database, args):
-    topics, drills = _topic_rows(), _drill_rows()
-    answers = list(GrammarAnswer.objects.order_by("id").values())
+    topics, kept, links = _topic_rows(), _kept_rows(), _answer_links()
+    old_ids = set(_drills().values_list("id", flat=True))
     sessions = list(GrammarSession.objects.order_by("id").values())
     mastery = list(GrammarMastery.objects.order_by("id").values())
-    assert (len(topics), len(drills), len(answers)) == (11, 90, 90)
+    reworded = {(s, new) for s in REWORDED for new in REWORDED[s].values()}
+    assert (len(topics), len(old_ids), len(links)) == (11, 90, 90)
+    assert len(kept) == 90 - len(reworded)
 
     _load(*args)
 
     assert _topic_rows() == topics
-    assert _drill_rows() == drills
-    assert list(GrammarAnswer.objects.order_by("id").values()) == answers
-    assert not GrammarAnswer.objects.filter(drill_item=None).exists()
+    assert _kept_rows() == kept
+    # Every answer stays; only those to a reworded drill lose their link.
+    assert _answer_links() == _links_to_kept(links, kept)
     assert list(GrammarSession.objects.order_by("id").values()) == sessions
     assert list(GrammarMastery.objects.order_by("id").values()) == mastery
+    # The reworded drills are the only new rows, and the only old ones gone.
+    new_rows = _drills().exclude(id__in=kept)
+    assert set(new_rows.values_list("topic__slug", "prompt")) == reworded
+    assert _drills().count() == 90
 
     # Loading again changes nothing.
+    ids = set(_drills().values_list("id", flat=True))
     _load(*args)
-    assert (_topic_rows(), _drill_rows()) == (topics, drills)
+    assert (_topic_rows(), _kept_rows()) == (topics, kept)
+    assert set(_drills().values_list("id", flat=True)) == ids
 
 
 @pytest.mark.django_db
@@ -150,7 +237,8 @@ def test_a_fresh_load_gives_what_the_old_command_gave():
         topic = GrammarTopic.objects.select_related("category").get(slug=slug, language="fr")
         assert (topic.category.slug, topic.order) == place
         assert {f: getattr(topic, f) for f in LESSON_FIELDS} == _old_lesson(slug), slug
-        assert [d["prompt"] for d in OLD_DRILLS[slug]] == list(
+        renamed = REWORDED.get(slug, {})
+        assert [renamed.get(d["prompt"], d["prompt"]) for d in OLD_DRILLS[slug]] == list(
             topic.drills.order_by("id").values_list("prompt", flat=True)
         )
 
@@ -161,12 +249,12 @@ def test_reset_keeps_a_topic_answered_only_in_a_diagnostic(old_database):
     # drill leads back to the topic.
     GrammarMastery.objects.all().delete()
     GrammarSession.objects.update(topic=None, mode="diagnostic")
-    drills = _drill_rows()
+    kept, links = _kept_rows(), _answer_links()
 
     _load("--reset")
 
-    assert _drill_rows() == drills
-    assert not GrammarAnswer.objects.filter(drill_item=None).exists()
+    assert _kept_rows() == kept
+    assert _answer_links() == _links_to_kept(links, kept)
 
 
 # ── A topic's place in its category ─────────────────────────────────

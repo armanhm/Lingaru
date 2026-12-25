@@ -47,21 +47,21 @@
           "drills": [
             {
               "type": "fill_blank",
-              "prompt": "Hier, je _____ (manger) une pizza.",
-              "correct_answer": "ai mangé",
-              "explanation": "Manger prend avoir et son participe est « mangé ». Devant « ai », « je » devient « j' » : tu écris « j'ai mangé ».",
+              "prompt": "Hier, vous _____ (manger) une pizza.",
+              "correct_answer": "avez mangé",
+              "explanation": "Manger prend avoir et son participe est « mangé ». Avec « vous », tu écris « avez mangé ».",
               "difficulty": 1
             },
             {
               "type": "fill_blank",
-              "prompt": "Tu _____ (finir) tes devoirs ?",
+              "prompt": "Tu _____ (finir, au passé composé) tes devoirs ?",
               "correct_answer": "as fini",
               "explanation": "Finir prend avoir, et les verbes en -ir comme finir ont un participe en -i : tu écris « tu as fini ».",
               "difficulty": 1
             },
             {
               "type": "fill_blank",
-              "prompt": "Elle _____ (voir) ce film deux fois.",
+              "prompt": "Elle _____ (voir, au passé composé) ce film deux fois.",
               "correct_answer": "a vu",
               "explanation": "Voir a un participe irrégulier : « vu ». Avec avoir, tu dis « elle a vu ».",
               "difficulty": 2
@@ -122,13 +122,13 @@
             {
               "type": "error_detect",
               "prompt": "Trouve l'erreur : « Hier, j'ai allé au marché. »",
-              "correct_answer": "ai allé",
+              "correct_answer": "ai",
               "explanation": "Aller se conjugue avec être, pas avec avoir : tu dis « je suis allé » ou « je suis allée ».",
               "difficulty": 2
             },
             {
               "type": "fill_blank",
-              "prompt": "Ils _____ (faire) leurs devoirs ce matin.",
+              "prompt": "Ils _____ (faire, au passé composé) leurs devoirs ce matin.",
               "correct_answer": "ont fait",
               "explanation": "Faire a un participe irrégulier : « fait ». Avec « ils », tu mets « ont » : « ils ont fait ».",
               "difficulty": 2
@@ -181,16 +181,16 @@
             },
             {
               "type": "fill_blank",
-              "prompt": "Les enfants _____ (rester) à la maison.",
+              "prompt": "Les enfants _____ (rester, au passé composé) à la maison.",
               "correct_answer": "sont restés",
               "explanation": "Rester prend être. « Les enfants » est au masculin pluriel : tu ajoutes un -s à « resté ».",
               "difficulty": 1
             },
             {
               "type": "fill_blank",
-              "prompt": "Nous _____ (partir) à 8 heures.",
+              "prompt": "Hier, Paul et moi, nous _____ (partir) à 8 heures.",
               "correct_answer": "sommes partis",
-              "explanation": "Partir prend être. Avec « nous », tu mets « sommes », et le participe prend un -s : « partis » (« parties » pour un groupe de femmes).",
+              "explanation": "Partir prend être. Avec « nous », tu mets « sommes ». Paul est un homme : le participe est au masculin pluriel.",
               "difficulty": 2
             },
             {
@@ -235,7 +235,7 @@
             },
             {
               "type": "fill_blank",
-              "prompt": "Mes amis _____ (venir) me voir.",
+              "prompt": "Mes amis _____ (venir, au passé composé) me voir.",
               "correct_answer": "sont venus",
               "explanation": "Venir prend être et son participe est « venu ». « Mes amis » est au pluriel : tu ajoutes un -s.",
               "difficulty": 2
@@ -284,16 +284,16 @@
             },
             {
               "type": "fill_blank",
-              "prompt": "Il _____ (faire) très chaud cet été-là.",
+              "prompt": "Il _____ (faire, à l'imparfait) très chaud cet été-là.",
               "correct_answer": "faisait",
               "explanation": "Tu décris le temps qu'il faisait : c'est l'imparfait. Pars de « nous faisons » : fais- + -ait.",
               "difficulty": 1
             },
             {
               "type": "fill_blank",
-              "prompt": "Nous _____ (manger) toujours à 19h.",
+              "prompt": "Nous _____ (manger, à l'imparfait) toujours à 19h.",
               "correct_answer": "mangions",
-              "explanation": "« Toujours » marque une habitude : tu mets l'imparfait. Devant -ions, manger ne garde pas le e : « mangions ».",
+              "explanation": "Ici, « toujours » marque une habitude du passé : tu mets l'imparfait. Devant -ions, manger ne garde pas le e : « mangions ».",
               "difficulty": 2
             },
             {
@@ -331,14 +331,14 @@
             },
             {
               "type": "error_detect",
-              "prompt": "Trouve l'erreur : « Quand j'avais 10 ans, j'ai habité à Lyon. »",
-              "correct_answer": "ai habité",
-              "explanation": "Avoir dix ans et habiter à Lyon décrivent une situation du passé, sans début ni fin précis : tu mets l'imparfait, « j'habitais ».",
-              "difficulty": 3
+              "prompt": "Trouve l'erreur : « Quand il avait 10 ans, il habite à Lyon. »",
+              "correct_answer": "habite",
+              "explanation": "« Quand il avait 10 ans » parle du passé : tu mets l'imparfait, « il habitait ».",
+              "difficulty": 2
             },
             {
               "type": "fill_blank",
-              "prompt": "Hier, tu _____ (avoir) raison.",
+              "prompt": "Hier, tu _____ (avoir, à l'imparfait) raison.",
               "correct_answer": "avais",
               "explanation": "« Avoir raison » décrit ici un état dans le passé : tu mets l'imparfait, av- + -ais.",
               "difficulty": 2
@@ -552,21 +552,21 @@
           "drills": [
             {
               "type": "fill_blank",
-              "prompt": "Demain, je _____ (parler) avec lui.",
+              "prompt": "Demain, je _____ (parler, au futur simple) avec lui.",
               "correct_answer": "parlerai",
               "explanation": "Pour un verbe en -er, tu prends l'infinitif et tu ajoutes la terminaison du futur : parler + -ai.",
               "difficulty": 1
             },
             {
               "type": "fill_blank",
-              "prompt": "Nous _____ (être) à Paris la semaine prochaine.",
+              "prompt": "Nous _____ (être, au futur simple) à Paris la semaine prochaine.",
               "correct_answer": "serons",
               "explanation": "Être a un radical irrégulier au futur : ser-. Avec « nous », tu ajoutes -ons : « serons ».",
               "difficulty": 1
             },
             {
               "type": "fill_blank",
-              "prompt": "Tu _____ (avoir) ton diplôme bientôt.",
+              "prompt": "Tu _____ (avoir, au futur simple) ton diplôme bientôt.",
               "correct_answer": "auras",
               "explanation": "Avoir a un radical irrégulier au futur : aur-. Avec « tu », la terminaison est -as : « auras ».",
               "difficulty": 1
@@ -606,14 +606,14 @@
             },
             {
               "type": "fill_blank",
-              "prompt": "Ils _____ (pouvoir) le faire demain.",
+              "prompt": "Ils _____ (pouvoir, au futur simple) le faire demain.",
               "correct_answer": "pourront",
               "explanation": "Pouvoir a le radical pourr- au futur, avec deux r. Avec « ils », tu ajoutes -ont : « pourront ».",
               "difficulty": 2
             },
             {
               "type": "fill_blank",
-              "prompt": "Vous _____ (voir) la différence.",
+              "prompt": "Vous _____ (voir, au futur simple) la différence.",
               "correct_answer": "verrez",
               "explanation": "Voir a le radical verr- au futur, avec deux r. Avec « vous », tu ajoutes -ez : « verrez ».",
               "difficulty": 2
@@ -920,9 +920,9 @@
           "drills": [
             {
               "type": "fill_blank",
-              "prompt": "Il faut que tu _____ (finir) ton travail avant ce soir.",
-              "correct_answer": "finisses",
-              "explanation": "Tu pars de « ils finissent », tu enlèves -ent et tu ajoutes -es : « que tu finisses ».",
+              "prompt": "Il faut que tu _____ (choisir) un cadeau pour Léa.",
+              "correct_answer": "choisisses",
+              "explanation": "Tu pars de « ils choisissent », tu enlèves -ent et tu ajoutes -es : « que tu choisisses ».",
               "difficulty": 1
             },
             {
@@ -1136,7 +1136,7 @@
           "cefr_level": "A2",
           "summary": "Mode de l'ordre, du conseil et de la demande. Trois personnes seulement : tu, nous, vous.",
           "formula": "présent de l'indicatif sans le pronom sujet (et sans -s à la 2e pers. des verbes en -er)",
-          "explanation": "L'impératif sert à donner un ordre, un conseil, une instruction ou faire une suggestion. Il n'a que trois formes : la 2e personne du singulier (*tu*), et les deux du pluriel (*nous, vous*).\n\n### Quand l'utiliser ?\n- **Ordre direct** : *Ferme la porte !*\n- **Conseil ou invitation** : *Prends ton temps. Venez chez nous.*\n- **Instructions** (recettes, modes d'emploi) : *Mélangez la farine et les œufs.*\n- **Suggestion incluant le locuteur** (forme en *nous*) : *Allons-y ! Partons tôt.*\n\n### Comment le former ?\n- On part du présent de l'indicatif, on **supprime le pronom sujet**.\n- À la 2e personne du singulier des verbes en *-er* (et de *aller*), on **supprime le -s** : *tu parles → parle ! tu vas → va !*\n- *parler → parle, parlons, parlez*\n- *finir → finis, finissons, finissez*\n- *prendre → prends, prenons, prenez*\n- Verbes irréguliers : *être (sois, soyons, soyez)*, *avoir (aie, ayons, ayez)*, *savoir (sache, sachons, sachez)*, *vouloir (veuille, veuillons, veuillez)*.\n\n### Place des pronoms\n- **Impératif affirmatif** : pronom **après** le verbe, relié par un trait d'union. *Dis-le ! Donne-moi le livre ! Lève-toi !*\n  - À l'affirmatif, *me* et *te* deviennent *moi* et *toi*. *Donne-le-moi.*\n  - Avec plusieurs pronoms, l'ordre est : COD puis COI (sauf 1re/2e personne). *Dis-le-moi. Donne-le-lui.*\n- **Impératif négatif** : pronom **avant** le verbe, ordre normal. *Ne le dis pas ! Ne te lève pas ! Ne me le donne pas !*\n\n### Pièges fréquents\n- *Va → vas-y* : on ajoute un *-s* devant *y* et *en* pour la prononciation (*va* + *y* → *vas-y*, *parle* + *en* → *parles-en*).\n- Le verbe pronominal à l'impératif affirmatif a *toi/nous/vous* après : *Lève-toi ! Levons-nous ! Levez-vous !*\n- Au négatif, on revient à l'ordre normal : *Ne te lève pas !*",
+          "explanation": "L'impératif sert à donner un ordre, un conseil, une instruction ou faire une suggestion. Il n'a que trois formes : la 2e personne du singulier (*tu*), et les deux du pluriel (*nous, vous*).\n\n### Quand l'utiliser ?\n- **Ordre direct** : *Ferme la porte !*\n- **Conseil ou invitation** : *Prends ton temps. Venez chez nous.*\n- **Instructions** (recettes, modes d'emploi) : *Mélangez la farine et les œufs.*\n- **Suggestion incluant le locuteur** (forme en *nous*) : *Allons-y ! Partons tôt.*\n\n### Comment le former ?\n- On part du présent de l'indicatif, on **supprime le pronom sujet**.\n- À la 2e personne du singulier des verbes en *-er* (et de *aller*), on **supprime le -s** : *tu parles → parle ! tu vas → va !*\n- *parler → parle, parlons, parlez*\n- *finir → finis, finissons, finissez*\n- *prendre → prends, prenons, prenez*\n- Verbes irréguliers : *être (sois, soyons, soyez)*, *avoir (aie, ayons, ayez)*, *savoir (sache, sachons, sachez)*, *vouloir (veuille, veuillons, veuillez)*.\n\n### Place des pronoms\n- **Impératif affirmatif** : pronom **après** le verbe, relié par un trait d'union. *Dis-le ! Donne-moi le livre ! Lève-toi !*\n  - À l'affirmatif, *me* et *te* deviennent *moi* et *toi*. *Donne-le-moi.*\n  - Avec plusieurs pronoms, l'ordre est : COD puis COI. *Dis-le-moi. Donne-le-lui.*\n- **Impératif négatif** : pronom **avant** le verbe, ordre normal. *Ne le dis pas ! Ne te lève pas ! Ne me le donne pas !*\n\n### Pièges fréquents\n- *Va → vas-y* : on ajoute un *-s* devant *y* et *en* pour la prononciation (*va* + *y* → *vas-y*, *parle* + *en* → *parles-en*).\n- Le verbe pronominal à l'impératif affirmatif a *toi/nous/vous* après : *Lève-toi ! Levons-nous ! Levez-vous !*\n- Au négatif, on revient à l'ordre normal : *Ne te lève pas !*",
           "examples": [
             {
               "fr": "Ferme la porte, s'il te plaît.",
@@ -1217,7 +1217,7 @@
                 "Donne-la-lui !"
               ],
               "correct_answer": "Donne-le-lui !",
-              "explanation": "À l'impératif affirmatif, tu mets le COD (« le ») avant le COI (« lui »), avec deux traits d'union.",
+              "explanation": "À l'impératif affirmatif, tu mets le COD (« le ») avant le COI (« lui »), avec deux traits d'union. « Le livre » est masculin : « le ».",
               "difficulty": 3
             }
           ]
@@ -1582,7 +1582,7 @@
             {
               "type": "error_detect",
               "prompt": "Trouve l'erreur : « Je vois lui chaque jour. »",
-              "correct_answer": "vois lui",
+              "correct_answer": "lui",
               "explanation": "Voir se construit sans « à » : tu emploies un pronom COD, placé avant le verbe, « Je le vois chaque jour. »",
               "difficulty": 2
             },
@@ -1692,7 +1692,7 @@
             },
             {
               "type": "transform",
-              "prompt": "Utilise un pronom : « Il offre des fleurs à sa femme. »",
+              "prompt": "Remplace « à sa femme » par un pronom : « Il offre des fleurs à sa femme. »",
               "correct_answer": "Il lui offre des fleurs.",
               "explanation": "Offrir quelque chose à quelqu'un : tu remplaces « à sa femme » par « lui », placé avant le verbe.",
               "difficulty": 2
@@ -1888,7 +1888,7 @@
                 "J'ai un ami qui la mère est médecin."
               ],
               "correct_answer": "J'ai un ami dont la mère est médecin.",
-              "explanation": "C'est la mère de cet ami : tu mets « dont ». Il remplace déjà « sa », donc tu écris « dont la mère ».",
+              "explanation": "C'est la mère de cet ami : tu mets « dont ». Il exprime déjà ce lien, donc tu écris « la mère », pas « sa mère ».",
               "difficulty": 3
             }
           ]
@@ -1988,9 +1988,9 @@
           "drills": [
             {
               "type": "fill_blank",
-              "prompt": "Tu as des frères ? Oui, j'_____ ai deux.",
+              "prompt": "Tu as des stylos ? Oui, j'_____ ai trois.",
               "correct_answer": "en",
-              "explanation": "« En » remplace « des frères » et tu gardes le nombre après le verbe : « j'en ai deux ».",
+              "explanation": "« En » remplace « des stylos » et tu gardes le nombre après le verbe : « j'en ai trois ».",
               "difficulty": 1
             },
             {
@@ -2188,7 +2188,7 @@
             },
             {
               "type": "fill_blank",
-              "prompt": "Mes cousins habitent à Lyon : cette année, nous fêtons Noël chez _____.",
+              "prompt": "Mes cousins nous invitent à Lyon : cette année, nous fêtons Noël chez _____.",
               "correct_answer": "eux",
               "explanation": "Après « chez », tu mets un pronom tonique. « Mes cousins » est au masculin pluriel : « eux ».",
               "difficulty": 2
@@ -3064,8 +3064,14 @@
               "difficulty": 1
             },
             {
-              "type": "fill_blank",
+              "type": "mcq",
               "prompt": "Je _____ comprends _____ .",
+              "options": [
+                "pas, ne",
+                "ne, pas",
+                "non, pas",
+                "ne, de"
+              ],
               "correct_answer": "ne, pas",
               "explanation": "Il te faut les deux mots : « ne » avant le verbe, « pas » après.",
               "difficulty": 1
@@ -3091,9 +3097,9 @@
               "difficulty": 2
             },
             {
-              "type": "error_detect",
-              "prompt": "Trouve l'erreur : « Je ne mange. »",
-              "correct_answer": "ne mange",
+              "type": "transform",
+              "prompt": "Corrige la phrase avec « pas » : « Je ne mange. »",
+              "correct_answer": "Je ne mange pas.",
               "explanation": "Il manque « pas » après le verbe : tu écris « Je ne mange pas. »",
               "difficulty": 1
             },
@@ -3247,7 +3253,7 @@
             },
             {
               "type": "fill_blank",
-              "prompt": "_____ tu viens avec nous ?",
+              "prompt": "_____ tu viens avec nous ? (question neutre, réponse par oui ou non)",
               "correct_answer": "Est-ce que",
               "explanation": "L'ordre sujet + verbe ne change pas (« tu viens ») : tu commences donc par « est-ce que ».",
               "difficulty": 1
@@ -3260,9 +3266,9 @@
               "difficulty": 3
             },
             {
-              "type": "error_detect",
-              "prompt": "Trouve l'erreur : « Va il à Paris ? »",
-              "correct_answer": "Va il",
+              "type": "transform",
+              "prompt": "Corrige la phrase : « Va il à Paris ? »",
+              "correct_answer": "Va-t-il à Paris ?",
               "explanation": "« Va » finit par une voyelle : tu ajoutes un -t- et deux traits d'union, « Va-t-il à Paris ? »",
               "difficulty": 2
             },
@@ -3281,7 +3287,7 @@
             },
             {
               "type": "fill_blank",
-              "prompt": "_____ -tu (vouloir) un café ?",
+              "prompt": "_____ -tu (vouloir, au présent) un café ?",
               "correct_answer": "Veux",
               "explanation": "C'est une inversion : le verbe passe devant « tu ». Vouloir donne « tu veux », donc « Veux-tu ».",
               "difficulty": 2
@@ -3411,21 +3417,21 @@
             },
             {
               "type": "fill_blank",
-              "prompt": "_____ enfants jouent au parc.",
+              "prompt": "_____ enfants jouent au parc. (article défini)",
               "correct_answer": "Les",
               "explanation": "« Enfants » est au pluriel, et le verbe aussi (« jouent ») : tu mets « les ».",
               "difficulty": 1
             },
             {
               "type": "fill_blank",
-              "prompt": "J'aime _____ musique classique.",
+              "prompt": "J'aime _____ musique classique. (article défini)",
               "correct_answer": "la",
               "explanation": "Après aimer, tu mets l'article défini pour une généralité. « Musique » est féminin : « la musique ».",
               "difficulty": 1
             },
             {
               "type": "fill_blank",
-              "prompt": "_____ amour est important.",
+              "prompt": "_____ amour est important. (article défini)",
               "correct_answer": "L'",
               "explanation": "« Amour » commence par une voyelle : tu mets « l' » à la place de « le ».",
               "difficulty": 1
@@ -3453,7 +3459,7 @@
             {
               "type": "error_detect",
               "prompt": "Trouve l'erreur : « Le école est grande. »",
-              "correct_answer": "Le école",
+              "correct_answer": "Le",
               "explanation": "« École » commence par une voyelle : tu fais l'élision, « L'école est grande. »",
               "difficulty": 1
             }
@@ -3503,7 +3509,7 @@
                 "du",
                 "de la",
                 "des",
-                "le"
+                "de"
               ],
               "correct_answer": "du",
               "explanation": "Tu veux une quantité de pain qu'on ne précise pas. « Pain » est masculin : tu mets « du ».",
@@ -3524,14 +3530,14 @@
             },
             {
               "type": "fill_blank",
-              "prompt": "Elle achète _____ pommes.",
+              "prompt": "Elle achète _____ pommes. (article, quantité non précisée)",
               "correct_answer": "des",
               "explanation": "« Pommes » est au pluriel et la quantité n'est pas précisée : tu mets « des ».",
               "difficulty": 1
             },
             {
               "type": "fill_blank",
-              "prompt": "Il y a _____ confiture sur la table.",
+              "prompt": "Il y a _____ confiture sur la table. (article partitif)",
               "correct_answer": "de la",
               "explanation": "« Confiture » est féminin et la quantité n'est pas précisée : tu mets « de la ».",
               "difficulty": 1
@@ -3552,7 +3558,7 @@
             },
             {
               "type": "fill_blank",
-              "prompt": "Nous n'avons pas _____ argent.",
+              "prompt": "Nous n'avons pas _____ argent. (article partitif)",
               "correct_answer": "d'",
               "explanation": "Après une négation, l'article partitif devient « de ». Devant une voyelle, tu écris « d' » : « pas d'argent ».",
               "difficulty": 2

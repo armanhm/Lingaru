@@ -10,6 +10,7 @@ from apps.core.serializers import hidden_words
 from apps.core.sessions.today import check_answer
 from apps.core.tasks import run_followup_task
 from apps.core.views import MAX_ID, FrenchLearnerView
+from apps.gamification.services import safe_check_streak
 
 from .limits import DAILY_LIMIT, QUESTION_MAX, remaining_today, running
 from .prompts import MORE_REQUEST
@@ -199,4 +200,5 @@ class FollowUpAnswerView(FrenchLearnerView):
         )
         followup.practice_answers = {**(followup.practice_answers or {}), number: result}
         followup.save(update_fields=["practice_answers"])
+        safe_check_streak(user)
         return result

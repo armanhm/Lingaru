@@ -25,7 +25,7 @@ sequenceDiagram
     U->>P: POST quiz/{id}/complete/
     P->>G: award_xp(quiz_correct = 5 x correct)
     P->>G: award_xp(quiz_perfect = 25) if all correct
-    P->>G: check_streak()
+    P->>G: safe_check_streak()
     P-->>U: {id, lesson_title, score, total_questions, started_at, completed_at}
 ```
 
@@ -71,7 +71,7 @@ sequenceDiagram
 3. Awards XP through `apps.gamification.services.award_xp` with `source_id = "quiz_session_<id>"`:
    - `quiz_correct`: 5 XP per correct answer (if any).
    - `quiz_perfect`: 25 XP bonus when every question was answered correctly.
-4. Calls `check_streak()`.
+4. Calls `safe_check_streak()`.
 5. Returns the session summary.
 
 Completing a quiz does not create a `LessonCompletion`; the frontend calls `POST /api/progress/lessons/{id}/complete/` separately. See [Progress, SRS and Conjugation](Progress-SRS-and-Conjugation.md).

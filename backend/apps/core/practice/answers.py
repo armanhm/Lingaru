@@ -7,6 +7,8 @@ from django.core.cache import cache
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
+from apps.gamification.services import safe_check_streak
+
 from ..models import PracticeAnswer
 from .tasks import queue_marking
 
@@ -87,6 +89,8 @@ def send_answer(user, session, item, *, text=None, skip=False) -> PracticeAnswer
                 given=given,
                 status="skipped" if skip else "pending",
             )
+            if not skip:
+                safe_check_streak(user)
     except IntegrityError:
         return PracticeAnswer.objects.get(session=session, item_id=item["id"])
     if not skip:

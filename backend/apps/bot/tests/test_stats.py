@@ -1,10 +1,9 @@
-from datetime import date
-
 import pytest
 from django.contrib.auth import get_user_model
 
 from apps.bot.handlers.stats import get_user_stats
 from apps.content.models import Lesson, Question, Topic
+from apps.core.sessions.builder import session_date
 from apps.gamification.models import Badge, UserBadge, UserStats
 from apps.practice.models import QuizSession
 
@@ -97,7 +96,7 @@ class TestGetUserStats:
             level=2,
             current_streak=5,
             longest_streak=10,
-            last_active_date=date(2026, 4, 4),
+            last_active_date=session_date(user),
         )
         badge = Badge.objects.create(
             name="First Quiz",

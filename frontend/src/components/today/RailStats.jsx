@@ -8,7 +8,7 @@ import { daysUntil } from "../../lib/tcf";
  * Progress), the flashcards due (to SRS review) and the days to the TCF exam
  * (to the TCF report or Exam prep). Each is a big number with a small label.
  * A number without data is left out (the exam without a date, or once the
- * day has passed), and the panel hides when none is left.
+ * day has passed), as is a streak of 0, and the panel hides when none is left.
  */
 
 const VALUE = "block text-h2 leading-tight text-fg tabular-nums";
@@ -21,12 +21,12 @@ export function RailStats({ streak, due, examDate, examTo = "/report" }) {
   const { t } = useTranslation();
   const days = daysUntil(examDate);
   const exam = days !== null && days >= 0 ? days : null;
-  if (streak === null && due === null && exam === null) return null;
+  if (!streak && due === null && exam === null) return null;
 
   return (
     <section aria-label={t("today.stats.label")} className="glass min-w-0 rounded-panel p-4">
       <ul role="list" className="m-0 grid list-none auto-cols-fr grid-flow-col gap-3 p-0">
-        {streak !== null && (
+        {streak > 0 && (
           <li data-stat="streak" className="min-w-0">
             <Link to="/progress" className={`group block rounded-sm no-underline ${FOCUS}`}>
               <span className={VALUE}>{streak}</span>

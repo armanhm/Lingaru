@@ -7,8 +7,9 @@ from telegram.ext import ContextTypes
 
 from apps.bot.handlers.start import get_or_create_telegram_user
 from apps.bot.threads import db_sync_to_async
+from apps.core.sessions.builder import session_date
 from apps.gamification.models import UserBadge
-from apps.gamification.services import get_level, get_or_create_stats
+from apps.gamification.services import get_level, get_or_create_stats, live_streak
 from apps.practice.models import QuizSession
 
 logger = logging.getLogger(__name__)
@@ -36,7 +37,7 @@ def get_user_stats(user) -> dict:
         "username": user.first_name or user.username,
         "total_xp": stats.total_xp,
         "level_name": level_name,
-        "current_streak": stats.current_streak,
+        "current_streak": live_streak(stats, session_date(user)),
         "longest_streak": stats.longest_streak,
         "badges_count": badges_count,
         "quizzes_completed": completed_sessions.count(),

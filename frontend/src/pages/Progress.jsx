@@ -50,6 +50,8 @@ function Overview({ user, stats, trend }) {
   );
 }
 
+const COLUMNS = { 2: "sm:grid-cols-2", 3: "sm:grid-cols-3" };
+
 function ProgressLabel({ t, stats, week, nf }) {
   // Only an explicit null is the top level; a missing field (an unexpected
   // response) names no level rather than the wrong one.
@@ -78,19 +80,28 @@ function ProgressLabel({ t, stats, week, nf }) {
       value: t("progress.label.xp", { xp: nf.format(stats.total_xp) }),
       detail: week == null ? undefined : t("progress.label.thisWeek", { xp: nf.format(week) }),
     },
-    {
+  );
+  // A streak of 0 is never shown: the longest run stands in its place, if there is one.
+  if (stats.current_streak > 0) {
+    cards.push({
       key: "streak",
       label: t("progress.label.streak"),
       value: nf.format(stats.current_streak),
       detail: t("progress.label.longest", { days: nf.format(stats.longest_streak) }),
-    },
-  );
+    });
+  } else if (stats.longest_streak > 0) {
+    cards.push({
+      key: "streak",
+      label: t("progress.label.longestRun"),
+      value: t("progress.label.days", { count: stats.longest_streak }),
+    });
+  }
   // Cards side by side share one height (sm:auto-rows-fr), whatever their
   // text; a phone's single column keeps each card's own height.
   return (
     <div
       data-testid="progress-label"
-      className={cx("grid gap-3 sm:auto-rows-fr", known ? "sm:grid-cols-3" : "sm:grid-cols-2")}
+      className={cx("grid gap-3 sm:auto-rows-fr", COLUMNS[cards.length])}
     >
       {cards.map((c) => (
         <StatCard key={c.key} label={c.label} value={c.value} detail={c.detail} />

@@ -37,7 +37,8 @@ export function DailyGoalWidget({ dailyGoal, rhythm }) {
   const percent = Math.round(ratio * 100);
   const offset = CIRCUMFERENCE * (1 - ratio);
 
-  const streak = typeof rhythm?.streak === "number" ? rhythm.streak : null;
+  // A streak of 0 is left out.
+  const streak = rhythm?.streak > 0 ? rhythm.streak : null;
   const srsDue = typeof rhythm?.srs_due === "number" ? rhythm.srs_due : null;
   const review = rhythm?.core_review ?? null;
 

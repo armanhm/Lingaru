@@ -90,7 +90,7 @@ class TestTTSView:
 @pytest.mark.django_db
 class TestPronunciationCheckView:
     @patch("apps.media.views.award_xp")
-    @patch("apps.media.views.check_streak")
+    @patch("apps.media.views.safe_check_streak")
     @patch("apps.media.views.GroqWhisperProvider")
     def test_pronunciation_check_success(
         self, MockSTT, mock_streak, mock_xp, authenticated_client,
@@ -120,7 +120,7 @@ class TestPronunciationCheckView:
         mock_streak.assert_called_once()
 
     @patch("apps.media.views.award_xp")
-    @patch("apps.media.views.check_streak")
+    @patch("apps.media.views.safe_check_streak")
     @patch("apps.media.views.GroqWhisperProvider")
     def test_pronunciation_partial_match(
         self, MockSTT, mock_streak, mock_xp, authenticated_client,
@@ -217,7 +217,7 @@ class TestDictationStartView:
 @pytest.mark.django_db
 class TestDictationCheckView:
     @patch("apps.media.views.award_xp")
-    @patch("apps.media.views.check_streak")
+    @patch("apps.media.views.safe_check_streak")
     def test_check_dictation_correct(self, mock_streak, mock_xp, authenticated_client):
         clip = AudioClip.objects.create(
             text_content="Bonjour le monde",
@@ -238,7 +238,7 @@ class TestDictationCheckView:
         mock_xp.assert_called_once()
 
     @patch("apps.media.views.award_xp")
-    @patch("apps.media.views.check_streak")
+    @patch("apps.media.views.safe_check_streak")
     def test_check_dictation_incorrect(self, mock_streak, mock_xp, authenticated_client):
         clip = AudioClip.objects.create(
             text_content="Bonjour le monde",

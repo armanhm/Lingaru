@@ -168,6 +168,16 @@ describe("Progress: the label", () => {
     expect(box.getByText("Jours de suite")).toBeInTheDocument();
   });
 
+  it("shows only the longest run when the current one is 0", async () => {
+    setup({ stats: { ...STATS, current_streak: 0 } });
+    renderPage();
+    const box = within(await label());
+    expect(box.getByText("Longest run")).toBeInTheDocument();
+    expect(box.getByText("9 days")).toBeInTheDocument();
+    expect(box.queryByText("Days in a row")).toBeNull();
+    expect(box.queryByText("0")).toBeNull();
+  });
+
   it("new learner: zeros, and the next level is one hundred away", async () => {
     setup({
       stats: { ...STATS, total_xp: 0, level: 0, current_streak: 0, longest_streak: 0, next_level: 1, xp_to_next_level: 100 },
@@ -179,7 +189,9 @@ describe("Progress: the label", () => {
     expect(box.getByText("Débutant")).toBeInTheDocument();
     expect(box.getByText("100 XP to Explorateur")).toBeInTheDocument();
     expect(box.getByText("0 XP")).toBeInTheDocument();
-    expect(box.getAllByText("0").length).toBeGreaterThan(0);
+    // No run yet: no card for it.
+    expect(box.queryByText("0")).toBeNull();
+    expect(box.getAllByRole("term")).toHaveLength(2);
     expect(screen.getByText("0 of 10")).toBeInTheDocument();
     const list = marks();
     expect(within(list).getAllByRole("listitem")).toHaveLength(3);
@@ -224,6 +236,15 @@ describe("Progress: the overview moved from the dashboard", () => {
     expect(screen.queryByRole("img", { name: "Skills" })).toBeNull();
     expect(screen.queryByText("Vocabulary")).toBeNull();
     expect(stats.compareDocumentPosition(screen.getByTestId("progress-label")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("the overview leaves a streak of 0 out", async () => {
+    setup({ stats: { ...STATS, current_streak: 0 } });
+    renderPage();
+    const stats = await screen.findByTestId("progress-stats");
+    expect(within(stats).getByText("120")).toBeInTheDocument();
+    expect(within(stats).queryByText("day streak")).toBeNull();
+    expect(within(stats).queryByText("0")).toBeNull();
   });
 
   it("recent activity comes from the week's trend", async () => {

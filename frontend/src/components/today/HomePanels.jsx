@@ -13,7 +13,7 @@ import { cx } from "../ui";
  * never wait for anything else. Each panel is its own component (Today's
  * rail uses the word panel, compact, and RailStats for the numbers); HomePanels lays all three out for a page without a
  * rail, and each appears when its answer arrives and stays hidden when its
- * call fails or returns nothing. Each panel carries `data-panel` (streak,
+ * call fails or returns nothing; a streak of 0 is never shown. Each panel carries `data-panel` (streak,
  * cards, word).
  */
 
@@ -38,7 +38,7 @@ function Panel({ title, kind, compact = false, children }) {
 
 export function StreakPanel({ streak }) {
   const { t } = useTranslation();
-  if (streak === null) return null;
+  if (!streak) return null;
   return (
     <Panel kind="streak" title={t("today.home.streak")}>
       <p className="m-0 mt-1 text-h2 text-fg tabular-nums">{t("today.home.streakDays", { count: streak })}</p>
@@ -110,7 +110,7 @@ export function WordPanel({ word, compact = false }) {
 
 export function HomePanels({ className }) {
   const { streak, due, word } = useHomeData();
-  if (streak === null && due === null && !word) return null;
+  if (!streak && due === null && !word) return null;
   return (
     <div className={cx("min-w-0", className)}>
       <StreakPanel streak={streak} />

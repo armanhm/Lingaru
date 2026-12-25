@@ -4,6 +4,7 @@ import pytest
 from django.contrib.auth import get_user_model
 from rest_framework.test import APIClient
 
+from apps.core.sessions.builder import session_date
 from apps.gamification.models import Badge, UserBadge, UserStats, XPTransaction
 
 User = get_user_model()
@@ -38,7 +39,7 @@ class TestStatsEndpoint:
             level=2,
             current_streak=5,
             longest_streak=10,
-            last_active_date=date(2026, 4, 4),
+            last_active_date=session_date(user),
         )
         resp = auth_client.get("/api/gamification/stats/")
         data = resp.json()

@@ -10,7 +10,7 @@ from rest_framework.views import APIView
 from apps.core.attempts import safe_record_attempt
 from apps.core.grading import Strictness, answers_match
 from apps.core.skills import exam_skill
-from apps.gamification.services import award_xp, check_streak
+from apps.gamification.services import award_xp, safe_check_streak
 from services.tts.service import find_cached_audio
 
 from .exam_mode import (
@@ -518,6 +518,7 @@ class SessionRespondView(APIView):
                 user_answer=user_answer,
                 expected_answer=correct_answer,
             )
+            safe_check_streak(request.user)
 
             result = ResponseResultSerializer(response).data
             result["correct_answer"] = correct_answer
@@ -569,6 +570,7 @@ class SessionRespondView(APIView):
                 prompt=exercise.content.get("prompt_fr", exercise.content.get("prompt_en", "")),
                 user_answer=user_answer,
             )
+            safe_check_streak(request.user)
 
             transaction.on_commit(
                 lambda response_id=response.id, task_id=task_id: grade_task.apply_async(
@@ -634,6 +636,7 @@ class SessionRespondView(APIView):
             session.position = max(session.position, index + 1)
             session.last_activity_at = now
             session.save(update_fields=["position", "last_activity_at"])
+            safe_check_streak(session.user)
         return Response({"position": session.position})
 
 
@@ -789,7 +792,6 @@ class SessionCompleteView(APIView):
             )
             if txn is None:
                 xp = 0
-            check_streak(request.user)
 
         data = SessionCompleteSerializer(session).data
         data["xp_earned"] = xp

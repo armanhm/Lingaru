@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { getExamExercises, startExamSession, startExamTraining } from "../api/examPrep";
+import { holdSession } from "../lib/heldSession";
 import { useRetryFocus } from "../hooks/useRetryFocus";
 import { Button } from "../components/ui";
 import { PageState } from "../components/patterns";
@@ -96,7 +97,7 @@ export default function ExamSection({ training = false }) {
         ? startExamTraining(section, { level })
         : startExamSession(section, level, "practice"));
       if (!mountedRef.current) return;
-      sessionStorage.setItem(`exam_session_${res.data.session_id}`, JSON.stringify(res.data));
+      holdSession("exam", res.data);
       navigate(`/exam-prep/${section}/${res.data.session_id}`);
     } catch (err) {
       if (!mountedRef.current) return;

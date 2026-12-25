@@ -45,6 +45,7 @@ const SCENE_TYPES = {
     options: OPTIONS,
     answer: ANSWER,
     answerIdea: IDEA,
+    mark: OPTIONAL_TEXT,
     think: SECONDS,
     answerLines: LINES,
   },
@@ -225,6 +226,12 @@ function sceneErrors(scene, ideas) {
     }
     if (said[0] && said[0] === said[1]) errors.push("the two options are the same");
     if (hooks && errors.length === 0 && !joinerOf(scene)) errors.push('the voice must join the two options with "ou" or "et"');
+  }
+  if (scene.mark) {
+    const right = scene.options[scene.answer];
+    if (right.split(scene.mark).length !== 2 || !says(right, scene.mark)) {
+      errors.push(`"mark" must be words of "${right}", the right option, said there once`);
+    }
   }
   if (scene.answerLines && errors.length === 0) {
     const right = scene.options[scene.answer];

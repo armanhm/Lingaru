@@ -101,3 +101,10 @@ test("a name alone must stay inside the panel", () => {
   assert.equal(fits("plus-que-parfait"), true);
   assert.equal(fits("le plus-que-parfait et le reste"), false);
 });
+
+test("the names of a near and of a later future have room on one line", () => {
+  assert.deepEqual(labels({ label: "futur proche", sign: "soon" }, { label: "futur simple", sign: "later" }), [
+    ["futur proche", true],
+    ["futur simple", true],
+  ]);
+});

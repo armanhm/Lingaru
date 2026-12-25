@@ -1334,6 +1334,20 @@ describe("The session page as a page", () => {
     expect(write).not.toHaveFocus();
   });
 
+  it("has focus on that part as soon as the part is on the page", async () => {
+    getToday.mockResolvedValue(reply({ practice: [writeItem()] }));
+    let first;
+    const observer = new MutationObserver(() => {
+      const part = document.getElementById("today-practice")?.closest("section");
+      if (part && first === undefined) first = part.contains(document.activeElement);
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    renderSession("/today/session#today-practice");
+    await title();
+    observer.disconnect();
+    expect(first).toBe(true);
+  });
+
   it("an address that names nothing in this session opens it at the top", async () => {
     renderSession("/today/session#today-write-w9");
     await title();

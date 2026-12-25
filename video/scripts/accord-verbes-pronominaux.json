@@ -1,0 +1,60 @@
+{
+  "slug": "accord-verbes-pronominaux",
+  "title": "« Elle s'est lavée », « elle s'est lavé les mains »",
+  "level": "B1",
+  "lesson": "verbes-pronominaux-accord",
+  "ideas": [
+    { "id": "avant", "label": "objet avant", "sign": "before" },
+    { "id": "apres", "label": "objet après", "sign": "after" }
+  ],
+  "scenes": [
+    {
+      "type": "hook",
+      "lines": ["Elle s'est lavée, et elle s'est lavé les mains.", "À l'écrit, comment choisir ?"],
+      "options": ["Elle s'est [lavée|avant]", "Elle s'est [lavé|apres] les mains"]
+    },
+    {
+      "type": "rule",
+      "idea": "avant",
+      "lines": ["Elle a lavé qui ? Elle-même : c'est le pronom se.", "Objet avant le verbe : on accorde."]
+    },
+    {
+      "type": "example",
+      "idea": "avant",
+      "lines": ["Claire s'est coupée."],
+      "show": "Claire [s']est [coupée].",
+      "translation": "Claire cut herself."
+    },
+    {
+      "type": "rule",
+      "idea": "apres",
+      "lines": ["Elle a lavé quoi ? Les mains.", "Objet après le verbe : pas d'accord."]
+    },
+    {
+      "type": "example",
+      "idea": "apres",
+      "lines": ["Claire s'est coupé le doigt."],
+      "show": "Claire s'est [coupé] [le doigt].",
+      "translation": "Claire cut her finger."
+    },
+    {
+      "type": "both",
+      "lines": ["Elle s'est mise au lit.", "Elle s'est mis du parfum."],
+      "show": "Elle [s'|avant]est [mise|avant] au lit. Elle s'est [mis|apres] [du parfum|apres]."
+    },
+    {
+      "type": "question",
+      "lines": ["À toi. Il fait froid.", "Elle s'est fait du thé, ou elle s'est faite du thé ?"],
+      "context": "Il fait froid.",
+      "options": ["Elle s'est fait du thé", "Elle s'est faite du thé"],
+      "answer": 0,
+      "answerIdea": "apres",
+      "think": 3,
+      "answerLines": ["Elle s'est fait du thé : l'objet est après."]
+    },
+    {
+      "type": "outro",
+      "lines": ["Retrouve la leçon et les exercices sur Lingaru."]
+    }
+  ]
+}

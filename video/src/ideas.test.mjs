@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { aroundOf, arrange, ideasOf, inDrawnOrder, isLabelAbove, labelAt, labelEnd, PAIRS, pairOf } from "./ideas.mjs";
+import { aheadOf, aroundOf, arrange, ideasOf, inDrawnOrder, isLabelAbove, labelAt, labelEnd, PAIRS, pairOf } from "./ideas.mjs";
 import { IDEA_COLOURS } from "./theme.mjs";
 
 const ideas = [
@@ -38,7 +38,7 @@ test("what goes in and then comes out does so at one place", () => {
 });
 
 test("other signs stand side by side, in the order they are said", () => {
-  for (const signs of [["act", "move"], ["move", "act"], ["out", "in"], ["act", "via"], ["acted", "act"], ["after", "before"], ["none", "some"]]) {
+  for (const signs of [["act", "move"], ["move", "act"], ["out", "in"], ["act", "via"], ["acted", "act"], ["after", "before"], ["none", "some"], ["behind", "ahead"], ["chosen", "nameless"], ["anyone", "act"], ["act", "blocked"]]) {
     const [first, second] = arrange(signs, box);
     assert.equal(first.left, 100);
     assert.equal(second.right, 900);
@@ -75,4 +75,15 @@ test("their labels do not share a line, and only the later one starts after the 
   // Only an imagined road rises into its label.
   assert.equal(labelEnd("earlier", box, true), Infinity);
   assert.ok(labelEnd("imagined", box, true) < 900);
+});
+
+test("what comes soon and what comes later share one line that starts at now", () => {
+  assert.deepEqual(arrange(["later", "soon"], box), [box, box]);
+  const { now, soon, later } = aheadOf(100, 900);
+  assert.ok(100 < now && now < soon && later < 900);
+  // Later is much further away than soon, and each stands under or over its own half.
+  assert.ok(later - now > 3 * (soon - now));
+  assert.ok(isLabelAbove("soon") && !isLabelAbove("later"));
+  assert.equal(labelAt("soon", box), 100);
+  assert.equal(labelAt("later", box), 500);
 });

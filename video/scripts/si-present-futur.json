@@ -1,0 +1,63 @@
+{
+  "slug": "si-present-futur",
+  "title": "« S'il pleut, je resterai »",
+  "level": "A2",
+  "lesson": "si-present-futur",
+  "ideas": [
+    { "id": "present", "label": "présent", "sign": "soon" },
+    { "id": "futur", "label": "futur", "sign": "later" }
+  ],
+  "scenes": [
+    {
+      "type": "hook",
+      "lines": ["On dit : il pleuvra demain, et s'il pleut demain.", "Pourquoi le présent ?"],
+      "options": ["Il [pleuvra|futur] demain", "S'il [pleut|present] demain"]
+    },
+    {
+      "type": "rule",
+      "idea": "present",
+      "lines": [
+        "Une condition possible : si, puis le présent.",
+        "Même pour demain, on garde le présent."
+      ]
+    },
+    {
+      "type": "example",
+      "idea": "present",
+      "lines": ["Si tu viens samedi, on mangera dehors."],
+      "show": "Si tu [viens] samedi, on mangera dehors.",
+      "translation": "If you come on Saturday, we will eat outside."
+    },
+    {
+      "type": "rule",
+      "idea": "futur",
+      "lines": ["Le résultat est souvent au futur."]
+    },
+    {
+      "type": "both",
+      "lines": ["S'il pleut, je resterai ici.", "Je resterai ici s'il pleut."],
+      "show": "S'il [pleut|present], je [resterai|futur] ici. Je [resterai|futur] ici s'il [pleut|present]."
+    },
+    {
+      "type": "mistake",
+      "idea": "present",
+      "lines": ["On ne dit pas : s'il pleuvra.", "On dit : s'il pleut."],
+      "wrong": "s'il pleuvra",
+      "right": "s'il [pleut]"
+    },
+    {
+      "type": "question",
+      "lines": ["À toi. Je ferai des crêpes.", "Si tu as faim, ou si tu auras faim ?"],
+      "context": "Je ferai des crêpes…",
+      "options": ["Si tu as faim", "Si tu auras faim"],
+      "answer": 0,
+      "answerIdea": "present",
+      "think": 3,
+      "answerLines": ["Si tu as faim : c'est une condition."]
+    },
+    {
+      "type": "outro",
+      "lines": ["Retrouve la leçon et les exercices sur Lingaru."]
+    }
+  ]
+}

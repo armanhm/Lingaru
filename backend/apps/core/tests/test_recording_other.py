@@ -363,8 +363,11 @@ def test_exam_english_learner_records_nothing(en_user):
 def test_exam_response_unchanged_when_recording_fails(fr_user):
     exercise, session = _exam(fr_user, "CE", MCQ)
     expected = _respond(fr_user, session, exercise, "b")
-    with patch(PATCH_TARGET, side_effect=RuntimeError("boom")):
-        resp = _respond(fr_user, session, exercise, "b", index=0)
+    # Another session: a repeat in the same one records nothing anyway.
+    other = ExamSession.objects.create(user=fr_user, section="CE", cefr_level=session.cefr_level)
+    with patch(PATCH_TARGET, side_effect=RuntimeError("boom")) as record:
+        resp = _respond(fr_user, other, exercise, "b", index=0)
+    record.assert_called_once()
     assert resp.status_code == expected.status_code == 200
     body = {k: v for k, v in resp.json().items() if k != "id"}
     ref = {k: v for k, v in expected.json().items() if k != "id"}

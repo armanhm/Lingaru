@@ -53,12 +53,13 @@ A topic can have one of our own short videos (`TopicVideo`). The topic page show
 1. **Start** (`POST sessions/start/`):
    - `mode=drill` needs a `topic_id` in the user's language. It loads all of the topic's drills, shuffles them, takes 10, gets or creates the user's `GrammarMastery`, and creates a `GrammarSession` with `mastery_before` set.
    - `mode=diagnostic` takes up to 12 active topics at the user's `target_level`. If fewer than 5 are found, it uses 12 random topics of any level instead. It picks one random drill from each and creates a session with no topic.
-   - The response includes the drill items (`id, type, prompt, correct_answer, options, explanation, difficulty`).
+   - The response includes the drill items (`id, type, prompt, correct_answer, options, explanation, difficulty`). The session keeps which items it holds and the order of their choices (`items`).
+   - **Reopen** (`GET sessions/<id>/`): the same items in the same order with the results so far and `position`, the first item without an answer. An open item has neither its answer nor its explanation. A finished session gives its result. A session begun before `items` existed answers 410 and the page offers a new drill.
 2. **Answer** (`POST sessions/<id>/answer/`):
    - The client posts `drill_item_id` and `user_answer`; the server decides, with the check Today and review use (`apps/core/grading.py`). An answer that only misses accents is right and the reply holds the right `spelling`, unless the accent makes another word or form ("mange" for "mangé", "a" for "à"). The rules: [spec 5b](../specs/grammar-booster.md).
-   - The server stores a `GrammarAnswer` and increments `session.score` when the answer is right. An item counts once per session, so a retry is safe.
+   - The server stores a `GrammarAnswer` and increments `session.score` when the answer is right. An item counts once per session, with its first answer: a repeat (a retry, another tab) changes nothing and gets that answer's verdict back; when it was another answer, `already_answered` is true and the page says so.
 3. **Complete** (`POST sessions/<id>/complete/`):
-   - Sets `completed_at`.
+   - Sets `completed_at`. An item removed since the start is in neither `score` nor `total`.
    - In drill mode it runs `scoring.update_mastery(mastery, score, total)` and stores `mastery_after`.
    - Awards XP and calls `safe_check_streak`.
    - Completing an already-completed session returns its summary again and awards no XP.

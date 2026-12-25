@@ -15,6 +15,7 @@ from apps.bot.handlers.start import start_command
 from apps.bot.handlers.stats import stats_command
 from apps.bot.handlers.upload import upload_command
 from apps.bot.handlers.word import word_command
+from config.logging_setup import without_text
 
 logger = logging.getLogger(__name__)
 
@@ -50,10 +51,10 @@ def create_bot_application():
 
 async def _log_handler_error(update: object, context: ContextTypes.DEFAULT_TYPE) -> None:
     """Default PTB swallows handler exceptions silently, that's why earlier
-    bugs surfaced as 'no response.' Log them instead so we see real stack
-    traces in the bot's stdout."""
-    logger.exception(
-        "Bot handler raised: update=%s",
-        update.update_id if isinstance(update, Update) else update,
-        exc_info=context.error,
+    bugs surfaced as 'no response.' Log them instead, with the calls that led
+    to them but not their message, which can quote the learner."""
+    logger.error(
+        "Bot handler raised: update=%s: %s",
+        update.update_id if isinstance(update, Update) else type(update).__name__,
+        without_text(context.error),
     )

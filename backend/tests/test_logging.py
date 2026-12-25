@@ -5,6 +5,7 @@ import importlib
 import json
 import logging
 import logging.config
+import re
 import sys
 
 import pytest
@@ -14,7 +15,7 @@ from django.core.exceptions import ImproperlyConfigured
 from django.test import Client, override_settings
 from django.urls import path
 
-from config.logging_setup import HideTaskResult, build_logging, fingerprint
+from config.logging_setup import HideTaskResult, build_logging, fingerprint, without_text
 
 SECRET = "Mon voisin Bertrand Quillard habite au 12 rue Imaginaire"
 
@@ -180,3 +181,18 @@ def test_celery_success_line_hides_the_return_value(configured, capsys):
     (record,) = _json_lines(err)
     assert "exam_prep.grade_response[abc123] succeeded" in record["message"]
     assert HideTaskResult.PLACEHOLDER in record["message"]
+
+
+def test_without_text_keeps_the_type_and_the_place():
+    def answer():
+        raise ValueError("bad value: Mon voisin Bertrand")
+
+    try:
+        answer()
+    except ValueError as exc:
+        line = without_text(exc)
+    assert re.fullmatch(
+        r"ValueError \(tests/test_logging\.py:\d+ \w+ > tests/test_logging\.py:\d+ answer\)", line
+    )
+    # Never raised, so no place to name.
+    assert without_text(ValueError("Bertrand")) == "ValueError"

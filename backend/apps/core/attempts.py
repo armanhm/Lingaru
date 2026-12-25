@@ -8,6 +8,8 @@ from uuid import uuid4
 from django.db import transaction
 from django.utils import timezone
 
+from config.logging_setup import without_text
+
 from . import spotting
 from .learner.state import replay_points, safe_update_state
 from .models import Attempt, MapPoint
@@ -138,8 +140,8 @@ def _spotted(attempt: Attempt) -> list[spotting.SpottedTrap]:
     """spot_attempt for the answer path: a failure is logged and marks nothing."""
     try:
         return spot_attempt(attempt)
-    except Exception:
-        logger.exception("trap spotting failed", extra={"source": attempt.source})
+    except Exception as exc:
+        logger.error("trap spotting failed for %s: %s", attempt.source, without_text(exc))
         return []
 
 
@@ -156,8 +158,9 @@ def safe_record_attempt(user, **kwargs) -> Attempt | None:
             if callable(points):
                 kwargs["points"] = points()
             return record_attempt(user, **kwargs)
-    except Exception:
-        logger.exception("record_attempt failed", extra={"source": kwargs.get("source")})
+    except Exception as exc:
+        # The attempt's row holds the learner's answer.
+        logger.error("record_attempt failed for %s: %s", kwargs.get("source"), without_text(exc))
         return None
 
 

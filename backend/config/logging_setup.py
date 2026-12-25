@@ -11,12 +11,16 @@ Everything goes to the console (stdout/stderr), so `docker logs` and
 
 House rule: never log what a learner wrote or what a model answered (chat
 messages, queries, TTS text, transcripts, document text, replies). Log its
-length, or fingerprint() when two records must be matched up.
+length, or fingerprint() when two records must be matched up. The message of
+an error can quote that text (a provider's, or the database's), and so can its
+traceback: log the error's type, or without_text() to keep the place too.
 """
 
 import json
 import logging
+import traceback
 from datetime import UTC, datetime
+from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
 
@@ -127,3 +131,16 @@ def fingerprint(value: str) -> str:
     from django.utils.crypto import salted_hmac
 
     return salted_hmac(FINGERPRINT_SALT, value or "", algorithm="sha256").hexdigest()[:12]
+
+
+def without_text(exc: BaseException) -> str:
+    """An error for the log without its message: its type, and the calls that led to it.
+
+    "ValueError (core/attempts.py:52 record_attempt > traps/spotting.py:31 spot_traps)"
+    """
+    calls = " > ".join(
+        f"{'/'.join(Path(frame.filename).parts[-2:])}:{frame.lineno} {frame.name}"
+        for frame in traceback.extract_tb(exc.__traceback__)
+    )
+    name = type(exc).__name__
+    return f"{name} ({calls})" if calls else name

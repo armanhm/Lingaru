@@ -153,7 +153,7 @@ def _database_sections(user) -> tuple[list[str], bool]:
             logger.warning(
                 "memory.context.%s failed: %s",
                 getattr(fn, "__name__", repr(fn)),
-                exc,
+                type(exc).__name__,
             )
     return sections, complete
 

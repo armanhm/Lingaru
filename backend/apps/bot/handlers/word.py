@@ -62,4 +62,4 @@ async def word_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
         with open(audio_path, "rb") as audio_file:
             await update.message.reply_audio(audio=audio_file)
     except Exception as exc:
-        logger.warning("Failed to send audio for /word: %s", exc)
+        logger.warning("Failed to send audio for /word: %s", type(exc).__name__)

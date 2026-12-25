@@ -123,7 +123,12 @@ class ChatView(APIView):
 
                 agent = Agent.objects.filter(slug=agent_slug, is_active=True).first()
             except Exception as exc:  # pragma: no cover, defensive
-                logger.warning("Agent lookup failed for slug=%s: %s", agent_slug, exc)
+                # The slug comes from the page and can hold any text.
+                logger.warning(
+                    "Agent lookup failed for a slug of %d characters: %s",
+                    len(agent_slug),
+                    type(exc).__name__,
+                )
 
         # RAG: retrieve the learner's document excerpts for conversation mode
         # (skipped when an agent is in charge, agents have their own focused brief).

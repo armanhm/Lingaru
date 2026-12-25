@@ -1322,6 +1322,8 @@
       "next": "Next",
       "seeResults": "See results",
       "answerError": "We could not check your answer.",
+      "checking": "Checking your answer…",
+      "refused": "This question cannot be checked. You can go on with the drill.",
       "finishing": "Saving your drill…",
       "completeError": "We could not save your drill.",
       "starting": "Starting a new drill…",

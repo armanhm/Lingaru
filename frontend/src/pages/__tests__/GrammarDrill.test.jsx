@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import i18n from "../../i18n";
@@ -232,14 +232,108 @@ describe("GrammarDrill", () => {
     expect(screen.getByText("1 of 1")).toBeInTheDocument();
   });
 
-  it.each([400, 404])("a session the server no longer takes answers for (%s) has expired", async (status) => {
+  it("a hung answer: a quiet line after a second, focus on the card, then Retry", async () => {
+    vi.useFakeTimers();
+    try {
+      const pass = (ms) => act(() => vi.advanceTimersByTimeAsync(ms));
+      // As axios does with the 15 s timeout: it rejects with no response.
+      submitGrammarAnswer.mockImplementationOnce(
+        () => new Promise((_, reject) => { setTimeout(() => reject(new Error("timeout of 15000ms exceeded")), 15000); }),
+      );
+      sessionStorage.setItem("grammar_session_9", JSON.stringify({ ...SESSION, items: [I3] }));
+      open();
+      const field = screen.getByRole("textbox");
+      fireEvent.change(field, { target: { value: "reçois" } });
+      fireEvent.submit(field.closest("form"));
+      await pass(0);
+      expect(field).toBeDisabled();
+      expect(region()).toHaveFocus();
+      const line = screen.getByRole("status");
+      await pass(900);
+      expect(line).toBeEmptyDOMElement();
+      await pass(200);
+      expect(line).toHaveTextContent(en.grammar.drill.checking);
+      expect(screen.queryByRole("alert")).toBeNull();
+      await pass(14000);
+      expect(screen.getByRole("alert")).toHaveTextContent(en.grammar.drill.answerError);
+      expect(screen.queryByText(en.grammar.drill.checking)).toBeNull();
+      expect(region()).toHaveFocus();
+      fireEvent.click(screen.getByRole("button", { name: en.common.retry }));
+      await pass(400);
+      expect(screen.getByText(en.exercise.feedback.right)).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("a quick answer never shows the waiting line", async () => {
+    vi.useFakeTimers();
+    try {
+      open();
+      fireEvent.click(screen.getByRole("button", { name: "ai" }));
+      await act(() => vi.advanceTimersByTimeAsync(400));
+      expect(screen.getByText(en.exercise.feedback.right)).toBeInTheDocument();
+      await act(() => vi.advanceTimersByTimeAsync(3000));
+      expect(screen.queryByText(en.grammar.drill.checking)).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  const refused = (status, data) => Object.assign(new Error("refused"), { response: { status, data } });
+
+  it.each([
+    [400, "session_over"],
+    [404, "session_not_found"],
+  ])("a session that is over (%s %s) has expired", async (status, code) => {
     const user = userEvent.setup();
-    submitGrammarAnswer.mockRejectedValue(Object.assign(new Error("refused"), { response: { status } }));
+    submitGrammarAnswer.mockRejectedValue(refused(status, { code }));
     open();
     await screen.findByRole("group", { name: en.grammar.drill.choices });
     await user.keyboard("1");
     expect(await screen.findByText(en.grammar.drill.expired)).toBeInTheDocument();
     expect(screen.queryByRole("group", { name: en.grammar.drill.choices })).toBeNull();
+  });
+
+  it.each([
+    [404, { code: "item_gone" }],
+    [400, { user_answer: ["Null characters are not allowed."] }],
+  ])("one answer refused (%s) is skipped, and the rest can be finished", async (status, body) => {
+    const user = userEvent.setup();
+    submitGrammarAnswer.mockRejectedValueOnce(refused(status, body));
+    open();
+    await screen.findByRole("group", { name: en.grammar.drill.choices });
+    await user.keyboard("1");
+    expect(await screen.findByRole("alert")).toHaveTextContent(en.grammar.drill.refused);
+    expect(screen.queryByRole("group", { name: en.grammar.drill.choices })).toBeNull();
+    expect(screen.queryByRole("button", { name: en.common.retry })).toBeNull();
+    await user.click(screen.getByRole("button", { name: en.grammar.drill.next }));
+    const field = await screen.findByRole("textbox");
+    expect(field).toHaveFocus();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByText("1 of 2")).toBeInTheDocument();
+    await user.type(field, "ne pas{Enter}");
+    await user.click(await screen.findByRole("button", { name: en.grammar.drill.seeResults }));
+    expect(await screen.findByRole("heading", { name: en.exercise.end.title })).toBeInTheDocument();
+    expect(completeGrammarSession).toHaveBeenCalledTimes(1);
+  });
+
+  it("a refused last answer leads to the results, by Enter too", async () => {
+    const user = userEvent.setup();
+    submitGrammarAnswer.mockRejectedValue(refused(404, { code: "item_gone" }));
+    sessionStorage.setItem("grammar_session_9", JSON.stringify({ ...SESSION, items: [I3] }));
+    open();
+    await user.type(await screen.findByRole("textbox"), "reçois{Enter}");
+    expect(await screen.findByRole("button", { name: en.grammar.drill.seeResults })).toBeInTheDocument();
+    await waitFor(() => expect(region()).toHaveFocus());
+    await user.keyboard("{Enter}");
+    expect(await screen.findByRole("heading", { name: en.exercise.end.title })).toBeInTheDocument();
+  });
+
+  it("the field takes no more than the server does", async () => {
+    sessionStorage.setItem("grammar_session_9", JSON.stringify({ ...SESSION, items: [I3] }));
+    open();
+    expect(await screen.findByRole("textbox")).toHaveAttribute("maxlength", "2000");
   });
 
   it("Enter continues once after the feedback; Enter in the field checks", async () => {

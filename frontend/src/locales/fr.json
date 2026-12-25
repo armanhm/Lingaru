@@ -1322,6 +1322,8 @@
       "next": "Suivant",
       "seeResults": "Voir le résultat",
       "answerError": "Nous n’avons pas pu vérifier ta réponse.",
+      "checking": "Vérification de ta réponse…",
+      "refused": "Cette question ne peut pas être vérifiée. Tu peux continuer l’exercice.",
       "finishing": "Enregistrement de ton exercice…",
       "completeError": "Nous n’avons pas pu enregistrer ton exercice.",
       "starting": "Lancement d’un nouvel exercice…",

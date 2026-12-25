@@ -31,7 +31,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 | FR-6 | Starting a drill session requires `topic_id` (400 otherwise), a topic in the user's language (404 otherwise) and at least one drill (400 otherwise). It returns at most 10 randomly ordered drills and records `mastery_before`. Each drill's `options` are mixed in this reply (`sampling.mixed`; also for a diagnostic), since the authored ones mostly list the right option first. The page keeps the reply, so a reload shows the same order. |
 | FR-7 | Starting a diagnostic session uses up to 12 active topics at `user.target_level`. If there are fewer than 5, it uses 12 random active topics of any level. It returns one random drill per topic that has drills, and 400 if none do. |
 | FR-8 | Submitting an answer to an owned, open session checks it on the server (see 5b), stores a `GrammarAnswer` with the verdict, and increments `session.score` when it is right. An `is_correct` sent by an old page is ignored. A drill item counts once per session: a repeat (a retry after a lost reply, a replay after a reload) is checked and answered, but neither stored nor scored. It returns 404 for another user's session or an unknown drill item, and 400 for a completed session. |
-| FR-9 | Completing a session sets `completed_at`. For drill sessions it applies `update_mastery` and stores `mastery_after`. It awards XP when greater than 0 and calls `check_streak`. Completing an already-completed session returns the stored summary without side effects. |
+| FR-9 | Completing a session sets `completed_at`. For drill sessions it applies `update_mastery` and stores `mastery_after`. It awards XP when greater than 0 and calls `check_streak`. Completing an already-completed session returns the stored summary without side effects. The session row is locked, here and when an answer is stored, so completing twice at the same moment also counts once. |
 | FR-10 | `seed_grammar_booster_fr` validates the JSON and upserts categories by slug (`language="fr"`). It skips topics whose slug exists unless `--force`. `--reset` deletes the FR topics of the file's categories, except the drilled starter topics of `seed_grammar` and every topic with learner history (a `GrammarMastery` or `GrammarSession` row, which a delete would cascade away); the topics it keeps are rewritten in place from the JSON, as `--force` would. `--dry-run` writes nothing. The reset and the load run in one transaction. |
 | FR-10a | A JSON topic may carry a `drills` list (see 5a). `seed_grammar_booster_fr` validates every drill before writing anything, then syncs each listed topic's drills whether the lesson was skipped or written: drills are matched by prompt inside their topic, a changed drill is updated in place (it keeps its id and its answer history), a new one is created and one no longer listed is deleted. A topic without a `drills` key keeps the drills it has. So the file owns the drills of every topic it lists with `drills`: drills added or edited in the admin on such a topic are replaced on the next run, and `"drills": []` removes them all. The same `sync_drills` serves `seed_grammar`. |
 | FR-11 | `seed_grammar` upserts the 11 drilled starter topics by slug into the French categories of the JSON (category name, icon and order come from the JSON). `futur-simple` takes its lesson from the JSON and only its drills from the seed. Drill items are matched by prompt inside their topic: kept rows keep their id, rows no longer listed are deleted. |
@@ -101,7 +101,7 @@ Base path `/api/grammar/`. Every endpoint requires `IsAuthenticated`. None are p
 | GET | `topics/?category=<slug>&level=<A1..C2>` | n/a | 200 `TopicList[]` |
 | GET | `topics/<slug>/` | n/a | 200 `TopicDetail`; 404 `{"detail": "Topic not found."}` |
 | POST | `sessions/start/` | `{topic_id?: int \| null, mode?: "drill" \| "diagnostic"}` | 201 `{session_id, mode, topic: TopicList \| null, items: DrillItem[]}`; 400 (missing topic_id, no drills); 404 (topic) |
-| POST | `sessions/<session_id>/answer/` | `{drill_item_id: int, user_answer: str (blank ok, at most 2000 characters)}` | 200 `{ok: true, correct, spelling, running_score}` (`spelling`: the right spelling when the answer only missed accents, else null); 400 completed; 404 session or drill item |
+| POST | `sessions/<session_id>/answer/` | `{drill_item_id: int, user_answer: str (blank ok, at most 2000 characters)}` | 200 `{ok: true, correct, spelling, running_score}` (`spelling`: the right spelling when the answer only missed accents, else null); 400 `code: session_over` when completed; 404 `code: session_not_found` or `item_gone` |
 | POST | `sessions/<session_id>/complete/` | n/a | 200 `{id, mode, score, total, accuracy, mastery_before, mastery_after, mastery_delta, new_status, completed_at, xp_earned?}` (`xp_earned` only on the first completion); 404 |
 
 Shapes:
@@ -143,11 +143,20 @@ One check decides, on the server: `check_typed_grammar` and `check_choice` in `a
 |---|---|
 | Never matters | Case, outer and repeated spaces, final punctuation (`. , ; : ! ? …`), curly or straight apostrophes |
 | Only accents differ | Right. `spelling` holds the right spelling (without its final punctuation), shown in one line: "Bien. Avec les accents : reçois." |
-| The accent makes another word or form | Wrong, whichever side has the accent: a final `é`, `ée`, `és` or `ées` against the same letters without the accent ("mange" for "mangé"), and the pairs a/à, ou/où, la/là, du/dû, sur/sûr, des/dès. Checked for each word of the answer; an elided word is a word of its own ("qu'a" for "qu'à" is wrong) and a hyphenated word is one word ("la-bas" for "là-bas" is right) |
-| Several blanks | An answer of single words split by commas ("ne, pas") takes its words in any order, with or without the commas; each word follows the rules above |
+| The accent makes another word or form | Wrong, whichever side has the accent: a final `é`, `ée`, `és` or `ées` against the same letters without the accent ("mange" for "mangé"), and the pairs a/à, ou/où, la/là, du/dû, sur/sûr, des/dès. Checked for each word of the answer; an elided word is a word of its own ("qu'a" for "qu'à" is wrong) |
+| Inside a hyphenated word | Each part is checked, one way only. An accent the learner adds that makes another word or form is wrong ("arrivé-t-il" for "arrive-t-il", "À-t-il" for "A-t-il", "Donne-là-moi" for "Donne-la-moi"). An accent left out is right, with the spelling shown ("la-bas" for "là-bas", "celui-la" for "celui-là") |
+| Several blanks | An answer of single words split by commas ("ne, pas") takes the same words in the same order, split by spaces or commas, and nothing else; each word follows the rules above. A sentence that holds a comma is not such a list |
 | `mcq` | The right option exactly: an accent counts. No `spelling` |
 
-The page keeps its 350 ms pause before a verdict; the request runs inside it, so the learner waits longer only when the reply is slower than that. An answer that cannot be sent shows an error with Retry, which sends the same answer. A 400 or 404 shows that the drill has expired.
+The page keeps its 350 ms pause before a verdict; the request runs inside it, so the learner waits longer only when the reply is slower than that. Focus goes to the card as the answer is sent, and after 1 second a quiet status line says the answer is being checked. The request gives up after 15 seconds.
+
+What a failed answer does on the page:
+
+| Reply | Page |
+|---|---|
+| None (offline, timeout) or a server error | An error with Retry, which sends the same answer |
+| 400 `session_over`, 404 `session_not_found` | The drill has expired |
+| 404 `item_gone`, or any other 400 or 404 | The question cannot be checked: the learner goes on with the others and can complete the drill. The item stays in `total`, so it counts as not right |
 
 ### 5c. Scores and mastery
 

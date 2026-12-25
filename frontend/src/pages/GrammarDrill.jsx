@@ -34,6 +34,12 @@ import {
 // The least time between an answer and its verdict, so the learner sees what
 // they chose before the result lands. The server's reply is usually in by then.
 const FEEDBACK_DELAY = 350;
+// How long the learner waits before a line says the answer is being checked.
+const SLOW_AFTER = 1000;
+// The server refuses a longer answer (grading.MAX_ANSWER_LENGTH).
+const MAX_ANSWER_LENGTH = 2000;
+// The refusals that end the whole drill; any other is about one answer.
+const OVER = ["session_over", "session_not_found"];
 
 function readSession(sessionId) {
   try {
@@ -95,6 +101,8 @@ function DrillRound({ sessionId, again, onStarted }) {
   const [locked, setLocked] = useState(false);       // answered: the verdict is coming or shown
   const [feedback, setFeedback] = useState(null);    // { correct, given, spelling }
   const [unsent, setUnsent] = useState(null);        // an answer that could not be sent, for Retry
+  const [refused, setRefused] = useState(false);     // the server cannot check this item: go on without it
+  const [slow, setSlow] = useState(false);           // the reply takes long enough to say so
   const [expired, setExpired] = useState(false);     // the server takes no more answers here
   const [completing, setCompleting] = useState(false);
   const [completeFailed, setCompleteFailed] = useState(false);
@@ -144,6 +152,8 @@ function DrillRound({ sessionId, again, onStarted }) {
       answeringRef.current = true;
       setLocked(true);
       setUnsent(null);
+      // The control just used is disabled or gone until the verdict.
+      focusCard();
       const pause = new Promise((resolve) => {
         timerRef.current = setTimeout(resolve, FEEDBACK_DELAY);
       });
@@ -156,16 +166,32 @@ function DrillRound({ sessionId, again, onStarted }) {
         setFeedback({ correct, spelling, given: given.trim() });
       } catch (err) {
         if (!aliveRef.current) return;
-        // Refused (the session is over, or the item is gone): asking again
-        // cannot help. Anything else can be sent again, and counts once.
-        if ([400, 404].includes(err?.response?.status)) setExpired(true);
-        else setUnsent(given);
+        // Refused: asking again cannot help. The session is over, or this item
+        // is skipped (it is gone, say). Anything else, a timeout included, can
+        // be sent again, and counts once.
+        const { status, data: body } = err?.response ?? {};
+        if (![400, 404].includes(status)) setUnsent(given);
+        else if (OVER.includes(body?.code)) setExpired(true);
+        else {
+          setAnswered((n) => n + 1);
+          setRefused(true);
+        }
         answeringRef.current = false;
       }
       focusCard();
     },
     [item, sessionId, focusCard],
   );
+
+  const waiting = locked && !feedback && unsent === null && !refused;
+  useEffect(() => {
+    if (!waiting) return undefined;
+    const timer = setTimeout(() => setSlow(true), SLOW_AFTER);
+    return () => {
+      clearTimeout(timer);
+      setSlow(false);
+    };
+  }, [waiting]);
 
   const submitText = (e) => {
     e.preventDefault();
@@ -192,8 +218,9 @@ function DrillRound({ sessionId, again, onStarted }) {
   }, [sessionId, showToast, focusCard, t]);
 
   const handleNext = useCallback(() => {
-    if (!feedback) return;
+    if (!feedback && !refused) return;
     setFeedback(null);
+    setRefused(false);
     setText("");
     setLocked(false);
     answeringRef.current = false;
@@ -204,7 +231,7 @@ function DrillRound({ sessionId, again, onStarted }) {
     } else {
       complete();
     }
-  }, [feedback, items, idx, complete, focusCard]);
+  }, [feedback, refused, items, idx, complete, focusCard]);
 
   // Again: a new session of the same topic, as the topic page starts one.
   const startAgain = useCallback(async () => {
@@ -224,16 +251,16 @@ function DrillRound({ sessionId, again, onStarted }) {
     }
   }, [topic, onStarted, focusCard]);
 
-  // While the verdict shows, Enter or Space goes on (Escape is the bar's,
+  // While the verdict (or a refusal) shows, Enter or Space goes on (Escape is the bar's,
   // the digits the answer buttons').
   const keys = useMemo(() => {
-    if (!feedback) return {};
+    if (!feedback && !refused) return {};
     const next = (e) => {
       e.preventDefault();
       handleNext();
     };
     return { Enter: next, " ": next };
-  }, [feedback, handleNext]);
+  }, [feedback, refused, handleNext]);
   useExerciseKeys({ bindings: keys });
 
   if (!data || expired) {
@@ -322,6 +349,14 @@ function DrillRound({ sessionId, again, onStarted }) {
   }
 
   const last = idx + 1 >= total;
+  const open = !feedback && !refused && unsent === null;  // to answer, or being checked
+  const nextButton = (
+    <div className="mt-6">
+      <button type="button" onClick={handleNext} className={EXERCISE_ACTION.primary}>
+        {last ? t("grammar.drill.seeResults") : t("grammar.drill.next")}
+      </button>
+    </div>
+  );
 
   return page(
     <>
@@ -331,7 +366,7 @@ function DrillRound({ sessionId, again, onStarted }) {
           {item.prompt}
         </h2>
 
-        {isTextItem(item) && !feedback && unsent === null && (
+        {isTextItem(item) && open && (
           <form key={item.id} onSubmit={submitText} className="mx-auto mt-8 max-w-sm">
             <div className="text-left">
               <Field label={t(`grammar.drill.label.${item.type}`, { defaultValue: t("grammar.drill.label.default") })}>
@@ -340,6 +375,7 @@ function DrillRound({ sessionId, again, onStarted }) {
                   onChange={(e) => setText(e.target.value)}
                   placeholder={t("grammar.drill.placeholder")}
                   disabled={locked}
+                  maxLength={MAX_ANSWER_LENGTH}
                   autoFocus
                   autoComplete="off"
                   autoCapitalize="none"
@@ -357,18 +393,31 @@ function DrillRound({ sessionId, again, onStarted }) {
           </form>
         )}
 
+        {/* On the page before its text comes, so it is read out. */}
+        {open && (
+          <p role="status" className={cx("m-0 text-small text-fg-2", slow && "mt-4")}>
+            {slow ? t("grammar.drill.checking") : ""}
+          </p>
+        )}
+
         {unsent !== null && (
           <div className="mt-6">
             <PageState
               kind="error"
               on="panel"
               message={t("grammar.drill.answerError")}
-              onRetry={() => {
-                focusCard();
-                answer(unsent);
-              }}
+              onRetry={() => answer(unsent)}
             />
           </div>
+        )}
+
+        {refused && (
+          <>
+            <p role="alert" className="m-0 mt-6 text-body text-fg">
+              {t("grammar.drill.refused")}
+            </p>
+            {nextButton}
+          </>
         )}
 
         {feedback && (
@@ -381,16 +430,12 @@ function DrillRound({ sessionId, again, onStarted }) {
               expected={item.correct_answer}
               why={item.explanation}
             />
-            <div className="mt-6">
-              <button type="button" onClick={handleNext} className={EXERCISE_ACTION.primary}>
-                {last ? t("grammar.drill.seeResults") : t("grammar.drill.next")}
-              </button>
-            </div>
+            {nextButton}
           </>
         )}
       </ExerciseCard>
 
-      {item.type === "mcq" && unsent === null && (
+      {item.type === "mcq" && !refused && unsent === null && (
         // Held to the card's width, so a long option wraps.
         <div className="mx-auto w-full max-w-xl">
           <AnswerButtons

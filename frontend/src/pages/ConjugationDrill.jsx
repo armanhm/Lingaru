@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { getConjugationVerbs, checkConjugation } from "../api/progress";
 import { useAuth } from "../contexts/AuthContext";
+import { formsToAsk, writtenForm } from "../lib/conjugation";
 import { Field, Input, Select, cx } from "../components/ui";
 import { PageState } from "../components/patterns";
 import { StruckAnswer } from "../components/patterns/StruckAnswer";
@@ -20,13 +21,14 @@ import {
 
 /*
  * Conjugation (/practice/conjugation), on the Exercise pattern: pick a verb
- * and a tense, then type its form for each of the six pronouns in turn. Each
- * answer is checked by the server; the end shows the score and every answer.
+ * and one of its tenses, then type its form for each pronoun that has a
+ * question. Each answer is checked by the server; the end shows the score and
+ * every answer. When a check fails, the answer can be checked again or the
+ * pronoun skipped; a skipped one counts for nothing.
  * ?verb=<verb> in the address starts the drill at once with that verb.
  * French only for now: a learner of English is sent to the assistant.
  */
 
-const SUBJECTS = ["je", "tu", "il/elle", "nous", "vous", "ils/elles"];
 const BACK_TO = "/practice";
 
 function DrillPage({ done = 0, total = 0, children }) {
@@ -78,8 +80,7 @@ function Drill() {
   const { t } = useTranslation();
   const [searchParams] = useSearchParams();
   const cardId = useId();
-  const [verbs, setVerbs] = useState([]);
-  const [tenses, setTenses] = useState([]);
+  const [forms, setForms] = useState({});   // { verb: { tense: [pronouns] } }
   const [selectedVerb, setSelectedVerb] = useState("");
   const [selectedTense, setSelectedTense] = useState("");
   const [loading, setLoading] = useState(true);
@@ -122,16 +123,14 @@ function Drill() {
     const paramVerb = searchParams.get("verb");
     getConjugationVerbs()
       .then((res) => {
-        const { verbs: loaded, tenses: loadedTenses } = res.data;
-        setVerbs(loaded);
-        setTenses(loadedTenses);
-        const known = paramVerb && loaded.includes(paramVerb);
-        if (known) setSelectedVerb(paramVerb);
-        else if (loaded.length > 0) setSelectedVerb(loaded[0]);
-        if (loadedTenses.length > 0) {
-          setSelectedTense(loadedTenses[0]);
-          if (known) startDrill();
-        }
+        const loaded = formsToAsk(res.data);
+        const known = Object.hasOwn(loaded, paramVerb);
+        const verb = known ? paramVerb : (Object.keys(loaded)[0] ?? "");
+        const tense = Object.keys(loaded[verb] ?? {})[0] ?? "";
+        setForms(loaded);
+        setSelectedVerb(verb);
+        setSelectedTense(tense);
+        if (known && tense) startDrill();
       })
       .catch((err) => setLoadError(err.response?.data?.detail || ""))
       .finally(() => {
@@ -153,16 +152,26 @@ function Drill() {
     focusCard();
   }, [startDrill, focusCard]);
 
+  const tenses = Object.keys(forms[selectedVerb] ?? {});
+  const subjects = forms[selectedVerb]?.[selectedTense] ?? [];
+  const subject = subjects[currentSubjectIndex];
+  const last = currentSubjectIndex + 1 >= subjects.length;
+
+  // The chosen tense stays when the new verb has it.
+  const chooseVerb = (verb) => {
+    setSelectedVerb(verb);
+    if (!forms[verb][selectedTense]) setSelectedTense(Object.keys(forms[verb])[0]);
+  };
+
   const handleSubmit = useCallback(
     async (e) => {
       e.preventDefault();
       const given = answer.trim();
       if (!given || submittingRef.current) return;
       submittingRef.current = true;
-      const subject = SUBJECTS[currentSubjectIndex];
+      setCheckError(null);
       try {
         const res = await checkConjugation(selectedVerb, selectedTense, subject, given);
-        setCheckError(null);
         setFeedback({ ...res.data, given });
         setResults((prev) => [...prev, { subject, answer: given, ...res.data }]);
         focusCard();
@@ -173,20 +182,21 @@ function Drill() {
         submittingRef.current = false;
       }
     },
-    [answer, currentSubjectIndex, selectedVerb, selectedTense, focusCard],
+    [answer, subject, selectedVerb, selectedTense, focusCard],
   );
 
+  // The next pronoun, or the end; also the way past a check that fails.
   const handleNext = useCallback(() => {
     setFeedback(null);
     setCheckError(null);
     setAnswer("");
-    if (currentSubjectIndex + 1 < SUBJECTS.length) {
+    if (!last) {
       setCurrentSubjectIndex((prev) => prev + 1);
     } else {
       setDrilling(false);
       focusCard();
     }
-  }, [currentSubjectIndex, focusCard]);
+  }, [last, focusCard]);
 
   // While the result shows, Enter or Space goes on (Escape is the bar's).
   const keys = useMemo(() => {
@@ -243,16 +253,16 @@ function Drill() {
             <ul aria-label={t("practice.conjugation.results")} className="m-0 mt-3 flex list-none flex-col gap-2 p-0">
               {results.map((r) => (
                 <li key={r.subject} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
-                  <span lang="fr" className="text-body text-fg-2">{r.subject}</span>
+                  <span lang="fr" className="text-body text-fg-2">{r.subject === "j'" ? "je" : r.subject}</span>
                   {r.is_correct ? (
                     <span className="text-body font-semibold break-words text-ok">
                       <span className="sr-only">{t("exercise.feedback.right")} </span>
-                      <span lang="fr">{r.answer}</span>
+                      <span lang="fr">{writtenForm(r.subject, r.correct_answer)}</span>
                     </span>
                   ) : (
                     <StruckAnswer
-                      wrong={r.answer}
-                      right={r.correct_answer}
+                      wrong={writtenForm(r.subject, r.answer)}
+                      right={writtenForm(r.subject, r.correct_answer)}
                       wrongLabel={t("exercise.feedback.given")}
                       rightLabel={t("exercise.feedback.expected")}
                       lang="fr"
@@ -279,8 +289,8 @@ function Drill() {
           <p className="m-0 mx-auto mt-2 max-w-sm text-body text-fg-2">{t("practice.conjugation.setupLine")}</p>
           <div className="mt-8 flex flex-col gap-4 text-left">
             <Field label={t("practice.conjugation.verb")}>
-              <Select lang="fr" value={selectedVerb} onChange={(e) => setSelectedVerb(e.target.value)}>
-                {verbs.map((v) => (
+              <Select lang="fr" value={selectedVerb} onChange={(e) => chooseVerb(e.target.value)}>
+                {Object.keys(forms).map((v) => (
                   <option key={v} value={v}>{v}</option>
                 ))}
               </Select>
@@ -309,15 +319,12 @@ function Drill() {
   }
 
   // The drill: one pronoun at a time.
-  const subject = SUBJECTS[currentSubjectIndex];
-  const last = currentSubjectIndex + 1 === SUBJECTS.length;
-
   return (
-    <DrillPage done={results.length} total={SUBJECTS.length}>
+    <DrillPage done={currentSubjectIndex + (feedback ? 1 : 0)} total={subjects.length}>
       <ExerciseCard labelledBy={cardId}>
         <p className="m-0 text-small font-medium text-fg-2">{t("practice.conjugation.conjugate")}</p>
         <p lang="fr" className="m-0 mt-2 text-h1 break-words text-fg sm:text-display">
-          <span id={cardId}>{subject}</span>{" "}
+          <span id={cardId}>{subject}</span>{subject.endsWith("'") ? "" : " "}
           <span aria-hidden="true" className="text-fg-2">______</span>
         </p>
         <p lang="fr" className="m-0 mt-2 text-small text-fg-2">
@@ -325,7 +332,7 @@ function Drill() {
         </p>
 
         {!feedback ? (
-          <form onSubmit={handleSubmit} className="mx-auto mt-8 max-w-sm">
+          <form key={currentSubjectIndex} onSubmit={handleSubmit} className="mx-auto mt-8 max-w-sm">
             {checkError !== null && (
               <p role="alert" className="m-0 mb-3 text-small text-err">
                 {checkError || t("practice.conjugation.checkError")}
@@ -349,14 +356,19 @@ function Drill() {
             >
               {t("practice.conjugation.check")}
             </button>
+            {checkError !== null && (
+              <button type="button" onClick={handleNext} className={cx(EXERCISE_ACTION.secondary, "mt-3 w-full")}>
+                {t("practice.conjugation.skip")}
+              </button>
+            )}
           </form>
         ) : (
           <>
             <ExerciseFeedback
               key={currentSubjectIndex}
               correct={feedback.is_correct}
-              given={feedback.given}
-              expected={feedback.correct_answer}
+              given={writtenForm(subject, feedback.given)}
+              expected={writtenForm(subject, feedback.correct_answer)}
               why={feedback.explanation}
               lang="fr"
             />

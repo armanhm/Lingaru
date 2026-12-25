@@ -19,7 +19,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 | FR-5 | Wrong quiz and conjugation answers are recorded as `MistakeEntry` rows with a `mistake_type`. |
 | FR-6 | The mistake list returns only the user's entries, newest first, paginated, optionally filtered by `type` and `reviewed`. |
 | FR-7 | A user can mark 1-100 of their own mistakes as reviewed in one request; ids belonging to others are ignored. |
-| FR-8 | The conjugation verb list returns the distinct verbs and tenses present in conjugation questions. |
+| FR-8 | The conjugation verb list returns, for each verb, its tenses and the pronouns that have a question, so the drill only asks what can be checked. |
 | FR-9 | A conjugation check compares the learner's answer with the stored conjugation for the requested verb, tense and subject; correct answers earn XP, wrong ones are recorded as `conjugation` mistakes. |
 | FR-10 | Completing a lesson creates one `LessonCompletion` per (user, lesson); later completions only raise the stored best score. The first completion awards XP and updates the streak. |
 | FR-11 | The lesson-complete response names the next lesson in the same topic by `order`, if any. |
@@ -226,9 +226,11 @@ DRF-paginated (`{count, next, previous, results}`, 20 per page). Items: `{id, qu
 | 400 | `{"detail": "verb, tense, subject, and answer are all required."}` |
 | 404 | `{"detail": "No conjugation data found for this combination."}` |
 
+`je` and `j'` stand for each other as `subject`.
+
 ### GET `/api/progress/conjugation/verbs/`
 
-`{verbs: [str], tenses: [str]}`, both sorted. Not language-scoped.
+`{verbs: [str], tenses: [str], conjugations: {verb: {tense: [pronoun]}}}`, for the learner's `target_language`. Verbs and tenses are sorted; the pronouns are as the bank writes them (`j'` or `je`), in the usual order. `verbs` and `tenses` are what older pages read. A prompt of another shape is left out, since it cannot be checked. One query, then cached for an hour.
 
 ### POST `/api/progress/lessons/{lesson_id}/complete/`
 
@@ -342,7 +344,7 @@ Each of these also calls `safe_check_streak`. Expected invariant: one award per 
 
 ### Conjugation answer comparison
 
-`answer.strip().lower() == correct_answer.strip().lower()`. No accent or typo tolerance.
+`answer.strip().lower() == correct_answer.strip().lower()`, with or without the pronoun before the form (`ai` or `j'ai`). No accent or typo tolerance.
 
 ## 6. Background jobs
 
@@ -372,14 +374,14 @@ No Celery tasks. Management commands:
 | # | Item |
 |---|------|
 | D-1 | Resolved (#67): XP is given once per card and session day, and once per conjugation question. |
-| D-2 | Conjugation lookup matches `verb`, `tense` and `subject` as case-insensitive substrings of the prompt and takes the first match by id. Colliding inputs pick the wrong question: `voir` matches `avoir`, `pouvoir`, `devoir`, `savoir`, `recevoir`; `prendre` matches `comprendre`, `apprendre`; subject `tu` matches every `futur_simple` prompt. |
+| D-2 | Resolved: the conjugation lookup compares the whole prompt, so `voir` no longer finds `avoir`. |
 | D-3 | Resolved (#133, #90): conjugation, mistakes, lesson completion and topic progress read only the learner's `target_language`. A lesson or topic in the other language is a 404. Every mistake has its own `language` (follow-up to #90): a chat correction no longer shows in every language. Migration `0005_mistake_language` adds the field and `0006_backfill_mistake_language` fills old rows: the question's language, else the learner's current `target_language` (a best guess for old chat corrections; rows whose question was deleted also take the learner's current language, and a learner whose target language is neither `fr` nor `en` keeps the default `fr`; reversing drops the column). Migration 0005 also drops the old `(user, -created_at)` index, which the new one replaces. |
 | D-4 | Lesson completion accepts client-reported `score` and `total_questions` without type or range validation; non-integers or negatives produce a server error. The server-graded `QuizSession` score is not used. |
 | D-5 | Lessons and quizzes never create SRS cards on their own; new users have none unless `seed_flashcards` is run, the notes flow is used or the learner saves words from an article or a lesson. Intended product behaviour is unclear. |
 | D-6 | `seed_flashcards` covers all languages and runs one `get_or_create` per pair. |
 | D-7 | EF is reduced on lapses; classic SM-2 leaves EF unchanged on a lapse. Intent unclear; the current rule is pinned by `apps/core/tests/test_sm2.py`. |
 | D-8 | The Grammar Booster uses the shared `sm2_update` with its own steps (2-day first interval, growth by the previous ease, 0.1-day intervals, a step read from its interval). Whether it should use the flashcard steps is undecided. |
-| D-9 | `ConjugationListView` parses every conjugation prompt on each request. |
+| D-9 | Resolved: `ConjugationListView` parses the conjugation prompts once an hour and caches the list. |
 | D-10 | Resolved: a `limit` that is not a whole number from 0 on `srs/due/` is a `400`. |
 | D-11 | Missing composite indexes: `SRSCard(user, next_review_at)`, `MistakeEntry(user, created_at)`, `MistakeEntry(user, reviewed)`. |
 | D-12 | `get_or_create_card` is unused (left to the shared SM-2 module work, #98). |

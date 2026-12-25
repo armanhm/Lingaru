@@ -1,5 +1,6 @@
 import pytest
 from django.contrib.auth import get_user_model
+from django.core.management import call_command
 from rest_framework.test import APIClient
 
 from apps.content.models import Lesson, Question, Topic
@@ -227,3 +228,152 @@ class TestConjugationListCached:
         user.save()
         response = authenticated_client.get("/api/progress/conjugation/verbs/")
         assert response.data["verbs"] == []
+
+
+def _ask(lesson, prompt, answer, language="fr", explanation=""):
+    return Question.objects.create(
+        lesson=lesson,
+        type="conjugation",
+        prompt=prompt,
+        correct_answer=answer,
+        wrong_answers=[],
+        explanation=explanation,
+        difficulty=2,
+        language=language,
+    )
+
+
+@pytest.fixture
+def elided_questions(conjugation_questions):
+    """Written out of order, as a bank may hold them."""
+    lesson = conjugation_questions[0].lesson
+    _ask(lesson, "Conjugate avoir (present, ils/elles)", "ont")
+    _ask(lesson, "Conjugate avoir (present, tu)", "as")
+    _ask(lesson, "Conjugate avoir (present, j')", "ai", explanation="j' ai (avoir, present)")
+    _ask(lesson, "Conjugate avoir (imparfait, il/elle)", "avait")
+    return lesson
+
+
+@pytest.mark.django_db
+class TestConjugationForms:
+    URL = "/api/progress/conjugation/verbs/"
+
+    def test_each_verb_has_its_tenses_and_their_pronouns(
+        self, authenticated_client, elided_questions, django_assert_num_queries
+    ):
+        # A text that is not verb, tense and pronoun cannot be checked, so it is not offered.
+        _ask(elided_questions, "Conjugate 'etre' for 'nous':", "sommes")
+        _ask(elided_questions, "Conjugate partir (je)", "pars")
+        with django_assert_num_queries(1):
+            response = authenticated_client.get(self.URL)
+        assert response.data == {
+            "verbs": ["avoir", "manger"],
+            "tenses": ["imparfait", "present"],
+            "conjugations": {
+                "avoir": {
+                    "imparfait": ["il/elle"],
+                    "present": ["j'", "tu", "nous", "ils/elles"],
+                },
+                "manger": {"present": ["je"]},
+            },
+        }
+
+    def test_an_answer_cached_before_the_forms_is_not_used(
+        self, authenticated_client, elided_questions
+    ):
+        from django.core.cache import cache
+
+        cache.set("conjugation_verbs:fr", {"verbs": ["avoir"], "tenses": ["present"]}, 60)
+        assert "avoir" in authenticated_client.get(self.URL).data["conjugations"]
+
+    def test_a_learner_of_english_gets_their_own_verbs(
+        self, authenticated_client, elided_questions, user
+    ):
+        for subject, answer in (("she", "goes"), ("I", "go")):
+            _ask(elided_questions, f"Conjugate go (present, {subject})", answer, language="en")
+        user.target_language = "en"
+        user.save()
+        response = authenticated_client.get(self.URL)
+        assert response.data["verbs"] == ["go"]
+        # Not French pronouns: in the bank's own order.
+        assert response.data["conjugations"] == {"go": {"present": ["she", "I"]}}
+
+    def test_the_seeded_bank_is_offered_whole_and_nothing_else(self, authenticated_client):
+        call_command("seed_conjugations")
+        conjugations = authenticated_client.get(self.URL).data["conjugations"]
+        offered = {
+            f"Conjugate {verb} ({tense}, {subject})"
+            for verb, tenses in conjugations.items()
+            for tense, subjects in tenses.items()
+            for subject in subjects
+        }
+        assert offered == set(
+            Question.objects.filter(type="conjugation").values_list("prompt", flat=True)
+        )
+        assert conjugations["avoir"]["passe_compose"][0] == "j'"
+        assert conjugations["aimer"]["present"] == [
+            "j'",
+            "tu",
+            "il/elle",
+            "nous",
+            "vous",
+            "ils/elles",
+        ]
+
+
+@pytest.mark.django_db
+class TestConjugationElision:
+    def _check(self, client, verb, subject, answer, tense="present"):
+        return client.post(
+            "/api/progress/conjugation/check/",
+            {"verb": verb, "tense": tense, "subject": subject, "answer": answer},
+            format="json",
+        )
+
+    def test_je_and_j_are_the_same_pronoun(self, authenticated_client, elided_questions, user):
+        for verb, subject, answer in (
+            ("avoir", "je", "ai"),
+            ("avoir", "j'", "ai"),
+            ("manger", "je", "mange"),
+            ("manger", "j'", "mange"),
+        ):
+            response = self._check(authenticated_client, verb, subject, answer)
+            assert response.status_code == 200, (verb, subject)
+            assert response.data["is_correct"] is True, (verb, subject)
+        assert not MistakeEntry.objects.filter(user=user).exists()
+
+    def test_the_explanation_is_spelt_as_french_writes_it(
+        self, authenticated_client, elided_questions
+    ):
+        response = self._check(authenticated_client, "avoir", "je", "as")
+        assert response.data["is_correct"] is False
+        assert response.data["correct_answer"] == "ai"
+        assert response.data["explanation"] == "j'ai (avoir, present)"
+
+    def test_the_pronoun_typed_with_its_form_is_right_too(
+        self, authenticated_client, elided_questions, user
+    ):
+        for verb, subject, answer, tense in (
+            ("avoir", "j'", "j'ai", "present"),
+            ("avoir", "je", "J\u2019ai", "present"),
+            ("avoir", "nous", "nous avons", "present"),
+            ("avoir", "il/elle", "elle avait", "imparfait"),
+            ("manger", "je", "je mange", "present"),
+        ):
+            response = self._check(authenticated_client, verb, subject, answer, tense)
+            assert response.data["is_correct"] is True, answer
+        # Another pronoun, or another form, is still wrong.
+        for subject, answer in (("nous", "tu avons"), ("j'", "j'as"), ("j'", "je ai")):
+            response = self._check(authenticated_client, "avoir", subject, answer)
+            assert response.data["is_correct"] is False, answer
+        kept = MistakeEntry.objects.filter(user=user).values_list("user_answer", flat=True)
+        assert set(kept) == {"tu avons", "j'as", "je ai"}
+
+    def test_an_unknown_combination_stays_a_404(self, authenticated_client, elided_questions):
+        for verb, subject, tense in (
+            ("avoir", "je", "imparfait"),
+            ("avoir", "vous", "present"),
+            ("avoir", "j'", "conditionnel"),
+        ):
+            response = self._check(authenticated_client, verb, subject, "x", tense)
+            assert response.status_code == 404, (verb, subject, tense)

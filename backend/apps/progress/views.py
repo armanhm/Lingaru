@@ -4,14 +4,14 @@ from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.content.models import Question, Vocabulary
+from apps.content.models import Vocabulary
 from apps.core.attempts import new_ref, safe_record_attempt
-from apps.core.grading import Strictness, answers_match
 from apps.core.params import count_param
 from apps.core.sm2 import PASS_QUALITY
 from apps.core.tagging import points_for_question, points_for_text, points_for_vocabulary
 from apps.gamification.services import award_xp, safe_check_streak, safe_mark_day
 
+from . import conjugation
 from .daily import day_plan
 from .known_words import known_words
 from .models import LessonCompletion, MistakeEntry, ReviewLog, SRSCard
@@ -387,6 +387,7 @@ class ConjugationCheckView(APIView):
     """POST /api/progress/conjugation/check/, check a conjugation answer.
 
     Request body: { "verb": "manger", "tense": "present", "subject": "je", "answer": "mange" }
+    "je" and "j'" stand for each other.
     """
 
     permission_classes = (permissions.IsAuthenticated,)
@@ -403,14 +404,7 @@ class ConjugationCheckView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        # Look up the correct conjugation from Question records (type=conjugation)
-        # Prompt format: "Conjugate {verb} ({tense}, {subject})"
-        # Exact match: substring matching made "voir" resolve avoir/pouvoir/etc.
-        question = Question.objects.filter(
-            type="conjugation",
-            language=request.user.target_language,
-            prompt=f"Conjugate {verb} ({tense}, {subject})",
-        ).first()
+        question = conjugation.find_question(request.user.target_language, verb, tense, subject)
 
         if question is None:
             return Response(
@@ -418,7 +412,7 @@ class ConjugationCheckView(APIView):
                 status=status.HTTP_404_NOT_FOUND,
             )
 
-        is_correct = answers_match(answer, question.correct_answer, strictness=Strictness.EXACT)
+        is_correct = conjugation.is_right(question, answer)
 
         source_ref = new_ref("conjugation")
         if not is_correct:
@@ -462,40 +456,31 @@ class ConjugationCheckView(APIView):
             {
                 "is_correct": is_correct,
                 "correct_answer": question.correct_answer,
-                "explanation": question.explanation,
+                "explanation": conjugation.explanation(question),
             }
         )
 
 
 class ConjugationListView(APIView):
-    """GET /api/progress/conjugation/verbs/, available verbs and tenses."""
+    """GET /api/progress/conjugation/verbs/, the forms the drill can ask.
+
+    `conjugations` is verb, tense, pronouns; `verbs` and `tenses` are for older pages.
+    """
 
     permission_classes = (permissions.IsAuthenticated,)
 
     def get(self, request):
         language = request.user.target_language
-        cache_key = f"conjugation_verbs:{language}"
+        cache_key = f"conjugation_forms:{language}"
         cached = cache.get(cache_key)
         if cached is not None:
             return Response(cached)
 
-        questions = Question.objects.filter(type="conjugation", language=language)
-
-        # Extract unique verbs from prompts (format: "Conjugate {verb} (...)")
-        verbs = set()
-        tenses = set()
-        for q in questions.values_list("prompt", flat=True):
-            # Expected prompt format: "Conjugate manger (present, je)"
-            parts = q.split("(")
-            if len(parts) >= 2:
-                verb_part = parts[0].replace("Conjugate", "").strip()
-                tense_part = parts[1].split(",")[0].strip().rstrip(")")
-                verbs.add(verb_part)
-                tenses.add(tense_part)
-
+        conjugations = conjugation.forms_to_ask(language)
         data = {
-            "verbs": sorted(verbs),
-            "tenses": sorted(tenses),
+            "verbs": list(conjugations),
+            "tenses": sorted({tense for tenses in conjugations.values() for tense in tenses}),
+            "conjugations": conjugations,
         }
         # Seed data is static, so a long TTL is safe.
         cache.set(cache_key, data, 60 * 60)

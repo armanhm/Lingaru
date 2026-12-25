@@ -2,9 +2,19 @@
 // places/practice.js. Made up, the fields the API sends.
 
 // The conjugation drill (/practice/conjugation): a few real verbs and tenses.
+// As in the bank, "j'" stands before a vowel and a verb may lack a tense.
+const REST = ["tu", "il/elle", "nous", "vous", "ils/elles"];
+const JE = ["je", ...REST];
+const J = ["j'", ...REST];
 const CONJUGATION_VERBS = {
-  verbs: ["parler", "finir", "prendre", "aller", "se souvenir"],
+  verbs: ["aimer", "avoir", "parler", "se souvenir"],
   tenses: ["présent", "imparfait", "passé composé", "futur simple", "conditionnel présent"],
+  conjugations: {
+    aimer: { "présent": J, "passé composé": J },
+    avoir: { "présent": J, "imparfait": J, "passé composé": J },
+    parler: { "présent": JE, "imparfait": JE, "passé composé": J, "futur simple": JE },
+    "se souvenir": { "présent": JE, "conditionnel présent": JE },
+  },
 };
 
 // A lesson's quiz (/practice/quiz/1): a choice question with one long

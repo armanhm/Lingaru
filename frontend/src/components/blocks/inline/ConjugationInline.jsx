@@ -2,16 +2,15 @@ import { useState, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../../contexts/AuthContext";
 import { getConjugationVerbs, checkConjugation } from "../../../api/progress";
+import { formsToAsk, writtenForm } from "../../../lib/conjugation";
 import InlineRoundWidget from "../InlineRoundWidget";
 
 /**
  * Inline conjugation drill: one verb / tense / subject, type the form,
- * grade. Picks a random subject from the standard six. Full page loops
- * through all six and computes a session score; inline gives a single
- * round only.
+ * grade. Picks one of the forms the server has a question for. Full page
+ * loops through a verb's pronouns and computes a session score; inline gives
+ * a single round only.
  */
-
-const SUBJECTS = ["je", "tu", "il/elle", "nous", "vous", "ils/elles"];
 
 function pickRandom(arr) {
   return arr[Math.floor(Math.random() * arr.length)];
@@ -21,8 +20,7 @@ export default function ConjugationInline() {
   const { user } = useAuth();
   const { t } = useTranslation();
 
-  const [verbs, setVerbs] = useState([]);
-  const [tenses, setTenses] = useState([]);
+  const [forms, setForms] = useState({});   // { verb: { tense: [pronouns] } }
   const [verb, setVerb] = useState(null);
   const [tense, setTense] = useState(null);
   const [subject, setSubject] = useState(null);
@@ -31,15 +29,20 @@ export default function ConjugationInline() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
+  const [checkFailed, setCheckFailed] = useState(false);
 
-  // A fresh round out of the given verbs and tenses.
-  const pickRound = useCallback((fromVerbs, fromTenses) => {
-    if (!fromVerbs.length || !fromTenses.length) return;
-    setVerb(pickRandom(fromVerbs));
-    setTense(pickRandom(fromTenses));
-    setSubject(pickRandom(SUBJECTS));
+  // A fresh round out of the given forms.
+  const pickRound = useCallback((from) => {
+    const verbs = Object.keys(from);
+    if (!verbs.length) return;
+    const nextVerb = pickRandom(verbs);
+    const nextTense = pickRandom(Object.keys(from[nextVerb]));
+    setVerb(nextVerb);
+    setTense(nextTense);
+    setSubject(pickRandom(from[nextVerb][nextTense]));
     setAnswer("");
     setFeedback(null);
+    setCheckFailed(false);
   }, []);
 
   // Load the metadata once; the first round comes with it
@@ -48,18 +51,16 @@ export default function ConjugationInline() {
     getConjugationVerbs()
       .then((res) => {
         if (!alive) return;
-        const loadedVerbs = res.data.verbs || [];
-        const loadedTenses = res.data.tenses || [];
-        setVerbs(loadedVerbs);
-        setTenses(loadedTenses);
-        pickRound(loadedVerbs, loadedTenses);
+        const loaded = formsToAsk(res.data);
+        setForms(loaded);
+        pickRound(loaded);
       })
       .catch(() => alive && setError("Impossible de charger la liste des verbes."))
       .finally(() => alive && setLoading(false));
     return () => { alive = false; };
   }, [pickRound]);
 
-  const newRound = () => pickRound(verbs, tenses);
+  const newRound = () => pickRound(forms);
 
   // EN target users see "coming soon" -- the API would return 400 anyway.
   if (user?.target_language === "en") {
@@ -76,15 +77,13 @@ export default function ConjugationInline() {
   const submit = async () => {
     if (!answer.trim() || feedback || submitting) return;
     setSubmitting(true);
+    setCheckFailed(false);
     try {
       const res = await checkConjugation(verb, tense, subject, answer.trim());
       setFeedback(res.data);
-    } catch (err) {
-      setFeedback({
-        is_correct: false,
-        correct_answer: "N/A",
-        explanation: err.response?.data?.detail || "Erreur lors de la vérification.",
-      });
+    } catch {
+      // Not an answer: it stays in its field, to check again or to leave.
+      setCheckFailed(true);
     } finally {
       setSubmitting(false);
     }
@@ -94,13 +93,14 @@ export default function ConjugationInline() {
     <InlineRoundWidget
       title="Conjugaison"
       loading={loading}
-      empty={(!verbs.length || !tenses.length) && !loading}
+      empty={!verb && !loading}
       emptyMessage={error || "Pas de verbe à conjuguer pour le moment."}
       emptyHint={error ? undefined : "Les verbes seront ajoutés au fur et à mesure de tes leçons."}
       emptyCtaTo={error ? undefined : "/practice/conjugation"}
       emptyCtaLabel={error ? undefined : "Aller à Conjugaison →"}
       score={feedback ? { correct: feedback.is_correct ? 1 : 0, total: 1 } : null}
-      onAgain={feedback ? newRound : null}
+      onAgain={feedback || checkFailed ? newRound : null}
+      againLabel={checkFailed ? "Autre question" : undefined}
       fullSessionTo="/practice/conjugation"
     >
       {verb && tense && subject && (
@@ -134,6 +134,11 @@ export default function ConjugationInline() {
               }`}
             />
           </div>
+          {checkFailed && (
+            <p role="alert" className="text-center text-[12px] text-danger-700 dark:text-danger-300">
+              {t("practice.conjugation.checkError")}
+            </p>
+          )}
           {!feedback ? (
             <div className="flex justify-center">
               <button
@@ -148,7 +153,7 @@ export default function ConjugationInline() {
           ) : (
             <div className="space-y-1 text-center">
               <p className={`text-[12px] font-semibold ${feedback.is_correct ? "text-success-700 dark:text-success-300" : "text-danger-700 dark:text-danger-300"}`}>
-                {feedback.is_correct ? "Bonne réponse !" : `Forme correcte : ${feedback.correct_answer}`}
+                {feedback.is_correct ? "Bonne réponse !" : `Forme correcte : ${writtenForm(subject, feedback.correct_answer)}`}
               </p>
               {feedback.explanation && (
                 <p className="text-[11px] text-surface-500 dark:text-surface-400">

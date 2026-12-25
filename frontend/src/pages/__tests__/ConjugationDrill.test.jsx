@@ -198,6 +198,131 @@ describe("Conjugation drill", () => {
     expect(await screen.findByText("6 of 6 right")).toBeInTheDocument();
   });
 
+  describe("with the forms the bank has", () => {
+    const SIX = ["je", "tu", "il/elle", "nous", "vous", "ils/elles"];
+    const ELIDED = ["j'", ...SIX.slice(1)];
+    const FORMS = {
+      verbs: ["aimer", "avoir", "falloir"],
+      tenses: ["conditionnel", "passe_compose", "present"],
+      conjugations: {
+        aimer: { passe_compose: ELIDED, present: ELIDED },
+        avoir: { conditionnel: ELIDED, passe_compose: ELIDED, present: ELIDED },
+        falloir: { present: ["il/elle", "nous"] },
+      },
+    };
+    const tenses = () => within(screen.getByLabelText(en.practice.conjugation.tense)).getAllByRole("option").map((o) => o.value);
+    const next = (user, last) =>
+      user.click(screen.getByRole("button", { name: en.practice.conjugation[last ? "seeResults" : "next"] }));
+
+    beforeEach(() => getConjugationVerbs.mockResolvedValue({ data: structuredClone(FORMS) }));
+
+    it("offers only the tenses the chosen verb has", async () => {
+      const user = userEvent.setup();
+      open();
+      const verb = await screen.findByLabelText(en.practice.conjugation.verb);
+      expect(tenses()).toEqual(["passe_compose", "present"]);
+      await user.selectOptions(verb, "avoir");
+      expect(tenses()).toEqual(["conditionnel", "passe_compose", "present"]);
+      // The tense chosen stays when the next verb has it, else its first one is taken.
+      expect(screen.getByLabelText(en.practice.conjugation.tense)).toHaveValue("passe_compose");
+      await user.selectOptions(screen.getByLabelText(en.practice.conjugation.tense), "conditionnel");
+      await user.selectOptions(verb, "aimer");
+      expect(screen.getByLabelText(en.practice.conjugation.tense)).toHaveValue("passe_compose");
+      await start(user);
+      expect(screen.getByText("aimer · passe_compose")).toBeInTheDocument();
+    });
+
+    it("starts ?verb= in the first tense that verb has", async () => {
+      open("/practice/conjugation?verb=falloir");
+      expect(await screen.findByText("falloir · present")).toBeInTheDocument();
+    });
+
+    it("asks only the pronouns that have a question", async () => {
+      const user = userEvent.setup();
+      checkConjugation.mockResolvedValue({ data: { is_correct: true, correct_answer: "faut" } });
+      open("/practice/conjugation?verb=falloir");
+      expect(await screen.findByRole("region", { name: "il/elle" })).toBeInTheDocument();
+      expect(screen.getByText("0 of 2")).toBeInTheDocument();
+      await answer(user, "faut");
+      await screen.findByText(en.exercise.feedback.right);
+      await next(user);
+      await answer(user, "faut");
+      await screen.findByText("2 of 2");
+      await next(user, true);
+      expect(await screen.findByText("2 of 2 right")).toBeInTheDocument();
+    });
+
+    it("writes j' and its form as one word, asked, checked and at the end", async () => {
+      const user = userEvent.setup();
+      getConjugationVerbs.mockResolvedValue({ data: { verbs: ["avoir"], tenses: ["present"], conjugations: { avoir: { present: ["j'"] } } } });
+      checkConjugation.mockResolvedValue({ data: { is_correct: false, correct_answer: "ai", explanation: "" } });
+      open("/practice/conjugation?verb=avoir");
+      const card = await screen.findByRole("region", { name: "j'" });
+      expect(card.textContent).toContain("j'______");
+      await answer(user, "a");
+      expect(checkConjugation).toHaveBeenCalledWith("avoir", "present", "j'", "a");
+      expect((await screen.findByText("j'a")).closest("del")).not.toBeNull();
+      expect(screen.getByText("j'ai").closest("ins")).not.toBeNull();
+      await next(user, true);
+      const row = within(await screen.findByRole("list", { name: en.practice.conjugation.results })).getByRole("listitem");
+      expect(within(row).getByText("je")).toBeInTheDocument();
+      expect(within(row).getByText("j'ai").closest("ins")).not.toBeNull();
+    });
+
+    it("does not double a j' the learner typed", async () => {
+      const user = userEvent.setup();
+      checkConjugation.mockResolvedValue({ data: { is_correct: false, correct_answer: "ai" } });
+      open("/practice/conjugation?verb=avoir");
+      await screen.findByRole("textbox");
+      await answer(user, "j\u2019a");
+      expect((await screen.findByText("j\u2019a")).closest("del")).not.toBeNull();
+    });
+
+    it("a check that fails can be skipped: the next pronoun, its field in focus, no mistake", async () => {
+      const user = userEvent.setup();
+      open("/practice/conjugation?verb=falloir");
+      await screen.findByRole("textbox");
+      expect(screen.queryByRole("button", { name: en.practice.conjugation.skip })).toBeNull();
+      checkConjugation.mockRejectedValueOnce({ response: { status: 404, data: { detail: "No data." } } });
+      await answer(user, "faut");
+      await user.click(await screen.findByRole("button", { name: en.practice.conjugation.skip }));
+      expect(await screen.findByRole("region", { name: "nous" })).toBeInTheDocument();
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(screen.getByRole("textbox")).toHaveValue("");
+      expect(screen.getByRole("textbox")).toHaveFocus();
+      expect(screen.getByText("1 of 2")).toBeInTheDocument();
+      checkConjugation.mockResolvedValueOnce({ data: { is_correct: true, correct_answer: "x" } });
+      await answer(user, "x");
+      await screen.findByText(en.exercise.feedback.right);
+      await next(user, true);
+      expect(await screen.findByText("1 of 1 right")).toBeInTheDocument();
+      expect(screen.getAllByRole("listitem")).toHaveLength(1);
+    });
+
+    it("offers no skip while the answer is checked again", async () => {
+      const user = userEvent.setup();
+      open("/practice/conjugation?verb=falloir");
+      await screen.findByRole("textbox");
+      checkConjugation.mockRejectedValueOnce(new Error("offline")).mockReturnValueOnce(new Promise(() => {}));
+      await answer(user, "faut");
+      await screen.findByRole("button", { name: en.practice.conjugation.skip });
+      await user.click(screen.getByRole("button", { name: en.practice.conjugation.check }));
+      expect(screen.queryByRole("button", { name: en.practice.conjugation.skip })).toBeNull();
+    });
+
+    it("goes back to the setup when every pronoun was skipped", async () => {
+      const user = userEvent.setup();
+      checkConjugation.mockRejectedValue(new Error("offline"));
+      open("/practice/conjugation?verb=falloir");
+      for (let i = 0; i < 2; i += 1) {
+        await user.type(await screen.findByRole("textbox"), "x{Enter}");
+        await user.click(await screen.findByRole("button", { name: en.practice.conjugation.skip }));
+      }
+      expect(await screen.findByRole("button", { name: en.practice.conjugation.start })).toBeInTheDocument();
+      await waitFor(() => expect(screen.getByRole("region")).toHaveFocus());
+    });
+  });
+
   it("the server's reason for a failed check is shown when it gives one", async () => {
     const user = userEvent.setup();
     checkConjugation.mockRejectedValueOnce({ response: { data: { detail: "Unknown tense." } } });

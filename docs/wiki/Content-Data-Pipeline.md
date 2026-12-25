@@ -59,7 +59,7 @@ The JSON is reviewed in git, re-seeding costs nothing, and no LLM runs at seed t
 | `discover_trivia_fr.json` | 100 entries | `{_meta, entries[{slug, category, level, title, summary, fact_fr, fact_en, is_active?}]}` | `seed_discover_trivia_fr` | `(slug, "fr")` | `discover.TriviaTemplate` |
 | `conjugations_fr.json` | 36 verbs | `{_meta, verbs[{verb, auxiliary, past_participle, present_participle, tenses{<tense>{<person>: form}}}]}` | `seed_conjugations_fr` (no LLM call) | `("conjugation", "fr", infinitive)` | `dictionary.DictionaryCache` |
 | `dictionary_seed_fr.csv` | 3000 rows | `rank,lemma,part_of_speech` | `seed_dictionary_fr` (one LLM call per new lemma) | `("lookup", lemma)` | `dictionary.DictionaryCache` |
-| `exam/tcf/<ce\|co>_<level>.json` | 12 files, 234 questions | `{section, cefr_level, items[{bank_id, checked, title, text_fr or passage_fr, questions[{prompt, options, correct_answer, explanation}]}]}` | `load_exam_tcf_bank` (see [The TCF question bank](#the-tcf-question-bank)) | `bank_id` | `exam_prep.ExamExercise` (exam only) |
+| `exam/tcf/<ce\|co>_<level>.json` | 12 files, 234 questions | `{section, cefr_level, items[{bank_id, checked, checked_hash once checked, title, text_fr or passage_fr, questions[{prompt, options, correct_answer, explanation}]}]}` | `load_exam_tcf_bank` (see [The TCF question bank](#the-tcf-question-bank)) | `bank_id` | `exam_prep.ExamExercise` (exam only) |
 | `structured_notes.json` | 80 notes, 1275 words | `{notes[{note_number, date, title, words[{word, definition, example}]}]}` | `import_notes` | `("en", note_number)` | `notes.Note` + `NoteWord` |
 
 ### Locating `data/`
@@ -177,14 +177,18 @@ If one of them matters, add it to the file first.
 cd backend
 python manage.py load_exam_tcf_bank --dry-run    # check and count, write nothing
 python manage.py load_exam_tcf_bank --sample 2   # print two random items per file to read, write nothing
+python manage.py load_exam_tcf_bank --read --section CE --level C1 --unchecked   # print items in order, write nothing
+python manage.py check_exam_tcf_bank tcf-ce-c1-001 ce_c2   # mark items, or a whole file, as checked in the JSON
 python manage.py load_exam_tcf_bank              # load; safe to run again
 ```
 
 - **The checks are code** (`apps/exam_prep/question_bank.py`): four different choices, one right; lengths per level; a right answer that is not the only one copied from the text and does not stand out by its length; no two texts or questions that are nearly the same; French typography, no English. One problem anywhere and nothing is loaded.
-- **`checked` is false until a person has read the item.** Run `--sample`, read, then set `checked` to true in the JSON and load again. No exam draws an unchecked item, and `warm_exam_audio` makes no clip for it.
+- **`checked` is false until a person has read the item.** Read with `--read` (`--section`, `--level` and `--unchecked` narrow it), run `check_exam_tcf_bank` with the ids or files you read, commit the JSON and load again. No exam draws an unchecked item, and `warm_exam_audio` makes no clip for it.
+- **A check belongs to one content.** `check_exam_tcf_bank` stores a hash of the title, text and questions in `checked_hash`. If any of them changes later, the bank is refused and the message names the item: read it again and check it again, or run the command with `--uncheck`. Do not set `checked` by hand.
+- **The JSON decides about the text and about `checked`.** Every load writes them again, so a change made to them in the admin is lost. Only `is_active` is left as it is: switch it off in the admin to hold an item back at once.
 - **A listening text is at most 1000 characters** (`TTS_MAX_CHARS`) and is read by one voice, so it must be clear without hearing who speaks.
 - **Bank rows never show in practice mode or in the short test.** The full test that will draw them is not switched on yet.
-- **Never reuse a `bank_id`.** Removing an item from the file does not remove its row: set its `checked` to false and load, or delete the row in the admin.
+- **Never reuse a `bank_id`.** To retire an item, set it to unchecked (`check_exam_tcf_bank <bank_id> --uncheck`) and load. Never delete its row in the admin: that also deletes the answers learners gave to it. An item removed from its file keeps its row, and the next load sets the row to unchecked and prints how many there were.
 
 ### Load a lesson video
 

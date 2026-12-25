@@ -86,7 +86,10 @@ export default function OnboardingModal() {
   useEffect(() => {
     if (shownStep.current === step) return;
     shownStep.current = step;
-    dialog.current?.focus({ preventScroll: true });
+    if (!dialog.current) return;
+    dialog.current.focus({ preventScroll: true });
+    // On a very low window the sheet scrolls (below): a new question starts at its top.
+    dialog.current.scrollTop = 0;
   }, [step]);
 
   const submit = async () => {

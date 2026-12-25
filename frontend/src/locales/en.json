@@ -2755,7 +2755,7 @@
       "resume": "Reprendre l'entraînement",
       "resumeLine": "Your text is saved, no timer",
       "new": "New training",
-      "practiceMeans": "<name>Exercises</name>: open a section and work level by level. They count towards your level.",
+      "practiceMeans": "<name>Exercises</name>: open a section below. They count towards your level.",
       "examMeans": "<name>Mode examen</name>: like the day of the exam, with no help. It counts too.",
       "trainingMeans": "<name>Entraînement</name>: with help, no timer. It does not count."
     },

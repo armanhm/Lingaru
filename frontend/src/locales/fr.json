@@ -2755,7 +2755,7 @@
       "resume": "Reprendre l'entraînement",
       "resumeLine": "Ton texte est enregistré, sans chrono",
       "new": "Nouvel entraînement",
-      "practiceMeans": "<name>Exercices</name> : ouvre une section et avance niveau par niveau. Ils comptent pour ton niveau.",
+      "practiceMeans": "<name>Exercices</name> : ouvre une section ci-dessous. Ils comptent pour ton niveau.",
       "examMeans": "<name>Mode examen</name> : comme le jour de l'examen, sans aide. Il compte aussi.",
       "trainingMeans": "<name>Entraînement</name> : avec de l'aide, sans chrono. Il ne compte pas."
     },

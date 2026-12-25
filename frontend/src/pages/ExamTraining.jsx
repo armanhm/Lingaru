@@ -110,29 +110,31 @@ function WritingStart() {
             </Link>
           </div>
         )}
-        <ul
-          role="list"
-          aria-label={t("examTraining.start.which")}
-          className="m-0 grid list-none gap-3 p-0 sm:auto-rows-fr sm:grid-cols-3"
-        >
-          {info.exam_mode.tasks.map(({ task_number: n, word_min: min, word_max: max }) => (
-            <li key={n}>
-              <button type="button" onClick={() => start(n)} aria-disabled={starting ? "true" : undefined} className={CARD}>
-                <span className="block">
-                  <span className="block text-body font-semibold text-fg">{t("examMode.writing.task", { n })}</span>{" "}
-                  <span className="mt-1 block text-body text-fg">{t(`examTraining.start.task${n}`)}</span>
-                </span>{" "}
-                <span className="block text-small text-fg-2">
-                  {starting === n ? t("examPrep.section.starting") : t("examTraining.start.words", { min, max })}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-        <div role="status">
-          {problem === "inExam" && (
-            <p className="glass m-0 rounded-lg px-4 py-3 text-body text-fg">{t("examTraining.start.inExam")}</p>
-          )}
+        <div>
+          <ul
+            role="list"
+            aria-label={t("examTraining.start.which")}
+            className="m-0 grid list-none gap-3 p-0 sm:auto-rows-fr sm:grid-cols-3"
+          >
+            {info.exam_mode.tasks.map(({ task_number: n, word_min: min, word_max: max }) => (
+              <li key={n}>
+                <button type="button" onClick={() => start(n)} aria-disabled={starting ? "true" : undefined} className={CARD}>
+                  <span className="block">
+                    <span className="block text-body font-semibold text-fg">{t("examMode.writing.task", { n })}</span>{" "}
+                    <span className="mt-1 block text-body text-fg">{t(`examTraining.start.task${n}`)}</span>
+                  </span>{" "}
+                  <span className="block text-small text-fg-2">
+                    {starting === n ? t("examPrep.section.starting") : t("examTraining.start.words", { min, max })}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <div role="status">
+            {problem === "inExam" && (
+              <p className="glass m-0 mt-4 rounded-lg px-4 py-3 text-body text-fg">{t("examTraining.start.inExam")}</p>
+            )}
+          </div>
         </div>
         {problem === "failed" && <PageState kind="error" message={t("examTraining.start.failed")} />}
         {/* Training is not in the history: this is the way back to its marking. */}

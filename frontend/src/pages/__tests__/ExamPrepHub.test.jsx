@@ -333,7 +333,7 @@ describe("ExamPrepHub", () => {
       ]);
       const lines = screen.getByText(/like the day of the exam/).parentElement.children;
       expect([...lines].map((line) => line.textContent)).toEqual([
-        "Exercises: open a section and work level by level. They count towards your level.",
+        "Exercises: open a section below. They count towards your level.",
         "Mode examen: like the day of the exam, with no help. It counts too.",
         "Entraînement: with help, no timer. It does not count.",
       ]);

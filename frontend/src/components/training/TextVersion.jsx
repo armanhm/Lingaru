@@ -1,7 +1,8 @@
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { countWords } from "../exam/wordCount";
-import { Button } from "../ui";
+import { SECONDARY } from "../exam/buttons";
+import { GLASS_FOCUS, cx } from "../ui";
 
 /**
  * One version of the learner's text, to read in full and to copy: its name, its
@@ -35,13 +36,19 @@ export function TextVersion({ title, line, text, onKeep, as: Heading = "h3" }) {
       </p>
       <div className="mt-auto flex flex-wrap gap-3 pt-4">
         {onKeep && (
-          <Button variant="secondary" onClick={onKeep} id={`${id}-keep`} aria-labelledby={`${id}-keep ${id}`}>
+          <button type="button" onClick={onKeep} id={`${id}-keep`} aria-labelledby={`${id}-keep ${id}`} className={SECONDARY}>
             {t("examTraining.versions.keep")}
-          </Button>
+          </button>
         )}
-        <Button variant="quiet" onClick={onCopy} id={`${id}-copy`} aria-labelledby={`${id}-copy ${id}`}>
+        <button
+          type="button"
+          onClick={onCopy}
+          id={`${id}-copy`}
+          aria-labelledby={`${id}-copy ${id}`}
+          className={cx("min-h-11 cursor-pointer rounded-sm px-1 text-body text-accent underline underline-offset-4", GLASS_FOCUS)}
+        >
           {t("examTraining.versions.copy")}
-        </Button>
+        </button>
       </div>
       <p role="status" className="m-0 text-small text-exam-ink-2">
         {copy && t(`examTraining.versions.${copy}`)}

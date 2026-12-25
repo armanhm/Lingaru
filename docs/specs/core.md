@@ -305,6 +305,7 @@ Design: `docs/superpowers/specs/2026-12-02-core-slice-3a-learner-model-design.md
 - When a point comes back is decided by one of two rules. The word or trap a question of a session, a review or a follow-up asked about (`Attempt.tested`) follows the memory model, below. Every other point follows SM-2: grammar and themes always, and words and traps met only in other exercises.
 - SM-2 is the shared `sm2_update` from `apps/core/sm2.py`: a right answer is quality 4, a wrong one quality 1. `due_at` is the answer time plus the interval, at most 36,500 days (without a limit, some 15 right answers in a row passed the end of the calendar and the state stopped).
 - **The memory model** is the flashcards' (`review` in `apps/progress/scheduling.py`, the only code that calls the `fsrs` package; see [progress-srs.md](progress-srs.md), section 5). Right is Good, right with help is Hard, wrong is Again.
+  - Right with help moves the memory as Hard, but the point is asked again within 3 session days (`HELPED_MAX_DAYS`), or on the model's date when that is sooner. Right without help after that, it is spaced from its memory again. This is for session points only: the "Hard" button of a flashcard keeps the model's date.
   - `due_at` is 03:00 on the session day the point is due, when that day's session is built. A wrong answer is due the next session day.
   - The target is 90%, fixed. The setting "How sure do you want to be?" is about flashcards; with it here, a rebuild would change dates with every change of the setting.
   - Only the first question of a session day about a point moves its memory, as for flashcards. After that, and in any other exercise, a right answer leaves the date alone. A wrong one, or a right one with help, brings the point back the next session day at the latest.
@@ -393,7 +394,7 @@ The signal is the learner's rating when there is one. Otherwise the score decide
 
 ## The command
 
-`python manage.py rebuild_learner_state [--user USERNAME]` rebuilds the state of every learner of French from the graded attempts, oldest first, and prints `Rows: N`. It starts from scratch, so it is safe to re-run, but it keeps every cool-down. It gives the same states as the live answers did, late and undone ones included: `converted_at` (set by migration `0019`) tells it when a point went from SM-2 to the memory model. One exception: session days are read in the learner's time zone of today, so after a move to another zone a date can differ by a day. Each learner is rebuilt in their own transaction, so a live answer waits for at most one learner's rebuild. Run it once after this release, after `backfill_attempts`.
+`python manage.py rebuild_learner_state [--user USERNAME]` rebuilds the state of every learner of French from the graded attempts, oldest first, and prints `Rows: N`. It starts from scratch, so it is safe to re-run, but it keeps every cool-down. It gives the same states as the live answers did, late and undone ones included: `converted_at` (set by migration `0019`) tells it when a point went from SM-2 to the memory model. The one exception is a move to another time zone ("Known limits", below). Each learner is rebuilt in their own transaction, so a live answer waits for at most one learner's rebuild. Run it once after this release, after `backfill_attempts`.
 
 ## Screens (slice 3a)
 
@@ -404,6 +405,11 @@ The signal is the learner's rating when there is one. Otherwise the score decide
 ## Migrations to the memory model
 
 `0018_session_memory` adds `Attempt.tested` and the memory fields. `0019_convert_session_points` gives a memory to the words and traps that a session, a review or a follow-up had asked about: from their interval and ease, with their dates unchanged. The other points stay with SM-2, and running it again changes nothing. After the way back SM-2 goes on from the interval and the ease; forward once more is then approximate for a point answered in between, as its interval is the model's.
+
+### Known limits
+
+- A rebuild reads session days in the learner's time zone of today, so after a move to another zone a date can differ by a day from the live one.
+- Undoing today's flashcard answer puts back the date the card had before it, also when a mistake in a session has made the card due since.
 
 ## Deviations and later work (slice 3a)
 
@@ -535,7 +541,7 @@ A follow-up is anchored to a question (session, item id) or to the text (session
 ## With help in the learner model
 
 - A wrong answer with help counts as wrong, as usual.
-- A right answer with help raises `attempts` and `last_practised_at` only. `correct`, `strength` and `mistake_weight` stay as they are. For the word or trap the question asked about it is Hard for the memory model, which sets the date: the next day for a new word, longer for a word known for weeks. For any other point the SM-2 fields stay, and `due_at` becomes the earlier of its value and the answer time plus 1 day. A point with no state row gets one with that `due_at`.
+- A right answer with help raises `attempts` and `last_practised_at` only. `correct`, `strength` and `mistake_weight` stay as they are. For the word or trap the question asked about it is Hard for the memory model, and the point comes back within 3 session days: the next day for a new word, on the third for one known for weeks. For any other point the SM-2 fields stay, and `due_at` becomes the earlier of its value and the answer time plus 1 day. A point with no state row gets one with that `due_at`.
 - `rebuild_learner_state` replays the same rule.
 - A right answer with help does not count as right for the session signal, so a session got through on hints never raises the level.
 - Today responses give the count of right answers with help as `helped_right`; review responses keep `summary.helped`. Each answer's own flag is `helped`.

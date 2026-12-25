@@ -22,7 +22,10 @@ logger = logging.getLogger(__name__)
 
 MISTAKE_HALF_LIFE_DAYS = 14
 STRENGTH_KEEP = 0.7
-HELPED_DUE_DAYS = 1
+HELPED_DUE_DAYS = 1  # for a point SM-2 schedules
+# For a point with a memory: known only with help, it is asked again within so many session
+# days, however far away the model would send it.
+HELPED_MAX_DAYS = 3
 # SM-2 has no limit: after some 15 right answers in a row the date would leave the calendar.
 MAX_INTERVAL_DAYS = 36_500
 # The points that are one thing to remember. A grammar point is a skill with many questions.
@@ -86,11 +89,14 @@ def _schedule_by_memory(state: LearnerPointState, rating: str, at: datetime, ask
         answer = scheduling.review(
             _memory(state), rating, day, target=TARGET, seed=f"{user.pk}:{state.point.key}"
         )
+        due_day = answer.due_day
+        if rating == "hard":
+            due_day = min(due_day, day + timedelta(days=HELPED_MAX_DAYS))
         _remember(state, answer.memory)
         state.repetitions = 0 if rating == "again" else state.repetitions + 1
-        state.interval_days = (answer.due_day - day).days
+        state.interval_days = (due_day - day).days
         # From the start of its day, as the session of that day is built then.
-        state.due_at = _day_start(user, answer.due_day)
+        state.due_at = _day_start(user, due_day)
     elif rating != "good":
         soon = _day_start(user, day + timedelta(days=1))
         state.due_at = soon if state.due_at is None else min(state.due_at, soon)

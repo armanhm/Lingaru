@@ -112,10 +112,92 @@ def test_the_point_a_question_asks_about_moves_by_the_model(user, kind, ok, help
     back = NOW + 9 * DAY
     _answer(user, point, ok, back, helped=helped, source=source)
     then = scheduling.review(expected.memory, rating, TODAY + 9 * DAY, target=90, seed=seed)
+    due_day = min(then.due_day, TODAY + 12 * DAY) if helped else then.due_day
     state = _state(point)
     assert _memory(state) == then.memory
-    assert state.due_at == _opens(then.due_day)
-    assert state.interval_days == (then.due_day - TODAY - 9 * DAY).days
+    assert state.due_at == _opens(due_day)
+    assert state.interval_days == (due_day - TODAY - 9 * DAY).days
+
+
+@pytest.mark.parametrize("kind", ["word", "trap"])
+@pytest.mark.parametrize("known", [1, 10, 30, 365])
+def test_right_with_help_is_back_within_three_days_and_then_as_the_model_says(user, known, kind):
+    point = _point("pomme", kind)
+    # Met before the model: its memory starts from this interval, `known` days ago.
+    LearnerPointState.objects.create(
+        user=user,
+        point=point,
+        attempts=1,
+        interval_days=known,
+        last_practised_at=NOW - known * DAY,
+        converted_at=NOW - known * DAY,
+        **_start(known),
+    )
+    seed = f"{user.pk}:{point.key}"
+    start = scheduling.Memory(**_model(known))
+
+    _answer(user, point, True, helped=True)
+    hard = scheduling.review(start, "hard", TODAY, target=90, seed=seed)
+    state = _state(point)
+    assert _memory(state) == hard.memory
+    due_day = min(hard.due_day, TODAY + 3 * DAY)
+    assert state.due_at == _opens(due_day)
+    assert state.interval_days == (due_day - TODAY).days <= 3
+
+    _answer(user, point, True, _opens(due_day) + timedelta(hours=6))
+    good = scheduling.review(hard.memory, "good", due_day, target=90, seed=seed)
+    state = _state(point)
+    assert _memory(state) == good.memory
+    assert state.due_at == _opens(good.due_day)
+    if known >= 10:
+        assert good.due_day > due_day + 10 * DAY
+
+
+def _model(known):
+    stability, difficulty = scheduling.from_sm2(known, 2.5)
+    return {"stability": stability, "difficulty": difficulty, "day": TODAY - known * DAY}
+
+
+def _start(known):
+    model = _model(known)
+    return {
+        "stability": model["stability"],
+        "difficulty": model["difficulty"],
+        "memory_day": model["day"],
+    }
+
+
+def test_a_rebuild_keeps_the_three_days_after_help(user):
+    """Real answers, to memories of about 1, 10, 30 and 365 days, then without help."""
+    helped_at = {"a": 1, "b": 13, "c": 59, "d": 2000}
+    reached = []
+    for slug, last in helped_at.items():
+        point = _point(slug)
+        days = [day for day in (0, 2, 13, 59, 222, 587, 952) if day < last]
+        for day in days:
+            _answer(user, point, True, NOW + day * DAY, ref=f"{slug}{day}")
+        reached.append(_state(point).stability)
+        _answer(user, point, True, NOW + last * DAY, helped=True, ref=f"{slug}-help")
+        assert _state(point).due_at <= _opens(TODAY + (last + 3) * DAY)
+        live = _rows(user)
+        rebuild_learner_state(user)
+        assert _rows(user) == live
+        _answer(user, point, True, NOW + (last + 3) * DAY, ref=f"{slug}-alone")
+        live = _rows(user)
+        rebuild_learner_state(user)
+        assert _rows(user) == live
+    assert reached == sorted(reached) and reached[0] < 5 and reached[-1] > 365
+
+
+def test_a_new_word_right_with_help_comes_back_the_next_day(user, word):
+    _answer(user, word, True, helped=True)
+    assert _state(word).due_at == _opens(TODAY + DAY)
+
+
+def test_the_flashcards_hard_button_keeps_the_models_date(user, word, lesson):
+    card = _card(user, lesson, "la pomme", due_in=-1)
+    card, _, _ = review_card(user, card.pk, rating="hard", now=NOW)
+    assert card.next_review_at > NOW + 20 * DAY
 
 
 def test_what_the_learner_sees_of_an_answer_stays(user, word):

@@ -1,0 +1,59 @@
+{
+  "slug": "il-faut-que",
+  "title": "« Il faut partir », « il faut que tu partes »",
+  "level": "B1",
+  "lesson": "subjonctif-necessite",
+  "ideas": [
+    { "id": "infinitif", "label": "infinitif", "sign": "anyone" },
+    { "id": "subjonctif", "label": "subjonctif", "sign": "act" }
+  ],
+  "scenes": [
+    {
+      "type": "hook",
+      "lines": ["Il faut partir, ou il faut que tu partes ?", "Les deux sont possibles."],
+      "options": ["Il faut [partir|infinitif]", "Il faut que tu [partes|subjonctif]"]
+    },
+    {
+      "type": "rule",
+      "idea": "infinitif",
+      "lines": ["Après il faut : l'infinitif.", "On ne dit pas qui doit le faire."]
+    },
+    {
+      "type": "example",
+      "idea": "infinitif",
+      "lines": ["Pour être en forme, il faut dormir."],
+      "show": "Pour être en forme, il faut [dormir].",
+      "translation": "To stay fit, you have to sleep."
+    },
+    {
+      "type": "rule",
+      "idea": "subjonctif",
+      "lines": ["Après il faut que : le subjonctif.", "On dit qui doit le faire : tu, Paul, nous."]
+    },
+    {
+      "type": "example",
+      "idea": "subjonctif",
+      "lines": ["Il faut que Paul dorme."],
+      "show": "Il faut que Paul [dorme].",
+      "translation": "Paul has to sleep."
+    },
+    {
+      "type": "both",
+      "lines": ["Il faut faire les courses.", "Il faut que tu fasses les courses."],
+      "show": "Il faut [faire|infinitif] les courses. Il faut que tu [fasses|subjonctif] les courses."
+    },
+    {
+      "type": "question",
+      "lines": ["À toi. Il faut que tu viens, ou il faut que tu viennes ?"],
+      "options": ["Il faut que tu viens", "Il faut que tu viennes"],
+      "answer": 1,
+      "answerIdea": "subjonctif",
+      "think": 3,
+      "answerLines": ["Il faut que tu viennes : c'est le subjonctif."]
+    },
+    {
+      "type": "outro",
+      "lines": ["Retrouve la leçon et les exercices sur Lingaru."]
+    }
+  ]
+}

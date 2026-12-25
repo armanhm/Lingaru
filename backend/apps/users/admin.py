@@ -2,6 +2,7 @@ from django.contrib import admin, messages
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.forms import UserChangeForm
 
+from .account_deletion import delete_account
 from .models import User
 
 
@@ -53,6 +54,15 @@ class UserAdmin(BaseUserAdmin):
         "proficiency_level",
         "ui_language",
     )
+
+    def delete_model(self, request, obj):
+        # As the learner's own deletion: the files, the sessions and the cached values too.
+        delete_account(obj.pk, allow_staff=True)
+
+    def delete_queryset(self, request, queryset):
+        for pk in list(queryset.values_list("pk", flat=True)):
+            delete_account(pk, allow_staff=True)
+
     # Pending approvals (is_active=False) come first, easy to spot.
     ordering = ("is_active", "-date_joined")
     list_per_page = 50

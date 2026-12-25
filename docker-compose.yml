@@ -131,7 +131,13 @@ services:
     environment:
       <<: [*redis-env, *sentry-env]
       DJANGO_SETTINGS_MODULE: config.settings.prod
+    # Learners' files: the worker reads documents, prunes old recordings and retries
+    # files that could not be deleted.
+    volumes:
+      - media_files:/app/media
     depends_on:
+      volume-perms:
+        condition: service_completed_successfully
       postgres:
         condition: service_healthy
       redis:
@@ -181,7 +187,12 @@ services:
     environment:
       <<: [*redis-env, *sentry-env]
       DJANGO_SETTINGS_MODULE: config.settings.prod
+    # Pictures and sound a learner sends to the bot, beside those of the web app.
+    volumes:
+      - media_files:/app/media
     depends_on:
+      volume-perms:
+        condition: service_completed_successfully
       postgres:
         condition: service_healthy
       redis:

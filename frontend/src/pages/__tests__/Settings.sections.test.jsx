@@ -498,7 +498,7 @@ describe("Settings: every field still saves as before", () => {
     const danger = screen.getByRole("region", { name: S.security.dangerZone });
     expect(within(danger).getByText(S.security.deleteAccountWarning)).toHaveClass("text-err");
     expect(within(danger).getByText(S.security.deleteAccountWarning).closest(".glass")).toHaveClass("outline-err");
-    expect(within(danger).getByRole("button", { name: S.security.deleteAccountButton })).toBeDisabled();
+    expect(within(danger).getByRole("button", { name: S.deleteAccount.button })).toBeEnabled();
   });
 
   it("mode: the mode and the level save together", async () => {

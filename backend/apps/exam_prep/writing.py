@@ -299,7 +299,9 @@ def finalize_writing(session_id: int) -> bool:
     progress alone and earns a practice's XP.
     """
     with transaction.atomic():
-        locked = ExamSession.objects.select_for_update().get(pk=session_id)
+        locked = ExamSession.objects.select_for_update().filter(pk=session_id).first()
+        if locked is None:  # gone with its learner's account
+            return False
         if locked.completed_at is None or locked.score is not None:
             return False
         responses = _task_responses(locked)

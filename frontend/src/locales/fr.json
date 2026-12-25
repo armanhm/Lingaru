@@ -948,9 +948,50 @@
       "documentsDescription": "Téléverse des manuels et des notes en français : l'assistant IA s'en sert pour donner des réponses ancrées.",
       "manageDocuments": "Gérer les documents",
       "dangerZone": "Zone dangereuse",
-      "dangerZoneDescription": "Actions irréversibles sur le compte",
-      "deleteAccountWarning": "Une fois le compte supprimé, toutes les données sont effacées définitivement.",
-      "deleteAccountButton": "Supprimer le compte (bientôt)"
+      "dangerZoneDescription": "Ce qui est fait ici ne peut pas être annulé",
+      "deleteAccountWarning": "Supprimer ton compte efface tes données pour de bon. Il n'y a pas de retour en arrière."
+    },
+    "data": {
+      "title": "Tes données",
+      "description": "Une copie de ce que Lingaru garde sur toi : tes mots, réponses, textes, conversations, notes et fichiers, dans un fichier ZIP.",
+      "button": "Télécharger mes données",
+      "running": "Tes données arrivent. Garde cette page ouverte.",
+      "size": "{{size}} Mo pour l'instant.",
+      "done": "C'est fait. Le fichier est dans tes téléchargements.",
+      "limited": "Tu as déjà téléchargé tes données plusieurs fois. Réessaie dans une heure.",
+      "failed": "Ça n'a pas marché et aucun fichier n'a été enregistré. Réessaie dans un instant."
+    },
+    "deleteAccount": {
+      "button": "Supprimer mon compte",
+      "title": "Supprimer ton compte ?",
+      "body": "Lis d'abord ceci. Rien n'est encore supprimé.",
+      "goesTitle": "Ce qui est supprimé",
+      "goes": {
+        "account": "Ton compte, ton profil et tes réglages",
+        "learning": "Tes mots et tes cartes, tes réponses, séances, erreurs, XP et badges",
+        "texts": "Tes textes d'examen, tes conversations, tes notes et ce que l'assistant retient de toi",
+        "files": "Tes documents, tes images et tes enregistrements",
+        "telegram": "Le lien avec le bot Telegram"
+      },
+      "staysTitle": "Ce qui reste",
+      "stays": {
+        "audio": "L'audio des textes lus à voix haute, et le texte lui-même. Ils ne sont pas liés à toi, et ils partent quand personne ne les a écoutés depuis un moment.",
+        "backups": "Les sauvegardes de la base peuvent encore contenir tes données jusqu'à ce que de plus récentes les remplacent."
+      },
+      "copyFirst": "Tu veux une copie ? Télécharge-la maintenant : après, il sera trop tard.",
+      "next": "Continuer",
+      "confirmTitle": "Tu confirmes ?",
+      "confirmBody": "Ton compte sera supprimé et ta session fermée sur tous tes appareils.",
+      "noUndo": "Il n'y a pas de retour en arrière. Nous ne pouvons pas rétablir ton compte.",
+      "noCopy": "Ton dernier téléchargement n'a pas marché : il n'a enregistré aucune copie. Tu peux revenir en arrière et réessayer.",
+      "typeUsername": "Écris ton nom d'utilisateur pour confirmer : {{username}}",
+      "confirmButton": "Supprimer pour de bon",
+      "wrongPassword": "Ce n'est pas ton mot de passe actuel. Rien n'a été supprimé.",
+      "wrongUsername": "Ce n'est pas ton nom d'utilisateur. Rien n'a été supprimé.",
+      "tooMany_one": "Trop d'essais. Rien n'a été supprimé. Réessaie dans une minute.",
+      "tooMany_other": "Trop d'essais. Rien n'a été supprimé. Réessaie dans {{count}} minutes.",
+      "failed": "Nous n'avons pas eu de réponse claire : nous ne savons pas si ça a marché. Réessaie : si ton compte n'existe plus, cette page te le dira.",
+      "staff": "C'est un compte de l'équipe. Il ne peut pas être supprimé ici."
     },
     "memory": {
       "title": "Ce que l'assistant retient sur toi",
@@ -1073,7 +1114,8 @@
     "otherAccount": "Te connecter avec un autre compte",
     "stillUnreachable": "Le serveur est toujours injoignable. Réessaie dans un instant.",
     "backToSignIn": "Retour à la connexion",
-    "logout": "Se déconnecter"
+    "logout": "Se déconnecter",
+    "accountDeleted": "Ton compte et tes données sont supprimés. Merci d'avoir appris avec Lingaru."
   },
 
   "assistant": {

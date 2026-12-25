@@ -13,6 +13,7 @@ from services.stt.scoring import calculate_accuracy, generate_feedback
 from apps.core.attempts import new_ref, safe_record_attempt
 from apps.core.sampling import random_row
 from apps.core.tagging import points_for_missed_words
+from apps.core.uploads import create_with_file
 from apps.gamification.services import award_xp, safe_check_streak
 from .models import AudioClip, PronunciationAttempt
 from apps.content.models import Vocabulary
@@ -90,7 +91,8 @@ class PronunciationCheckView(APIView):
         feedback = generate_feedback(accuracy, expected_text, stt_result.transcription)
 
         # Save attempt
-        attempt = PronunciationAttempt.objects.create(
+        attempt = create_with_file(
+            PronunciationAttempt,
             user=request.user,
             vocabulary_id=vocabulary_id,
             expected_text=expected_text,

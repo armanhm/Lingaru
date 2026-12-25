@@ -21,6 +21,11 @@ def process_document_task(document_id: int) -> None:
     """
     from services.rag.pipeline import process_document
 
+    from .models import Document
+
+    if not Document.objects.filter(pk=document_id).exists():
+        logger.info("Document %d is gone, nothing to process", document_id)
+        return
     logger.info("Starting async processing for document %d", document_id)
     failure = None
     try:

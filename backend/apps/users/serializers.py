@@ -100,6 +100,9 @@ def merge_preferences(stored, incoming: dict) -> dict:
 
 
 class UserSerializer(serializers.ModelSerializer):
+    # Whether the account can confirm with a password (one made by the bot has none).
+    has_password = serializers.BooleanField(source="has_usable_password", read_only=True)
+
     class Meta:
         model = User
         fields = (
@@ -125,6 +128,7 @@ class UserSerializer(serializers.ModelSerializer):
             "correct_chat_messages",
             "date_joined",
             "is_staff",
+            "has_password",
         )
         # first_name is not set through this API: an admin sets it, or the Telegram
         # bot from the Telegram profile when it creates the account (Today greets with it).

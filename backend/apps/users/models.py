@@ -99,6 +99,39 @@ class User(AbstractUser):
     def __str__(self):
         return self.username
 
+    def save(self, *args, **kwargs):
+        """Never brings a deleted account back.
+
+        Django turns an UPDATE that finds no row into an INSERT, so a request that
+        loaded the learner just before the account was deleted would write it again.
+        A row that came from the database is only ever updated: when it is gone,
+        this raises User.NotUpdated.
+        """
+        known = self.pk is not None and not self._state.adding
+        if known and not args and not kwargs.get("force_insert"):
+            kwargs["force_update"] = True
+        super().save(*args, **kwargs)
+
+
+class LeftoverFile(models.Model):
+    """A learner's file that is to be deleted (leftover_files.py).
+
+    Its name is written in the transaction that deletes the rows, so it is never
+    forgotten, and goes once the file is gone.
+    """
+
+    name = models.CharField(max_length=500, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    tries = models.PositiveIntegerField(default=0)
+    # The type of the last error, never its text (it holds the path).
+    last_error = models.CharField(max_length=100, blank=True, default="")
+
+    class Meta:
+        db_table = "users_leftover_files"
+
+    def __str__(self):
+        return f"Leftover file {self.pk}"
+
 
 def is_tcf_learner(user) -> bool:
     """True when the user learns French and has set a TCF target."""

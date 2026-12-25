@@ -91,6 +91,30 @@ describe("ExamTraining, writing", () => {
     expect(at()).toBe("/exam-prep/EE/training/7");
   });
 
+  it("says calmly that a task is in the open exam, and another one can be chosen", async () => {
+    api.startExamTraining.mockRejectedValueOnce({ response: { status: 409, data: { code: "task_in_exam" } } });
+    renderPage();
+    await userEvent.click(await screen.findByRole("button", { name: /Task 1/ }));
+    expect(await screen.findByText(en.examTraining.start.inExam)).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(en.examTraining.start.inExam);
+    expect(screen.queryByRole("alert")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: /Task 2/ }));
+    expect(at()).toBe("/exam-prep/EE/training/7");
+  });
+
+  it("leads back to the last marked text, when there is one", async () => {
+    const { unmount } = renderPage();
+    await screen.findByRole("list", { name: "Which task" });
+    expect(screen.queryByRole("link", { name: en.examTraining.start.last })).toBeNull();
+    unmount();
+    api.getExamHub.mockResolvedValue(hub({ last_training: { session_id: 4 } }));
+    renderPage();
+    expect(await screen.findByRole("link", { name: en.examTraining.start.last })).toHaveAttribute(
+      "href",
+      "/exam-prep/EE/training/4",
+    );
+  });
+
   it("says so when there is no task, and loads again after a failure", async () => {
     api.getExamHub.mockRejectedValueOnce(new Error("network")).mockResolvedValueOnce(hub({ training_available: false }));
     renderPage();

@@ -39,7 +39,7 @@ function WritingStart() {
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [starting, setStarting] = useState(null); // the task's number
-  const [startFailed, setStartFailed] = useState(false);
+  const [problem, setProblem] = useState(null); // failed | inExam
   const startingRef = useRef(false);
   const mountedRef = useRef(false);
   const titleRef = useRef(null);
@@ -73,18 +73,18 @@ function WritingStart() {
     if (startingRef.current) return;
     startingRef.current = true;
     setStarting(taskNumber);
-    setStartFailed(false);
+    setProblem(null);
     try {
       const { data } = await startExamTraining("EE", { taskNumber });
       if (mountedRef.current) {
         // The text a new one sent to marking: its page links to that marking.
         navigate(`/exam-prep/EE/training/${data.session_id}`, { state: { replaced: data.replaced_session_id } });
       }
-    } catch {
+    } catch (err) {
       if (!mountedRef.current) return;
       startingRef.current = false;
       setStarting(null);
-      setStartFailed(true);
+      setProblem(err?.response?.data?.code === "task_in_exam" ? "inExam" : "failed");
     }
   };
 
@@ -129,7 +129,18 @@ function WritingStart() {
             </li>
           ))}
         </ul>
-        {startFailed && <PageState kind="error" message={t("examTraining.start.failed")} />}
+        <div role="status">
+          {problem === "inExam" && (
+            <p className="glass m-0 rounded-lg px-4 py-3 text-body text-fg">{t("examTraining.start.inExam")}</p>
+          )}
+        </div>
+        {problem === "failed" && <PageState kind="error" message={t("examTraining.start.failed")} />}
+        {/* Training is not in the history: this is the way back to its marking. */}
+        {info.last_training && (
+          <Link to={`/exam-prep/EE/training/${info.last_training.session_id}`} className={LIBRARY_SKY_LINK}>
+            {t("examTraining.start.last")}
+          </Link>
+        )}
       </div>
     );
   }

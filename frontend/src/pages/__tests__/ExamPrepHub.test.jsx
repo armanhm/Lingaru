@@ -331,8 +331,39 @@ describe("ExamPrepHub", () => {
         "/exam-prep/CE/training",
         "/exam-prep/EE/training",
       ]);
-      expect(screen.getByText(/like the day of the exam/)).toHaveTextContent(/^Mode examen: like the day of the exam, with no help\.$/);
-      expect(screen.getByText(/with help while you work/)).toHaveTextContent(/^Entraînement: with help while you work and no timer/);
+      const lines = screen.getByText(/like the day of the exam/).parentElement.children;
+      expect([...lines].map((line) => line.textContent)).toEqual([
+        "Exercises: open a section and work level by level. They count towards your level.",
+        "Mode examen: like the day of the exam, with no help. It counts too.",
+        "Entraînement: with help, no timer. It does not count.",
+      ]);
+      expect(within(lines[0]).getByText("Exercises")).not.toHaveAttribute("lang");
+      expect(within(lines[1]).getByText("Mode examen")).toHaveAttribute("lang", "fr");
+    });
+
+    it("keeps the actions of every section in the same place, the small links under them", async () => {
+      withTraining({
+        CO: { unfinished_exam: { session_id: 77, kind: "exam_short", timed: false } },
+        CE: { exam_short_available: true },
+        EE: { exam_short_available: true, unfinished_training: { session_id: 5 } },
+      });
+      renderPage();
+      const list = await screen.findByRole("list", { name: en.examPrep.hub.sectionsLabel });
+      const items = within(list).getAllByRole("listitem");
+      // One row for the tile, one for exam mode, one for training, one for the small links.
+      items.forEach((item) => {
+        expect(item).toHaveClass("grid", "row-span-4", "grid-rows-subgrid");
+        expect(item.children).toHaveLength(4);
+      });
+      const names = (row) => items.map((item) => item.children[row].textContent);
+      expect(names(1)).toEqual(["Reprendre Without timer", "Mode examen Short test, with or without timer", expect.stringMatching(/^Mode examen/), ""]);
+      expect(names(2)).toEqual([
+        expect.stringMatching(/^Entraînement/),
+        expect.stringMatching(/^Entraînement/),
+        expect.stringMatching(/^Reprendre l'entraînement/),
+        "",
+      ]);
+      expect(names(3)).toEqual(["New test", "", "New training", ""]);
     });
 
     it("leads back to a text in progress, or to a new one", async () => {

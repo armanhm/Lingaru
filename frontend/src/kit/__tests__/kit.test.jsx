@@ -178,6 +178,8 @@ describe("the UI kit", () => {
     expect(nudge.data.ideas).toHaveLength(2);
     const marked = await client.post("/exam-prep/sessions/97/complete/");
     expect(marked.data).toMatchObject({ kind: "training", status: "done", cefr_estimate: "" });
+    const last = await client.get("/exam-prep/sessions/99/resume/");
+    expect(last.data).toMatchObject({ completed: true, result: { kind: "training" } });
   });
 
   it("the exam mode fixtures answer start by kind, and resume, respond and complete by session", async () => {

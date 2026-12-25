@@ -917,6 +917,10 @@
         "top": "En haut",
         "left": "À gauche",
         "errorToast": "Impossible d'enregistrer la position du menu."
+      },
+      "clearGlass": {
+        "label": "Verre clair",
+        "hint": "Moins de givre sur le menu, pour mieux voir le fond. Gardé sur cet appareil."
       }
     },
     "appearance": {

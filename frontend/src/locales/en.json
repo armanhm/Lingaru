@@ -917,6 +917,10 @@
         "top": "Top",
         "left": "Left",
         "errorToast": "The menu position could not be saved."
+      },
+      "clearGlass": {
+        "label": "Clear glass",
+        "hint": "Less frost on the menu, so more of the background shines through. Kept on this device."
       }
     },
     "appearance": {

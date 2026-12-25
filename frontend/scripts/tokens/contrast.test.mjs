@@ -423,3 +423,77 @@ test('a hovered button is readable and visible in the dark themes', () => {
   }
   assert.deepEqual(failures, []);
 });
+
+// The panel beside the menu (the left menu) and Clear glass. The chosen place
+// lies on a white light with its own label. The panel has the solid fill behind
+// its glass, since a picture may lie under it: it is gated over pure black and
+// pure white. Clear glass is a thinner fill for the menu and the bars, so their
+// labels, the chosen light and dot, and the accent icons of the left menu are
+// gated on it over every sky.
+test('the label on the white light passes in every look', () => {
+  const failures = [];
+  for (const { name, menu: m } of LOOKS) {
+    const ratio = contrastRatio(m.chosenLight.label, m.chosenLight.fill);
+    if (ratio < AA) failures.push(`${name}: ${ratio.toFixed(2)} < ${AA}`);
+  }
+  assert.deepEqual(failures, []);
+});
+
+// What may lie on the menu's glass `bar`: its labels, plain and hovered, and
+// the accent icons of the left menu and its panel. With `dock`, also the chosen
+// light and the night dot, which only the bars at the bottom and top have.
+function onMenuGlass(failures, label, look, bar, { dock = false } = {}) {
+  const { menu: m, semantic } = look;
+  const check = (what, fg, bg, min) => {
+    const ratio = contrastRatio(fg, bg);
+    if (ratio < min) failures.push(`${label} ${what}: ${ratio.toFixed(2)} < ${min}`);
+  };
+  const hovered = composite(m.hover.fill, m.hover.alpha, bar);
+  const pill = composite(m.indicator.fill, m.indicator.alphaEdge, bar);
+  check('label', m.label, bar, AA);
+  check('labelOn', m.labelOn, bar, AA);
+  check('hovered', m.labelOn, hovered, AA);
+  if (dock) {
+    check('chosen', m.labelOn, pill, AA);
+    if (m.dot) check('dot', m.dot, pill, 3);
+  }
+  check('icon', semantic.accent, bar, 3);
+  check('icon hovered', semantic.accent, hovered, 3);
+}
+
+const clearEnds = (m) => [['top', m.clear.alphaTop], ['bottom', m.clear.alphaBottom]];
+
+test('clear glass passes over every sky, in every look', () => {
+  const failures = [];
+  for (const sky of skyBackgrounds()) {
+    const m = sky.look.menu;
+    for (const [end, alpha] of clearEnds(m)) {
+      const bar = composite(m.fill, alpha, sky.hex);
+      onMenuGlass(failures, `${sky.label} ${end}`, sky.look, bar, { dock: true });
+    }
+  }
+  assert.deepEqual(failures, []);
+});
+
+test('the panel beside the menu passes over pure black and pure white, frosted and clear', () => {
+  const failures = [];
+  for (const look of LOOKS) {
+    const m = look.menu;
+    for (const picture of ['#000000', '#FFFFFF']) {
+      const backing = composite(m.solid, m.panelBacking, picture);
+      onMenuGlass(failures, `${look.name} ${picture} backing`, look, backing);
+      for (const [end, alpha] of [['top', m.alphaTop], ['bottom', m.alphaBottom], ...clearEnds(m)]) {
+        onMenuGlass(failures, `${look.name} ${picture} ${end} ${alpha}`, look, composite(m.fill, alpha, backing));
+      }
+    }
+  }
+  assert.deepEqual(failures, []);
+});
+
+test('clear glass is clearer than the frosted one', () => {
+  for (const mode of ['light', 'dark']) {
+    const m = tokens.sky.menu[mode];
+    assert.ok(m.clear.alphaTop < m.alphaTop && m.clear.alphaBottom < m.alphaBottom, mode);
+    assert.ok(parseInt(m.clear.blur, 10) < parseInt(m.blur, 10), mode);
+  }
+});

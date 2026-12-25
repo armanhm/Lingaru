@@ -32,6 +32,7 @@ import { cardsADay } from "../lib/flashcardWork";
 import { formatRelative } from "../lib/relativeTime";
 import { NCLC_TARGETS, targetBand } from "../lib/tcf";
 import { ErrorIcon, PlusIcon, WarningIcon } from "../components/icons";
+import { useMenuGlass } from "../hooks/useMenuGlass";
 import { setSavedMenuPosition, useSavedMenuPosition } from "../hooks/useMenuPosition";
 import { MENU_POSITIONS } from "../lib/menuPosition";
 
@@ -468,6 +469,7 @@ export default function Settings() {
 
   // Where the glass menu sits on a wide screen (hooks/useMenuPosition.js).
   const menuPosition = useSavedMenuPosition();
+  const [clearGlass, setClearGlass] = useMenuGlass();
   // A save in flight: a second choice waits for it. The radios stay enabled,
   // so keyboard focus never drops to the page.
   const menuSaving = useRef(false);
@@ -739,6 +741,12 @@ export default function Settings() {
                     onChange={handleMenuPosition}
                   />
                 }
+              />
+              <SettingsRow
+                label={t("settings.menu.clearGlass.label")}
+                hint={t("settings.menu.clearGlass.hint")}
+                htmlFor="menu-clear-glass"
+                control={<Switch id="menu-clear-glass" checked={clearGlass} onCheckedChange={setClearGlass} />}
               />
             </SettingsGroup>
           </>

@@ -37,11 +37,34 @@ function menuVars(m) {
     `  --menu-label-shadow: ${m.labelShadow};`,
     `  --menu-dot: ${m.dot ?? 'transparent'};`,
     `  --menu-solid: ${m.solid};`,
+    // The white light on the chosen place, and how solid the panel beside the menu is.
+    `  --menu-light: ${m.chosenLight.fill};`,
+    `  --menu-light-label: ${m.chosenLight.label};`,
+    `  --menu-light-shadow: ${m.chosenLight.shadow};`,
+    `  --menu-panel-backing: ${Math.round(m.panelBacking * 100)}%;`,
   ];
 }
 
 const menuFill = (m) =>
   `  --menu-fill: linear-gradient(180deg, ${rgba(m.fill, m.alphaTop)}, ${rgba(m.fill, m.alphaBottom)});`;
+
+// Clear glass (lib/menuGlass.js): the attribute on the root swaps the menu's
+// fill and blur. A dark theme keeps its own colour; its two attribute
+// selectors and the root's match the night's three and, standing later, win.
+// A light theme brings no menu of its own, so the day's clear glass is its own.
+function clearGlass(tokens) {
+  const block = (selector, lines) => [`${selector} {`, ...lines, '}', ''];
+  const clearFill = (m) => menuFill({ ...m, ...m.clear });
+  const lines = (m) => [clearFill(m), `  --menu-blur: ${m.clear.blur};`];
+  const own = Object.entries(tokens.sky.themes).filter(([, theme]) => theme.semantic);
+  return [
+    ...block(':root[data-menu-glass="clear"]', lines(tokens.sky.menu.light)),
+    ...block(':root.dark[data-menu-glass="clear"]', lines(tokens.sky.menu.dark)),
+    ...own.flatMap(([id]) =>
+      block(`:root[data-sky-phase="${id}"][data-menu-glass="clear"]`, [clearFill(lookOf(tokens, id).menu)]),
+    ),
+  ];
+}
 
 // The learner's chat bubble where blur or transparency is not available: the
 // same tint, over the card.
@@ -144,6 +167,7 @@ export function buildCss(tokens) {
       '',
     );
   }
+  out.push(...clearGlass(tokens));
   for (const [name, t] of Object.entries(tokens.type)) {
     if (!t.family) continue;
     out.push(

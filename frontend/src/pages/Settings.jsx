@@ -120,21 +120,20 @@ function MemoryPanel() {
   const [adding, setAdding] = useState(false);
   const [recentlyDeleted, setRecentlyDeleted] = useState(null);
 
-  const refresh = useCallback(async (opts = {}) => {
-    setLoading(true);
-    try {
-      const res = await listMemoryNotes({ includeInactive: opts.includeInactive ?? includeInactive });
-      setNotes(res.data || []);
-    } catch {
-      showToast(t("settings.memory.errorToast"), "error");
-    } finally {
-      setLoading(false);
-    }
-  }, [includeInactive, showToast, t]);
+  const fetchNotes = useCallback(() => listMemoryNotes({ includeInactive })
+    .then((res) => setNotes(res.data || []))
+    .catch(() => showToast(t("settings.memory.errorToast"), "error"))
+    .finally(() => setLoading(false)), [includeInactive, showToast, t]);
 
   useEffect(() => {
-    refresh({ includeInactive });
-  }, [refresh, includeInactive]);
+    fetchNotes();
+  }, [fetchNotes]);
+
+  // After a change to the notes: the list shows loading while it is read again.
+  const refresh = () => {
+    setLoading(true);
+    return fetchNotes();
+  };
 
   // Clear any pending undo-toast timer if the component unmounts while
   // the 5s window is still open, avoiding setState on an unmounted tree.
@@ -361,7 +360,7 @@ function MemoryPanel() {
           <Checkbox
             id="memory-show-inactive"
             checked={includeInactive}
-            onChange={(e) => setIncludeInactive(e.target.checked)}
+            onChange={(e) => { setLoading(true); setIncludeInactive(e.target.checked); }}
             label={t("settings.memory.showInactive")}
           />
         </div>
@@ -468,7 +467,10 @@ export default function Settings() {
   const [passwordSaving, setPasswordSaving] = useState(false);
   const [passwordError, setPasswordError] = useState(null);
 
-  useEffect(() => {
+  // The form is filled from the profile, and again whenever the profile changes.
+  const [shownUser, setShownUser] = useState(null);
+  if (user !== shownUser) {
+    setShownUser(user);
     if (user) {
       setUsername(user.username || "");
       setEmail(user.email || "");
@@ -486,7 +488,7 @@ export default function Settings() {
       setPrefs({ ...DEFAULT_PREFS, ...(user.preferences || {}) });
       setCorrectChat(user.correct_chat_messages ?? true);
     }
-  }, [user]);
+  }
 
   const setPref = (key, val) => setPrefs((p) => ({ ...p, [key]: val }));
 

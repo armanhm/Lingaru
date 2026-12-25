@@ -36,26 +36,27 @@ export default function DictionaryPage() {
   const learnsEnglish = (user?.target_language || "fr") === "en";
   const lang = learnsEnglish ? "en" : "fr";
 
-  // A word in the address wins over ?tab=, as before.
+  // A word in the address wins over ?tab=, as before; a verb opens the conjugator.
   const [tab, setTab] = useState(
-    !searchParams.get("word") && searchParams.get("tab") === "conjugator" ? "conjugator" : "dictionary",
+    !searchParams.get("word") && (searchParams.get("tab") === "conjugator" || searchParams.get("verb"))
+      ? "conjugator"
+      : "dictionary",
   );
   const dict = useLookup(lookupWord, searchParams.get("word") || "");
   const conj = useLookup(conjugateVerb, searchParams.get("verb") || "");
 
-  useEffect(() => {
+  const [shownParams, setShownParams] = useState(searchParams);
+  if (shownParams !== searchParams) {
+    setShownParams(searchParams);
     if (!searchParams.get("word") && searchParams.get("tab") === "conjugator") setTab("conjugator");
-  }, [searchParams]);
+  }
 
   // A word or verb in the address is searched when the page opens.
   useEffect(() => {
     const word = searchParams.get("word");
     const verb = searchParams.get("verb");
     if (word) dict.run(word);
-    else if (verb) {
-      setTab("conjugator");
-      conj.run(verb);
-    }
+    else if (verb) conj.run(verb);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // A quick pick or the Conjugate link unmounts itself while it searches, so

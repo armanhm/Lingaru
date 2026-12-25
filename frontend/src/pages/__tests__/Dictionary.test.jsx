@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { shellRoute } from "../../test/routeTable";
@@ -161,6 +161,12 @@ describe("Dictionary", () => {
     renderPage("/dictionary?tab=conjugator");
     expect(screen.getByRole("tab", { name: "Conjugator" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("textbox", { name: "French verb to conjugate" })).toBeInTheDocument();
+  });
+
+  it("?verb= in the address opens the conjugator and conjugates it", async () => {
+    renderPage("/dictionary?verb=aller");
+    expect(screen.getByRole("tab", { name: "Conjugator" })).toHaveAttribute("aria-selected", "true");
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "French verb to conjugate" })).toHaveValue("aller"));
   });
 
   it("switches to the conjugator when its tab is chosen", async () => {

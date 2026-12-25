@@ -39,10 +39,12 @@ export default function Topics() {
   const messageRef = useRef(null);
   const titleRef = useRef(null);
 
-  useEffect(() => {
+  const [seenTarget, setSeenTarget] = useState(user?.target_level);
+  if (seenTarget !== user?.target_level) {
+    setSeenTarget(user?.target_level);
     const key = levelKeyFor(user?.target_level);
     if (key) setActiveLevel(key);
-  }, [user?.target_level]);
+  }
 
   useEffect(() => {
     let live = true;

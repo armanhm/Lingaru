@@ -118,10 +118,11 @@ export default function AgentRun() {
     messagesEndRef.current?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth" });
   }, [messages.length, sending, shownRun]);
 
-  // Load agent + start a fresh conversation + load past runs
-  useEffect(() => {
-    let cancelled = false;
-    runRef.current += 1;
+  // Another agent, or Retry: the page starts clean while it loads.
+  const loadKey = `${attempt}:${slug}`;
+  const [shownLoad, setShownLoad] = useState(loadKey);
+  if (shownLoad !== loadKey) {
+    setShownLoad(loadKey);
     setLoading(true);
     setLoadFailed(false);
     setAgent(null);
@@ -129,6 +130,12 @@ export default function AgentRun() {
     setSending(false);
     setMessages([]);
     setConversationId(null);
+  }
+
+  // Load agent + start a fresh conversation + load past runs
+  useEffect(() => {
+    let cancelled = false;
+    runRef.current += 1;
 
     Promise.all([getAgent(slug), startAgentRun(slug), getAgentRuns(slug)])
       .then(([detailRes, startRes, runsRes]) => {

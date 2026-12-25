@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import i18n from "../../i18n";
 import en from "../../locales/en.json";
 
@@ -89,6 +89,30 @@ afterEach(async () => {
 });
 
 describe("AgentRun on the Chat pattern", () => {
+  it("another agent's address starts clean: its own name, no old messages", async () => {
+    const user = userEvent.setup();
+    function Other() {
+      return <Link to="/agents/autre">other agent</Link>;
+    }
+    render(
+      <MemoryRouter initialEntries={["/agents/tuteur"]}>
+        <Other />
+        <Routes>
+          <Route path="/agents/:slug" element={<AgentRun />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await title();
+    await user.click(screen.getByRole("button", { name: STARTER }));
+    await within(log()).findByText(STARTER);
+    agents.getAgent.mockResolvedValue({ data: { ...structuredClone(AGENT), slug: "autre", name: "Autre" } });
+    await user.click(screen.getByRole("link", { name: "other agent" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Autre" })).toBeInTheDocument();
+    expect(screen.queryByText("Allons-y :", { exact: false })).toBeNull();
+    expect(within(screen.getByRole("log", { name: "Autre" })).queryByText(STARTER, { selector: "p" })).toBeNull();
+    expect(agents.startAgentRun).toHaveBeenLastCalledWith("autre");
+  });
+
   it("fills the sky as a chat", () => {
     expect(shellRoute("agents/:slug")).toEqual({ element: "<Surface sky fill><AgentRun /></Surface>", inGroup: false });
   });

@@ -87,6 +87,19 @@ describe("Topics", () => {
     expect(screen.getAllByRole("listitem")).toHaveLength(3);
   });
 
+  it("moves to the target level when the profile arrives later, and keeps a chip chosen before", async () => {
+    auth.user = null;
+    const { rerender } = renderPage();
+    await shelf();
+    await userEvent.click(screen.getByRole("button", { name: "A1" }));
+    auth.user = { target_level: "C1" };
+    rerender(<MemoryRouter><Topics /></MemoryRouter>);
+    expect(screen.getByRole("button", { name: "C1-C2" })).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(screen.getByRole("button", { name: "A1" }));
+    rerender(<MemoryRouter><Topics /></MemoryRouter>);
+    expect(screen.getByRole("button", { name: "A1" })).toHaveAttribute("aria-pressed", "true");
+  });
+
   it.each(["C1", "C2"])("selects C1-C2 for target level %s", async (level) => {
     auth.user = { target_level: level };
     renderPage();

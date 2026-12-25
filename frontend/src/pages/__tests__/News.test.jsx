@@ -51,6 +51,22 @@ describe("News front page", () => {
     await waitFor(() => expect(api.getNews).toHaveBeenLastCalledWith({ topic: "sports" }));
   });
 
+  it("shows loading on a new topic, clears an old failure, and keeps the list on the same chip", async () => {
+    api.getNews.mockRejectedValueOnce(new Error("x"));
+    renderPage();
+    expect(await screen.findByRole("alert")).toHaveTextContent(/could not load the news/i);
+    let answer;
+    api.getNews.mockImplementationOnce(() => new Promise((r) => { answer = r; }));
+    await userEvent.click(screen.getByRole("button", { name: "Sport" }));
+    expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
+    expect(screen.getByRole("status")).toBeInTheDocument();
+    answer(ok());
+    expect(await screen.findByText("Première")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Sport" }));
+    expect(screen.getByText("Première")).toBeInTheDocument();
+    expect(api.getNews).toHaveBeenCalledTimes(2);
+  });
+
   it("generates for the current topic, then reloads", async () => {
     api.generateNews.mockResolvedValue({ data: { generated: 1 } });
     renderPage();

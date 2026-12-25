@@ -29,7 +29,6 @@ export default function News() {
 
   const load = useCallback((key) => {
     const id = ++latest.current;
-    setFailed(false);
     return getNews({ topic: key })
       .then((res) => {
         if (id !== latest.current) return;
@@ -44,7 +43,6 @@ export default function News() {
   }, []);
 
   useEffect(() => {
-    setArticles(null);
     load(topic);
   }, [topic, load]);
 
@@ -53,8 +51,17 @@ export default function News() {
 
   const retry = () => {
     markRetry();
+    setFailed(false);
     setArticles(null);
     load(topic);
+  };
+
+  // Another topic starts clean: no list and no failure left from the last one.
+  const chooseTopic = (key) => {
+    if (key === topic) return;
+    setFailed(false);
+    setArticles(null);
+    setTopic(key);
   };
 
   const handleGenerate = async () => {
@@ -62,6 +69,7 @@ export default function News() {
     try {
       const res = await generateNews(topic || undefined);
       showToast(t("news.generated", { count: res?.data?.generated ?? 1 }), "success");
+      setFailed(false);
       load(topic);
     } catch (err) {
       // 503: the sources had nothing new (news is RSS only). Anything else is
@@ -90,7 +98,7 @@ export default function News() {
         eyebrow={t("shell.places.read")}
         title={t("news.pageTitle")}
         line={level ? t("news.levelLine", { level }) : ""}
-        filters={{ options: TOPIC_OPTIONS, value: topic, onChange: setTopic, label: t("news.filtersLabel") }}
+        filters={{ options: TOPIC_OPTIONS, value: topic, onChange: chooseTopic, label: t("news.filtersLabel") }}
         titleRef={titleRef}
       />
       <FrontPage date={new Date()} articles={articles ?? []} onGenerate={handleGenerate} generating={generating}>

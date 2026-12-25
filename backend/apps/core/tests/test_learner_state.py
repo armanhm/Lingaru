@@ -198,7 +198,7 @@ def test_rebuild_commits_each_learner_on_its_own(fr_user, point):
     _rec(fr_user, point, "a", True)
     _rec(second, point, "b", True)
     LearnerPointState.objects.update(attempts=99)  # stale rows the rebuild will replace
-    real = rebuild_learner_state.__globals__["update_state"]
+    real = rebuild_learner_state.__globals__["_replayed"]
 
     def fail_for_second(user, *args, **kwargs):
         if user.pk == second.pk:
@@ -206,7 +206,7 @@ def test_rebuild_commits_each_learner_on_its_own(fr_user, point):
         return real(user, *args, **kwargs)
 
     with (
-        patch("apps.core.learner.state.update_state", side_effect=fail_for_second),
+        patch("apps.core.learner.state._replayed", side_effect=fail_for_second),
         pytest.raises(RuntimeError),
     ):
         rebuild_learner_state()

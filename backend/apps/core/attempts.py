@@ -15,6 +15,8 @@ from .models import Attempt, MapPoint
 logger = logging.getLogger(__name__)
 
 TEXT_LIMIT = 2000
+# The exercises whose every question asks about one point, the first it is tagged with.
+ASKING_SOURCES = frozenset({"core_session", "core_review", "core_followup"})
 
 
 def new_ref(prefix: str) -> str:
@@ -51,6 +53,7 @@ def record_attempt(
     `level` is the CEFR level an answer was judged at (writing and speaking); stored on a
     new attempt. `late` says others may have been saved since `created_at` (an answer that
     waited offline): the points' states are then rebuilt in the order of the answers.
+    A word answered wrong in a session, a review or a follow-up also makes its flashcard due.
     """
     if getattr(user, "target_language", None) != "fr":
         return None
@@ -70,6 +73,7 @@ def record_attempt(
             "expected_answer": (expected_answer or "")[:TEXT_LIMIT],
             "helped": helped,
             "level": level or "",
+            "tested": points[0] if points and source in ASKING_SOURCES else None,
         }
         if created_at is not None:
             defaults["created_at"] = created_at
@@ -101,9 +105,24 @@ def record_attempt(
                     bool(attempt.is_correct),
                     attempt.created_at or timezone.now(),
                     helped=attempt.helped,
+                    tested=attempt.tested_id,
                     replay=late,
                 )
+            asked = attempt.tested
+            if asked is not None and asked.kind == "word" and not attempt.is_correct:
+                _ask_flashcard_again(attempt.user, asked, attempt.created_at)
     return attempt
+
+
+def _ask_flashcard_again(user, word: MapPoint, at: datetime) -> None:
+    """Never raises: a flashcard that keeps its date does not lose the answer."""
+    from apps.progress.daily import ask_again  # it needs this module
+
+    try:
+        with transaction.atomic():
+            ask_again(user, word.key.removeprefix("word:"), at)
+    except Exception:
+        logger.exception("ask_again failed", extra={"point_id": word.pk})
 
 
 def spot_attempt(attempt: Attempt) -> list[spotting.SpottedTrap]:

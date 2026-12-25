@@ -1,8 +1,9 @@
 """Characterisation of SM-2 scheduling at every place that uses it.
 
 The learner state (core) and grammar topic mastery both space reviews with SM-2, with
-different step rules; flashcards have a memory model (progress/scheduling.py). These tests pin each one as a learner
-sees it today; a change to a number here is a learner-visible change.
+different step rules. Flashcards, and the words and traps a session asks about, have a memory
+model (progress/scheduling.py). These tests pin each one as a learner sees it today; a change
+to a number here is a learner-visible change.
 """
 
 from datetime import timedelta

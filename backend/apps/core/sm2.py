@@ -1,5 +1,5 @@
-"""SM-2 spaced repetition: the scheduler for map points and grammar topics (flashcards have a
-memory model of their own, apps/progress/scheduling.py).
+"""SM-2 spaced repetition: the scheduler for map points and grammar topics (flashcards,
+and the words and traps a session asks about, have a memory model, apps/progress/scheduling.py).
 
 Pure functions, no ORM. Each review step updates the ease and picks the next interval:
 

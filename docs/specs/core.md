@@ -58,6 +58,7 @@ Model `Attempt` (table `core_attempts`).
 | `score` | 0 to 1, or null. |
 | `prompt`, `user_answer`, `expected_answer` | Text, cut to 2000 characters each. |
 | `points` | The map points the attempt touched. |
+| `tested` | The one of them the question asked about: the item's point, for the sources `core_session`, `core_review` and `core_followup`. Null for every other source, for an item without a point and for answers from before migration `0018`. A trap the answer fell for is in `points` only. |
 | `created_at` | When the learner answered. |
 
 ### Writing an attempt
@@ -296,12 +297,20 @@ Design: `docs/superpowers/specs/2026-12-02-core-slice-3a-learner-model-design.md
 
 ## The learner state
 
-`LearnerPointState` (table `core_learner_point_states`), unique on `(user, point)`. It is created on the first graded answer tagged with the point, or by "Not useful" to hold a cool-down on a point with no state yet; `rebuild_learner_state` recreates it from the attempts and keeps such cool-down rows. It holds the counts of attempts and correct answers, `mistake_weight`, `strength`, `last_practised_at`, `last_mistake_at`, the spacing fields (`repetitions`, `ease`, `interval_days`, `due_at`) and `cooldown_until`.
+`LearnerPointState` (table `core_learner_point_states`), unique on `(user, point)`. It is created on the first graded answer tagged with the point, or by "Not useful" to hold a cool-down on a point with no state yet; `rebuild_learner_state` recreates it from the attempts and keeps such cool-down rows. It holds the counts of attempts and correct answers, `mistake_weight`, `strength`, `last_practised_at`, `last_mistake_at`, the spacing fields (`repetitions`, `ease`, `interval_days`, `due_at`), the memory (`stability`, `difficulty`, `memory_day`, null until a session asks about the point), `converted_at` and `cooldown_until`.
 
 - Every graded attempt written by `record_attempt` updates the state of each point it is tagged with (`learner/state.py`, `safe_update_state`). It runs in its own savepoint, errors are logged with `logger.exception`, and it never changes or fails the exercise's response. An attempt with no grade yet (`is_correct` null) updates nothing; when a late grade arrives, it updates the state then, once.
 - A mistake adds 1 to the weight, after the old weight has decayed. The weight halves every 14 days without a new mistake (`current_mistake_weight`, computed on read from `last_mistake_at`).
 - `strength` is `0.7 * old + 0.3 * (1 if right else 0)`, starting at 0.5.
-- Spacing uses the shared `sm2_update` from `apps/core/sm2.py`: a right answer is quality 4, a wrong one quality 1. `due_at` is the answer time plus the interval, at most 36,500 days (without a limit, some 15 right answers in a row passed the end of the calendar and the state stopped).
+- When a point comes back is decided by one of two rules. The word or trap a question of a session, a review or a follow-up asked about (`Attempt.tested`) follows the memory model, below. Every other point follows SM-2: grammar and themes always, and words and traps met only in other exercises.
+- SM-2 is the shared `sm2_update` from `apps/core/sm2.py`: a right answer is quality 4, a wrong one quality 1. `due_at` is the answer time plus the interval, at most 36,500 days (without a limit, some 15 right answers in a row passed the end of the calendar and the state stopped).
+- **The memory model** is the flashcards' (`review` in `apps/progress/scheduling.py`, the only code that calls the `fsrs` package; see [progress-srs.md](progress-srs.md), section 5). Right is Good, right with help is Hard, wrong is Again.
+  - `due_at` is 03:00 on the session day the point is due, when that day's session is built. A wrong answer is due the next session day.
+  - The target is 90%, fixed. The setting "How sure do you want to be?" is about flashcards; with it here, a rebuild would change dates with every change of the setting.
+  - Only the first question of a session day about a point moves its memory, as for flashcards. After that, and in any other exercise, a right answer leaves the date alone. A wrong one, or a right one with help, brings the point back the next session day at the latest.
+  - A point that SM-2 had scheduled before its first question starts from its interval and ease (`from_sm2`).
+  - `repetitions` and `interval_days` are kept up; `ease` stays as SM-2 left it. Counts, `strength` and `mistake_weight` move the same way under both rules.
+- **A word answered wrong makes its flashcard due** (`ask_again` in `apps/progress/daily.py`), for the same three sources: every French card of the learner with the same lemma that has been reviewed before. Only `next_review_at` moves. It is no flashcard answer: no `ReviewLog` row, no XP, and the memory of the card stays. The card joins the reviews of the day within the limit of 60; when the day's cards are finished, or the card was already answered today, it comes the next session day. A card never reviewed stays new. A right answer does not touch the flashcard: the two keep schedules of their own. An error here is logged and never loses the answer.
 - State rows are locked (`select_for_update`) while they are updated, in point order, so two answers at once do not lose a count.
 - Theme points get a state row too. It is stored and drives nothing yet.
 
@@ -312,7 +321,7 @@ Design: `docs/superpowers/specs/2026-12-02-core-slice-3a-learner-model-design.md
 | Term | Weight | Value |
 |---|---|---|
 | Mistakes | 3.0 | current weight, capped at 3, over 3 |
-| Overdue | 2.0 | days overdue, capped at 7, over 7 (0 when not due) |
+| Overdue | 2.0 | days overdue, capped at 7, over 7 (0 when not due). For a due point with a memory: how far the chance to still know it today (`recall`) has fallen, from 0 at 90% to 1 at 70% or less |
 | Weakness | 1.5 | 1 minus strength |
 | TCF importance | 1.0 | `tcf_weight` minus 1, kept between 0 and 1 |
 | Frequency | 0.5 | 1 minus the frequency rank over 3000 |
@@ -384,13 +393,17 @@ The signal is the learner's rating when there is one. Otherwise the score decide
 
 ## The command
 
-`python manage.py rebuild_learner_state [--user USERNAME]` rebuilds the state of every learner of French from the graded attempts, oldest first, and prints `Rows: N`. It starts from scratch, so it is safe to re-run, but it keeps every cool-down. Each learner is rebuilt in their own transaction, so a live answer waits for at most one learner's rebuild. Run it once after this release, after `backfill_attempts`.
+`python manage.py rebuild_learner_state [--user USERNAME]` rebuilds the state of every learner of French from the graded attempts, oldest first, and prints `Rows: N`. It starts from scratch, so it is safe to re-run, but it keeps every cool-down. It gives the same states as the live answers did, late and undone ones included: `converted_at` (set by migration `0019`) tells it when a point went from SM-2 to the memory model. One exception: session days are read in the learner's time zone of today, so after a move to another zone a date can differ by a day. Each learner is rebuilt in their own transaction, so a live answer waits for at most one learner's rebuild. Run it once after this release, after `backfill_attempts`.
 
 ## Screens (slice 3a)
 
 - **Today** (`pages/Today.jsx`): the interests strip (`components/core/InterestsCard.jsx`, shown once at the top of the session as one slim glass row, with Save and Skip), "Not useful" with Undo on each answered question, "Less of this topic" under the article (`components/core/FeedbackToggle.jsx`), and the rating row at the end, after the score (`components/core/SessionRating.jsx`). A closed session shows "This session is closed." on the rating. "How this was made", collapsed at the end of the session, gives the reasons.
 - **Settings** (`components/settings/InterestsGroup.jsx`): an "Interests" group with the 9 topics as toggles, for learners of French.
 - All strings are in `en.json` and `fr.json`. No emoji.
+
+## Migrations to the memory model
+
+`0018_session_memory` adds `Attempt.tested` and the memory fields. `0019_convert_session_points` gives a memory to the words and traps that a session, a review or a follow-up had asked about: from their interval and ease, with their dates unchanged. The other points stay with SM-2, and running it again changes nothing. After the way back SM-2 goes on from the interval and the ease; forward once more is then approximate for a point answered in between, as its interval is the model's.
 
 ## Deviations and later work (slice 3a)
 
@@ -522,7 +535,7 @@ A follow-up is anchored to a question (session, item id) or to the text (session
 ## With help in the learner model
 
 - A wrong answer with help counts as wrong, as usual.
-- A right answer with help raises `attempts` and `last_practised_at` only. `correct`, `strength`, `mistake_weight` and the SM-2 fields stay as they are. `due_at` becomes the earlier of its value and the answer time plus 1 day, so review brings the point back the next day. A point with no state row gets one with that `due_at`.
+- A right answer with help raises `attempts` and `last_practised_at` only. `correct`, `strength` and `mistake_weight` stay as they are. For the word or trap the question asked about it is Hard for the memory model, which sets the date: the next day for a new word, longer for a word known for weeks. For any other point the SM-2 fields stay, and `due_at` becomes the earlier of its value and the answer time plus 1 day. A point with no state row gets one with that `due_at`.
 - `rebuild_learner_state` replays the same rule.
 - A right answer with help does not count as right for the session signal, so a session got through on hints never raises the level.
 - Today responses give the count of right answers with help as `helped_right`; review responses keep `summary.helped`. Each answer's own flag is `helped`.

@@ -89,6 +89,7 @@ npm run test:unit                     # node:test: lib, token and contrast, swee
 npm test                              # Vitest + Testing Library component tests
 npm run build
 npm run check:build                   # after build: the dev gallery is not in dist/
+npx playwright install chromium       # once, and after a new Playwright version: the browser of the next two
 npm run test:smoke                    # needs a build first; its own server on :5211 (SMOKE_PORT)
 npm run test:visual                   # needs a build first; boots vite preview on :4173
 npm run test:visual:update            # accept new baselines after an intentional UI change
@@ -107,7 +108,7 @@ npm run test:visual:update            # accept new baselines after an intentiona
 
 ### Signed-in smoke tests
 
-`frontend/e2e/smoke/signed-in.spec.js` walks through the built app in Chromium as a signed-in learner, six flows in about ten seconds: signing in to Today; a chat message and its reply; a note that saves itself and is there when opened again; a mini game to its result; an exercise opened from Practice, answered and left; an expired token renewed unseen, then an ended session that asks to sign in and leads back to the page. No backend runs.
+`frontend/e2e/smoke/signed-in.spec.js` walks through the built app in Chromium as a signed-in learner, six flows in under twenty seconds: signing in to Today; a chat message, its reply and its correction; a note that saves itself and is there when opened again; a mini game to its result; an exercise opened from Practice, answered and left; an expired token renewed unseen, then an ended session that asks to sign in and leads back to the page. No backend runs.
 
 | File | What it does |
 |---|---|
@@ -115,7 +116,9 @@ npm run test:visual:update            # accept new baselines after an intentiona
 | `e2e/support/smokeTest.js` | The `test` to import in a flow. It answers `/api` through `page.route`, starts signed in (`test.use({ signedIn: false })` turns that off) and fixes the clock. |
 | `e2e/support/server.mjs` | Serves `dist/` compressed as nginx does. It has no proxy, so a test can never reach a real backend. |
 
-A flow also fails when the app calls the API for something that has no mock (`calls without a mock`: add the route to `mockApi.js`), asks another site for anything but the fonts, or throws an error nothing catches. When the backend changes the shape of an answer, change `mockApi.js` with it: nothing compares the two.
+A flow also fails when the app calls the API for something that has no mock (`calls without a mock`: add the route to `mockApi.js`), asks another site for anything but the fonts, or throws an error nothing catches. After the last step it waits until the page has come to rest, so a late call counts too.
+
+`backend/tests/test_smoke_mock.py` keeps the made-up API near the real one: it sends the same calls to both (the mock through `node`) and compares the statuses, refusals included, and the names of the fields. A new route in `mockApi.js` gets its call there. Not compared: the values, a part that one side leaves empty, and `GET /core/today/`, whose session the backend builds with a language model.
 
 A new flow finds things by role and name, waits for what shows (never for a time) and is worth its place only if its failure means the app is broken for everyone; details belong in component tests. In CI the trace of a failed flow is in the `smoke-traces` artifact: `npx playwright show-trace <trace.zip>`.
 
@@ -198,6 +201,7 @@ On pull requests, the `changes` job classifies the changed files and each other 
 | `nginx/**` | `web-image` |
 | `video/**` | `video` |
 | `frontend/src/design/tokens.json` | `frontend`, `smoke`, `video` |
+| `frontend/e2e/support/mockApi.js` | `backend-lint`, `backend`, `frontend`, `smoke` |
 | `data/grammar_booster_fr.json` | `backend-lint`, `backend`, `video` |
 | `.github/workflows/ci.yml` | all |
 | `docs/**`, `scripts/**`, other `.github/**` files, `*.md`, `LICENSE`, `.gitignore` | none |
@@ -211,7 +215,17 @@ CI env for the backend job: `DJANGO_SETTINGS_MODULE=config.settings.test`, a dum
 
 ### Lighthouse
 
-`frontend/lighthouserc.json` audits `/login`, `/register` and `/today` once each. `e2e/support/server.mjs --signed-in` serves the built app with the made-up API of the [smoke tests](#signed-in-smoke-tests) and stores that learner's tokens as `/today` opens. The workflow fails if a page ends at another address, such as the sign-in form.
+`frontend/lighthouserc.json` audits `/login`, `/register` and `/today` once each. `e2e/support/server.mjs --signed-in` serves the built app with the made-up API of the [smoke tests](#signed-in-smoke-tests) and stores that learner's tokens as `/today` opens. `npm run check:lighthouse` then fails if a page ended at another address (the sign-in form), if a request to the app or its API failed (an error state, a call without a mock) or if the page threw an error: such a page loads less script and would pass every budget. If Chrome or Lighthouse itself crashes, the workflow tries once more.
+
+On your own computer (it needs Chrome):
+
+```bash
+cd frontend
+npm run build
+npx @lhci/cli@0.14.x collect          # its own server on :5211; writes .lighthouseci/ (git-ignored)
+npm run check:lighthouse
+npx @lhci/cli@0.14.x assert           # the budgets
+```
 
 | What | Limit | Level |
 |---|---|---|

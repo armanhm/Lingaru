@@ -2416,7 +2416,8 @@
       "accent_one": "Mind the accent: <w>{{letters}}</w>. You wrote <w>{{given}}</w>.",
       "accent_other": "Mind the accents: <w>{{letters}}</w>. You wrote <w>{{given}}</w>.",
       "accentAny": "Mind the accents. You wrote <w>{{given}}</w>.",
-      "spelling": "Good. With the accents: <w>{{spelling}}</w>."
+      "spelling": "Good. With the accents: <w>{{spelling}}</w>.",
+      "repeat": "You already answered this question. Your first answer counts."
     },
     "end": {
       "title": "Session done",

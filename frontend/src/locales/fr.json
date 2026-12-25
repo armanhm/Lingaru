@@ -2416,7 +2416,8 @@
       "accent_one": "Attention à l'accent : <w>{{letters}}</w>. Tu as écrit <w>{{given}}</w>.",
       "accent_other": "Attention aux accents : <w>{{letters}}</w>. Tu as écrit <w>{{given}}</w>.",
       "accentAny": "Attention aux accents. Tu as écrit <w>{{given}}</w>.",
-      "spelling": "Bien. Avec les accents : <w>{{spelling}}</w>."
+      "spelling": "Bien. Avec les accents : <w>{{spelling}}</w>.",
+      "repeat": "Tu as déjà répondu à cette question. C'est ta première réponse qui compte."
     },
     "end": {
       "title": "Séance terminée",

@@ -1,8 +1,11 @@
 /*
- * A grammar or exam practice session this tab holds: what the server sent at its start,
- * in sessionStorage (`grammar_session_<id>`, `exam_session_<id>`), so a reload shows it at
- * once. A tab that holds nothing reads the session from the server (useReopenedSession).
- * Storage that is full or blocked loses nothing for the same reason.
+ * What the server sent at the start of a grammar or exam practice session, handed from
+ * the page that starts it to the page that shows it, in sessionStorage
+ * (`grammar_session_<id>`, `exam_session_<id>`), so the first question shows at once,
+ * without a request. It holds no answers, so it is for that one showing only: the page
+ * drops it as it shows (useReopenedSession), and a reload, a restored or a duplicated tab
+ * reads the session from the server, as a new tab does. Storage that is full or blocked
+ * loses nothing for the same reason.
  */
 const keyOf = (kind, id) => `${kind}_session_${id}`;
 const QUESTIONS = { grammar: "items", exam: "exercises" };

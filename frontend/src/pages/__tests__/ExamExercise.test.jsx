@@ -609,7 +609,7 @@ describe("ExamExercise", () => {
     await user.click(within(end).getByRole("button", { name: en.exercise.end.again }));
     const next = await screen.findByRole("region", { name: NEXT_SESSION.exercises[0].content.questions[0].prompt });
     expect(startExamSession).toHaveBeenCalledWith("CE", "B1", "practice");
-    expect(JSON.parse(sessionStorage.getItem("exam_session_42"))).toEqual(NEXT_SESSION);
+    expect(getExamPracticeSession).not.toHaveBeenCalled();
     expect(probe()).toBe("/exam-prep/CE/42");
     expect(screen.getByText("0 of 1")).toBeInTheDocument();
     await waitFor(() => expect(next).toHaveFocus());
@@ -755,6 +755,14 @@ describe("ExamExercise", () => {
       },
     });
 
+    const text = (grading_status, extra) => ({
+      answer: "Salut Malik",
+      response_id: 77,
+      grading_status,
+      grading: null,
+      ...extra,
+    });
+
     beforeEach(() => sessionStorage.clear());
 
     it("says it is loading, then goes on at the first question without an answer", async () => {
@@ -869,12 +877,154 @@ describe("ExamExercise", () => {
       expect(getExamPracticeSession).toHaveBeenCalledTimes(2);
     });
 
-    const text = (grading_status, extra) => ({
-      answer: "Salut Malik",
-      response_id: 77,
-      grading_status,
-      grading: null,
-      ...extra,
+    it.each([
+      ["CE", CE_SESSION, [answer(Q1.options[0]), null, null], Q2.prompt],
+      ["CO", { ...CO_SESSION, exercises: [CO_SESSION.exercises[0], { ...CO_SESSION.exercises[0], id: 702, title: "Au quai", content: { ...CO_SESSION.exercises[0].content, questions: [Q2] } }] }, [answer("Du quai un"), null], Q2.prompt],
+      ["EE", EE_SESSION, [text("done", { grading: DONE.grading }), null], "Une lettre au voisin"],
+      ["EO", { ...EO_SESSION, exercises: [...EO_SESSION.exercises, { ...EO_SESSION.exercises[0], id: 602, title: "Ta ville" }] }, [text("done", { grading: DONE.grading }), null], "Ta ville"],
+    ])("%s: started here, it shows without a request; a reload after an answer goes on after it", async (section, session, answers, next) => {
+      const user = userEvent.setup();
+      seed(session);
+      submitExamResponse.mockResolvedValue(
+        ["CE", "CO"].includes(section) ? right("Du quai un") : { data: { response_id: 88, grading_status: "pending" } },
+      );
+      const { unmount } = open(section);
+      if (section === "EE") {
+        await user.type(screen.getByRole("textbox"), "Salut Malik");
+        await user.click(screen.getByRole("button", { name: X.submit }));
+      } else if (section === "EO") {
+        await user.click(screen.getByRole("button", { name: X.record }));
+        await user.click(await screen.findByRole("button", { name: X.stop }));
+      } else {
+        await user.keyboard("1");
+      }
+      await screen.findByRole("button", { name: section === "CE" ? X.continue : X.nextExercise });
+      expect(getExamPracticeSession).not.toHaveBeenCalled();
+      unmount();
+
+      getExamPracticeSession.mockResolvedValue(reopened(session, answers));
+      open(section);
+      expect(await screen.findByRole("region", { name: next })).toBeInTheDocument();
+      expect(getExamPracticeSession).toHaveBeenCalledTimes(1);
+    });
+
+    it("once finished here, a reload shows the result too", async () => {
+      const user = userEvent.setup();
+      seed(CE_SESSION);
+      const { unmount } = open();
+      await playThroughCE(user);
+      await screen.findByRole("region", { name: en.exercise.end.title });
+      unmount();
+      getExamPracticeSession.mockResolvedValue(finished());
+      open();
+      expect(await screen.findByRole("region", { name: en.exercise.end.title })).toBeInTheDocument();
+      expect(completeExamSession).toHaveBeenCalledTimes(1);
+    });
+
+    it("a question answered in another tab shows the first answer's verdict, and says so", async () => {
+      const user = userEvent.setup();
+      seed(CE_SESSION);
+      submitExamResponse.mockResolvedValue({
+        data: { is_correct: false, answer: Q1.options[2], already_answered: true, correct_answer: Q1.options[0], explanation: "" },
+      });
+      open();
+      await user.keyboard("1");
+      const question = card(Q1.prompt);
+      expect(await within(question).findByText(en.exercise.feedback.repeat)).toBeInTheDocument();
+      expect(within(question).getByText(en.exercise.feedback.wrong)).toBeInTheDocument();
+      expect(question.querySelector("del")).toHaveTextContent(Q1.options[2]);
+      expect(screen.getByText("1 of 3")).toBeInTheDocument();
+    });
+
+    it("goes over a question that has its answer already", async () => {
+      const user = userEvent.setup();
+      getExamPracticeSession.mockResolvedValue(reopened(CE_SESSION, [null, answer(Q2.options[1]), null]));
+      open();
+      await screen.findByRole("region", { name: Q1.prompt });
+      await user.keyboard("1");
+      await user.click(await screen.findByRole("button", { name: X.nextExercise }));
+      expect(await screen.findByRole("region", { name: Q3.prompt })).toBeInTheDocument();
+      expect(screen.getByText("2 of 3")).toBeInTheDocument();
+    });
+
+    it("a question removed since is in neither count at the end", async () => {
+      const user = userEvent.setup();
+      seed(CE_SESSION);
+      completeExamSession.mockResolvedValue({ data: { score: 2, max_score: 2, percentage: 100, cefr_estimate: "B1" } });
+      open();
+      await playThroughCE(user);
+      const end = await screen.findByRole("region", { name: en.exercise.end.title });
+      expect(within(end).getByText(fill(X.questionsRight_other, { count: 2, total: 2 }))).toBeInTheDocument();
+      expect(screen.getByText("2 of 2")).toBeInTheDocument();
+    });
+
+    it("with no question left at the end, it offers a new session", async () => {
+      const user = userEvent.setup();
+      const gone = refused(410, { code: "not_resumable", section: "CE", cefr_level: "B1", mode: "practice", kind: "practice" });
+      seed(CE_SESSION);
+      completeExamSession.mockRejectedValue(gone);
+      getExamPracticeSession.mockRejectedValue(gone);
+      open();
+      await playThroughCE(user);
+      expect(await screen.findByText(X.old)).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: X.startNew })).toBeInTheDocument();
+    });
+
+    // A step's own way to send a text: typed, or said.
+    async function sendText(user, section) {
+      if (section === "EE") {
+        await user.type(await screen.findByRole("textbox"), "Salut Malik");
+        await user.click(screen.getByRole("button", { name: X.submit }));
+      } else {
+        await user.click(await screen.findByRole("button", { name: X.record }));
+        await user.click(await screen.findByRole("button", { name: X.stop }));
+      }
+    }
+
+    it.each([["EE", EE_SESSION], ["EO", EO_SESSION]])(
+      "%s: a session finished in another tab shows its result",
+      async (section, session) => {
+        const user = userEvent.setup();
+        seed(session);
+        submitExamResponse.mockRejectedValue(refused(400, { code: "session_over" }));
+        getExamPracticeSession.mockResolvedValue(finished({ section }));
+        open(section);
+        await sendText(user, section);
+        expect(await screen.findByRole("region", { name: en.exercise.end.title })).toHaveFocus();
+        expect(screen.queryByRole("alert")).toBeNull();
+      },
+    );
+
+    it.each([["EE", 404], ["EE", 400], ["EO", 404], ["EO", 400]])(
+      "%s: an exercise removed since (%s) is left behind for the one that is there",
+      async (section, status) => {
+        const user = userEvent.setup();
+        const [first] = (section === "EE" ? EE_SESSION : EO_SESSION).exercises;
+        const session = {
+          ...(section === "EE" ? EE_SESSION : EO_SESSION),
+          exercises: [first, { ...first, id: 999, title: "Le suivant" }],
+        };
+        seed(session);
+        submitExamResponse.mockRejectedValue(refused(status, { detail: "Exercise not found." }));
+        getExamPracticeSession.mockResolvedValue(
+          reopened({ ...session, exercises: session.exercises.slice(1) }, [null]),
+        );
+        open(section);
+        await sendText(user, section);
+        expect(await screen.findByRole("region", { name: "Le suivant" })).toBeInTheDocument();
+        expect(screen.getByText("0 of 1")).toBeInTheDocument();
+      },
+    );
+
+    it("writing: a text the server cannot read stays in the field", async () => {
+      const user = userEvent.setup();
+      seed(EE_SESSION);
+      submitExamResponse.mockRejectedValue(refused(400, { answer: ["Null characters are not allowed."] }));
+      open("EE");
+      await sendText(user, "EE");
+      expect(await screen.findByRole("alert")).toHaveTextContent(X.gradeErrors.failed);
+      expect(screen.getByRole("textbox")).toHaveValue("Salut Malik");
+      expect(getExamPracticeSession).not.toHaveBeenCalled();
     });
 
     it("writing: a text being marked is awaited, not sent again", async () => {

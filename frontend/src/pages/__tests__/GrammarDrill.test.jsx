@@ -396,7 +396,7 @@ describe("GrammarDrill", () => {
     await user.click(screen.getByRole("button", { name: en.exercise.end.again }));
     expect(await screen.findByRole("region", { name: NEXT.items[0].prompt })).toBeInTheDocument();
     expect(startGrammarSession).toHaveBeenCalledWith({ topicId: 3, mode: "drill" });
-    expect(JSON.parse(sessionStorage.getItem("grammar_session_10"))).toEqual(NEXT);
+    expect(getGrammarSession).not.toHaveBeenCalled();
     expect(screen.getByText("at /grammar/drill/10")).toBeInTheDocument();
     expect(screen.getByText("0 of 1")).toBeInTheDocument();
     await waitFor(() => expect(region()).toHaveFocus());
@@ -556,6 +556,69 @@ describe("GrammarDrill", () => {
       open();
       await user.keyboard("1");
       expect(await screen.findByRole("region", { name: en.exercise.end.title })).toHaveFocus();
+    });
+
+    it("started here, it shows without a request; a reload after an answer goes on after it", async () => {
+      const user = userEvent.setup();
+      sessionStorage.setItem("grammar_session_9", JSON.stringify(SESSION));
+      const { unmount } = open();
+      await user.keyboard("1");
+      await screen.findByText(en.exercise.feedback.right);
+      expect(getGrammarSession).not.toHaveBeenCalled();
+      unmount();
+      getGrammarSession.mockResolvedValue(open9({ items: [asked(I1, given(I1)), asked(I2)], position: 1, score: 1 }));
+      open();
+      expect(await screen.findByRole("region", { name: I2.prompt })).toBeInTheDocument();
+      expect(screen.getByText("1 of 2")).toBeInTheDocument();
+    });
+
+    it("a question answered in another tab shows the first answer's verdict, and says so", async () => {
+      const user = userEvent.setup();
+      sessionStorage.setItem("grammar_session_9", JSON.stringify(SESSION));
+      const reply = verdict(false);
+      Object.assign(reply.data, { user_answer: "es", already_answered: true, correct_answer: "ai", explanation: "" });
+      submitGrammarAnswer.mockResolvedValue(reply);
+      open();
+      await user.keyboard("1");
+      expect(await screen.findByText(en.exercise.feedback.repeat)).toBeInTheDocument();
+      expect(screen.getByText(en.exercise.feedback.wrong)).toBeInTheDocument();
+      expect(within(region()).getByText("es").closest("del")).not.toBeNull();
+      expect(screen.getByText("1 of 2")).toBeInTheDocument();
+    });
+
+    it("goes over a question that has its answer already", async () => {
+      const user = userEvent.setup();
+      getGrammarSession.mockResolvedValue(open9({ items: [asked(I1), asked(I3, given(I3)), asked(I2)], score: 1 }));
+      open();
+      await screen.findByRole("region", { name: I1.prompt });
+      await user.keyboard("1");
+      await user.click(await screen.findByRole("button", { name: en.grammar.drill.next }));
+      expect(await screen.findByRole("region", { name: I2.prompt })).toBeInTheDocument();
+      expect(screen.getByText("2 of 3")).toBeInTheDocument();
+    });
+
+    it("a question removed since is in neither count at the end", async () => {
+      const user = userEvent.setup();
+      sessionStorage.setItem("grammar_session_9", JSON.stringify(SESSION));
+      completeGrammarSession.mockResolvedValue({ data: { ...SUMMARY, score: 1, total: 1 } });
+      open();
+      await playThrough(user);
+      expect(screen.getByText("1 of 1 right")).toBeInTheDocument();
+      expect(screen.getByText("1 of 1")).toBeInTheDocument();
+    });
+
+    it("with no question left at the end, it offers a new drill", async () => {
+      const user = userEvent.setup();
+      const gone = refused(410, { code: "not_resumable", mode: "drill", topic: TOPIC });
+      sessionStorage.setItem("grammar_session_9", JSON.stringify({ ...SESSION, items: [I1] }));
+      submitGrammarAnswer.mockRejectedValue(refused(404, { code: "item_gone" }));
+      completeGrammarSession.mockRejectedValue(gone);
+      getGrammarSession.mockRejectedValue(gone);
+      open();
+      await user.keyboard("1");
+      await user.click(await screen.findByRole("button", { name: en.grammar.drill.seeResults }));
+      expect(await screen.findByText(en.grammar.drill.old)).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: en.grammar.drill.startNew })).toBeInTheDocument();
     });
 
     it("once finished here, a reload shows the result too", async () => {

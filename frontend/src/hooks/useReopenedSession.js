@@ -2,14 +2,15 @@ import { useCallback, useEffect, useState } from "react";
 import { dropHeldSession, heldSession } from "../lib/heldSession";
 
 /**
- * A grammar or exam practice session for its page: the one this tab holds, else the
- * server's (`load(id)`, which answers `{ data }`; keep it stable).
+ * A grammar or exam practice session for its page: the one just started in this tab
+ * (lib/heldSession), else the server's (`load(id)`, which answers `{ data }`; keep it
+ * stable).
  *
  * `status`: "loading", "ready" (`data`: the session, or `{ completed: true, result }`),
  * "old" (`data`: what a new one needs; it was begun before the server kept its questions),
  * "gone" (finished with, unknown or not the learner's) or "failed" (try again).
- * `reload` asks the server again and drops what the tab holds: after a failure, or when
- * the server says the session moved on without this tab. `turn` counts these.
+ * `reload` asks the server again: after a failure, or when the server says the session
+ * moved on without this tab. `turn` counts these.
  */
 export function useReopenedSession(kind, id, load) {
   const [state, setState] = useState(() => {
@@ -17,6 +18,9 @@ export function useReopenedSession(kind, id, load) {
     return { status: data ? "ready" : "loading", data, turn: 0 };
   });
   const { status, turn } = state;
+
+  // Shown now: from here on only the server knows what is answered.
+  useEffect(() => dropHeldSession(kind, id), [kind, id]);
 
   useEffect(() => {
     if (status !== "loading") return undefined;
@@ -35,9 +39,8 @@ export function useReopenedSession(kind, id, load) {
   }, [status, turn, id, load]);
 
   const reload = useCallback(() => {
-    dropHeldSession(kind, id);
     setState((s) => ({ status: "loading", data: null, turn: s.turn + 1 }));
-  }, [kind, id]);
+  }, []);
 
   return { ...state, reload };
 }

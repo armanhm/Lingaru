@@ -10,7 +10,7 @@ import {
 import { useToast } from "../contexts/ToastContext";
 import { markActivity, clearActivity } from "../hooks/useResumeSession";
 import { useReopenedSession } from "../hooks/useReopenedSession";
-import { dropHeldSession, holdSession } from "../lib/heldSession";
+import { holdSession } from "../lib/heldSession";
 import { Field, Input, cx } from "../components/ui";
 import { ProgressBar } from "../components/ui/ProgressBar";
 import { PageState } from "../components/patterns";
@@ -29,10 +29,10 @@ import {
 
 /*
  * A grammar drill (/grammar/drill/:sessionId), on the Exercise pattern: one
- * item at a time. The topic page starts the session and leaves its items in
- * this tab (lib/heldSession); a tab without them, opened from the address or
- * after the browser closed, reads the session from the server and goes on at
- * the first item without an answer. A finished session shows its result. A
+ * item at a time. The topic page starts the session and hands its items over
+ * (lib/heldSession); any later opening of the address, a reload too, reads the
+ * session from the server and goes on at the first item without an answer. A
+ * finished session shows its result. A
  * choice item is answered with the answer buttons under the card (keys 1 to
  * 4), the other items in a field in the card. Each answer is sent to the
  * server, which checks it (the check Today uses) and records it; the verdict
@@ -86,7 +86,7 @@ function DrillPage({ title, done = 0, total = 0, backTo, children }) {
   );
 }
 
-// Shows the session once it is here: the one this tab holds, or the server's.
+// Shows the session once it is here: the one just started, or the server's.
 function DrillSession({ sessionId, again, onStarted }) {
   const { t } = useTranslation();
   const cardId = useId();
@@ -160,7 +160,7 @@ function DrillRound({ sessionId, data, old, again, onStarted, onOver }) {
   const [score, setScore] = useState(data.score ?? 0);
   const [text, setText] = useState("");
   const [locked, setLocked] = useState(false);       // answered: the verdict is coming or shown
-  const [feedback, setFeedback] = useState(null);    // { correct, given, spelling, expected, why }
+  const [feedback, setFeedback] = useState(null);    // { correct, given, repeat, spelling, expected, why }
   const [unsent, setUnsent] = useState(null);        // an answer that could not be sent, for Retry
   const [refused, setRefused] = useState(false);     // the server cannot check this item: go on without it
   const [slow, setSlow] = useState(false);           // the reply takes long enough to say so
@@ -227,13 +227,15 @@ function DrillRound({ sessionId, data, old, again, onStarted, onOver }) {
       try {
         const [res] = await Promise.all([submitGrammarAnswer(sessionId, item.id, given), pause]);
         if (!aliveRef.current) return;
-        const { correct, spelling, correct_answer: expected, explanation: why } = res.data;
+        const { correct, spelling, correct_answer: expected, explanation: why, already_answered: repeat } = res.data;
         setAnswered((n) => n + 1);
         if (correct) setScore((s) => s + 1);
         setFeedback({
           correct,
           spelling,
-          given: given.trim(),
+          repeat,
+          // Answered already, in another tab say: the first answer counts, so it shows.
+          given: (repeat ? res.data.user_answer : given).trim(),
           expected: expected ?? item.correct_answer,
           why: why ?? item.explanation,
         });
@@ -284,18 +286,21 @@ function DrillRound({ sessionId, data, old, again, onStarted, onOver }) {
       if (!aliveRef.current) return;
       setSummary(res.data);
       setCompleting(false);
-      // A reload shows the result, not the questions again.
-      dropHeldSession("grammar", sessionId);
       clearActivity();
       if (res.data.xp_earned) showToast(t("grammar.drill.xp", { xp: res.data.xp_earned }), "success");
       focusCard();
-    } catch {
+    } catch (err) {
       if (!aliveRef.current) return;
+      // Every item was removed since the start: a new drill is offered.
+      if (err?.response?.status === 410) {
+        onOver();
+        return;
+      }
       setCompleteFailed(true);
       setCompleting(false);
       focusCard();
     }
-  }, [sessionId, showToast, focusCard, t]);
+  }, [sessionId, showToast, focusCard, onOver, t]);
 
   const handleNext = useCallback(() => {
     if (!feedback && !refused) return;
@@ -355,8 +360,8 @@ function DrillRound({ sessionId, data, old, again, onStarted, onOver }) {
   const page = (children) => (
     <DrillPage
       title={topic?.title ?? t("grammar.drill.title")}
-      done={finished ? data.result.total : answered}
-      total={finished ? data.result.total : total}
+      done={summary?.total ?? answered}
+      total={summary?.total ?? total}
       backTo={backTo}
     >
       {children}
@@ -520,6 +525,7 @@ function DrillRound({ sessionId, data, old, again, onStarted, onOver }) {
               key={item.id}
               correct={feedback.correct}
               given={feedback.given}
+              repeat={feedback.repeat}
               spelling={feedback.spelling}
               expected={feedback.expected}
               why={feedback.why}

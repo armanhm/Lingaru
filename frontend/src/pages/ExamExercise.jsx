@@ -13,7 +13,7 @@ import {
 import { generateTTS, transcribeAudio } from "../api/media";
 import useVoiceRecorder from "../hooks/useVoiceRecorder";
 import { useReopenedSession } from "../hooks/useReopenedSession";
-import { dropHeldSession, holdSession } from "../lib/heldSession";
+import { holdSession } from "../lib/heldSession";
 import { useToast } from "../contexts/ToastContext";
 import { Field, GLASS_FOCUS, Textarea, cx } from "../components/ui";
 import { PlayIcon, PronunciationIcon } from "../components/icons";
@@ -36,9 +36,9 @@ import { resolveMediaUrl } from "../lib/media";
 /*
  * An exam practice session (/exam-prep/:section/:sessionId), on the Exercise
  * pattern: one step at a time. The section page starts the session and
- * leaves it in this tab (lib/heldSession); a tab without it, opened from the
- * address or after the browser closed, reads the session from the server and
- * goes on at the first step without a result. A finished session shows its
+ * hands it over (lib/heldSession); any later opening of the address, a reload
+ * too, reads the session from the server and goes on at the first step without
+ * a result. A finished session shows its
  * result. In the reading (CE) and listening (CO) sections each question is a
  * step, answered with the answer buttons under the card (keys 1 to 4); in
  * writing (EE) and speaking (EO) each exercise is a step, graded on the
@@ -68,7 +68,13 @@ const hasResult = ({ question, exercise }) =>
 
 const pollStopped = (err) => err instanceof ExamGradingPollError && err.code === "aborted";
 
-const isOver = (err) => err?.response?.data?.code === "session_over";
+// Whether the session is no longer what this tab shows: finished in another tab, or the
+// question, or every one of them (410), is gone. The server's copy says what there is
+// to show. An answer it cannot read (`answer`) is not that: the text must stay.
+const movedOn = (err) => {
+  const { status, data } = err?.response ?? {};
+  return [400, 404, 410].includes(status) && !data?.answer;
+};
 
 // One step per question (CE, CO) or per exercise (EE, EO).
 function stepsOf(section, exercises) {
@@ -120,7 +126,7 @@ export default function ExamExercise() {
   );
 }
 
-// Shows the session once it is here: the one this tab holds, or the server's.
+// Shows the session once it is here: the one just started, or the server's.
 function ExamSession({ section, sessionId, again, onStarted }) {
   const { t } = useTranslation();
   const cardId = useId();
@@ -212,7 +218,7 @@ function ExamRound({ section, sessionId, data, old, again, onStarted, onOver }) 
     () => steps.filter(({ question }) => question?.answer?.is_correct).length,
   );
   const [sending, setSending] = useState(false);       // CE, CO: an answer on its way
-  const [feedback, setFeedback] = useState(null);      // CE, CO: { correct, given, expected, why }
+  const [feedback, setFeedback] = useState(null);      // CE, CO: { correct, given, repeat, expected, why }
   const [answerFailed, setAnswerFailed] = useState(false);
   const [completing, setCompleting] = useState(false);
   const [completeFailed, setCompleteFailed] = useState(false);
@@ -270,10 +276,14 @@ function ExamRound({ section, sessionId, data, old, again, onStarted, onOver }) 
       const res = await submitExamResponse(sessionId, step.exercise.id, step.qIdx, option);
       if (!aliveRef.current) return;
       const correct = Boolean(res.data?.is_correct);
+      const repeat = Boolean(res.data?.already_answered);
+      // Answered already, in another tab say: the first answer counts, so it shows.
+      const given = repeat ? res.data.answer : option;
       setFeedback({
         correct,
-        given: option,
-        expected: res.data?.correct_answer || (correct ? option : undefined),
+        repeat,
+        given,
+        expected: res.data?.correct_answer || (correct ? given : undefined),
         why: res.data?.explanation || null,
       });
       setAnswered((n) => n + 1);
@@ -283,9 +293,7 @@ function ExamRound({ section, sessionId, data, old, again, onStarted, onOver }) 
       focusCard();
     } catch (err) {
       if (!aliveRef.current) return;
-      // Finished in another tab, or this question changed since the start: the
-      // server's copy says what there is to show.
-      if ([400, 404].includes(err?.response?.status)) {
+      if (movedOn(err)) {
         onOver();
         return;
       }
@@ -311,13 +319,11 @@ function ExamRound({ section, sessionId, data, old, again, onStarted, onOver }) 
       if (!aliveRef.current) return;
       setSummary(res.data);
       setCompleting(false);
-      // A reload shows the result, not the questions again.
-      dropHeldSession("exam", sessionId);
       if (res.data?.xp_earned) showToast(t("examPrep.exercise.xpToast", { count: res.data.xp_earned }), "success");
       focusCard();
     } catch (err) {
       if (!aliveRef.current) return;
-      if (isOver(err)) {
+      if (movedOn(err)) {
         onOver();
         return;
       }
@@ -380,10 +386,11 @@ function ExamRound({ section, sessionId, data, old, again, onStarted, onOver }) 
   }, [stepDone, next]);
   useExerciseKeys({ bindings: keys });
 
-  // A finished session comes without its steps: the counts are the result's.
+  // At the end the counts are the result's: a finished session comes without its
+  // steps, and a question removed since is in neither.
   const total = summary?.max_score && choice ? summary.max_score : steps.length;
   const page = (children) => (
-    <ExamPage section={section} done={finished ? total : answered} total={total} backTo={sectionHref}>
+    <ExamPage section={section} done={summary ? total : answered} total={total} backTo={sectionHref}>
       {children}
     </ExamPage>
   );
@@ -560,6 +567,7 @@ function ExamRound({ section, sessionId, data, old, again, onStarted, onOver }) 
                   key={stepIdx}
                   correct={feedback.correct}
                   given={feedback.given}
+                  repeat={feedback.repeat}
                   expected={feedback.expected}
                   why={feedback.why}
                   lang="fr"
@@ -755,7 +763,7 @@ function WritingStep({ exercise, sessionId, onGraded, onOver, nextAction }) {
       }
     } catch (err) {
       if (!aliveRef.current || pollStopped(err)) return;
-      if (isOver(err)) {
+      if (movedOn(err)) {
         onOver();
         return;
       }
@@ -876,7 +884,7 @@ function SpeakingStep({ exercise, sessionId, onGraded, onOver, nextAction }) {
       }
     } catch (err) {
       if (!aliveRef.current || pollStopped(err)) return;
-      if (isOver(err)) {
+      if (stage === "grade" && movedOn(err)) {
         onOver();
         return;
       }

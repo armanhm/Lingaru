@@ -21,7 +21,7 @@ If those four commands pass locally, CI will pass too.
 
 ## Getting Set Up
 
-See the [README](README.md#local-development-without-docker) for the SQLite-backed local dev setup. The short version:
+See [Getting Started](docs/wiki/Getting-Started.md) for the SQLite-backed local dev setup. The short version:
 
 ```bash
 # Backend

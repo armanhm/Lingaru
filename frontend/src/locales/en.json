@@ -2765,8 +2765,9 @@
       "resume": "Reprendre l'entraînement",
       "resumeLine": "Your text is saved, no timer",
       "new": "New training",
-      "examMeans": "<name>Mode examen</name>: like the day of the exam, with no help.",
-      "trainingMeans": "<name>Entraînement</name>: with help while you work and no timer. It does not count towards your level."
+      "practiceMeans": "<name>Exercises</name>: open a section below. They count towards your level.",
+      "examMeans": "<name>Mode examen</name>: like the day of the exam, with no help. It counts too.",
+      "trainingMeans": "<name>Entraînement</name>: with help, no timer. It does not count."
     },
     "writingTitle": "Writing training",
     "notCounted": "Done with help: it does not count towards your level.",
@@ -2787,6 +2788,22 @@
     "replacedLink": "See its marking",
     "outOfRange_one": "Your text has {{count}} word, the task asks for {{min}} to {{max}}. The mark will be 10 out of 20 at most.",
     "outOfRange_other": "Your text has {{count}} words, the task asks for {{min}} to {{max}}. The mark will be 10 out of 20 at most.",
+    "versions": {
+      "title": "There are two versions of your text",
+      "line": "It was changed on another device or in another tab. Choose the one to go on with. The other one will not be kept, so copy it first if you want to use a part of it.",
+      "here": "The text on this page",
+      "there": "The text saved elsewhere",
+      "keep": "Keep this text",
+      "copy": "Copy",
+      "copied": "Copied",
+      "copyFailed": "It could not be copied. Select the text to copy it.",
+      "choose": "Choose a text",
+      "leaveTitle": "Leave without choosing?",
+      "leaveBody": "The text on this page is not saved. If you leave now, only the other one is kept.",
+      "newer": "Your text was changed on another device or in another tab. This is the latest version.",
+      "unmarked": "This text was not marked",
+      "unmarkedLine": "This training was ended on another device or in another tab, without your last words. This is the text you had here: copy it to keep it."
+    },
     "start": {
       "line": "One task, with starters, phrases and tips. No timer.",
       "which": "Which task",
@@ -2796,7 +2813,9 @@
       "task3": "Your opinion on two documents",
       "unfinished": "You have a text in progress. If you start another task, it will be marked as it is.",
       "resume": "Go on with my text",
-      "failed": "The training could not start. Try again."
+      "failed": "The training could not start. Try again.",
+      "inExam": "This task is in the exam you have not finished. Finish it first, or choose another task.",
+      "last": "See the marking of my last text"
     },
     "questions": {
       "line": "With a tip for each question, the answer explained at once, and no timer.",

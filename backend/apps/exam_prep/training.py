@@ -8,11 +8,14 @@ and listening, one tip per type of question. "Je bloque" is in `unblock.py`.
 import json
 import random
 import re
+from collections.abc import Collection
+from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
 
 from django.conf import settings
 
+from apps.exam_prep.exam_mode import past_deadline
 from apps.exam_prep.models import ExamExercise, ExamSession
 from apps.exam_prep.writing import checked_tasks
 from apps.exam_prep.writing_bank import DASHES, TASK_RANGES, _strings, _text
@@ -46,7 +49,7 @@ QUESTION_TYPES = {
     ),
     "why": re.compile(r"^pourquoi\b"),
     "who": re.compile(r"^(?:à |de |avec |pour |chez )?qui\b"),
-    "how": re.compile(r"^comment\b"),
+    "how": re.compile(r"^comment\b(?!.*\bappelle)"),  # not "Comment s'appelle"
     "opinion": re.compile(
         r"^(?:que|qu['’]en) pens|^quel(?:le)? est (?:l['’]opinion|l['’]avis|le point de vue)\b"
     ),
@@ -77,14 +80,31 @@ def question_tip(section: str, prompt: str) -> dict:
     return _help()["questions"][section][question_type(prompt)]
 
 
+def open_exam_tasks(user, now: datetime) -> set[int]:
+    """The writing tasks of the learner's unfinished exams. One whose time is over holds
+    none, even while nothing has closed it yet."""
+    sessions = ExamSession.objects.filter(
+        user=user, section="EE", kind__in=ExamSession.EXAM_KINDS, completed_at__isnull=True
+    )
+    return {
+        d["exercise_id"]
+        for session in sessions
+        if session.is_paused or not past_deadline(session, now)
+        for d in session.drawn
+    }
+
+
 def draw_training_task(
-    user, task_number: int, rng: random.Random | None = None
+    user, task_number: int, rng: random.Random | None = None, *, leave_out: Collection[int] = ()
 ) -> ExamExercise | None:
     """One checked task of this number: one the learner has not met, in training or in
-    exam mode, else the one met longest ago. None when the bank has none."""
+    exam mode, else the one met longest ago. None when the bank has none but those of
+    `leave_out`."""
     rng = rng if rng is not None else random
     tasks = [
-        row for row in checked_tasks().order_by("id") if row.content["task_number"] == task_number
+        row
+        for row in checked_tasks().order_by("id")
+        if row.content["task_number"] == task_number and row.id not in leave_out
     ]
     if not tasks:
         return None

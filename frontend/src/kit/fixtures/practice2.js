@@ -72,7 +72,7 @@ const examHub = () => ({
       exam_mode: EXAM_MODE_SIZE.CO,
     }),
     examSection("CE", "Compréhension écrite", 6, 2, "B1", 72, { exam_short_available: true, training_available: true, exam_mode: EXAM_MODE_SIZE.CE }),
-    examSection("EE", "Expression écrite", 3, 0, "", 0, { exam_short_available: true, training_available: true, exam_mode: EXAM_MODE_SIZE.EE }),
+    examSection("EE", "Expression écrite", 3, 0, "", 0, { exam_short_available: true, training_available: true, last_training: { session_id: 99 }, exam_mode: EXAM_MODE_SIZE.EE }),
     examSection("EO", "Expression orale", 3, 0, "", 0),
   ],
 });

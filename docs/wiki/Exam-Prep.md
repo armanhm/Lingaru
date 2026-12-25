@@ -154,9 +154,11 @@ Errors with a `code` are the ones the page acts on; the others carry a `detail` 
 
 ## Training mode
 
-Training is exam practice with help and without a timer, for learners of French, in reading, listening and writing. The hub names both ways to practise: "Mode examen" is the simulation, "Entraînement" is with help.
+Training is exam practice with help and without a timer, for learners of French, in reading, listening and writing. The hub names the three ways to practise: the exercises behind each section's tile, "Mode examen", the simulation, and "Entraînement", with help.
 
 - **Writing.** `/exam-prep/EE/training` asks which task, `/exam-prep/EE/training/<id>` is the page (`pages/TrainingWriting.jsx`): exam mode's task, writing pane, autosave and marking, in the app's own look (`components/training/colours.js` maps the exam colours to the theme's), with a help panel (`components/training/HelpPanel.jsx`).
+- **One text on several devices.** A training stays open for days, so `useDraftSave` gets `onStale` there: every save carries the `seq` after the last one known to be stored, and one refused (`stored: false`) makes the page read the server's text. Two texts with words are shown side by side to choose from (`components/training/TwoTexts.jsx`); a tab with nothing unsaved takes the newest text when it is seen again. When the training was ended elsewhere, words that were not marked are shown above the result, to copy. Exam mode does not pass `onStale` and saves as before. Known limit: a save sent as the page is hidden, while another is on its way, still goes one above that one.
+- **The way back to a marking.** Training is not in the history; the hub's `last_training` gives the training start its link to the last one sent to marking.
 - **The help is content.** `data/exam_training_fr.json` holds, per task, the starters, the phrases grouped by use and one or two tips, and the tips for reading and listening. It is read from the file, not loaded in the database; `training.validate_training` checks it, in a test. To add a phrase, edit the file and run `pytest apps/exam_prep/tests/test_training_data.py`.
 - **"Je bloque"** (`unblock.py`) is the only AI call: two short ideas or one sentence, never a text. The prompt says so and the server cuts or refuses what is longer.
 - **Reading and listening** are today's practice pages with a tip for each question and "Réécouter". The type of a question is read from its own words (`training.QUESTION_TYPES`).

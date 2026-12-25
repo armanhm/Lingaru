@@ -2765,8 +2765,9 @@
       "resume": "Reprendre l'entraînement",
       "resumeLine": "Ton texte est enregistré, sans chrono",
       "new": "Nouvel entraînement",
-      "examMeans": "<name>Mode examen</name> : comme le jour de l'examen, sans aide.",
-      "trainingMeans": "<name>Entraînement</name> : avec de l'aide pendant que tu travailles, sans chrono. Cela ne compte pas pour ton niveau."
+      "practiceMeans": "<name>Exercices</name> : ouvre une section ci-dessous. Ils comptent pour ton niveau.",
+      "examMeans": "<name>Mode examen</name> : comme le jour de l'examen, sans aide. Il compte aussi.",
+      "trainingMeans": "<name>Entraînement</name> : avec de l'aide, sans chrono. Il ne compte pas."
     },
     "writingTitle": "Entraînement à l'écrit",
     "notCounted": "Fait avec de l'aide : cela ne compte pas pour ton niveau.",
@@ -2787,6 +2788,22 @@
     "replacedLink": "Voir sa correction",
     "outOfRange_one": "Ton texte a {{count}} mot, la tâche en demande {{min}} à {{max}}. La note sera de 10 sur 20 au maximum.",
     "outOfRange_other": "Ton texte a {{count}} mots, la tâche en demande {{min}} à {{max}}. La note sera de 10 sur 20 au maximum.",
+    "versions": {
+      "title": "Il y a deux versions de ton texte",
+      "line": "Il a été modifié sur un autre appareil ou dans un autre onglet. Choisis le texte avec lequel tu veux continuer. L'autre ne sera pas gardé : copie-le d'abord si tu veux en reprendre une partie.",
+      "here": "Le texte de cette page",
+      "there": "Le texte enregistré ailleurs",
+      "keep": "Garder ce texte",
+      "copy": "Copier",
+      "copied": "Copié",
+      "copyFailed": "La copie n'a pas marché. Sélectionne le texte pour le copier.",
+      "choose": "Choisir un texte",
+      "leaveTitle": "Quitter sans choisir ?",
+      "leaveBody": "Le texte de cette page n'est pas enregistré. Si tu quittes maintenant, seul l'autre sera gardé.",
+      "newer": "Ton texte a été modifié sur un autre appareil ou dans un autre onglet. Voici la dernière version.",
+      "unmarked": "Ce texte n'a pas été corrigé",
+      "unmarkedLine": "Cet entraînement a été terminé sur un autre appareil ou dans un autre onglet, sans tes derniers mots. Voici le texte que tu avais ici : copie-le pour le garder."
+    },
     "start": {
       "line": "Une tâche, avec des débuts de texte, des phrases et des conseils. Sans chrono.",
       "which": "Quelle tâche",
@@ -2796,7 +2813,9 @@
       "task3": "Ton avis sur deux documents",
       "unfinished": "Tu as un texte en cours. Si tu commences une autre tâche, il sera corrigé tel quel.",
       "resume": "Continuer mon texte",
-      "failed": "L'entraînement n'a pas pu commencer. Réessaie."
+      "failed": "L'entraînement n'a pas pu commencer. Réessaie.",
+      "inExam": "Cette tâche est dans l'examen que tu n'as pas fini. Termine-le d'abord, ou choisis une autre tâche.",
+      "last": "Voir la correction de mon dernier texte"
     },
     "questions": {
       "line": "Avec un conseil par question, la réponse expliquée tout de suite, et sans chrono.",

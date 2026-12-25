@@ -242,7 +242,7 @@ def test_an_empty_text_is_closed_without_the_ai(client):
 def test_a_new_training_ends_the_open_one_only(client, user):
     _set()
     exam = client.post(
-        START, {"section": "EE", "kind": "exam_short", "task_number": 1}, format="json"
+        START, {"section": "EE", "kind": "exam_short", "task_number": 2}, format="json"
     ).json()["session_id"]
     first = _session(client)
     second = _session(client)
@@ -287,6 +287,92 @@ def test_a_task_not_met_comes_first_then_the_oldest(client, user):
     then = _session(client).drawn[0]["exercise_id"]
     assert {met, then} == {first.id, second.id}
     assert draw_training_task(user, 1).id == met
+
+
+def _exam(client, **changes):
+    """An open exam on a task 1 of the bank: (its session, the task's id)."""
+    body = {"section": "EE", "kind": "exam_short", "task_number": 1}
+    session = ExamSession.objects.get(
+        pk=client.post(START, body, format="json").json()["session_id"]
+    )
+    ExamSession.objects.filter(pk=session.pk).update(**changes)
+    return session, session.drawn[0]["exercise_id"]
+
+
+def test_a_task_of_the_open_exam_is_not_drawn(client):
+    _set("tcf-ee-001"), _set("tcf-ee-002")
+    _, held = _exam(client)
+    drawn = [_session(client).drawn[0]["exercise_id"] for _ in range(3)]
+    assert held not in drawn
+
+
+def test_no_task_left_beside_the_open_exam_is_said_and_the_open_text_stays(client):
+    rows = _set()
+    training = _session(client)
+    _exam(client)
+    r = _start(client, task_number=1)
+    assert (r.status_code, r.json()) == (409, {"code": "task_in_exam"})
+    training.refresh_from_db()
+    assert training.completed_at is None
+    # The other tasks are free.
+    assert _session(client, 2).drawn[0]["exercise_id"] == rows[1].id
+
+
+@pytest.mark.parametrize(
+    "over",
+    [
+        lambda now: {"deadline_at": now - timedelta(days=3)},
+        lambda now: {"completed_at": now},
+    ],
+)
+def test_the_task_of_an_exam_that_is_over_is_free(client, over):
+    _set()
+    _, task = _exam(client, **over(timezone.now()))
+    assert _session(client).drawn[0]["exercise_id"] == task
+
+
+def test_a_paused_exam_still_holds_its_task(client):
+    _set()
+    now = timezone.now()
+    _exam(client, deadline_at=now - timedelta(days=3), paused_at=now - timedelta(days=4))
+    assert _start(client, task_number=1).status_code == 409
+
+
+def _hub_writing(client):
+    return next(s for s in client.get(HUB).json()["sections"] if s["code"] == "EE")
+
+
+def test_the_hub_leads_to_the_last_marked_training(client, english):
+    _set()
+    assert _hub_writing(client)["last_training"] is None
+    first = _session(client)
+    _draft(client, first, _text(80))
+    # Open, and closed with nothing written: no marking to read.
+    assert _hub_writing(client)["last_training"] is None
+    # A new one sends it to be marked; it can be found while that goes on.
+    second = _session(client)
+    assert _hub_writing(client)["last_training"] == {"session_id": first.id}
+    _finish(client, second)
+    assert _hub_writing(client)["last_training"] == {"session_id": first.id}
+    third = _session(client)
+    _draft(client, third, _text(80))
+    _finish(client, third)
+    assert _hub_writing(client)["last_training"] == {"session_id": third.id}
+    assert client.get("/api/exam-prep/sessions/history/").json() == []
+    assert _hub_writing(english)["last_training"] is None
+
+
+def test_the_last_training_is_no_exam_and_nobody_else_s(client):
+    _set()
+    exam, task = _exam(client)
+    _draft(client, exam, _text(80))
+    client.post(_url(exam, "complete"))
+    other = APIClient()
+    other.force_authenticate(UserFactory(target_language="fr"))
+    theirs = _session(other)
+    _draft(other, theirs, _text(80))
+    other.post(_url(theirs, "complete"))
+    assert _hub_writing(client)["last_training"] is None
 
 
 def test_the_hub_offers_training_and_the_open_one(client, user, english):

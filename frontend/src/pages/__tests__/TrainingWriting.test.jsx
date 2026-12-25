@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import i18n from "../../i18n";
@@ -19,7 +19,13 @@ vi.mock("../../api/examPrep", () => ({
   unblockTraining: vi.fn(),
 }));
 
-import { completeExamSession, resumeExamSession, saveExamDraft, unblockTraining } from "../../api/examPrep";
+import {
+  completeExamSession,
+  resumeExamSession,
+  saveExamDraft,
+  saveExamDraftOnHide,
+  unblockTraining,
+} from "../../api/examPrep";
 import TrainingWriting from "../TrainingWriting";
 
 const draft = (text, seq = 4) => ({ ...TRAINING, drafts: { 301: { text, seq } } });
@@ -104,7 +110,7 @@ describe("TrainingWriting", () => {
     await userEvent.click(screen.getByRole("button", { name: "Explain" }));
     await userEvent.click(screen.getByRole("button", { name: /Je suis désolé/ }));
     // After the selection: nothing the learner wrote is replaced.
-    expect(text).toHaveValue("Salut Je suis désolé, mais  Lina ! Je t'écris pour te proposer ");
+    expect(text).toHaveValue("Salut Je suis désolé, mais Lina ! Je t'écris pour te proposer ");
     expect(text.selectionStart).toBe("Salut Je suis désolé, mais ".length);
   });
 
@@ -257,6 +263,268 @@ describe("TrainingWriting", () => {
   it("links to the marking of the text it replaced", async () => {
     renderPage({ replaced: 11 });
     expect(await screen.findByRole("link", { name: "See its marking" })).toHaveAttribute("href", "/exam-prep/EE/training/11");
+  });
+
+  it("the link to that marking saves first, and asks as the bar does", async () => {
+    saveExamDraft.mockRejectedValue(new Error("offline"));
+    renderPage({ replaced: 11 });
+    fireEvent.change(await area(), { target: { value: "Salut" } });
+    await userEvent.click(screen.getByRole("link", { name: "See its marking" }));
+    const dialog = await screen.findByRole("dialog", { name: "Leave without saving?" });
+    expect(resumeExamSession).toHaveBeenCalledTimes(1);
+    await userEvent.click(within(dialog).getByRole("button", { name: "Keep writing" }));
+    expect(await area()).toHaveValue("Salut");
+
+    saveExamDraft.mockImplementation((id, { seq }) => Promise.resolve({ data: { saved_seq: seq, stored: true } }));
+    resumeExamSession.mockResolvedValue({ data: { completed: true, session_id: 11, result: RESULT } });
+    await userEvent.click(screen.getByRole("link", { name: "See its marking" }));
+    expect(await screen.findByText(en.examTraining.notCounted)).toBeInTheDocument();
+    expect(resumeExamSession).toHaveBeenLastCalledWith("11");
+    expect(saveExamDraft).toHaveBeenLastCalledWith("12", expect.objectContaining({ text: "Salut" }));
+    // Another session: nothing of this text is carried over.
+    expect(screen.queryByText("Salut")).toBeNull();
+  });
+
+  describe("with the same training open on another device", () => {
+    const MINE = "OLD and my own words";
+    const THEIRS = "A long text written on the phone";
+    let server;
+    const show = (state) => {
+      Object.defineProperty(document, "visibilityState", { configurable: true, get: () => state });
+      return act(async () => {
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+    };
+    const elsewhere = (text) => Object.assign(server, { text, seq: server.seq + 1 });
+    const marked = (text) => ({ ...RESULT, tasks: [{ ...RESULT.tasks[0], text }] });
+
+    beforeEach(() => {
+      server = { text: "OLD", seq: 4, closed: false };
+      resumeExamSession.mockImplementation(async () => ({
+        data: server.closed ? { completed: true, session_id: 12, result: marked(server.text) } : draft(server.text, server.seq),
+      }));
+      const save = async (_, { text, seq }) => {
+        if (server.closed) throw { response: { status: 409, data: { code: "completed" } } };
+        if (seq <= server.seq) return { data: { saved_seq: server.seq, stored: false } };
+        Object.assign(server, { text, seq });
+        return { data: { saved_seq: seq, stored: true } };
+      };
+      saveExamDraft.mockImplementation(save);
+      saveExamDraftOnHide.mockImplementation(save);
+      completeExamSession.mockImplementation(async () => {
+        if (server.closed) throw { response: { status: 400 } };
+        server.closed = true;
+        return { data: marked(server.text) };
+      });
+    });
+    afterEach(() => {
+      delete document.visibilityState;
+    });
+
+    // Types over a text the phone has changed, and leaves by the bar, which saves.
+    const collide = async () => {
+      renderPage();
+      const text = await area();
+      await effectsRun();
+      elsewhere(THEIRS);
+      fireEvent.change(text, { target: { value: MINE } });
+      await userEvent.click(screen.getByRole("link", { name: en.exercise.leave }));
+      const heading = await screen.findByRole("heading", { name: en.examTraining.versions.title });
+      return heading;
+    };
+    const version = (name) => screen.getByRole("region", { name });
+    const keep = (name) => userEvent.click(within(version(name)).getByRole("button", { name: /^Keep this text/ }));
+    const here = en.examTraining.versions.here;
+    const there = en.examTraining.versions.there;
+
+    it("shows both texts and changes neither before the choice", async () => {
+      const heading = await collide();
+      expect(heading).toHaveFocus();
+      expect(within(version(here)).getByText(MINE)).toHaveAttribute("lang", "fr");
+      expect(version(here)).toHaveTextContent("5 words");
+      expect(within(version(there)).getByText(THEIRS)).toBeInTheDocument();
+      expect(screen.queryByRole("textbox")).toBeNull();
+      expect(screen.queryByRole("dialog")).toBeNull();
+      await show("hidden");
+      await show("visible");
+      expect(server.text).toBe(THEIRS);
+      expect(screen.getByText(MINE)).toBeInTheDocument();
+    });
+
+    it("goes on with the text of this page and saves it", async () => {
+      await collide();
+      await keep(here);
+      expect(await area()).toHaveValue(MINE);
+      await waitFor(() => expect(server.text).toBe(MINE));
+      expect(screen.getByRole("region", { name: "Writing training" })).toHaveFocus();
+    });
+
+    it("goes on with the other text", async () => {
+      await collide();
+      await keep(there);
+      const text = await area();
+      expect(text).toHaveValue(THEIRS);
+      expect(server).toMatchObject({ text: THEIRS, seq: 5 });
+      fireEvent.change(text, { target: { value: `${THEIRS}.` } });
+      await userEvent.click(screen.getByRole("link", { name: en.exercise.leave }));
+      expect(await screen.findByText("Training start")).toBeInTheDocument();
+      expect(server.text).toBe(`${THEIRS}.`);
+    });
+
+    it("asks again when the other text has changed since", async () => {
+      await collide();
+      elsewhere("Even newer");
+      await keep(here);
+      expect(await within(await screen.findByRole("region", { name: there })).findByText("Even newer")).toBeInTheDocument();
+      expect(screen.getByText(MINE)).toBeInTheDocument();
+      expect(server.text).toBe("Even newer");
+    });
+
+    it("copies a text", async () => {
+      const user = userEvent.setup();
+      await collide();
+      await user.click(within(version(there)).getByRole("button", { name: /^Copy/ }));
+      expect(await navigator.clipboard.readText()).toBe(THEIRS);
+      expect(within(version(there)).getByRole("status")).toHaveTextContent("Copied");
+    });
+
+    it("leaving without a choice asks first", async () => {
+      await collide();
+      await userEvent.click(screen.getByRole("link", { name: en.exercise.leave }));
+      const dialog = await screen.findByRole("dialog", { name: en.examTraining.versions.leaveTitle });
+      expect(dialog).toHaveTextContent(en.examTraining.versions.leaveBody);
+      await userEvent.click(within(dialog).getByRole("button", { name: en.examTraining.versions.choose }));
+      expect(screen.getByText(MINE)).toBeInTheDocument();
+      await userEvent.click(screen.getByRole("link", { name: en.exercise.leave }));
+      await userEvent.click(await screen.findByRole("button", { name: "Leave anyway" }));
+      expect(await screen.findByText("Training start")).toBeInTheDocument();
+      expect(server.text).toBe(THEIRS);
+    });
+
+    it("sends nothing to be marked while there are two", async () => {
+      renderPage();
+      const text = await area();
+      await effectsRun();
+      elsewhere(THEIRS);
+      fireEvent.change(text, { target: { value: MINE } });
+      await userEvent.click(finishButton());
+      await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Get it marked" }));
+      expect(await screen.findByRole("heading", { name: en.examTraining.versions.title })).toBeInTheDocument();
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(completeExamSession).not.toHaveBeenCalled();
+    });
+
+    it("asks nothing when both are the same, or the other one is empty", async () => {
+      renderPage();
+      const text = await area();
+      await effectsRun();
+      elsewhere(MINE);
+      fireEvent.change(text, { target: { value: MINE } });
+      await show("hidden");
+      await show("visible");
+      expect(await area()).toHaveValue(MINE);
+      elsewhere(" ");
+      fireEvent.change(text, { target: { value: `${MINE}!` } });
+      await show("hidden");
+      await waitFor(() => expect(server.text).toBe(`${MINE}!`));
+      expect(await area()).toHaveValue(`${MINE}!`);
+    });
+
+    it("a tab with nothing unsaved shows the newest text when it is seen again", async () => {
+      renderPage();
+      await area();
+      await effectsRun();
+      await show("hidden");
+      elsewhere(THEIRS);
+      await show("visible");
+      await waitFor(() => expect(screen.getByRole("textbox")).toHaveValue(THEIRS));
+      expect(screen.getByText(en.examTraining.versions.newer)).toHaveAttribute("role", "status");
+      const text = await area();
+      fireEvent.change(text, { target: { value: `${THEIRS}.` } });
+      expect(screen.queryByText(en.examTraining.versions.newer)).toBeNull();
+      await show("hidden");
+      expect(server.text).toBe(`${THEIRS}.`);
+    });
+
+    it("asks before a saved text gives way to one emptied elsewhere", async () => {
+      renderPage();
+      await area();
+      await effectsRun();
+      elsewhere(" ");
+      await show("visible");
+      expect(await screen.findByRole("heading", { name: en.examTraining.versions.title })).toBeInTheDocument();
+      expect(within(version(here)).getByText("OLD")).toBeInTheDocument();
+      expect(version(there)).toHaveTextContent("0 words");
+      const reload = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(reload);
+      expect(reload.defaultPrevented).toBe(true);
+      await keep(here);
+      expect(await area()).toHaveValue("OLD");
+      await waitFor(() => expect(server.text).toBe("OLD"));
+    });
+
+    it("a tab seen again changes nothing when there is nothing newer or no answer", async () => {
+      renderPage();
+      await area();
+      await effectsRun();
+      await show("visible");
+      expect(await area()).toHaveValue("OLD");
+      resumeExamSession.mockRejectedValue(new Error("offline"));
+      await show("visible");
+      expect(await area()).toHaveValue("OLD");
+      expect(screen.queryByText(en.examTraining.versions.newer)).toBeNull();
+    });
+
+    it("shows the words that were not marked when the training was ended elsewhere", async () => {
+      renderPage();
+      const text = await area();
+      await effectsRun();
+      server.closed = true;
+      fireEvent.change(text, { target: { value: MINE } });
+      await userEvent.click(screen.getByRole("link", { name: en.exercise.leave }));
+      const kept = await screen.findByRole("region", { name: en.examTraining.versions.unmarked });
+      expect(within(kept).getByText(MINE)).toBeInTheDocument();
+      expect(within(kept).getByRole("button", { name: /^Copy/ })).toBeInTheDocument();
+      expect(screen.getByText("OLD")).toBeInTheDocument();
+      expect(completeExamSession).not.toHaveBeenCalled();
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+
+    it("keeps those words in sight when the result cannot be read", async () => {
+      renderPage();
+      const text = await area();
+      await effectsRun();
+      server.closed = true;
+      resumeExamSession.mockRejectedValueOnce(new Error("offline"));
+      fireEvent.change(text, { target: { value: MINE } });
+      await userEvent.click(screen.getByRole("link", { name: en.exercise.leave }));
+      expect(await screen.findByRole("alert")).toHaveTextContent(en.examTraining.loadFailed);
+      expect(screen.getByText(MINE)).toBeInTheDocument();
+      await userEvent.click(screen.getByRole("button", { name: en.common.retry }));
+      expect(await screen.findByText(en.examTraining.notCounted)).toBeInTheDocument();
+      expect(screen.getByText(MINE)).toBeInTheDocument();
+    });
+
+    it("shows only the result when the marked text is the one on the page", async () => {
+      renderPage();
+      const text = await area();
+      await effectsRun();
+      Object.assign(server, { text: MINE, seq: 5, closed: true });
+      fireEvent.change(text, { target: { value: MINE } });
+      await userEvent.click(screen.getByRole("link", { name: en.exercise.leave }));
+      expect(await screen.findByText(en.examTraining.notCounted)).toBeInTheDocument();
+      expect(screen.queryByRole("region", { name: en.examTraining.versions.unmarked })).toBeNull();
+    });
+
+    it("a tab seen again after the training was ended shows its result", async () => {
+      renderPage();
+      await area();
+      await effectsRun();
+      server.closed = true;
+      await show("visible");
+      expect(await screen.findByText(en.examTraining.notCounted)).toBeInTheDocument();
+      expect(screen.queryByRole("region", { name: en.examTraining.versions.unmarked })).toBeNull();
+    });
   });
 
   it("has every word in both languages, with no long dash", () => {

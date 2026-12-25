@@ -664,12 +664,14 @@ Exam mode gives no help, as on the day. That is right for a rehearsal and hard f
 - **Writing with help beside the task.** Choose one of the three tasks. Openings to start with and phrases grouped by use go into the text on a tap, each with its meaning in English, and there are one or two tips. The text is saved as in exam mode and marked the same way.
 - **"Je bloque"** gives two short ideas for what to say next, or one sentence to adapt. It never writes the text. When it cannot answer, one calm line says so and the phrases are still there.
 - **Reading and listening** show a tip for the type of question, check each answer at once with its explanation, and let the recording be played again.
-- **It does not count** towards the level, and the page says so.
+- **It does not count** towards the level, and the page says so. The last marking stays one link away where a training starts.
+- **One text on two devices.** When a phone and a laptop hold the same training, neither goes over the other's words: both texts are shown and the learner chooses.
 
 | | |
 |---|---|
 | Writing with help ![A writing task with its help panel](evolution/2026-12/training-writing.png) | On a phone, in Forest, with ideas ![The help on a phone](evolution/2026-12/training-phone.png) |
-| A reading question with its tip ![A tip under a reading question](evolution/2026-12/training-reading.png) | The two ways, on the hub ![The exam hub](evolution/2026-12/training-hub.png) |
+| A reading question with its tip ![A tip under a reading question](evolution/2026-12/training-reading.png) | The three ways, on the hub ![The exam hub](evolution/2026-12/training-hub.png) |
+| The hub on a phone ![The exam hub on a phone](evolution/2026-12/training-hub-phone.png) | |
 
 **For a developer.**
 
@@ -682,6 +684,7 @@ Exam mode gives no help, as on the day. That is right for a rehearsal and hard f
 - **Tell the model, then check it.** The prompt asks for two ideas. The server cuts a third one and refuses a long one, and the pool then tries the next model. A rule that only stands in a prompt is a wish.
 - **Do not guess what the content does not say.** Highlighting key words was planned, but the texts do not mark theirs, so it was left out. A tip follows the question's own first words ("Quand", "Où"), and a question that fits no rule gets the general one.
 - **A saved text needs a way out too.** Autosave made leaving look safe, but a page left while the connection was down lost the last lines. Leaving now saves first, and asks only when that fails.
+- **Autosave needs to know what it replaces.** Exam mode sends a refused save again, above the server's number: right for one sitting under a clock, wrong for a text open for days, where a stale tab wrote over the phone's text. In training a save only follows the text the page has seen.
 - **Type after the tap.** Putting a phrase in the middle of a text looked right in every test. In a real browser the next letter stuck to the phrase. The space after it now comes with it.
 
 ---

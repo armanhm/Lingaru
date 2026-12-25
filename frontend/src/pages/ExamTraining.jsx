@@ -39,7 +39,7 @@ function WritingStart() {
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [starting, setStarting] = useState(null); // the task's number
-  const [startFailed, setStartFailed] = useState(false);
+  const [problem, setProblem] = useState(null); // failed | inExam
   const startingRef = useRef(false);
   const mountedRef = useRef(false);
   const titleRef = useRef(null);
@@ -73,18 +73,18 @@ function WritingStart() {
     if (startingRef.current) return;
     startingRef.current = true;
     setStarting(taskNumber);
-    setStartFailed(false);
+    setProblem(null);
     try {
       const { data } = await startExamTraining("EE", { taskNumber });
       if (mountedRef.current) {
         // The text a new one sent to marking: its page links to that marking.
         navigate(`/exam-prep/EE/training/${data.session_id}`, { state: { replaced: data.replaced_session_id } });
       }
-    } catch {
+    } catch (err) {
       if (!mountedRef.current) return;
       startingRef.current = false;
       setStarting(null);
-      setStartFailed(true);
+      setProblem(err?.response?.data?.code === "task_in_exam" ? "inExam" : "failed");
     }
   };
 
@@ -110,26 +110,39 @@ function WritingStart() {
             </Link>
           </div>
         )}
-        <ul
-          role="list"
-          aria-label={t("examTraining.start.which")}
-          className="m-0 grid list-none gap-3 p-0 sm:auto-rows-fr sm:grid-cols-3"
-        >
-          {info.exam_mode.tasks.map(({ task_number: n, word_min: min, word_max: max }) => (
-            <li key={n}>
-              <button type="button" onClick={() => start(n)} aria-disabled={starting ? "true" : undefined} className={CARD}>
-                <span className="block">
-                  <span className="block text-body font-semibold text-fg">{t("examMode.writing.task", { n })}</span>{" "}
-                  <span className="mt-1 block text-body text-fg">{t(`examTraining.start.task${n}`)}</span>
-                </span>{" "}
-                <span className="block text-small text-fg-2">
-                  {starting === n ? t("examPrep.section.starting") : t("examTraining.start.words", { min, max })}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-        {startFailed && <PageState kind="error" message={t("examTraining.start.failed")} />}
+        <div>
+          <ul
+            role="list"
+            aria-label={t("examTraining.start.which")}
+            className="m-0 grid list-none gap-3 p-0 sm:auto-rows-fr sm:grid-cols-3"
+          >
+            {info.exam_mode.tasks.map(({ task_number: n, word_min: min, word_max: max }) => (
+              <li key={n}>
+                <button type="button" onClick={() => start(n)} aria-disabled={starting ? "true" : undefined} className={CARD}>
+                  <span className="block">
+                    <span className="block text-body font-semibold text-fg">{t("examMode.writing.task", { n })}</span>{" "}
+                    <span className="mt-1 block text-body text-fg">{t(`examTraining.start.task${n}`)}</span>
+                  </span>{" "}
+                  <span className="block text-small text-fg-2">
+                    {starting === n ? t("examPrep.section.starting") : t("examTraining.start.words", { min, max })}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <div role="status">
+            {problem === "inExam" && (
+              <p className="glass m-0 mt-4 rounded-lg px-4 py-3 text-body text-fg">{t("examTraining.start.inExam")}</p>
+            )}
+          </div>
+        </div>
+        {problem === "failed" && <PageState kind="error" message={t("examTraining.start.failed")} />}
+        {/* Training is not in the history: this is the way back to its marking. */}
+        {info.last_training && (
+          <Link to={`/exam-prep/EE/training/${info.last_training.session_id}`} className={LIBRARY_SKY_LINK}>
+            {t("examTraining.start.last")}
+          </Link>
+        )}
       </div>
     );
   }

@@ -377,6 +377,8 @@ export const examModeRoutes = [
   forSession(97, "get", "resume", trainingBody),
   forSession(97, "post", "draft", ({ body: sent }) => ({ saved_seq: sent.seq, stored: true })),
   forSession(97, "post", "complete", () => TRAINING_RESULT),
+  // The last marked training, linked from the training start.
+  forSession(99, "get", "resume", () => ({ completed: true, session_id: 99, result: TRAINING_RESULT })),
   { method: "post", path: "/exam-prep/training/unblock/", reply: () => NUDGE },
   forSession(91, "post", "respond", respond(91)),
   forSession(92, "post", "respond", respond(92)),

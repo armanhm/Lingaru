@@ -115,7 +115,7 @@
       },
       {
         "use_fr": "Nuancer",
-        "use_en": "Add a nuance",
+        "use_en": "Qualify your point",
         "items": [
           {
             "fr": "Certes,",
@@ -166,7 +166,7 @@
     ]
   },
   "tip": {
-    "fr": "Trouve la phrase qui répond. La bonne réponse dit souvent la même idée avec d'autres mots.",
+    "fr": "Trouve la phrase qui répond à la question. La bonne réponse dit souvent la même idée avec d'autres mots.",
     "en": "Find the sentence that answers. The right choice often says the same idea in other words."
   }
 }

@@ -47,7 +47,7 @@ from .serializers import (
     SessionStartSerializer,
     UnblockSerializer,
 )
-from .training import draw_training_task, writing_help
+from .training import draw_training_task, open_exam_tasks, writing_help
 from .unblock import nudge
 from .writing import (
     DRAFT_MAX_CHARS,
@@ -79,8 +79,9 @@ class HubView(APIView):
 
     def get(self, request):
         lang = request.user.target_language
-        # Three queries for the four sections: one grouped count, one
-        # progress lookup, one for the running exam sessions (French only).
+        # Four queries for the four sections: one grouped count, one progress
+        # lookup, and (French only) the sessions still open and the last training
+        # sent to marking.
         counts = {
             row["section"]: row
             for row in ExamExercise.objects.filter(is_active=True, language=lang)
@@ -98,8 +99,22 @@ class HubView(APIView):
         french = lang == "fr"
         now = timezone.now()
         unfinished = {}
-        training = None
+        training = marked = None
         if french:
+            # Training is not in the history, so this is the way back to its marking.
+            # One closed with nothing written keeps no response: nothing to read.
+            marked = (
+                ExamSession.objects.filter(
+                    user=request.user,
+                    section="EE",
+                    kind=ExamSession.TRAINING,
+                    completed_at__isnull=False,
+                    responses__isnull=False,
+                )
+                .order_by("-completed_at", "-id")
+                .values_list("id", flat=True)
+                .first()
+            )
             # Newest first: the first session seen for a section is the one offered.
             # A paused or untimed session stays open whatever the time.
             # A training is only held for writing.
@@ -149,6 +164,7 @@ class HubView(APIView):
                 sections[-1]["unfinished_training"] = (
                     {"session_id": training.id} if training else None
                 )
+                sections[-1]["last_training"] = {"session_id": marked} if marked else None
                 sections[-1]["exam_mode"] = {
                     "full_seconds": FULL_SECONDS,
                     "tasks": [
@@ -291,13 +307,17 @@ class SessionStartView(APIView):
         )
 
     def _start_writing_training(self, user, task_number):
-        exercise = draw_training_task(user, task_number)
+        now = timezone.now()
+        # Never the task of an exam still open: training would show its help.
+        held = open_exam_tasks(user, now)
+        exercise = draw_training_task(user, task_number, leave_out=held)
         if exercise is None:
+            if held and draw_training_task(user, task_number) is not None:
+                return Response({"code": "task_in_exam"}, status=status.HTTP_409_CONFLICT)
             return Response(
                 {"detail": "No exercises available for this section."},
                 status=status.HTTP_404_NOT_FOUND,
             )
-        now = timezone.now()
         # As in exam mode, a new one ends the one still open, marked as it stands. Its
         # id goes out, so the learner can still read that marking.
         replaced = None
@@ -636,16 +656,20 @@ class TrainingUnblockView(APIView):
         text = serializer.validated_data["text"]
         if len(text) > DRAFT_MAX_CHARS:
             return Response({"code": "too_long"}, status=status.HTTP_400_BAD_REQUEST)
-        # Only while training on this task: exam mode has no help.
-        kinds = {
-            kind
-            for kind, drawn in ExamSession.objects.filter(
-                user=request.user, section="EE", completed_at__isnull=True
-            ).values_list("kind", "drawn")
-            if any(d["exercise_id"] == exercise_id for d in drawn)
-        }
-        exercise = ExamExercise.objects.filter(pk=exercise_id).first()
-        if kinds != {ExamSession.TRAINING} or exercise is None:
+        # Only while training on this task, and not during an exam on it, which has no help.
+        training = any(
+            d["exercise_id"] == exercise_id
+            for drawn in ExamSession.objects.filter(
+                user=request.user,
+                section="EE",
+                kind=ExamSession.TRAINING,
+                completed_at__isnull=True,
+            ).values_list("drawn", flat=True)
+            for d in drawn
+        )
+        allowed = training and exercise_id not in open_exam_tasks(request.user, timezone.now())
+        exercise = ExamExercise.objects.filter(pk=exercise_id).first() if allowed else None
+        if exercise is None:
             return Response({"code": "not_in_training"}, status=status.HTTP_404_NOT_FOUND)
         try:
             return Response(nudge(exercise, text))

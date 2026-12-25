@@ -24,7 +24,7 @@ Sky is v3 of the look, built on the Paper token source and component library. Th
 | `evening` | 20 min before sunset | 20 min after sunset |
 | `night` | 20 min after sunset | 20 min before the next sunrise |
 
-`dark` is true only at `night`. Night replaces dark mode: there is no separate dark theme.
+The living sky is `dark` only at `night`. The other dark looks are themes the learner chooses (see [The themes](#the-themes)).
 
 **Polar days.** When the server flags a day without sunrise or sunset (`polar` is `day` or `night`; it sends no sun times then), the phase is `day` or `night` for the whole day.
 
@@ -32,19 +32,35 @@ Sky is v3 of the look, built on the Paper token source and component library. Th
 
 **Fallback.** Without a city, after a failed request or with a body that cannot be used, the sun times are 07:00 and 19:00 in the browser's local time and the weather is `clear`. The learner always has a sky.
 
-### The theme setting
+### The themes
 
-`SkyContext` (`frontend/src/contexts/SkyContext.jsx`, which replaced `ThemeContext`) keeps the learner's choice in `localStorage` under the old key `theme`. Values: `sky` (follow the place and the clock, the default), `day` (always the day phase) and `night` (always the night phase). The weather stays live for all three. **Migration:** a stored `dark` reads as `night` and a stored `light` as `sky`; any other value reads as `sky`. The setting is in Settings, with a hint to add a city when there is none.
+`SkyContext` (`frontend/src/contexts/SkyContext.jsx`, which replaced `ThemeContext`) keeps the learner's choice in `localStorage` under the old key `theme`. Values:
 
-The provider sets `data-sky-phase` and `data-sky-weather` on `<html>` and toggles `.dark` (true at night); the `--sky-*` variables follow from the tokens. It asks for the sky once per local date and city, keeps the body in `localStorage` (`sky-body`, as `{ key: "<local date>|<city>", data }`) so a body from yesterday never drives today, and checks the clock every 10 minutes.
+| Group | Themes | Hour | Weather |
+|---|---|---|---|
+| Follow the sky | `sky` (the default) | live | live |
+| Light | `day` | always the day phase | live |
+| Light | `afternoon`, `garden`, `lilac`, `mist` | one colour | none |
+| Dark | `night` | always the night phase | live |
+| Dark | `charcoal`, `black`, `forest` | one colour | none |
 
-**The live phase.** The theme pins only the look. Besides `phase` (pinned by `day` or `night`), the provider gives `livePhase`, the phase of the real clock and sky before the pin. Whatever follows the time of day reads `livePhase`: Today's greeting says "Good evening" at 23:00 under "Always day" and "Good afternoon" at 13:00 under "Always night".
+**Migration:** a stored `dark` reads as `night` and a stored `light` as `sky`; any other unknown value reads as `sky`. The choice stays on the device.
 
-**The pre-paint script and first paint.** The inline script in `frontend/index.html` runs before the bundle. When a learner is signed in on the device (an access token is stored) and `sky-body` holds a body for today's local date, it computes the phase and the weather from that body, whatever the city in its key; otherwise it uses the browser clock with the engine's 07:00 and 19:00 fallback and `clear`. The stored choice then pins the phase. It sets `data-sky-phase`, `data-sky-weather` and `.dark`, so the first frame already has the right sky. `applyInitialSky` (called in `main.jsx` before React renders) makes the same choice, and the provider keeps today's cached body while the learner is still loading (the user object is null until `/users/me/` answers). Once the learner is loaded, only a body for their city counts, and another city is fetched; a signed-out visitor never gets the cached body. So a reload does not switch from the fallback to the city's phase. Keep the script, `readCachedToday` in `SkyContext.jsx` and `lib/sky.js` in step: a test runs the script beside `skyFor` over several bodies and times.
+**One list.** `sky.themes` in `tokens.json` is the only place that lists the themes of one colour. `npm run tokens` generates their CSS and `src/design/themes.js` (every theme in the order of Settings, its mode, whether it is `fixed`, and the colours of its preview). The provider, Settings and the kit read that file. The pre-paint script in `index.html` cannot import it, so it has its own short copy, and a test runs it against the provider for every theme. To add a theme: add it to `sky.themes`, run `npm run tokens`, add its name to `settings.sky.themes` in both locale files and its id to the script; the tests name whatever is missing.
+
+**How a theme is drawn.** It takes the place of the phase: `data-sky-phase="garden"`, with `data-sky-weather="clear"`. A light theme is only a sky and wears the light surfaces. A dark one sets `.dark` as well and names its own surfaces, so that none of the night's blue is left: the fills of glass, sheet and menu, the solid stand-ins used without blur (`card`, `sheet`, `menuSolid`, and the chat bubble's, mixed from them), the canvas, the lines, the four dark steps of the `surface` ramp, the newsprint, the open marks of the path (`draw-open`) and the chosen item of a list (`item-chosen`). The accent, the text roles, the stars and the menu's light are those of the night. Exam mode looks the same in every theme: it copies the test software.
+
+**The choice in Settings** (`components/settings/ThemePicker.jsx`) is one group of native radios in three parts, so the arrow keys run through all of it. Each card has a small drawing of the theme and its name; the chosen one also has its radio filled, its name in bold and an edge. The columns follow the width and the text size, down to one. A hint asks for a city when there is none.
+
+The provider sets `data-sky-phase` and `data-sky-weather` on `<html>` and toggles `.dark` (at night and in the dark themes); the `--sky-*` variables follow from the tokens. It asks for the sky once per local date and city, keeps the body in `localStorage` (`sky-body`, as `{ key: "<local date>|<city>", data }`) so a body from yesterday never drives today, and checks the clock every 10 minutes.
+
+**The live phase.** The theme pins only the look. Besides `phase` (pinned by every theme but `sky`), the provider gives `livePhase`, the phase of the real clock and sky before the pin. Whatever follows the time of day reads `livePhase`: Today's greeting says "Good evening" at 23:00 under Day or Garden and "Good afternoon" at 13:00 under Night or Black.
+
+**The pre-paint script and first paint.** The inline script in `frontend/index.html` runs before the bundle. When a learner is signed in on the device (an access token is stored) and `sky-body` holds a body for today's local date, it computes the phase and the weather from that body, whatever the city in its key; otherwise it uses the browser clock with the engine's 07:00 and 19:00 fallback and `clear`. The stored theme then pins the phase or takes its place. It sets `data-sky-phase`, `data-sky-weather` and `.dark`, so the first frame already has the right sky. Until React has drawn the backdrop, the body has the colour of the sky's field (`body:has(> #root:empty)` in `index.css`), so a reload never shows another colour first. `applyInitialSky` (called in `main.jsx` before React renders) makes the same choice, and the provider keeps today's cached body while the learner is still loading (the user object is null until `/users/me/` answers). Once the learner is loaded, only a body for their city counts, and another city is fetched; a signed-out visitor never gets the cached body. So a reload does not switch from the fallback to the city's phase. Keep the script, `readCachedToday` in `SkyContext.jsx` and `lib/sky.js` in step: a test runs the script beside `skyFor` over several bodies and times.
 
 ### The backdrop
 
-`components/sky/SkyBackdrop.jsx` draws a fixed layer behind the app (`-z-10`, `aria-hidden`): a field colour, a soft glow near the top and the ground as a soft hill (one very wide ellipse centred on the bottom edge, strongly blurred, so it has no visible edge), plus six fixed stars at night. When the sky changes, the old colours stay on a second layer that fades out over three seconds (one CSS transition, no loop); under reduced motion the change is immediate.
+`components/sky/SkyBackdrop.jsx` draws a fixed layer behind the app (`-z-10`, `aria-hidden`): a field colour, a soft glow near the top and the ground as a soft hill (one very wide ellipse centred on the bottom edge, strongly blurred, so it has no visible edge), plus six fixed stars at night and in the dark themes. When the sky or the theme changes, the old colours stay on a second layer that fades out over three seconds (one CSS transition, no loop); under reduced motion the change is immediate. There is no fade on the first paint, and a change during a fade starts it again.
 
 ### Sky tokens
 
@@ -53,6 +69,7 @@ All in `tokens.json` (the `sky` group), generated into `tokens.css`.
 | Group | Content |
 |---|---|
 | `sky.phases` | Per phase: `field`, `glow`, `ground`, `glowOpacity` and `mode` (`light`, or `dark` for night). |
+| `sky.themes` | The themes of one colour: the same four values and `mode`; a dark one adds its own surfaces (see [The themes](#the-themes)). |
 | `sky.weather` | Per group (`cloudy`, `rain`, `snow`, `fog`, `storm`): a colour and an amount mixed into the phase colours, one pair for light and one for dark. `clear` is the phase colours untouched. 5 phases times 6 groups gives 30 skies. |
 | `sky.glass` | The glass layer, per mode: `fill`, `alpha` (at most 0.65), `edge` and `blur` (22 px). |
 | `sky.sheet` | The denser reading fill, per mode, `alpha` 0.88. |
@@ -88,9 +105,9 @@ Which pages sit on the sky and which on the sheet is declared by each page at it
 
 ### The contrast rule over every sky
 
-The gate is in `scripts/tokens/contrast.test.mjs`. It builds every sky as shipped: 30 skies, and for each the field, the ground and the glow as drawn (the glow colour at its opacity over the field), so 90 backgrounds. For both the glass layer and the sheet layer it composites the layer's fill at its alpha over each background, then checks every text pair in `contrastPairs` that sits on `canvas`, `card` or `sheet` (4.5:1 for text, 3:1 for borders), in the mode of that sky (light for every phase except night). It also checks that night fields are dark and that glass alpha stays at 0.65 or less, so glass stays see-through. A token change that fails on any sky fails `npm run test:unit`.
+The gate is in `scripts/tokens/contrast.test.mjs`. It builds every sky as shipped: 30 skies, and for each the field, the ground and the glow as drawn (the glow colour at its opacity over the field), so 90 backgrounds. The seven themes add 21, each with the surfaces of its own theme: 111 in all. For both the glass layer and the sheet layer it composites the layer's fill at its alpha over each background, then checks every text pair in `contrastPairs` that sits on `canvas`, `card` or `sheet` (4.5:1 for text, 3:1 for borders), in the mode of that sky (light for every phase except night) or in the colours of that theme. The pairs on solid colours, the ramp pairs, the menu, the chat bubble, the newsprint and the solid stand-ins are checked in every theme too. It also checks that dark fields are dark and that glass alpha stays at 0.65 or less, so glass stays see-through. A token change that fails on any sky fails `npm run test:unit`.
 
-**Text straight on the sky (Ruling 16).** Text that sits on the raw sky, not on glass or a sheet (Today's date, the line under the greeting, the weather line, the review line and the TCF report link), uses only the roles in `tokens.json` `skyTextPairs`: `fg` for every line, secondary ones included, and `link-sky` for links and text actions. `fg-2`, `fg-3`, `accent` and `accent-strong` fail at night inside the glow (`fg-2` 3.79:1, `accent-strong` 3.95:1) and are not used there. The gate checks each `skyTextPairs` role against all 90 backgrounds at 4.5:1; Today's tests keep its header to those roles. In code, `SKY_LINK` (`hooks/useStartReview.js`) is the on-sky link class.
+**Text straight on the sky (Ruling 16).** Text that sits on the raw sky, not on glass or a sheet (Today's date, the line under the greeting, the weather line, the review line and the TCF report link), uses only the roles in `tokens.json` `skyTextPairs`: `fg` for every line, secondary ones included, and `link-sky` for links and text actions. `fg-2`, `fg-3`, `accent` and `accent-strong` fail at night inside the glow (`fg-2` 3.79:1, `accent-strong` 3.95:1) and are not used there. The gate checks each `skyTextPairs` role against all 111 backgrounds at 4.5:1; Today's tests keep its header to those roles. In code, `SKY_LINK` (`hooks/useStartReview.js`) is the on-sky link class.
 
 ### The shell
 

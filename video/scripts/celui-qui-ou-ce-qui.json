@@ -49,6 +49,7 @@
       "options": ["Celui qui est rouge", "Ce qui est rouge"],
       "answer": 0,
       "answerIdea": "celui",
+      "mark": "Celui qui",
       "think": 3,
       "answerLines": ["Celui qui est rouge : le nom, vélo, est déjà dit."]
     },

@@ -48,6 +48,8 @@ class SRSUndoSerializer(serializers.Serializer):
     card_id = serializers.IntegerField()
     # The answer to take back, as the review's reply names it.
     ref = serializers.CharField(max_length=64)
+    # When it was taken back, for an undo that had to wait for the network.
+    undone_at = serializers.DateTimeField(required=False)
 
 
 class SRSSaveWordSerializer(serializers.Serializer):

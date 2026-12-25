@@ -2,7 +2,8 @@
  * One round of flashcards, as plain data: `items` in the order they are
  * shown and `pos`, the one on screen. A card marked "again" comes back at the
  * end, as often as it is not known (`repeat`), but it is one card in every
- * count, and its first answer is the one that says whether it was known.
+ * count, and its first answer is the one that says whether it was known. A
+ * repeat taken back from the round before counts in none.
  */
 
 /** The server sends the reviews first, then the new words. */
@@ -37,9 +38,10 @@ export function roundCounts({ items, pos }) {
   const answered = items.slice(0, pos);
   const left = items.slice(pos).filter((item) => !item.repeat);
   const firsts = answered.filter((item) => !item.repeat);
+  const own = new Set(items.filter((item) => !item.repeat).map((item) => item.card.id));
   return {
-    total: new Set(items.map((item) => item.card.id)).size,
-    done: answered.filter((item) => item.rating !== "again").length,
+    total: own.size,
+    done: answered.filter((item) => item.rating !== "again" && own.has(item.card.id)).length,
     reviews: left.filter((item) => !item.fresh).length,
     fresh: left.filter((item) => item.fresh).length,
     known: firsts.filter((item) => item.rating !== "again").length,

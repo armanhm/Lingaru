@@ -88,11 +88,15 @@ const rated = () => submitSRSReview.mock.calls.map(([answer]) => [answer.cardId,
 const srs = en.practice.srs;
 const done = () => screen.findByRole("heading", { name: srs.doneTitle });
 const undoButton = () => screen.queryByRole("button", { name: srs.undo });
+const noNetwork = () => Promise.reject(new Error("Network Error"));
+// Without a connection every send fails; back, the calls are counted afresh.
 const goOnline = (online) => {
-  vi.spyOn(navigator, "onLine", "get").mockReturnValue(online);
+  for (const send of [submitSRSReview, undoSRSReview]) {
+    send.mockReset().mockImplementation(online ? () => Promise.resolve({ data: {} }) : noNetwork);
+  }
   if (online) act(() => { window.dispatchEvent(new Event("online")); });
 };
-const noNetwork = () => Promise.reject(new Error("Network Error"));
+const http = (status) => Object.assign(new Error("refused"), { response: { status } });
 
 beforeEach(async () => {
   await i18n.changeLanguage("en");
@@ -402,6 +406,17 @@ describe("Flashcards", () => {
       expect(undoSRSReview).toHaveBeenCalledTimes(2);
     });
 
+    it("while the card flies off, with the button: the focus stays on the card", async () => {
+      const user = userEvent.setup();
+      due();
+      open();
+      await word("la bibliothèque");
+      await user.keyboard(" 1");
+      await user.click(undoButton());
+      expect(undoButton()).toBeNull();
+      expect(screen.getByRole("region", { name: "la bibliothèque" })).toHaveFocus();
+    });
+
     it("on the last card, from Done for today", async () => {
       const user = userEvent.setup();
       due([CARDS[0]]);
@@ -537,7 +552,6 @@ describe("Flashcards", () => {
       await word("la gare");
       const line = await screen.findByText(/^2 answers are not sent yet/);
       expect(line.closest('[role="status"]')).not.toBeNull();
-      expect(submitSRSReview).not.toHaveBeenCalled();
       expect(screen.queryByRole("alert")).toBeNull();
 
       vi.spyOn(Date, "now").mockReturnValue(before + 60_000);
@@ -550,7 +564,7 @@ describe("Flashcards", () => {
       await waitFor(() => expect(screen.queryByText(/not sent yet/)).toBeNull());
     });
 
-    it("undo of an answer that waits sends nothing at all", async () => {
+    it("undo of an answer that waits its turn sends nothing at all", async () => {
       const user = userEvent.setup();
       due();
       open();
@@ -558,12 +572,14 @@ describe("Flashcards", () => {
       goOnline(false);
       await user.keyboard(" 1");
       await word("le marché");
+      await user.keyboard(" 1");
+      await word("la gare");
       await user.keyboard("u");
-      await word("la bibliothèque");
+      await word("le marché");
       goOnline(true);
       await user.keyboard("3");
-      await word("le marché");
-      await waitFor(() => expect(rated()).toEqual([[11, "good"]]));
+      await word("la gare");
+      await waitFor(() => expect(rated()).toEqual([[11, "again"], [12, "good"]]));
       expect(undoSRSReview).not.toHaveBeenCalled();
     });
 
@@ -624,6 +640,63 @@ describe("Flashcards", () => {
       await user.keyboard(" 3");
       await word("le marché");
       expect(await screen.findByText("1 answer could not be saved.")).toBeInTheDocument();
+      // Taken back, there is nothing left to say about it.
+      await user.keyboard("u");
+      await word("la bibliothèque");
+      expect(screen.queryByText(/could not be saved/)).toBeNull();
+      expect(undoSRSReview).not.toHaveBeenCalled();
+    });
+
+    it("a refusal is not said again with the next cards", async () => {
+      const user = userEvent.setup();
+      due([CARDS[0]], {}, { waiting: 3, more: true });
+      submitSRSReview.mockRejectedValueOnce(http(404));
+      const first = open();
+      await word("la bibliothèque");
+      await user.keyboard(" 3");
+      await screen.findByText("1 answer could not be saved.");
+      const more = await screen.findByRole("button", { name: srs.more });
+      getFlashcards.mockResolvedValueOnce({ data: { cards: [CARDS[1]], count: 1, plan: { ...PLAN, reviews: 1 } } });
+      submitSRSReview.mockRejectedValueOnce(http(404));
+      await user.click(more);
+      await word("le marché");
+      expect(screen.queryByText(/could not be saved/)).toBeNull();
+      // Nor on the next visit.
+      await user.keyboard(" 3");
+      await screen.findByText("1 answer could not be saved.");
+      first.unmount();
+      due([CARDS[2]]);
+      open();
+      await word("la gare");
+      expect(screen.queryByText(/could not be saved/)).toBeNull();
+    });
+
+    it("an undo the server refuses is said, as the answer still counts", async () => {
+      const user = userEvent.setup();
+      due();
+      open();
+      await word("la bibliothèque");
+      await user.keyboard(" 1");
+      await word("le marché");
+      undoSRSReview.mockRejectedValueOnce(http(409));
+      await user.keyboard("u");
+      await word("la bibliothèque");
+      const line = await screen.findByText("The answer to 1 card could not be taken back. It still counts.");
+      expect(line.closest('[role="status"]')).not.toBeNull();
+    });
+
+    it("opened with nothing but answers that wait, it reads the day once they are sent", async () => {
+      const left = [{ ref: "r1", cardId: 11, rating: "good", at: new Date().toISOString() }];
+      localStorage.setItem(`lingaru:flashcard-answers:${authValue.user.id}`, JSON.stringify(left));
+      goOnline(false);
+      due([CARDS[0]], {}, { done: 1 });
+      open();
+      await screen.findByText(/^1 answer is not sent yet/);
+      expect(getFlashcards).toHaveBeenCalledTimes(1);
+      goOnline(true);
+      expect(await screen.findByText("You went through 1 card today.")).toBeInTheDocument();
+      expect(screen.getByText("The next cards come tomorrow.")).toBeInTheDocument();
+      expect(getFlashcards).toHaveBeenCalledTimes(2);
     });
   });
 

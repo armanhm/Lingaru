@@ -44,3 +44,12 @@ test("an answer of the round before comes back in front of the new one", () => {
   assert.deepEqual(roundCounts(round), { total: 2, done: 0, reviews: 0, fresh: 2, known: 0, again: 0 });
   assert.deepEqual(roundCounts(answerCard(round, "good")).done, 1);
 });
+
+test("a repeat of the round before is not a card of the new one", () => {
+  const old = play(newRound([{ id: 3 }], { reviews: 1 }), "again", "good");
+  const round = takeBack(newRound([{ id: 8 }], { reviews: 0 }), old.items[1]);
+  assert.equal(round.items[0].repeat, true);
+  assert.deepEqual(roundCounts(round), { total: 1, done: 0, reviews: 0, fresh: 1, known: 0, again: 0 });
+  assert.deepEqual(roundCounts(play(round, "good")), { total: 1, done: 0, reviews: 0, fresh: 1, known: 0, again: 0 });
+  assert.deepEqual(roundCounts(play(round, "good", "hard")), { total: 1, done: 1, reviews: 0, fresh: 0, known: 1, again: 0 });
+});

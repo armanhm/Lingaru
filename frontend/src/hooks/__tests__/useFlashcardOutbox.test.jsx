@@ -44,6 +44,19 @@ describe("useFlashcardOutbox", () => {
     expect(localStorage).toHaveLength(1);
   });
 
+  it("waits while another learner is signed in from another tab, then sends as its own", async () => {
+    const tokenOf = (owner) => `e30.${btoa(JSON.stringify({ user_id: String(owner) }))}.sig`;
+    left(id, 4);
+    localStorage.setItem("access_token", tokenOf(id + 500));
+    render(<Shell />);
+    await act(async () => {});
+    expect(submitSRSReview).not.toHaveBeenCalled();
+    expect(localStorage.getItem(`lingaru:flashcard-answers:${id}`)).not.toBeNull();
+    localStorage.setItem("access_token", tokenOf(id));
+    await act(async () => { window.dispatchEvent(new Event("online")); });
+    await waitFor(() => expect(submitSRSReview).toHaveBeenCalledTimes(1));
+  });
+
   it("sends nothing while nobody is signed in", async () => {
     left("me", 4);
     auth.user = null;

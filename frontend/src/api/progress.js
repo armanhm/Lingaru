@@ -21,9 +21,10 @@ export const submitSRSReview = ({ cardId, rating, ref, answeredAt }) =>
     { timeout: SRS_TIMEOUT_MS },
   );
 
-// Takes the answer named `ref` back, the card's latest one of today.
-export const undoSRSReview = ({ cardId, ref }) =>
-  client.post("/progress/srs/undo/", { card_id: cardId, ref }, { timeout: SRS_TIMEOUT_MS });
+// Takes the answer named `ref` back, the card's latest one of its day;
+// `undoneAt` dates an undo that had to wait.
+export const undoSRSReview = ({ cardId, ref, undoneAt }) =>
+  client.post("/progress/srs/undo/", { card_id: cardId, ref, undone_at: undoneAt }, { timeout: SRS_TIMEOUT_MS });
 
 export const getMistakes = (params = {}) =>
   client.get("/progress/mistakes/", { params });

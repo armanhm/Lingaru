@@ -103,6 +103,11 @@ MAX_INTERVAL_DAYS = 365
 ANSWER_MAX_AGE = timedelta(days=14)
 
 
+def _answered_when(at: datetime | None, now: datetime) -> datetime:
+    """When it happened on the learner's device: never later than now, nor too long ago."""
+    return max(now - ANSWER_MAX_AGE, min(at or now, now))
+
+
 def rating_of(quality: int) -> str:
     """The button an SM-2 quality (0 to 5) stands for."""
     if quality < PASS_QUALITY:
@@ -178,7 +183,7 @@ def review_card(
             return card, sent_before, False
     if quality is None:
         quality = RATING_QUALITY[rating]
-    at = max(now - ANSWER_MAX_AGE, min(answered_at or now, now))
+    at = _answered_when(answered_at, now)
     day = day_of(user, at)
     overtaken = card.last_reviewed_at is not None and card.last_reviewed_at > at
     log = ReviewLog(
@@ -209,13 +214,21 @@ class NotTheLatestAnswer(Exception):
 
 @transaction.atomic
 def undo_review(
-    user, card_id: int, ref: str, *, now: datetime | None = None
+    user,
+    card_id: int,
+    ref: str,
+    *,
+    undone_at: datetime | None = None,
+    now: datetime | None = None,
 ) -> tuple[SRSCard, ReviewLog]:
-    """Take back an answer, the card's latest one of today: (the card, its log row).
+    """Take back an answer, the card's latest one of the day: (the card, its log row).
 
     The card and what the answer said about the word go back; the row stays, marked as
     undone. The XP and the day of practice stay: the same card earns no second XP that
     day. An answer already undone changes nothing, so an undo can be sent again.
+
+    `undone_at` is when an undo that waited offline was made, with the bounds of an
+    answer's `answered_at`: its day is the one that counts.
 
     Raises SRSCard.DoesNotExist for a card that is not the learner's, ReviewLog.DoesNotExist
     for a `ref` the card never had, and NotTheLatestAnswer.
@@ -226,11 +239,12 @@ def undo_review(
     if log.undone_at is not None:
         return card, log
     latest = card.reviews.order_by("-reviewed_at", "-pk").first()
-    if log != latest or log.day != day_of(user, now):
+    at = _answered_when(undone_at, now)
+    if log != latest or log.day != day_of(user, at):
         raise NotTheLatestAnswer
     if log.counted:
         _restore_schedule(card, log.before)
-    log.undone_at = now
+    log.undone_at = at
     log.save(update_fields=["undone_at"])
     safe_forget_attempt(user, source=FLASHCARD_SOURCE, source_ref=review_attempt_ref(log.pk))
     return card, log

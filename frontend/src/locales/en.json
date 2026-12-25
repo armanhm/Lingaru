@@ -2168,6 +2168,8 @@
       "unsent_other": "{{count}} answers are not sent yet. They are kept on this device and go out on their own.",
       "refused_one": "{{count}} answer could not be saved.",
       "refused_other": "{{count}} answers could not be saved.",
+      "undoRefused_one": "The answer to {{count}} card could not be taken back. It still counts.",
+      "undoRefused_other": "The answers to {{count}} cards could not be taken back. They still count.",
       "doneTitle": "Done for today",
       "roundTitle": "Round done",
       "allKnown_one": "You went through {{count}} card and knew it.",

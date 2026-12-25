@@ -6,17 +6,21 @@
  *
  * - Oldest first, one at a time: an answer that arrives after a later one of
  *   the same card would only be practice.
- * - An answer that had to wait carries its time (`answeredAt`), so it counts
- *   for the day it was given; one sent at once does not.
+ * - Only while its own learner is signed in (`isOwner`): another tab may have
+ *   signed in someone else, and then the queue waits.
+ * - Sent whatever the browser says of the connection: a server at home answers
+ *   without the internet. Being back online only brings the next try forward.
+ * - An answer or an undo that had to wait carries its time (`answeredAt`,
+ *   `undoneAt`), so it counts for its own day; one sent at once does not.
  * - Undo drops an answer that was never sent. One sent without a reply counts
  *   as sent: it is not sent again, and the undo goes to the server, which says
  *   404 when it never had the answer.
  * - Without a reply everything waits. A server error (5xx) holds back that
  *   card only. Any other refusal is final: the answer is dropped and counted
- *   (`refused`).
+ *   (`refused`), and so is an undo (`undoRefused`), until `clearRefused`.
  *
  * Only ids, ratings and times are kept, never a word. One key per learner, and
- * a stopped outbox sends nothing, so answers never go out as someone else.
+ * a stopped outbox sends nothing.
  */
 const KEY = "lingaru:flashcard-answers:";
 const RETRY_MS = 15000;
@@ -33,7 +37,7 @@ export function createFlashcardOutbox({
   review,
   undo,
   now = () => Date.now(),
-  isOnline = () => globalThis.navigator?.onLine !== false,
+  isOwner = () => true,
   newRef,
   setTimer = setTimeout,
   clearTimer = clearTimeout,
@@ -44,7 +48,8 @@ export function createFlashcardOutbox({
   let running = null;
   let stopped = false;
   let timer = null;
-  let refused = 0;
+  const refused = new Set(); // the refs of answers the server refused
+  let undoRefused = 0;
 
   // Read from storage each time, so two tabs do not undo each other's writes.
   const read = () => {
@@ -69,10 +74,14 @@ export function createFlashcardOutbox({
   // Whether what is left could not be sent, rather than being on its way.
   let stuck = read().length > 0;
   let snapshot = null;
-  const count = () => ({ waiting: stuck ? read().filter((op) => !op.undo).length : 0, refused });
+  const count = () => ({
+    waiting: stuck ? read().filter((op) => !op.undo).length : 0,
+    refused: refused.size,
+    undoRefused,
+  });
   const emit = () => {
     const next = count();
-    if (snapshot && next.waiting === snapshot.waiting && next.refused === snapshot.refused) return;
+    if (snapshot && Object.keys(next).every((name) => next[name] === snapshot[name])) return;
     snapshot = next;
     listeners.forEach((listener) => listener());
   };
@@ -85,13 +94,20 @@ export function createFlashcardOutbox({
     const late = op.tried || now() - Date.parse(op.at) > LATE_MS;
     write(read().map((other) => (same(other, op) ? { ...other, tried: true } : other)));
     try {
-      if (op.undo) await undo({ cardId: op.cardId, ref: op.ref });
-      else await review({ cardId: op.cardId, rating: op.rating, ref: op.ref, answeredAt: late ? op.at : undefined });
+      const at = late ? op.at : undefined;
+      if (op.undo) await undo({ cardId: op.cardId, ref: op.ref, undoneAt: at });
+      else await review({ cardId: op.cardId, rating: op.rating, ref: op.ref, answeredAt: at });
     } catch (error) {
       const status = error?.response?.status;
       if (!status || LATER.has(status)) return "later";
       if (status >= 500) return "hold";
-      if (!op.undo) refused += 1;
+      if (op.undo) {
+        // 404: the server never had the answer, so there is nothing to take back.
+        if (status !== 404) undoRefused += 1;
+      } else if (read().some((other) => same(other, op))) {
+        // Else it was taken back meanwhile.
+        refused.add(op.ref);
+      }
     }
     remove(op);
     return "sent";
@@ -102,9 +118,9 @@ export function createFlashcardOutbox({
     await null;
     const held = new Set();
     try {
-      while (!stopped && isOnline()) {
+      while (!stopped) {
         const op = read().find((next) => !held.has(next.cardId));
-        if (!op) break;
+        if (!op || !isOwner()) break;
         const outcome = await send(op);
         if (outcome === "later") break;
         if (outcome === "hold") held.add(op.cardId);
@@ -122,7 +138,13 @@ export function createFlashcardOutbox({
   // Resolves once everything is sent, or as much as can be for now.
   function flush() {
     if (running) return running;
-    if (stopped || !read().length) return Promise.resolve();
+    if (stopped) return Promise.resolve();
+    if (!read().length) {
+      // Another tab may have sent what this one could not.
+      stuck = false;
+      emit();
+      return Promise.resolve();
+    }
     running = run();
     return running;
   }
@@ -138,6 +160,11 @@ export function createFlashcardOutbox({
     },
     /** Takes an answer back, on the device or on the server. */
     undo({ cardId, ref }) {
+      if (refused.delete(ref)) {
+        // The server does not have it.
+        emit();
+        return;
+      }
       const ops = read();
       const kept = ops.find((op) => op.ref === ref && !op.undo);
       const rest = ops.filter((op) => op !== kept);
@@ -149,6 +176,12 @@ export function createFlashcardOutbox({
     /** The cards whose answers are still here: the server does not know them yet. */
     waitingCards: () => new Set(read().filter((op) => !op.undo).map((op) => op.cardId)),
     flush,
+    /** What was refused has been said. */
+    clearRefused() {
+      refused.clear();
+      undoRefused = 0;
+      emit();
+    },
     start() {
       stopped = false;
       globalThis.addEventListener?.("online", flush);

@@ -44,7 +44,7 @@ const MORE = 10;
 export default function SRSReview() {
   const { t } = useTranslation();
   const { user } = useAuth();
-  const { outbox, waiting, refused } = useFlashcardOutbox();
+  const { outbox, waiting, refused, undoRefused } = useFlashcardOutbox();
   const lessMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
   const frontId = useId();
   const lineId = useId();
@@ -62,6 +62,9 @@ export default function SRSReview() {
   // Set by the first step the learner takes; from then on each step hands
   // focus to the card, as the control that had it is gone.
   const steppedRef = useRef(false);
+  // Set when the round was over while answers still waited, so that the plan
+  // is read again once they are sent, also when no card was played.
+  const waitedRef = useRef(false);
 
   const counts = useMemo(() => roundCounts(round), [round]);
   const item = round.items[round.pos];
@@ -73,6 +76,9 @@ export default function SRSReview() {
   // card whose answer still waits is left out.
   useEffect(() => {
     let live = true;
+    waitedRef.current = false;
+    // What was refused before was said with the round before.
+    outbox.clearRefused();
     outbox
       .flush()
       .then(() => getFlashcards(request.more ? { more: request.more } : {}))
@@ -109,7 +115,8 @@ export default function SRSReview() {
   useEffect(() => {
     if (!ended) return undefined;
     clearActivity();
-    if (!played || waiting) return undefined;
+    if (waiting) waitedRef.current = true;
+    if (waiting || !(played || waitedRef.current)) return undefined;
     let live = true;
     outbox
       .flush()
@@ -154,9 +161,10 @@ export default function SRSReview() {
     steppedRef.current = true;
     outbox.undo({ cardId: last.item.card.id, ref: last.ref });
     if (exitRef.current !== null) {
-      // Still flying off: it simply stays.
+      // Still flying off: it simply stays, and takes the focus of the button.
       clearTimeout(exitRef.current);
       exitRef.current = null;
+      focusExerciseCard();
     } else {
       setRound((now) => takeBack(now, last.item));
     }
@@ -300,6 +308,7 @@ export default function SRSReview() {
         <div role="status" className="mx-auto max-w-[560px] px-1 text-center text-small text-fg">
           {waiting > 0 && <p className="m-0 mt-5">{t("practice.srs.unsent", { count: waiting })}</p>}
           {refused > 0 && <p className="m-0 mt-5">{t("practice.srs.refused", { count: refused })}</p>}
+          {undoRefused > 0 && <p className="m-0 mt-5">{t("practice.srs.undoRefused", { count: undoRefused })}</p>}
         </div>
       </div>
     </div>

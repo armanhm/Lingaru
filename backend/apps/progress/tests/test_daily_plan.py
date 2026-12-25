@@ -4,6 +4,8 @@ from datetime import date, datetime, timedelta, timezone
 
 import pytest
 from django.contrib.auth import get_user_model
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from rest_framework.test import APIClient
 
 from apps.content.models import Lesson, Topic, Vocabulary
@@ -505,6 +507,14 @@ def test_more_is_never_the_whole_pile(api, user, at_noon):
     _seed(user, _lesson(), 200)
 
     assert api.get(DUE, {"more": 5000}).data["count"] == 5 + 50
+
+
+def test_a_page_that_only_counts_loads_no_card(user, api, at_noon):
+    _seed(user, _lesson(), 3)
+    with CaptureQueriesContext(connection) as queries:
+        data = api.get(DUE, {"limit": 0}).data
+    assert (data["cards"], data["count"], data["plan"]["new"]) == ([], 0, 3)
+    assert not any("ease_factor" in query["sql"] for query in queries)
 
 
 @pytest.mark.parametrize("params", [{"limit": "x"}, {"limit": -1}, {"more": "x"}, {"more": -5}])

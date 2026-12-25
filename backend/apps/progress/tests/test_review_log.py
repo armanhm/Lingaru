@@ -74,10 +74,10 @@ def _rate(api, card, **body):
     return response.data
 
 
-def _undo(api, card, ref=None):
+def _undo(api, card, ref=None, **body):
     """Undo the answer with this ref, or the last one saved."""
     ref = ref or ReviewLog.objects.filter(card=card).latest("pk").ref
-    response = api.post(UNDO, {"card_id": card.pk, "ref": ref}, format="json")
+    response = api.post(UNDO, {"card_id": card.pk, "ref": ref, **body}, format="json")
     card.refresh_from_db()
     return response
 
@@ -287,6 +287,59 @@ def test_yesterdays_answer_cannot_be_undone(api, card, clock):
 
     assert _undo(api, card).status_code == 409
     assert _state(card) == after
+
+
+def test_an_undo_that_waited_belongs_to_the_day_it_was_made(api, card, clock):
+    """Undone and answered again offline, both sent the next day, oldest first."""
+    before = _state(card)
+    _rate(api, card, rating="again", ref="first")
+    undone_at = clock.now + timedelta(minutes=1)
+    clock.now += timedelta(days=1)
+
+    assert _undo(api, card, "first", undone_at=undone_at.isoformat()).status_code == 200
+    assert _state(card) == before
+    assert ReviewLog.with_undone.get().undone_at == undone_at
+
+    data = _rate(
+        api,
+        card,
+        rating="good",
+        ref="second",
+        answered_at=(undone_at + timedelta(minutes=1)).isoformat(),
+    )
+    assert data["answer"]["counted"] is True
+    assert card.last_reviewed_at == undone_at + timedelta(minutes=1)
+
+
+def test_a_late_undo_never_passes_a_later_answer(api, card, clock):
+    _rate(api, card, rating="again", ref="first")
+    undone_at = clock.now + timedelta(minutes=1)
+    clock.now += timedelta(days=1)
+    _rate(api, card, rating="good", ref="phone")
+    after = _state(card)
+
+    assert _undo(api, card, "first", undone_at=undone_at.isoformat()).status_code == 409
+    assert _state(card) == after
+
+
+def test_the_time_of_an_undo_has_the_bounds_of_an_answers(api, card, clock):
+    _rate(api, card, rating="good", ref="swipe")
+    start = clock.now
+
+    assert _undo(api, card, "swipe", undone_at="yesterday").status_code == 400
+    # Another day than the answer's, before or after it.
+    assert (
+        _undo(api, card, "swipe", undone_at=(start - timedelta(days=1)).isoformat()).status_code
+        == 409
+    )
+    # Older than an answer may be: it counts from there, so on another day.
+    clock.now = start + timedelta(days=20)
+    assert _undo(api, card, "swipe", undone_at=start.isoformat()).status_code == 409
+    # Never later than now.
+    clock.now = start
+    ahead = (start + timedelta(days=3)).isoformat()
+    assert _undo(api, card, "swipe", undone_at=ahead).status_code == 200
+    assert ReviewLog.with_undone.get().undone_at == start
 
 
 def test_undo_is_for_ones_own_cards(card):

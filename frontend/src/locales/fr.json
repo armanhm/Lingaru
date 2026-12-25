@@ -2168,6 +2168,8 @@
       "unsent_other": "{{count}} réponses ne sont pas encore envoyées. Elles sont gardées sur cet appareil et partiront toutes seules.",
       "refused_one": "{{count}} réponse n'a pas pu être enregistrée.",
       "refused_other": "{{count}} réponses n'ont pas pu être enregistrées.",
+      "undoRefused_one": "La réponse à {{count}} carte n'a pas pu être annulée. Elle compte toujours.",
+      "undoRefused_other": "Les réponses à {{count}} cartes n'ont pas pu être annulées. Elles comptent toujours.",
       "doneTitle": "C'est fini pour aujourd'hui",
       "roundTitle": "Série terminée",
       "allKnown_one": "Tu as vu {{count}} carte et tu la savais.",

@@ -73,7 +73,9 @@ class SRSDueCardsView(APIView):
     def get(self, request):
         more = min(_count_param(request, "more", 0), SRS_MORE_MAX)
         plan = day_plan(request.user, extra=more)
-        cards = plan.cards[: _count_param(request, "limit", plan.total)]
+        limit = _count_param(request, "limit", plan.total)
+        # A page that only counts (`limit=0`) loads no card.
+        cards = plan.cards[:limit] if limit else []
         return Response(
             {
                 "cards": SRSCardSerializer(cards, many=True).data,
@@ -162,7 +164,7 @@ class SRSReviewView(APIView):
 
 
 class SRSUndoView(APIView):
-    """POST /api/progress/srs/undo/, take back a card's latest answer of today."""
+    """POST /api/progress/srs/undo/, take back a card's latest answer of the day."""
 
     permission_classes = (permissions.IsAuthenticated,)
 

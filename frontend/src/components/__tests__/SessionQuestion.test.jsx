@@ -92,3 +92,28 @@ describe("SessionQuestion languages", () => {
     expect(container.querySelector("[lang]")).toBeNull();
   });
 });
+
+describe("SessionQuestion spelling", () => {
+  const typed = (over) =>
+    item(
+      { given: "recois", correct: true, expected: "reçois", explanation: "Une cédille devant o.", ...over },
+      { kind: "short", options: undefined },
+    );
+  const lineOf = (text) => screen.queryByText((_, node) => node.tagName === "P" && node.textContent === text);
+
+  it("shows the right spelling under a right answer that missed its accents", async () => {
+    const { container, unmount } = renderQuestion({ item: typed({ spelling: "reçois" }) });
+    expect(screen.getByText("recois")).toBeInTheDocument();
+    expect(lineOf("Good. With the accents: reçois.")).toBeInTheDocument();
+    expect(container.querySelector("s")).toBeNull();
+    unmount();
+    await i18n.changeLanguage("fr");
+    renderQuestion({ item: typed({ spelling: "reçois" }) });
+    expect(lineOf("Bien. Avec les accents : reçois.")).toBeInTheDocument();
+  });
+
+  it("says nothing about accents without a spelling to show", () => {
+    renderQuestion({ item: typed({ given: "reçois" }) });
+    expect(screen.queryByText(/With the accents/)).toBeNull();
+  });
+});

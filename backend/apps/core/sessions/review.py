@@ -35,7 +35,7 @@ from .items import (
 from .today import (
     InvalidAnswer,
     UnknownItem,
-    check_answer,
+    judge,
     parse_boolean,
     public_item,
     spot_flag,
@@ -325,9 +325,10 @@ def answer_review_item(review_id: int, user, item_id: str, given) -> tuple[Revie
         stored = (review.answers or {}).get(item_id)
         if stored is not None:
             return review, stored
-        is_correct = check_answer(item, given)
-        if is_correct is None:
+        verdict = judge(item, given)
+        if verdict is None:
             raise InvalidAnswer(item_id)
+        is_correct = verdict.correct
         given_value = parse_boolean(given) if item["kind"] == "true_false" else given
         helped = hint_given(user, review_session=review, item_id=item_id)
         result = {
@@ -337,6 +338,8 @@ def answer_review_item(review_id: int, user, item_id: str, given) -> tuple[Revie
             "explanation": item.get("explanation", ""),
             "helped": helped,
         }
+        if verdict.spelling:
+            result["spelling"] = verdict.spelling
         if item.get("trap_title"):
             result["trap_title"] = item["trap_title"]
         record_attempt(

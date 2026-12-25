@@ -1,5 +1,8 @@
 """Characterisation of answer grading at every place that checks a typed answer.
 
+Typed grammar answers (drills, and Today or review items on a grammar point) have their
+own rule and table in test_grammar_answers.py.
+
 Each caller is driven through its own entry point (an endpoint, or the function the
 caller uses), so the table below pins what a learner sees today, including the cases
 where the callers disagree. A change to any column is a learner-visible change.
@@ -13,6 +16,7 @@ from apps.bot.handlers.quiz import record_answer
 from apps.content.models import Lesson, Question, Topic
 from apps.core.sessions.today import check_answer
 from apps.exam_prep.models import ExamExercise, ExamSession
+from apps.media.models import AudioClip
 from apps.practice.models import QuizSession
 
 User = get_user_model()
@@ -30,10 +34,13 @@ CASES = [
     # Accents: only the practice quiz forgives them.
     ("parle", "parlé", True, False, False, False, False),
     ("ou", "où", True, False, False, False, False),
+    ("recois", "reçois", True, False, False, False, False),
     # One-letter typos on 4+ letters: only the practice quiz forgives them, even when
     # the typo is a different conjugated form.
     ("mange", "manges", True, False, False, False, False),
     ("mangez", "mange", True, False, False, False, False),
+    # Two blanks: only typed grammar answers take them without the comma (#309).
+    ("ne pas", "ne, pas", True, False, False, False, False),
     # A leading article: only the practice quiz drops it.
     ("la réunion", "réunion", True, False, False, False, False),
     # Typing differences that normalisation folds (Today) or the typo rule happens to
@@ -141,3 +148,18 @@ def test_telegram_quiz(learner, lesson, given, expected, _p, _c, _e, bot, _t):
 def test_today_items(given, expected, _p, _c, _e, _b, today):
     item = {"id": "i1", "kind": "short", "prompt": "p", "correct": expected}
     assert check_answer(item, given) is today
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "given,right",
+    [("Je reçois.", True), ("je  reçois", True), ("je recois", False), ("je re\u00e7ois !", True)],
+)
+def test_dictation(client, given, right):
+    """Dictation compares word by word, and accents count."""
+    clip = AudioClip.objects.create(text_content="Je reçois", audio_file="x.mp3")
+    response = client.post(
+        "/api/media/dictation/check/", {"audio_clip_id": clip.id, "user_text": given}, format="json"
+    )
+    assert response.status_code == 200
+    assert (response.data["accuracy"] >= 0.9) is right

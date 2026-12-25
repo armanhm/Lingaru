@@ -16,14 +16,14 @@
     {
       "type": "rule",
       "idea": "present",
-      "lines": ["Si avec le présent : c'est possible.", "Souvent, la suite est au futur."]
+      "lines": ["Si avec le présent : une situation possible.", "Souvent, la suite est au futur."]
     },
     {
       "type": "example",
       "idea": "present",
-      "lines": ["S'il fait beau, je sortirai."],
-      "show": "S'il [fait] beau, je [sortirai].",
-      "translation": "If the weather is nice, I will go out."
+      "lines": ["S'il fait beau, on sortira."],
+      "show": "S'il [fait] beau, on [sortira].",
+      "translation": "If the weather is nice, we will go out."
     },
     {
       "type": "rule",
@@ -39,8 +39,8 @@
     },
     {
       "type": "both",
-      "lines": ["Si j'ai le temps, je viendrai.", "Si j'avais le temps, je viendrais."],
-      "show": "Si j'[ai|present] le temps, je [viendrai|present]. Si j'[avais|imparfait] le temps, je [viendrais|imparfait]."
+      "lines": ["S'il a le temps, il viendra.", "S'il avait le temps, il viendrait."],
+      "show": "S'il [a|present] le temps, il [viendra|present]. S'il [avait|imparfait] le temps, il [viendrait|imparfait]."
     },
     {
       "type": "mistake",
@@ -54,13 +54,13 @@
     },
     {
       "type": "question",
-      "lines": ["À toi. Tu n'as pas de vélo.", "Si j'ai un vélo, ou si j'avais un vélo ?"],
-      "context": "Tu n'as pas de vélo.",
+      "lines": ["À toi. Je n'ai pas de vélo.", "Si j'ai un vélo, ou si j'avais un vélo ?"],
+      "context": "Je n'ai pas de vélo.",
       "options": ["Si j'ai un vélo", "Si j'avais un vélo"],
       "answer": 1,
       "answerIdea": "imparfait",
       "think": 3,
-      "answerLines": ["Si j'avais un vélo : tu imagines."]
+      "answerLines": ["Si j'avais un vélo : j'imagine."]
     },
     {
       "type": "outro",

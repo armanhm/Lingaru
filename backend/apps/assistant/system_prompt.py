@@ -13,8 +13,10 @@ once; the order is fixed:
 5. ``agentic_footer``: the ``action`` and ``feature_widget`` blocks, for
    agentic users.
 6. ``summary``: the rolling summary of the earlier part of a long
-   conversation (#79), last, so the model reads it right before the
-   messages that continue it.
+   conversation (#79), after the rules, so the model reads it right before
+   the messages that continue it.
+7. ``mention``: the instruction of the turn's @-mention (``mentions.py``,
+   #106), last, as it is about the learner's last message only.
 
 The learner context and the excerpts are capped here (#79):
 ``CHAT_LEARNER_CONTEXT_MAX_TOKENS`` (cut on a line end) and
@@ -35,6 +37,7 @@ from apps.agents.prompts import strip_block_instruction
 from services.llm.prompts import get_system_prompt
 
 from .history import CHARS_PER_TOKEN
+from .mentions import mention_section
 from .prompt_parts import (
     AGENTIC_FOOTER,
     BLOCK_INSTRUCTION,
@@ -51,6 +54,7 @@ PART_ORDER = (
     "documents",
     "agentic_footer",
     "summary",
+    "mention",
 )
 LANGUAGES = ("fr", "en")
 # Parts skipped when their heading is already in the persona.
@@ -88,6 +92,7 @@ def prompt_parts(
     documents: str | None = None,
     learner_context: str = "",
     summary: str = "",
+    mention: str | None = None,
 ) -> dict[str, str]:
     """Every part of the prompt by name, in ``PART_ORDER``; absent parts are ''."""
     language = prompt_language(user)
@@ -105,6 +110,7 @@ def prompt_parts(
         "documents": documents_section(documents) if documents else "",
         "agentic_footer": AGENTIC_FOOTER[language] if agentic else "",
         "summary": summary_section(summary) if (summary or "").strip() else "",
+        "mention": mention_section(language, mention) if mention else "",
     }
 
 
@@ -116,13 +122,15 @@ def compose_system_prompt(
     documents: str | None = None,
     learner_context: str = "",
     summary: str = "",
+    mention: str | None = None,
 ) -> str:
     """The system prompt for one chat turn of ``user``.
 
     ``mode`` is the chat mode (conversation, grammar_correction, a
     roleplay...), ``agent`` the active ``Agent`` or None, ``documents`` the
     retrieved excerpts or None, ``learner_context`` the memory block or '',
-    ``summary`` the conversation's rolling summary or ''.
+    ``summary`` the conversation's rolling summary or '', ``mention`` the key
+    of the turn's @-mention or None.
     Parts are joined by a blank line. A part is not added again when its
     exact text is already in the prompt, and the block instruction or the
     footer is not added when its heading (first line) is already in the
@@ -137,6 +145,7 @@ def compose_system_prompt(
         documents=documents,
         learner_context=learner_context,
         summary=summary,
+        mention=mention,
     )
     composed = ""
     for name in PART_ORDER:

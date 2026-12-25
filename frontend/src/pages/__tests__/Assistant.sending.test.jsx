@@ -170,6 +170,13 @@ describe("Assistant: a reply that fails", () => {
     await user.type(field(), "@grammar le subjonctif{Enter}");
     expect(await screen.findByRole("alert")).toHaveTextContent(en.assistant.errors.sendFailed);
     expect(field()).toHaveValue("@grammar le subjonctif");
+
+    // Sent again, it is the same message with the same mention.
+    await user.type(field(), "{Enter}");
+    await waitFor(() => expect(api.sendChatMessage).toHaveBeenCalledTimes(2));
+    const [first, again] = api.sendChatMessage.mock.calls;
+    expect(first).toEqual(["@grammar le subjonctif", "conversation", 3, null, { mention: "grammar" }]);
+    expect(again).toEqual(first);
   });
 
   it("picture: the question and the picture are both ready to send again", async () => {

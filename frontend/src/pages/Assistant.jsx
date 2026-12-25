@@ -17,8 +17,6 @@ import { Button, cx } from "../components/ui";
 import { PageState } from "../components/patterns";
 import { CHAT_PAGE, CHAT_TOOL, ChatSideList, ChatThread, Composer } from "../components/patterns/chat";
 import {
-  AGENTS,
-  AGENTS_BY_KEY,
   MODE_OPTIONS,
   PROMPT_TEMPLATES_EN,
   PROMPT_TEMPLATES_FR,
@@ -26,7 +24,6 @@ import {
   ROLEPLAY_SCENARIOS_FR,
   findActiveMention,
   parseMentions,
-  stripMentions,
   toIssues,
   withIssues,
 } from "./assistant/content";
@@ -40,6 +37,7 @@ import { KeptRecordings } from "./assistant/KeptRecordings";
 import { RestoredLine } from "./assistant/RestoredLine";
 import { focusField, sendErrorLine } from "./assistant/sendErrors";
 import useCorrectionsPoll from "./assistant/useCorrectionsPoll";
+import useMentions from "./assistant/useMentions";
 
 /*
  * The Assistant (/assistant), on the Chat pattern (components/patterns/chat),
@@ -152,14 +150,15 @@ export default function Assistant() {
   // @-mention state
   const [mention, setMention] = useState(null); // { start, end, query } when active
   const [mentionIndex, setMentionIndex] = useState(0);
+  const mentions = useMentions();
   const mentionMatches = useMemo(() => {
     if (!mention) return [];
     const q = mention.query.toLowerCase();
-    if (!q) return AGENTS;
-    return AGENTS.filter((a) =>
+    if (!q) return mentions;
+    return mentions.filter((a) =>
       a.key.startsWith(q) || a.label.toLowerCase().startsWith(q)
     );
-  }, [mention]);
+  }, [mention, mentions]);
   // A shorter list takes the choice back to its first agent.
   if (mentionIndex !== 0 && mentionIndex >= mentionMatches.length) setMentionIndex(0);
 
@@ -445,30 +444,19 @@ export default function Assistant() {
       return;
     }
 
-    // The user's bubble shows the original (with @-mentions visible).
     const userMessage = { role: "user", content: trimmed };
     setMessages((prev) => [...prev, userMessage]);
     setInput("");
 
-    // If the message has agent mentions, the LAST one wins for routing
-    //, its mode overrides the session mode for this turn, and its
-    // directive is prepended to the message body sent to the LLM.
-    const mentions = parseMentions(trimmed);
-    const lastAgent = mentions.length ? AGENTS_BY_KEY[mentions[mentions.length - 1].key] : null;
-
-    let outgoingText = trimmed;
-    let outgoingMode = mode === "roleplay" ? scenario : mode;
-    if (lastAgent) {
-      outgoingMode = lastAgent.mode;
-      const cleaned = stripMentions(trimmed);
-      outgoingText = cleaned ? `${lastAgent.directive}\n\n${cleaned}` : lastAgent.directive;
-    }
+    // Of several @agents, the last one counts. The message goes as it was
+    // written, and the server gives the turn the agent's mode and instruction,
+    // so the chat's own mode or scene is not sent.
+    const agent = parseMentions(trimmed).at(-1)?.key;
 
     try {
-      // An @agent turn is a tool's run, not the learner's practice: no check.
-      const res = lastAgent
-        ? await sendChatMessage(outgoingText, outgoingMode, conversationId, null, { checkMistakes: false })
-        : await sendChatMessage(outgoingText, outgoingMode, conversationId);
+      const res = agent
+        ? await sendChatMessage(trimmed, "conversation", conversationId, null, { mention: agent })
+        : await sendChatMessage(trimmed, mode === "roleplay" ? scenario : mode, conversationId);
       answered(sent);
       setTurns((n) => n + 1);
       // The learner opened another chat meanwhile: this reply belongs to the
@@ -477,7 +465,7 @@ export default function Assistant() {
       const messageId = res.data.user_message_id;
       if (messageId != null) {
         setMessages((prev) => prev.map((m) => (m === userMessage ? { ...m, id: messageId } : m)));
-        if (res.data.corrections_pending && !lastAgent) watchCorrections(messageId);
+        if (res.data.corrections_pending) watchCorrections(messageId);
       }
       const assistantMessage = {
         role: "assistant",

@@ -3,6 +3,7 @@ from rest_framework import serializers
 from services.stt.fields import RecordingField
 
 from .corrections import public_corrections
+from .mentions import MENTION_MODES
 from .models import Conversation, Message
 
 
@@ -21,12 +22,17 @@ class ChatRequestSerializer(serializers.Serializer):
         ("roleplay_market", "Roleplay: Market"),
         ("roleplay_train", "Roleplay: Train Station"),
         ("roleplay_pharmacy", "Roleplay: Pharmacy"),
+        ("roleplay_deli", "Roleplay: Deli"),
     ]
 
     message = serializers.CharField(min_length=1)
     mode = serializers.ChoiceField(choices=MODE_CHOICES, default="conversation")
     conversation_id = serializers.IntegerField(required=False, allow_null=True)
     agent_slug = serializers.CharField(required=False, allow_null=True, allow_blank=True)
+    # The key of the @-mention that counts. It chooses the turn's mode, whatever `mode` says.
+    mention = serializers.ChoiceField(choices=list(MENTION_MODES), required=False, allow_null=True)
+    # A page from before `mention` sends False with an @-mention, whose instruction is then in
+    # the message itself.
     check_mistakes = serializers.BooleanField(required=False, default=True)
 
 

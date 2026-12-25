@@ -497,8 +497,8 @@ describe("ExamMode", () => {
     resumeExamSession.mockResolvedValue({ data: ceBody() });
     renderAt();
     await screen.findByText("Question 5 sur 10");
-    expect(push).toHaveBeenCalledTimes(1);
     await effectsRun();
+    expect(push).toHaveBeenCalledTimes(1);
     act(() => {
       window.dispatchEvent(new PopStateEvent("popstate", { state: null }));
     });

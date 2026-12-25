@@ -24,6 +24,7 @@ from django.utils import timezone
 
 from apps.discover.models import NEWS_TOPIC_SLUGS, DiscoverCard
 from apps.discover.sources import RSS_SOURCES
+from config.logging_setup import without_text
 from services.llm.factory import create_llm_router
 from services.llm.json_reply import JsonReplyError, is_json_reply, parse_json_reply
 
@@ -286,7 +287,7 @@ def adapt_news_for_learners(item: dict) -> Optional[dict]:
             json=True,
         )
     except Exception as exc:
-        logger.warning("LLM call failed for %s: %s", item["source_id"], exc)
+        logger.warning("LLM call failed for %s: %s", item["source_id"], type(exc).__name__)
         return None
 
     try:
@@ -403,7 +404,10 @@ def run_news_pipeline(
             save_adapted_card(item, adapted)
             created += 1
         except Exception as exc:
-            logger.exception("Failed to save adapted card for %s: %s", item["source_id"], exc)
+            # The row that failed holds the model's reply.
+            logger.error(
+                "Failed to save adapted card for %s: %s", item["source_id"], without_text(exc)
+            )
             skipped += 1
 
     logger.info("News pipeline finished: %d created, %d skipped", created, skipped)

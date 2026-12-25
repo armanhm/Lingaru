@@ -68,7 +68,7 @@ def _run_agent_sync(agent: Agent, user_text: str) -> str:
         prose, _blocks = extract_blocks(response.content or "")
         return prose.strip() or "(empty response)"
     except Exception as exc:
-        logger.warning("Agent %s LLM call failed: %s", agent.slug, exc)
+        logger.warning("Agent %s LLM call failed: %s", agent.slug, type(exc).__name__)
         return f"Agent failed: {exc.__class__.__name__}. Try again later."
 
 

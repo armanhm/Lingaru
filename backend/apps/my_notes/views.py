@@ -96,7 +96,12 @@ class MyNoteAIActionView(APIView):
                 system_prompt=system_prompt,
             )
         except Exception as exc:
-            logger.error("LLM call failed for MyNote ai-action %s: %s", action, exc)
+            logger.error(
+                "LLM call failed for MyNote %s ai-action %s: %s",
+                note.pk,
+                action,
+                type(exc).__name__,
+            )
             return Response(
                 {"detail": "AI service unavailable. Try again."},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,

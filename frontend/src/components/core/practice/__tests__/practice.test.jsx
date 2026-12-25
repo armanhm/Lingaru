@@ -57,7 +57,7 @@ vi.mock("../../../../hooks/useVoiceRecorder", async () => {
 });
 vi.mock("../../../AudioPlayButton", () => ({ default: () => null }));
 
-import Today from "../../../../pages/Today";
+import TodaySession from "../../../../pages/TodaySession";
 import WriteItem from "../WriteItem";
 import SpeakItem from "../SpeakItem";
 import { getPractice, getReviewSummary, getToday, listFollowUps, sendPractice } from "../../../../api/core";
@@ -110,11 +110,11 @@ const session = (over = {}) => ({
   ...over,
 });
 
-function renderToday() {
+function renderSession() {
   return render(
-    <MemoryRouter initialEntries={["/today"]}>
+    <MemoryRouter initialEntries={["/today/session"]}>
       <Routes>
-        <Route path="/today" element={<Today />} />
+        <Route path="/today/session" element={<TodaySession />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -146,7 +146,7 @@ afterEach(() => {
 describe("Write and speak", () => {
   it("renders prompts and sends text", async () => {
     sendPractice.mockResolvedValue(itemReply(writeItem(pending())));
-    renderToday();
+    renderSession();
     await flush();
     expect(screen.getByRole("heading", { name: "Write" })).toBeInTheDocument();
     expect(screen.getByText("about 5 minutes")).toBeInTheDocument();
@@ -403,7 +403,7 @@ describe("Write and speak", () => {
 
   it("old session without practice renders no blocks", async () => {
     getToday.mockResolvedValue({ data: session({ practice: [] }) });
-    const view = renderToday();
+    const view = renderSession();
     await flush();
     expect(screen.getByRole("heading", { name: "Practice" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Write" })).not.toBeInTheDocument();
@@ -412,7 +412,7 @@ describe("Write and speak", () => {
     const { practice, ...older } = session();
     expect(practice).toHaveLength(2);
     getToday.mockResolvedValue({ data: older });
-    renderToday();
+    renderSession();
     await flush();
     expect(screen.getByRole("heading", { name: "Practice" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Write" })).not.toBeInTheDocument();
@@ -423,7 +423,7 @@ describe("Write and speak", () => {
     getToday.mockResolvedValue({
       data: session({ practice: [writeItem(marked()), speakItem()] }),
     });
-    renderToday();
+    renderSession();
     await flush();
     const write = screen.getByRole("region", { name: "Écrire" });
     expect(within(write).getByText("environ 5 minutes")).toBeInTheDocument();

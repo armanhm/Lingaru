@@ -54,6 +54,7 @@ describe("places", () => {
     const cases = {
       "/": "today",
       "/today": "today",
+      "/today/session": "today",
       "/today/review": "today",
       "/dashboard": "today",
       "/practice": "practice",

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { sessionReasonLine } from "./todaySummary.js";
+import { sessionProgress, sessionReasonLine } from "./todaySummary.js";
 
 const fakeT = (key, vars = {}) => `${key}:${JSON.stringify(vars)}`;
 
@@ -45,4 +45,25 @@ test("uses topic alone or returns empty string when there is no signal", () => {
   );
   assert.equal(sessionReasonLine(fakeT, { returningMistakes: 0, targets: [], topicPhrase: "" }), "");
   assert.equal(sessionReasonLine(fakeT), "");
+});
+
+test("how far a session is comes from its items, whatever the server's counters say", () => {
+  const right = { answer: { correct: true, helped: true } };
+  const session = {
+    answered: 0,
+    items: [{ id: "q1", ...right }, { id: "q2", answer: { correct: false } }],
+    practice: [{ id: "w1", kind: "write", answer: { status: "skipped" } }, { id: "s1", kind: "speak", answer: null }, { id: "x1", kind: "sing" }],
+  };
+  const { practice, ...progress } = sessionProgress(session);
+  assert.deepEqual(practice.map((p) => p.id), ["w1", "s1"]);
+  assert.deepEqual(progress, {
+    total: 2, answered: 2, score: 1, helped: 1, done: true, writeOpen: false, speakOpen: true, started: true, finished: false,
+  });
+  session.practice[1].answer = { status: "pending" };
+  assert.equal(sessionProgress(session).finished, true);
+});
+
+test("an empty session is neither started, done nor finished", () => {
+  const { started, done, finished } = sessionProgress({ items: [] });
+  assert.deepEqual([started, done, finished], [false, false, false]);
 });

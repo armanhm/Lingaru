@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { getPractice, sendPractice } from "../../../api/core";
+import { trackSave } from "../../../lib/sessionSaves";
 
 /*
  * The learner's answer to one writing or speaking item: null before one is
@@ -61,7 +62,7 @@ export function usePracticeAnswer(initial) {
   }, [pendingId]);
 
   const submit = useCallback(async (sessionId, itemId, body) => {
-    const { data } = await sendPractice(sessionId, itemId, body);
+    const { data } = await trackSave(sendPractice(sessionId, itemId, body));
     setAnswer(data.answer);
   }, []);
 

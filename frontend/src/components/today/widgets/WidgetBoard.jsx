@@ -21,7 +21,8 @@ function renderWidget(id, home) {
       ) : null;
     case "word_of_day":
       return home.daily_pick?.headword ? (
-        <DailyPickWidget key={id} pick={home.daily_pick} />
+        // By word too: on a page open past 03:00 the next day's word starts afresh.
+        <DailyPickWidget key={`${id}:${home.daily_pick.point_key ?? home.daily_pick.headword}`} pick={home.daily_pick} />
       ) : null;
     case "rhythm":
       return home.rhythm?.week_days?.length ? (

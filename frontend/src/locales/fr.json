@@ -113,6 +113,12 @@
 
   "today": {
     "tcfReport": "Ton rapport TCF",
+    "session": {
+      "title": "Ta séance du jour",
+      "continue": "Continuer",
+      "again": "Revoir la séance",
+      "toPage": "Voir ta page"
+    },
     "greeting": {
       "morning": "Bonjour",
       "morning_name": "Bonjour {{name}}",
@@ -236,7 +242,7 @@
     "customize": {
       "button": "Personnaliser",
       "title": "Personnaliser Aujourd'hui",
-      "description": "Choisis les cartes affichées au-dessus de ta séance et place-les dans l'ordre que tu préfères.",
+      "description": "Choisis les cartes affichées sur cette page et place-les dans l'ordre que tu préfères.",
       "save": "Enregistrer",
       "saving": "Enregistrement...",
       "reset": "Rétablir par défaut",

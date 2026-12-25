@@ -113,6 +113,12 @@
 
   "today": {
     "tcfReport": "Your TCF report",
+    "session": {
+      "title": "Today's session",
+      "continue": "Continue",
+      "again": "See it again",
+      "toPage": "See your page"
+    },
     "greeting": {
       "morning": "Good morning",
       "morning_name": "Good morning, {{name}}",
@@ -236,7 +242,7 @@
     "customize": {
       "button": "Customize",
       "title": "Customize Today",
-      "description": "Choose which cards sit above your daily session and put them in the order you prefer.",
+      "description": "Choose which cards show on this page and put them in the order you prefer.",
       "save": "Save layout",
       "saving": "Saving...",
       "reset": "Reset to defaults",

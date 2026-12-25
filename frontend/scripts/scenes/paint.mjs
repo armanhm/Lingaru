@@ -47,6 +47,41 @@ const inRange = (hex, time) => {
 const rangeText = (time) => (time === 'day' ? `at least ${RANGE.day.least}` : `at most ${RANGE.night.most}`);
 const channels = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
 
+// The value of a byte of a colour in linear light, and back (IEC 61966-2-1).
+const LINEAR = Array.from({ length: 256 }, (_, byte) => {
+  const v = byte / 255;
+  return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+});
+const byteOf = (v) => Math.round(255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055));
+
+/**
+ * The colours of all cells of `side` by `side` pixels, the last ones flush with
+ * the edge so that no pixel is left out. `pixels` are bytes, four to a pixel.
+ * A cell is the mean of its light, as an eye sees it from a distance: the
+ * mean of the bytes themselves would come out too dark.
+ */
+export function cellsOf(pixels, { width, height }, side) {
+  const starts = (length) => {
+    const list = [];
+    for (let at = 0; at < length; at += side) list.push(Math.min(at, length - side));
+    return list;
+  };
+  const cells = [];
+  for (const y of starts(height)) {
+    for (const x of starts(width)) {
+      const sum = [0, 0, 0];
+      for (let row = y; row < y + side; row++) {
+        for (let i = 4 * (row * width + x), end = i + 4 * side; i < end; i += 4) {
+          for (let channel = 0; channel < 3; channel++) sum[channel] += LINEAR[pixels[i + channel]];
+        }
+      }
+      const hex = sum.map((v) => byteOf(v / side ** 2).toString(16).padStart(2, '0')).join('');
+      cells.push({ x, y, hex: `#${hex}` });
+    }
+  }
+  return cells;
+}
+
 /** The five extreme cells of a picture, and every cell out of the range. */
 export function judge(cells, time) {
   const most = (value) => cells.reduce((best, cell) => (value(cell.hex) > value(best.hex) ? cell : best));
@@ -81,14 +116,29 @@ export function webpSize(bytes) {
   throw new Error(`a WebP file of an unknown kind: ${kind}`);
 }
 
-function softProblems(where, soft) {
+function spotProblems(where, spots = [], time) {
+  const problems = [];
+  if (spots.map((spot) => spot.name).join() !== SPOT_NAMES.join()) {
+    problems.push(`${where}: the spots must be ${SPOT_NAMES.join(', ')}`);
+  }
+  for (const { name, hex } of spots) {
+    if (!inRange(hex, time)) {
+      problems.push(`${where}: the ${name} spot ${hex} has a luminance of ${luminance(hex).toFixed(3)}, not ${rangeText(time)}`);
+    }
+  }
+  return problems;
+}
+
+function softProblems(where, { soft, softSha256, softSpots }, time) {
   if (typeof soft !== 'string' || !soft.startsWith(SOFT_START)) return [`${where}: the soft version is missing`];
   const problems = [];
+  if (sha256(soft) !== softSha256) problems.push(`${where}: the soft version is not the one that was measured: run npm run scenes`);
   if (soft.length > SOFT.maxLength) problems.push(`${where}: the soft version is larger than 2.5 KB`);
   const { width, height } = webpSize(Buffer.from(soft.slice(SOFT_START.length), 'base64'));
   if (width !== SOFT.width || height !== SOFT.height) {
     problems.push(`${where}: the soft version is ${width}x${height}, not ${SOFT.width}x${SOFT.height}`);
   }
+  problems.push(...spotProblems(`${where} soft`, softSpots, time));
   return problems;
 }
 
@@ -113,21 +163,22 @@ function pictureProblems(where, id, time, format, entry, read) {
       problems.push(`${file}: the ${side} is ${size[side]} (${entry[side]} in the data), not ${wanted[side]}`);
     }
   }
-  const names = (entry.spots ?? []).map((spot) => spot.name);
-  if (names.join() !== SPOT_NAMES.join()) problems.push(`${where}: the spots must be ${SPOT_NAMES.join(', ')}`);
-  for (const { name, hex } of entry.spots ?? []) {
-    if (!inRange(hex, time)) {
-      problems.push(`${where}: the ${name} spot ${hex} has a luminance of ${luminance(hex).toFixed(3)}, not ${rangeText(time)}`);
-    }
-  }
+  problems.push(...spotProblems(where, entry.spots, time));
   return problems;
 }
 
-/** Everything wrong with the data file and its pictures, one line each. `read` returns the bytes of a picture. */
-export function problemsOf(data, read) {
+/**
+ * Everything wrong with the data file and its pictures, one line each. `read`
+ * returns the bytes of a picture, `files` are the names in the folder of the
+ * pictures, `ids` the scenes to look at.
+ */
+export function problemsOf(data, read, { files = [], ids = SCENES } = {}) {
   const problems = [];
   for (const id of Object.keys(data)) if (!SCENES.includes(id)) problems.push(`${id}: not a scene`);
-  for (const id of SCENES) {
+  const known = Object.values(data).flatMap((scene) => TIMES.flatMap((time) =>
+    Object.keys(FORMATS).map((format) => scene[time]?.[format]?.file)));
+  for (const file of files) if (!known.includes(file)) problems.push(`${file}: a picture with no data`);
+  for (const id of ids) {
     if (!data[id]) {
       problems.push(`${id}: the scene is missing`);
       continue;
@@ -138,7 +189,7 @@ export function problemsOf(data, read) {
         problems.push(`${id} ${time}: missing`);
         continue;
       }
-      problems.push(...softProblems(`${id} ${time}`, entry.soft));
+      problems.push(...softProblems(`${id} ${time}`, entry, time));
       for (const format of Object.keys(FORMATS)) {
         const where = `${id} ${time} ${format}`;
         if (!entry[format]) problems.push(`${where}: missing`);
@@ -187,12 +238,15 @@ async function main(asked) {
             soft: format === 'wide' ? SOFT : null,
           });
           const bytes = Buffer.from(result.picture, 'base64');
-          const measured = report(where, result.cells, time);
+          const measured = report(where, cellsOf(Buffer.from(result.pixels, 'base64'), seen, 8), time);
           problems.push(...measured.problems);
           console.log(`${where}: ${(bytes.length / 1024).toFixed(0)} KB at quality ${result.quality}`);
           if (result.soft) {
             entry.soft = SOFT_START + result.soft;
-            problems.push(...report(`${id} ${time} soft`, result.softCells, time).problems);
+            const soft = report(`${id} ${time} soft`, cellsOf(Buffer.from(result.softPixels, 'base64'), SOFT, 1), time);
+            entry.softSha256 = sha256(entry.soft);
+            entry.softSpots = soft.spots;
+            problems.push(...soft.problems);
           }
           const file = pictureName(id, time, format);
           files.set(file, bytes);
@@ -206,9 +260,9 @@ async function main(asked) {
 
   const before = existsSync(DATA_FILE) ? JSON.parse(readFileSync(DATA_FILE, 'utf8')) : {};
   const data = Object.fromEntries(SCENES.filter((id) => painted[id] ?? before[id]).map((id) => [id, painted[id] ?? before[id]]));
-  // The painted scenes only: the first run for one scene has no other yet.
-  const about = (line) => Object.keys(painted).some((id) => line.startsWith(id));
-  problems.push(...problemsOf(data, (file) => files.get(file) ?? readFileSync(join(PICTURES, file))).filter(about));
+  // Only the scenes painted now: the first run for one scene has no other yet.
+  const bytesOf = (file) => files.get(file) ?? readFileSync(join(PICTURES, file));
+  problems.push(...problemsOf(data, bytesOf, { ids: Object.keys(painted) }));
   if (problems.length > 0) {
     console.error(`\nNothing was written:\n${[...new Set(problems)].join('\n')}`);
     process.exitCode = 1;

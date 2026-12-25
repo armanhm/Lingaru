@@ -6,24 +6,34 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  DATA_FILE, FORMATS, MAX_PICTURE_BYTES, PICTURES, SCENES, SPOT_NAMES, TIMES,
-  judge, pictureName, problemsOf, webpSize,
+  DATA_FILE, FORMATS, MAX_PICTURE_BYTES, PICTURES, SPOT_NAMES, TIMES,
+  cellsOf, judge, pictureName, problemsOf, webpSize,
 } from './paint.mjs';
+import { luminance } from '../tokens/contrast.mjs';
 
 const data = JSON.parse(readFileSync(DATA_FILE, 'utf8'));
 const read = (file) => readFileSync(join(PICTURES, file));
+const files = readdirSync(PICTURES);
 const copy = () => structuredClone(data);
+const scenes = Object.keys(data);
 
 test('the committed pictures are the measured ones, within every limit', () => {
-  assert.deepEqual(problemsOf(data, read), []);
+  assert.deepEqual(problemsOf(data, read, { files }), []);
 });
 
-test('there are two scenes, by day and by night, wide and tall, and no other file', () => {
-  assert.deepEqual(SCENES, ['mountains', 'japanese-garden']);
-  const expected = SCENES.flatMap((id) => TIMES.flatMap((time) =>
+test('every scene has a picture by day and by night, wide and tall, and there is no other file', () => {
+  assert.ok(scenes.length > 0);
+  const expected = scenes.flatMap((id) => TIMES.flatMap((time) =>
     Object.keys(FORMATS).map((format) => pictureName(id, time, format))));
-  assert.equal(expected.length, 8);
-  assert.deepEqual(readdirSync(PICTURES).sort(), expected.sort());
+  assert.deepEqual([...files].sort(), expected.sort());
+  assert.match(problemsOf(data, read, { files: [...files, 'moon-day-wide.webp'] }).join('\n'), /moon-day-wide\.webp.*no data/);
+});
+
+test('only the scenes that are asked for are checked, by their whole id', () => {
+  const broken = copy();
+  delete broken['japanese-garden'].day;
+  assert.deepEqual(problemsOf(broken, read, { ids: ['mountains'] }), []);
+  assert.equal(problemsOf(broken, read, { ids: ['japanese-garden'] }).length, 1);
 });
 
 test('a changed picture that was not measured again is refused', () => {
@@ -65,6 +75,20 @@ test('a picture or a soft version that is too heavy is refused', () => {
   assert.match(problemsOf(broken, read).join('\n'), /soft.*2\.5 KB/);
 });
 
+test('a soft version that was changed or not measured, or that is out of the range, is refused', () => {
+  const changed = copy();
+  changed.mountains.day.soft = changed.mountains.night.soft;
+  assert.match(problemsOf(changed, read).join('\n'), /mountains day.*soft.*npm run scenes/);
+
+  const unmeasured = copy();
+  delete unmeasured.mountains.day.softSpots;
+  assert.match(problemsOf(unmeasured, read).join('\n'), /mountains day soft.*spots/);
+
+  const dark = copy();
+  dark.mountains.day.softSpots[0].hex = '#7a7a7a';
+  assert.match(problemsOf(dark, read).join('\n'), /mountains day soft.*darkest.*0\.235/);
+});
+
 test('a spot out of the range, or a missing one, is refused', () => {
   const dark = copy();
   dark.mountains.day.wide.spots[0].hex = '#7a7a7a';
@@ -89,6 +113,21 @@ test('the measurement names the five spots and says where a cell leaves the rang
   assert.deepEqual(spots.map((spot) => spot.hex), ['#202020', '#ffffff', '#ff8080', '#80ff80', '#8080ff']);
   assert.deepEqual(outside.map(({ x, y }) => [x, y]), [[8, 8]]);
   assert.deepEqual(judge(cells, 'night').outside.length, 5);
+});
+
+test('a cell is the mean of its light, not of its bytes', () => {
+  // The left half of the cell is black, the right half white.
+  const pixels = new Uint8Array(8 * 8 * 4).map((_, i) => (i % 4 === 3 || Math.floor(i / 4) % 8 >= 4 ? 255 : 0));
+  const cells = cellsOf(pixels, { width: 8, height: 8 }, 8);
+  assert.equal(cells.length, 1);
+  assert.ok(Math.abs(luminance(cells[0].hex) - 0.5) < 0.005, `${cells[0].hex} is ${luminance(cells[0].hex)}`);
+});
+
+test('an even colour keeps its hex, and the last cells reach the edge', () => {
+  const pixels = new Uint8Array(12 * 10 * 4).map((_, i) => [18, 52, 86, 255][i % 4]);
+  const cells = cellsOf(pixels, { width: 12, height: 10 }, 8);
+  assert.deepEqual(cells.map(({ x, y }) => [x, y]), [[0, 0], [4, 0], [0, 2], [4, 2]]);
+  assert.ok(cells.every(({ hex }) => hex === '#123456'));
 });
 
 test('the size of a picture is read from the file itself', () => {

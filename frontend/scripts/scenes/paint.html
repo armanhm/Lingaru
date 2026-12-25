@@ -364,7 +364,7 @@ const MOUNTAINS = {
       { colours: ['#08131d', '#0e1d27'], lit: '#183038', ground: ['#0c1a23', '#13282e'] },
     ],
     meadow: ['#1a3032', '#122326', '#0b171a'], grass: ['#122427', '#335050'],
-    flowers: ['#7086c6', '#7a7fbe', '#5f70b2'], flowerShare: 0.5,
+    flowers: ['#6a7fbf', '#7378b6', '#5c6cad'], flowerShare: 0.5,
   },
 };
 
@@ -460,18 +460,18 @@ const GARDEN = {
     bark: '#aa8175', barkLight: '#cba798', lamp: '#fff0c8', lampBars: '#a89a86',
   },
   night: {
-    sky: ['#0a1026', '#161f40', '#322f5c', '#574872'], skyEnd: 0.6, stars: true, moon: '#595e9c',
+    sky: ['#0a1026', '#161f40', '#322f5c', '#574872'], skyEnd: 0.6, stars: true, moon: '#575c99',
     glow: ['#6c68c4', 0.32], cloud: '#5a5a9a', cloudStrength: 0.4,
-    mountain: { light: '#48537e', dark: '#262f56', haze: '#4a4a78', snow: '#53609c', snowShade: '#3b477e' },
+    mountain: { light: '#48537e', dark: '#262f56', haze: '#4a4a78', snow: '#515e99', snowShade: '#3b477e' },
     hills: [['#373f60', '#3c4663'], ['#243147', '#1c293a']], mist: '#6a6690', mistStrength: 0.5,
     pinkFar: ['#6b5386', '#5e4a7a', '#50406b'],
     pink: ['#994a7a', '#8f4576', '#763a69', '#582e58'], pinkBack: ['#5c3059', '#4a284c'],
     green: ['#33484c', '#27393f', '#1a2a30'],
     water: ['#3a4469', '#222e50', '#0f1931'], reflection: 0.42, ripple: '#6672b4',
-    red: '#a93842', redLow: '#5a2130', redLight: '#b9505a', cap: '#7c6240',
+    red: '#a53640', redLow: '#5a2130', redLight: '#b9505a', cap: '#7c6240',
     bank: ['#1f3335', '#152528', '#0b1518'], grass: ['#142927', '#33504a'],
     stone: ['#4a5168', '#2b3142'], moss: '#2f4644', lily: ['#26413f', '#1d3436'],
-    bark: '#1d1722', barkLight: '#3c3046', lamp: '#bf7329', lampBars: '#2c1812', lampGlow: '#b8622a',
+    bark: '#1d1722', barkLight: '#3c3046', lamp: '#ad6725', lampBars: '#2c1812', lampGlow: '#b8622a',
   },
 };
 
@@ -868,32 +868,6 @@ function paint(scene, time, width, height) {
   return ctx.canvas;
 }
 
-// The colours of all cells of `side` by `side` pixels of a sheet, the last
-// ones flush with the edge so that no pixel is left out.
-function cellsOf(ctx, side) {
-  const { width, height } = ctx.canvas, { data } = ctx.getImageData(0, 0, width, height);
-  const starts = (length) => {
-    const list = [];
-    for (let at = 0; at < length; at += side) list.push(Math.min(at, length - side));
-    return list;
-  };
-  const cells = [];
-  for (const y of starts(height)) {
-    for (const x of starts(width)) {
-      const sum = [0, 0, 0];
-      for (let dy = 0; dy < side; dy++) {
-        for (let dx = 0; dx < side; dx++) {
-          const i = 4 * ((y + dy) * width + x + dx);
-          for (let channel = 0; channel < 3; channel++) sum[channel] += data[i + channel];
-        }
-      }
-      const hex = sum.map((v) => Math.round(v / side ** 2).toString(16).padStart(2, '0')).join('');
-      cells.push({ x, y, hex: `#${hex}` });
-    }
-  }
-  return cells;
-}
-
 // The picture at the size of a stamp and strongly blurred. The stamp is cut
 // from the middle of a larger sheet around which the edges are repeated, so
 // that the blur has no pale rim.
@@ -910,14 +884,18 @@ function softOf(canvas, { width, height }) {
   return soft.canvas;
 }
 
-async function savedAt(canvas, quality) {
-  const blob = await new Promise((done) => canvas.toBlob(done, 'image/webp', quality));
+async function base64Of(blob) {
   const url = await new Promise((done) => {
     const reader = new FileReader();
     reader.onload = () => done(reader.result);
     reader.readAsDataURL(blob);
   });
-  return { quality, blob, base64: url.slice(url.indexOf(',') + 1) };
+  return url.slice(url.indexOf(',') + 1);
+}
+
+async function savedAt(canvas, quality) {
+  const blob = await new Promise((done) => canvas.toBlob(done, 'image/webp', quality));
+  return { quality, blob, base64: await base64Of(blob) };
 }
 
 // Saved at the best quality, not above `best`, that `fits`.
@@ -929,24 +907,26 @@ async function saved(canvas, best, fits) {
   return picture;
 }
 
-// Reads a saved picture back and returns it at the size at which it is seen.
-async function seenAs(blob, { width, height }) {
+// Reads a saved picture back and returns its pixels at the size at which it is
+// seen, four bytes each.
+async function pixelsOf(blob, { width, height }) {
   const ctx = sheet(width, height);
   ctx.drawImage(await createImageBitmap(blob), 0, 0, width, height);
-  return ctx;
+  return base64Of(new Blob([ctx.getImageData(0, 0, width, height).data]));
 }
 
-// Called by paint.mjs. What is measured is the saved picture, not the canvas.
+// Called by paint.mjs, which measures the pixels it gets: those of the saved
+// picture, not of the canvas.
 // The soft version is enlarged a lot, which shows every flaw of the saving, so
 // it gets the best quality that its limit allows.
 async function makePicture({ scene, time, width, height, seen, maxBytes, soft }) {
   const canvas = paint(scene, time, width, height);
   const picture = await saved(canvas, 0.86, ({ blob }) => blob.size <= maxBytes);
-  const result = { picture: picture.base64, quality: picture.quality, cells: cellsOf(await seenAs(picture.blob, seen), 8) };
+  const result = { picture: picture.base64, quality: picture.quality, pixels: await pixelsOf(picture.blob, seen) };
   if (soft) {
     const stamp = await saved(softOf(canvas, soft), 0.98, ({ base64 }) => base64.length <= soft.maxLength - 40);
     result.soft = stamp.base64;
-    result.softCells = cellsOf(await seenAs(stamp.blob, soft), 1);
+    result.softPixels = await pixelsOf(stamp.blob, soft);
   }
   return result;
 }

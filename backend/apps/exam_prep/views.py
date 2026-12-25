@@ -516,7 +516,7 @@ class SessionRespondView(APIView):
                 skill=exam_skill(session.section),
                 is_correct=is_correct,
                 score=response.score / response.max_score,
-                prompt=question.get("question", ""),
+                prompt=question.get("prompt", ""),
                 user_answer=user_answer,
                 expected_answer=correct_answer,
             )

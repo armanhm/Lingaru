@@ -254,6 +254,8 @@ _AI_POOL_MODELS_DEFAULT = [
         "key_setting": "GROQ_API_KEY",
     },
 ]
+# A job's models in the order they are asked. A second list, "<job>_in_request",
+# is used when someone waits on the HTTP request.
 _AI_POOL_JOBS_DEFAULT = {
     "writing": [
         "gemini-3.8-flash",
@@ -270,6 +272,8 @@ _AI_POOL_JOBS_DEFAULT = {
         "gemini-3.5-flash-lite",
         "groq-gpt-oss-120b",
     ],
+    # No Gemma: it needs longer than a request has.
+    "light_in_request": ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "groq-gpt-oss-120b"],
     "chat": [
         "gemini-3.1-flash-lite",
         "gemini-3.5-flash-lite",
@@ -304,13 +308,31 @@ def _json_setting(env_name, default):
     return value
 
 
+def _job_lists():
+    """The job lists; one an override leaves out is the built-in one. An override's own
+    list for a job also rules when someone waits, unless it names an "_in_request" one."""
+    jobs = _json_setting("AI_POOL_JOBS_JSON", _AI_POOL_JOBS_DEFAULT)
+    missing = [
+        name
+        for name in _AI_POOL_JOBS_DEFAULT
+        if name not in jobs and name.removesuffix("_in_request") not in jobs
+    ]
+    if missing:
+        logging.getLogger(__name__).warning(
+            "AI_POOL_JOBS_JSON has no list for %s; using the built-in ones", ", ".join(missing)
+        )
+    return {**{name: _AI_POOL_JOBS_DEFAULT[name] for name in missing}, **jobs}
+
+
 AI_POOL_MODELS = _json_setting("AI_POOL_MODELS_JSON", _AI_POOL_MODELS_DEFAULT)
-AI_POOL_JOBS = _json_setting("AI_POOL_JOBS_JSON", _AI_POOL_JOBS_DEFAULT)
+AI_POOL_JOBS = _job_lists()
 AI_POOL_BACKGROUND_RESERVE = 0.3
 AI_POOL_MAX_SENDS = 3
 AI_POOL_LIVE_DEADLINE_SECONDS = 20
 AI_POOL_TIMEOUT_LIVE = 15
 AI_POOL_TIMEOUT_BACKGROUND = 60
+# The memory step holds back a finished chat answer: seconds for all its sends.
+AI_POOL_MEMORY_DEADLINE_SECONDS = 4
 
 # Phase B chat-memory wiring kill switch. When False (default) the
 # /api/memory/ REST endpoints still work as a personal note bank, but
@@ -406,6 +428,9 @@ RAG_CHUNK_SIZE = 2000
 RAG_CHUNK_OVERLAP = 200
 RAG_TOP_K = 5
 RAG_MIN_SIMILARITY = 0.3
+# A chat answer waits for its question to be embedded, before the AI pool's own
+# deadline starts. Out of time, it is an answer without documents.
+RAG_QUERY_TIMEOUT_SECONDS = 5
 
 # What one chat turn may carry (#79), in approximate tokens (characters / 4).
 # The history sent to the model (the rolling summary included); the newest

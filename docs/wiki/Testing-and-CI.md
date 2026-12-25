@@ -288,6 +288,7 @@ The combined PR includes major versions. If one update in it breaks CI, take tha
 - A bare local `pytest` uses in-memory SQLite, while CI and production use PostgreSQL 16. Postgres-specific behaviour (JSON lookups, constraints, ordering) is exercised in CI only; set `DB_HOST` (and the other `DB_*` variables) to run locally against Postgres.
 - CI installs frontend dependencies with plain `npm ci`; the nginx image build uses `npm ci --no-audit --no-fund`.
 - `npm run test:unit` and `npm test` are separate runners with separate file patterns: `node:test` files end in `.test.js` or `.test.mjs`, Vitest files in `.test.jsx`. A test in the wrong place is silently not run.
+- `src/test/setup.js` ends every `findBy`, `waitFor` and user-event call with React's pending effects, so a test may look at once for what an effect does. Without it a slow runner failed tests at random.
 - The sweep needs `SWEEP_USER` and `SWEEP_PASSWORD` and a running seeded backend; it fails immediately without them.
 
 ## Known gaps

@@ -56,9 +56,9 @@ const LESSON = {
     { id: 3, title: "Au marche", content_fr: "Bonjour le marche.\n\nJe mange la pomme.", content_en: "Hello the market." },
   ],
   questions: [
-    { id: 1, type: "mcq", prompt: "Q one" },
-    { id: 2, type: "mcq", prompt: "Q two" },
-    { id: 3, type: "mcq", prompt: "[VIDEO] Q video" },
+    { id: 1, type: "mcq", prompt: "Q one", source: "seed" },
+    { id: 2, type: "mcq", prompt: "Q two", source: "llm" },
+    { id: 3, type: "mcq", prompt: "Q video", source: "video" },
   ],
 };
 
@@ -239,10 +239,26 @@ describe("LessonDetail", () => {
     expect(screen.getByText("Hello the market.")).toBeInTheDocument();
   });
 
-  it("shows the question count and a link to the quiz, without the video questions", async () => {
+  it("counts every question the quiz gives, those from the video too, and links to it", async () => {
     renderPage();
-    expect(await screen.findByText("2 questions")).toBeInTheDocument();
+    expect(await screen.findByText("3 questions")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Start the quiz" })).toHaveAttribute("href", "/practice/quiz/7");
+  });
+
+  it("names how many of them come from the video beside the video", async () => {
+    const lesson = structuredClone(LESSON);
+    lesson.video = { youtube_id: "", status: "ready", vocabulary: [], expressions: [] };
+    h.getLesson.mockResolvedValue({ data: lesson });
+    renderPage();
+    expect(await screen.findByText("1 question based on this video")).toBeInTheDocument();
+    expect(screen.getByText("3 questions")).toBeInTheDocument();
+  });
+
+  it("shows no practice part for a lesson without questions", async () => {
+    h.getLesson.mockResolvedValue({ data: { ...structuredClone(LESSON), questions: [] } });
+    renderPage();
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByRole("heading", { level: 2, name: "Practice" })).not.toBeInTheDocument();
   });
 
   it("does not show the lesson description or any emoji", async () => {

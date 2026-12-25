@@ -587,3 +587,42 @@ def test_feedback_on_another_learners_review(user):
     )
     with pytest.raises(review.UnknownReview):
         review.review_feedback(started.id, other, "q1", True)
+
+
+# ---------------------------------------------------------------- questions from a video
+
+
+def _video_question(lesson, answer):
+    return Question.objects.create(
+        lesson=lesson,
+        type="mcq",
+        prompt="Que voit-on dans la vidéo ?",
+        correct_answer=answer,
+        wrong_answers=["le chien", "la vache"],
+        difficulty=2,
+        source="video",
+    )
+
+
+def test_a_word_missed_on_a_video_question_is_reviewed_by_its_translation(user, lesson):
+    _state(user, _point("word", "chat", label_en="cat"), mistake=True)
+    _video_question(lesson, "chat")
+    items = review.start_review(user, "due").items
+    assert [(i["prompt"], i["correct"]) for i in items] == [("Translate: chat", "cat")]
+
+
+def test_a_word_with_only_a_video_question_is_not_shown_as_waiting(user, lesson):
+    _state(user, _point("word", "chat"), mistake=True)
+    _state(user, _point("word", "chien"), mistake=True, due=2)
+    _video_question(lesson, "chat")
+    _video_question(lesson, "chien")
+    line = review.due_summary(user, timezone.now())
+    assert line == {
+        "due": 0,
+        "next_due_at": None,
+        "has_practised": False,
+        "open_review_id": None,
+    }
+    for mode in review.MODES:
+        with pytest.raises(review.NothingToReview):
+            review.start_review(user, mode)

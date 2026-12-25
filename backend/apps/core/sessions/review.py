@@ -28,6 +28,7 @@ from .items import (
     _grammar_items,
     _number,
     _question_item,
+    bank_questions,
     english_variants,
     trap_items,
     without_trap_words,
@@ -122,7 +123,7 @@ def _word_questions(points) -> dict[int, dict]:
     forms = word_forms(points)
     if forms:
         rows = (
-            Question.objects.filter(language="fr", type__in=["mcq", "fill_blank"])
+            bank_questions()
             .order_by("id")
             .values_list("id", "correct_answer")[:QUESTION_SCAN_LIMIT]
         )

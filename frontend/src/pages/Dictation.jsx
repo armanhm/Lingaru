@@ -82,6 +82,7 @@ function Listen() {
   const [clip, setClip] = useState(null);
   const [text, setText] = useState("");
   const [checkError, setCheckError] = useState(null);  // as startError, for a failed check
+  const [gone, setGone] = useState(false);  // this sentence cannot be checked any more
   const [checking, setChecking] = useState(false);      // a sentence is on its way to be checked
   const [result, setResult] = useState(null);
   const [totalXP, setTotalXP] = useState(0);
@@ -130,6 +131,7 @@ function Listen() {
     setStartError(null);
     setResult(null);
     setCheckError(null);
+    setGone(false);
     setText("");
     try {
       const res = await startDictation();
@@ -163,7 +165,10 @@ function Listen() {
         focusCard();
       } catch (err) {
         // The sentence stays in its field to check again.
-        if (aliveRef.current) setCheckError(err.response?.data?.detail || "");
+        if (!aliveRef.current) return;
+        const isGone = err.response?.status === 404;
+        setGone(isGone);
+        setCheckError((!isGone && err.response?.data?.detail) || "");
       } finally {
         submittingRef.current = false;
         if (aliveRef.current) setChecking(false);
@@ -246,7 +251,7 @@ function Listen() {
           <form onSubmit={handleCheck} className="mx-auto mt-8 max-w-sm">
             {checkError !== null && (
               <p role="alert" className="m-0 mb-3 text-small text-err">
-                {checkError || t("practice.dictation.checkError")}
+                {checkError || t(gone ? "practice.dictation.gone" : "practice.dictation.checkError")}
               </p>
             )}
             <div className="text-left">
@@ -284,6 +289,11 @@ function Listen() {
               <p role="status" className="m-0 mt-3 text-small text-fg-2">
                 {t("practice.dictation.checking")}
               </p>
+            )}
+            {gone && (
+              <button type="button" onClick={start} className={cx(EXERCISE_ACTION.secondary, "mt-3 w-full")}>
+                {t("practice.dictation.next")}
+              </button>
             )}
           </form>
         ) : (

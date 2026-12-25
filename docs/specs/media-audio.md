@@ -50,12 +50,12 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
   1. Transcribe the upload in the language of the `vocabulary_id` word when one is given, else in the learner's `target_language` (#80), and score it against `expected_text`.
   2. Persist a `PronunciationAttempt` with the audio file.
   3. Award 5 XP (`pronunciation`, `source_id="pronunciation_<attempt id>"`) and update the streak.
-  4. An STT failure returns 503.
+  4. An STT failure returns 503 `{"detail": "Speech recognition failed. Please try again."}`, as transcribe does; the provider's message goes to the log.
 - **FR-12** Dictation start: pick a random `Vocabulary` in the learner's `target_language` with a non-empty `example_sentence`, ensure a TTS clip for it in that language, and return the clip. If none exists, return 404.
 - **FR-13** Dictation check:
   1. Score `user_text` against the clip's `text_content`. `correct = accuracy >= 0.9`.
   2. Award 15 XP (`dictation`, `source_id="dictation_clip_<clip id>"`) and update the streak.
-  3. An unknown clip returns 404.
+  3. The clip must read an example sentence of the course (`apps/media/dictation.py`); any other id returns 404.
 
 ## 3. Data model
 

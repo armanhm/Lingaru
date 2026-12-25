@@ -164,6 +164,24 @@ describe("Dictation", () => {
     expect(checkDictation).toHaveBeenCalledTimes(2);
   });
 
+  it("offers the next sentence when this one cannot be checked any more", async () => {
+    const user = userEvent.setup();
+    checkDictation.mockRejectedValueOnce(
+      Object.assign(new Error("gone"), { response: { status: 404, data: { detail: "Audio clip not found." } } }),
+    );
+    open();
+    const field = await start(user);
+    expect(screen.queryByRole("button", { name: en.practice.dictation.next })).toBeNull();
+    await user.type(field, "Le chat dort.{Enter}");
+    expect(await screen.findByRole("alert")).toHaveTextContent(en.practice.dictation.gone);
+
+    await user.click(screen.getByRole("button", { name: en.practice.dictation.next }));
+    expect(await screen.findByRole("textbox")).toHaveValue("");
+    expect(startDictation).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByRole("button", { name: en.practice.dictation.next })).toBeNull();
+  });
+
   // Check stays focusable while it works, so a failed check leaves focus on it.
   it("Check keeps focus while it checks and after a check that fails", async () => {
     const user = userEvent.setup();

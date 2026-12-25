@@ -135,6 +135,9 @@ def _flashcard(user, lesson):
 
 
 def _dictation(user, lesson):
+    Vocabulary.objects.create(
+        lesson=lesson, french="bonjour", english="hello", example_sentence="Bonjour"
+    )
     clip = AudioClip.objects.create(text_content="Bonjour", audio_file="a.mp3", language="fr")
     return "/api/media/dictation/check/", {"audio_clip_id": clip.id, "user_text": "Bonjour"}
 

@@ -3,6 +3,7 @@ from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.core.params import count_param
 from apps.core.sampling import random_rows
 
 from .models import Lesson, Topic, VideoLesson, Vocabulary
@@ -13,6 +14,10 @@ from .serializers import (
     VideoLessonSerializer,
     VocabularySerializer,
 )
+
+# The most words one request for random vocabulary gives: Speed round asks for two
+# for each question, and its setting goes to 30 questions.
+RANDOM_WORDS_MAX = 60
 
 
 class TopicListView(generics.ListAPIView):
@@ -53,7 +58,7 @@ class RandomVocabularyView(APIView):
     permission_classes = (permissions.IsAuthenticated,)
 
     def get(self, request):
-        count = min(int(request.query_params.get("count", 1)), 20)
+        count = min(count_param(request, "count", 1, minimum=1), RANDOM_WORDS_MAX)
         single_word = request.query_params.get("single_word", "").lower() == "true"
         gendered = request.query_params.get("gendered", "").lower() == "true"
         qs = Vocabulary.objects.filter(language=request.user.target_language)

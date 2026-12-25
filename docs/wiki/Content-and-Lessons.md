@@ -30,7 +30,7 @@ Content is read-only for learners and authored by seed commands or Django admin.
 | Topic | A themed unit ("Salutations", "Les voyages"), ordered by `order`, with a `difficulty_level`. |
 | Lesson | One unit of study inside a topic. `type` is `vocab`, `grammar` or `text`. `content` is free-form JSON the UI renders (e.g. `phrases`, `cultural_note`). |
 | Question | A quiz item for a lesson: `mcq`, `fill_blank`, `translate`, `match`, `listen`, `cloze`, `conjugation`. |
-| `[VIDEO]` prefix | Questions generated from a video transcript have prompts starting with `[VIDEO] ` so they can be replaced on reprocessing. |
+| Question source | `source` says where a question comes from: `seed` (course), `video` (made from the lesson's video, replaced when the video is processed again) or `llm` (a quiz made from a study note). The lesson quiz gives them all; daily sessions and reviews leave the `video` ones out. |
 | `french` / `english` columns | On `Vocabulary`, `french` is the target-language term and `english` the gloss. For EN content the column names are historical. |
 
 ## How it works
@@ -44,7 +44,7 @@ On the frontend, Topics (`/topics`) and a topic (`/topics/:id`) are Library page
 | List topics | `GET /api/content/topics/` | Unpaginated list, language-filtered, ordered by `order`. `lesson_count` comes from a single `COUNT` annotation. |
 | Open a topic | `GET /api/content/topics/{id}/` | Topic plus a short lesson list (`id, type, title, order, difficulty`). Cross-language ids return 404. |
 | Open a lesson | `GET /api/content/lessons/{id}/` | Full lesson: topic stub, vocabulary, grammar rules, reading texts, questions, and the video (or `null`). One query per relation thanks to `select_related` + `prefetch_related`. Cross-language ids return 404. |
-| Random words | `GET /api/content/vocabulary/random/?count=&single_word=&gendered=` | Used by mini-games and pronunciation. `count` is capped at 20. `single_word=true` excludes multi-word entries and very short ones; `gendered=true` keeps only `m`/`f`. Returns one object when `count=1`, otherwise a list. |
+| Random words | `GET /api/content/vocabulary/random/?count=&single_word=&gendered=` | Used by mini-games and pronunciation. `count` is capped at 60. `single_word=true` excludes multi-word entries and very short ones; `gendered=true` keeps only `m`/`f`. Returns one object when `count=1`, otherwise a list. |
 
 ### Video lessons
 
@@ -63,7 +63,7 @@ sequenceDiagram
     C->>YT: list transcripts, fetch the lesson's language (manual, else auto) and the other language if there
     C->>LLM: transcript excerpt (first 6000 chars) -> JSON
     LLM-->>C: {vocabulary[], expressions[], questions[]}
-    C->>C: one transaction: delete old video vocab/expressions and [VIDEO] questions, bulk create new rows (questions tagged with the lesson's language)
+    C->>C: one transaction: delete old video vocab/expressions and the lesson's video questions, bulk create new rows (questions tagged with the lesson's language)
     C->>C: status=ready (or failed + a reason code in error_message)
 ```
 
@@ -81,7 +81,7 @@ sequenceDiagram
 | `Vocabulary` | Word/phrase in a lesson | `lesson` FK, `french`, `english`, `pronunciation`, `example_sentence`, `gender` (`m/f/n/a`), `part_of_speech`, `audio_url`, `language` |
 | `GrammarRule` | Grammar explanation | `lesson` FK, `title`, `explanation`, `formula`, `examples` (JSON list), `exceptions` (JSON list), `language` |
 | `ReadingText` | Reading passage | `lesson` FK, `title`, `content_fr`, `content_en`, `vocabulary_highlights`, `comprehension_questions` (JSON), `language` |
-| `Question` | Quiz item | `lesson` FK, `type`, `prompt`, `correct_answer`, `wrong_answers` (JSON list), `explanation`, `difficulty`, `language` |
+| `Question` | Quiz item | `lesson` FK, `type`, `prompt`, `correct_answer`, `wrong_answers` (JSON list), `explanation`, `difficulty`, `language`, `source` |
 | `VideoLesson` | YouTube video on a lesson (1:1) | `lesson` 1:1, `youtube_url`, `youtube_id`, `title`, `thumbnail_url`, `duration_seconds`, `transcript_fr`, `transcript_en`, `status`, `error_message`, `language`, timestamps |
 | `VideoVocabulary` | Word extracted from a video | `video_lesson` FK, `french`, `english`, `pronunciation`, `example_sentence`, `timestamp_seconds` |
 | `VideoExpression` | Idiom extracted from a video | `video_lesson` FK, `expression_fr`, `expression_en`, `context_sentence`, `timestamp_seconds` |
@@ -124,12 +124,7 @@ A fresh FR database typically needs `seed_topics_fr` (and optionally the demo/ex
 
 ## Known gaps
 
-- `LessonVideoView` does not filter by `target_language`, unlike the other detail views.
-- Video processing does not copy `lesson.language` onto `VideoLesson` or the generated `Question` rows, so they default to `fr`. The transcript fetch and LLM prompt are French-only.
-- Video processing deletes and re-creates rows one at a time outside a transaction, so a mid-way failure can leave partial content.
-- Permanent transcript errors (captions disabled, video unavailable) are retried like transient ones.
-- The `[VIDEO] ` prompt prefix is a string marker shared with the frontend instead of a field.
-- `RandomVocabularyView` returns an object for `count=1` and a list otherwise; non-numeric or negative `count` produces a server error.
+- `RandomVocabularyView` returns an object for `count=1` and a list otherwise.
 - About 6,000 lines of seed content live as Python literals across four commands with copy-pasted helpers; only `seed_topics_fr` uses JSON data files.
 - `seed_content` skips when any topic exists, including EN or conjugation topics.
 - Content admin does not show or filter by `language`.

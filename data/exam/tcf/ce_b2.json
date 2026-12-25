@@ -1,0 +1,423 @@
+{
+  "section": "CE",
+  "cefr_level": "B2",
+  "items": [
+    {
+      "bank_id": "tcf-ce-b2-001",
+      "checked": false,
+      "title": "La ville de quinze minutes",
+      "text_fr": "L'idée séduit de nombreux maires : permettre à chaque habitant de trouver, à un quart d'heure de chez lui à pied ou à vélo, une école, un médecin, des commerces et un parc. Sur le papier, qui pourrait s'y opposer ? Moins de voitures, moins de fatigue, davantage de vie locale.\nPourtant, quand la commune de Bréville a commencé à appliquer ce principe, les réactions ont été contrastées. Dans le centre, où les services existaient déjà, les habitants ont applaudi. En périphérie, en revanche, on attend toujours le cabinet médical promis, tandis que le stationnement en ville est devenu payant. « On nous a retiré la voiture avant de nous donner le reste », résume une infirmière qui travaille de nuit.\nL'urbaniste Salima Ouardi ne condamne pas le projet pour autant. Selon elle, l'erreur ne réside pas dans l'objectif, mais dans l'ordre des étapes. « Une ville de proximité se construit en commençant par les quartiers les moins bien équipés. Sinon, on améliore le confort de ceux qui en avaient déjà. » La mairie, qui a reconnu un retard, vient d'annoncer que les prochains investissements iraient en priorité aux quartiers éloignés. Reste à savoir si les habitants auront la patience d'attendre.",
+      "questions": [
+        {
+          "prompt": "Que critique l'infirmière citée dans l'article ?",
+          "options": [
+            "L'absence de transports pour ceux qui travaillent la nuit.",
+            "L'installation du cabinet médical dans le centre.",
+            "Le choix des quartiers fait sans consulter les habitants.",
+            "Des contraintes arrivées avant les avantages annoncés."
+          ],
+          "correct_answer": "Des contraintes arrivées avant les avantages annoncés.",
+          "explanation": "Elle dit : « On nous a retiré la voiture avant de nous donner le reste. » Le stationnement est payant, mais le cabinet médical promis n'existe pas encore. Elle ne dit pas que l'on aurait dû demander l'avis des habitants."
+        },
+        {
+          "prompt": "Selon Salima Ouardi, qu'aurait-il fallu faire ?",
+          "options": [
+            "Tester l'idée dans le centre avant de l'étendre.",
+            "Laisser les habitants voter sur chaque étape.",
+            "Commencer par les quartiers qui manquent de services.",
+            "Attendre d'avoir réuni tout le budget nécessaire."
+          ],
+          "correct_answer": "Commencer par les quartiers qui manquent de services.",
+          "explanation": "Pour l'urbaniste, il faut commencer par les quartiers les moins bien équipés. La ville a fait le contraire : c'est le centre qui en a profité d'abord."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-ce-b2-002",
+      "checked": false,
+      "title": "Donner son temps",
+      "text_fr": "On entend souvent dire que les gens ne veulent plus s'engager. Les responsables d'associations se désolent : les réunions sont vides, personne ne veut devenir trésorier. Et pourtant, une enquête menée auprès de deux mille personnes par le collectif Entraide montre que le nombre de bénévoles n'a presque pas baissé en dix ans. Ce qui a changé, c'est la manière de donner son temps.\nAutrefois, on entrait dans une association comme on entre dans une famille, pour vingt ans, avec ses joies et ses disputes. Aujourd'hui, on propose volontiers son aide pour une journée, une collecte, un projet précis, puis on disparaît, parfois pour revenir deux ans plus tard ailleurs. Faut-il y voir de l'égoïsme ? Je ne le crois pas. Les horaires de travail sont devenus irréguliers, les familles déménagent davantage, et beaucoup craignent de ne pas pouvoir tenir une promesse à long terme.\nLes associations qui s'en sortent sont celles qui l'ont compris : elles découpent les tâches, accueillent les bénévoles d'un jour sans leur faire de reproches et ne réservent plus les décisions aux anciens. Les autres continuent d'attendre des candidats qui ne viendront pas.",
+      "questions": [
+        {
+          "prompt": "Quel constat l'enquête permet-elle de faire ?",
+          "options": [
+            "Les bénévoles sont plus âgés qu'il y a dix ans.",
+            "Les bénévoles sont presque aussi nombreux qu'avant.",
+            "Les petites associations perdent le plus de bénévoles.",
+            "Les bénévoles souhaitent recevoir une formation."
+          ],
+          "correct_answer": "Les bénévoles sont presque aussi nombreux qu'avant.",
+          "explanation": "L'enquête montre que ce nombre « n'a presque pas baissé en dix ans ». Ce sont les responsables d'associations qui ont l'impression de manquer de monde."
+        },
+        {
+          "prompt": "Quelle attitude l'auteur adopte-t-il envers les nouveaux bénévoles ?",
+          "options": [
+            "Il juge leur comportement tout à fait compréhensible.",
+            "Il regrette que leur aide soit si peu durable.",
+            "Il craint qu'ils ne découragent les anciens.",
+            "Il aimerait qu'ils prennent plus de responsabilités."
+          ],
+          "correct_answer": "Il juge leur comportement tout à fait compréhensible.",
+          "explanation": "L'auteur ne croit pas à l'égoïsme : il explique ce comportement par le travail et les déménagements. Il demande plutôt aux associations de s'adapter."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-ce-b2-003",
+      "checked": false,
+      "title": "Des légumes moches",
+      "text_fr": "Une carotte à deux jambes, une tomate bosselée, un concombre en forme de point d'interrogation : pendant des années, ces légumes n'arrivaient jamais jusqu'aux magasins. Trop difficiles à emballer, jugés invendables, ils étaient laissés dans les champs. C'est contre ce gaspillage que l'entreprise Tordus et Cie a été créée en Wallonie. Elle achète ces produits aux agriculteurs et les revend un tiers moins cher dans des paniers livrés chaque semaine.\nLe succès a été immédiat, au point de créer un problème inattendu. Certains supermarchés, voyant que ces légumes plaisaient, se sont mis à en vendre à leur tour, mais en les achetant à très bas prix. « Des producteurs m'ont raconté qu'on leur demandait de baisser le tarif de légumes parfaitement normaux, sous prétexte d'une petite tache », rapporte la fondatrice, Perrine Lambotte. Ce qui devait compléter le revenu des agriculteurs risquait donc de le réduire.\nPour éviter cette dérive, l'entreprise publie désormais le prix payé au producteur sur chaque panier. Les clients ne s'en plaignent pas, au contraire : beaucoup disent avoir découvert, à cette occasion, la part minuscule qui revenait jusque-là à ceux qui cultivent leur nourriture.",
+      "questions": [
+        {
+          "prompt": "Pourquoi ces légumes restaient-ils autrefois dans les champs ?",
+          "options": [
+            "Ils étaient réservés à la nourriture des animaux.",
+            "Ils étaient récoltés trop tard dans la saison.",
+            "Ils posaient des problèmes d'emballage et de vente.",
+            "Ils se conservaient moins bien que les autres."
+          ],
+          "correct_answer": "Ils posaient des problèmes d'emballage et de vente.",
+          "explanation": "Ils étaient « trop difficiles à emballer » et jugés invendables à cause de leur forme. Le texte ne dit rien de leur conservation."
+        },
+        {
+          "prompt": "Pourquoi l'entreprise affiche-t-elle le prix payé au producteur ?",
+          "options": [
+            "Pour expliquer aux clients une hausse des prix.",
+            "Pour prouver que ses légumes viennent de la région.",
+            "Pour encourager les clients à cultiver leurs légumes.",
+            "Pour éviter que les agriculteurs soient mal payés."
+          ],
+          "correct_answer": "Pour éviter que les agriculteurs soient mal payés.",
+          "explanation": "L'affichage sert à « éviter cette dérive », c'est-à-dire la baisse du revenu des agriculteurs. Le texte ne parle pas d'une hausse des prix, et l'origine des légumes n'est pas en question."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-ce-b2-004",
+      "checked": false,
+      "title": "Vingt-deux ans d'enseignement",
+      "text_fr": "J'enseigne la littérature depuis vingt-deux ans, et l'on attend de moi que je me lamente : mes élèves regardent des séries au lieu de lire. Je vais décevoir ceux qui espèrent une plainte. Mes élèves savent aujourd'hui reconnaître un narrateur qui ment, un retour en arrière ou une fausse piste avec une facilité que je n'avais jamais vue. Ils ont appris cela devant un écran, sans que personne ne le leur demande.\nCe qui leur manque, ce n'est donc pas la compréhension des histoires, c'est la lenteur. Une série donne tout : les visages, la musique, le rythme. Un roman exige que l'on fabrique soi-même la moitié du spectacle, et ce travail les épuise au bout de dix pages. J'ai cessé de leur dire que lire est un plaisir, car ils ne me croient pas. Je leur dis que c'est un sport, que les premières séances sont pénibles et que le souffle vient ensuite.\nAlors nous lisons en classe, à voix haute, vingt minutes par jour, sans exercice ni note. En décembre, ils regardent l'horloge. En mars, quelqu'un proteste toujours quand je referme le livre.",
+      "questions": [
+        {
+          "prompt": "Que pense l'enseignant de l'influence des séries sur ses élèves ?",
+          "options": [
+            "Elles les ont rendus habiles à analyser un récit.",
+            "Elles leur donnent envie d'écrire leurs propres histoires.",
+            "Elles les habituent à ne plus faire d'effort de mémoire.",
+            "Elles réduisent la richesse de leur vocabulaire."
+          ],
+          "correct_answer": "Elles les ont rendus habiles à analyser un récit.",
+          "explanation": "Grâce aux séries, les élèves reconnaissent un narrateur qui ment ou un retour en arrière. Il ne parle ni de leur vocabulaire ni de leur mémoire."
+        },
+        {
+          "prompt": "Pourquoi compare-t-il la lecture à un sport ?",
+          "options": [
+            "Pour rappeler que chacun doit avancer à son rythme.",
+            "Pour annoncer que le début est pénible.",
+            "Pour rendre la lecture plus attirante pour les garçons.",
+            "Pour souligner qu'il faut un bon guide pour progresser."
+          ],
+          "correct_answer": "Pour annoncer que le début est pénible.",
+          "explanation": "Il dit que « les premières séances sont pénibles et que le souffle vient ensuite ». Il ne parle ni de rythme personnel ni de guide."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-ce-b2-005",
+      "checked": false,
+      "title": "Réponse à une réclamation",
+      "text_fr": "Madame Ouellet,\nNous avons bien reçu votre lettre du 4 novembre concernant la croisière sur le Saint-Laurent annulée le 28 octobre. Nous comprenons votre déception, d'autant que vous aviez organisé cette sortie pour les quatre-vingts ans de votre mère.\nVous nous demandez le remboursement des billets, de l'hôtel et du trajet en train. La décision d'annuler a été prise par le capitaine en raison de vents violents ; dans ce cas, nos conditions de vente prévoient uniquement le remboursement des billets. Celui-ci a été effectué hier. Nous ne pouvons malheureusement pas prendre en charge les autres frais.\nVous signalez toutefois que notre service téléphonique vous avait assuré, la veille à 18 h, que le départ aurait lieu, alors que l'annulation était déjà probable. Après vérification, c'est exact, et nous le regrettons sincèrement. Une information plus prudente vous aurait permis de reporter votre voyage. C'est pourquoi nous vous offrons quatre places, valables pendant deux ans, sur la croisière de votre choix, dîner compris.\nEn espérant vous accueillir bientôt dans de meilleures conditions, nous vous prions d'agréer, Madame, nos salutations distinguées.\nLe service à la clientèle",
+      "questions": [
+        {
+          "prompt": "Quelle erreur la compagnie reconnaît-elle ?",
+          "options": [
+            "Avoir donné un renseignement trop optimiste.",
+            "Avoir mal expliqué ses conditions de vente.",
+            "Avoir annulé trop tard une sortie risquée.",
+            "Avoir perdu une première lettre de la cliente."
+          ],
+          "correct_answer": "Avoir donné un renseignement trop optimiste.",
+          "explanation": "Le service téléphonique avait assuré que le départ aurait lieu, alors qu'une annulation était probable. L'annulation elle-même était justifiée par les vents violents."
+        },
+        {
+          "prompt": "Qu'obtient Madame Ouellet en plus du prix de ses billets ?",
+          "options": [
+            "Le paiement de ses billets de train.",
+            "Une invitation pour une autre croisière.",
+            "Le remboursement de sa nuit d'hôtel.",
+            "Une réduction sur ses prochains voyages."
+          ],
+          "correct_answer": "Une invitation pour une autre croisière.",
+          "explanation": "La compagnie offre quatre places sur une croisière, dîner compris. Elle refuse de payer l'hôtel et le train."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-ce-b2-006",
+      "checked": false,
+      "title": "Un mardi au supermarché",
+      "text_fr": "Depuis un an, le mardi de 14 h à 16 h, un supermarché de Fribourg coupe la musique, baisse les lumières et supprime les annonces au micro. La mesure avait été demandée par une association de parents d'enfants autistes, pour qui le bruit et la lumière vive peuvent transformer les courses en épreuve.\nLe directeur, Reto Aebischer, avait accepté par solidarité, en s'attendant à perdre un peu d'argent. C'est l'inverse qui s'est produit. Des personnes âgées, des travailleurs de nuit, des parents de nourrissons et de simples amateurs de calme ont pris l'habitude de venir à ce moment-là. Ils restent plus longtemps que les autres et achètent légèrement plus. Les caissières, elles, disent terminer ces journées avec moins de maux de tête.\nFaut-il en conclure que le silence se vend ? Le directeur se méfie de cette interprétation. Il a refusé d'étendre la mesure à toute la semaine, comme le lui proposait son service commercial. « Si nous en faisons un argument publicitaire, nous attirerons la foule, et le calme disparaîtra », estime-t-il. L'association partage son avis : ce créneau n'a de sens que parce qu'il reste tranquille.",
+      "questions": [
+        {
+          "prompt": "Qu'est-ce qui a étonné le directeur du supermarché ?",
+          "options": [
+            "Les clients habituels ont changé de magasin.",
+            "Les employés ont réclamé la même mesure le matin.",
+            "L'opération s'est révélée rentable.",
+            "L'association a critiqué la façon de faire."
+          ],
+          "correct_answer": "L'opération s'est révélée rentable.",
+          "explanation": "Il pensait perdre un peu d'argent, mais ces clients restent plus longtemps et achètent un peu plus. Les caissières sont elles aussi satisfaites."
+        },
+        {
+          "prompt": "Pourquoi refuse-t-il d'étendre ces heures calmes ?",
+          "options": [
+            "Il manque de personnel pour les autres jours.",
+            "Il préfère laisser ce choix à l'association.",
+            "Il a remarqué une baisse des ventes le mardi.",
+            "Il craint d'attirer trop de monde."
+          ],
+          "correct_answer": "Il craint d'attirer trop de monde.",
+          "explanation": "S'il y a trop de monde, le calme disparaîtra. C'est lui qui le pense ; l'association est d'accord avec lui, mais elle n'a rien demandé à ce sujet."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-ce-b2-007",
+      "checked": false,
+      "title": "Faut-il noter les livreurs ?",
+      "text_fr": "Cinq étoiles pour un repas arrivé chaud, deux pour un livreur qui a sonné chez la voisine : en quelques secondes, nous jugeons le travail d'un inconnu. Ce geste, qui semble anodin, ne l'est pas pour celui qui le reçoit. Dans certaines entreprises, une moyenne inférieure à 4,5 suffit à faire baisser le nombre de commandes qu'on lui confie.\nLes défenseurs de ce système avancent qu'il protège le client et récompense les meilleurs. L'argument paraît raisonnable. Mais que note-t-on vraiment ? Une chercheuse en sociologie, Maud Kerrien, a étudié trois mille commentaires. Dans plus de quatre cas sur dix, la mauvaise note portait sur un élément dont le livreur n'était pas responsable : la pluie, la préparation du plat, une adresse mal enregistrée. Le client ne ment pas ; il exprime une déception et la confie au seul visage qu'il a vu.\nCertaines entreprises ont commencé à séparer les questions : le plat, le délai, la livraison. C'est un progrès, à condition qu'un être humain examine les notes avant toute sanction. Quant à nous, rien ne nous interdit, avant d'appuyer sur la première étoile, de nous demander à qui s'adresse réellement notre mécontentement.",
+      "questions": [
+        {
+          "prompt": "Que révèle l'étude de Maud Kerrien ?",
+          "options": [
+            "Le livreur n'est souvent pas la cause de la mauvaise note.",
+            "Les clients satisfaits oublient souvent de noter.",
+            "Les clients notent plus sévèrement les nouveaux livreurs.",
+            "Les notes varient beaucoup d'une ville à l'autre."
+          ],
+          "correct_answer": "Le livreur n'est souvent pas la cause de la mauvaise note.",
+          "explanation": "Dans plus de quatre cas sur dix, la mauvaise note concerne la pluie, le plat ou une adresse mal enregistrée. L'étude ne compare ni les villes ni les livreurs entre eux."
+        },
+        {
+          "prompt": "Comment l'auteur juge-t-il les entreprises qui séparent les questions ?",
+          "options": [
+            "Elles cherchent à cacher les mauvais résultats.",
+            "Elles progressent, mais un contrôle humain reste nécessaire.",
+            "Elles ont enfin réglé le problème des notes.",
+            "Elles compliquent inutilement la tâche des clients."
+          ],
+          "correct_answer": "Elles progressent, mais un contrôle humain reste nécessaire.",
+          "explanation": "Pour lui, « c'est un progrès, à condition qu'un être humain examine les notes avant toute sanction ». Le problème n'est donc pas encore réglé."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-ce-b2-008",
+      "checked": false,
+      "title": "Le grenier de Tante Alphonsine",
+      "text_fr": "Quand il fallut vider la maison de ma tante Alphonsine, personne ne voulut s'occuper du grenier. On m'y envoya donc, moi, la plus jeune, avec un rouleau de sacs et l'ordre de tout jeter. J'y montai un samedi de novembre, décidée à en finir avant midi.\nLe premier carton contenait des ficelles. Des centaines de ficelles, roulées avec soin et classées par longueur. Sur le couvercle, ma tante avait écrit, de sa belle écriture d'institutrice : « Ficelles trop courtes pour servir. » Je me mis à rire toute seule, puis je m'assis. Il y avait aussi une boîte de boutons « sans leurs frères », des enveloppes ouvertes proprement pour être réutilisées, et un cahier où elle notait, depuis des décennies, la date à laquelle elle allumait le poêle pour la première fois de l'hiver.\nÀ midi, ma mère m'appela d'en bas pour savoir combien de sacs étaient pleins. Je regardai le rouleau intact à côté de moi. « Presque tous ! » criai-je. Et je continuai à lire le cahier. Ce soir-là, je redescendis avec une seule boîte sous le bras. Personne ne me demanda ce qu'elle contenait, et je ne le dis pas.",
+      "questions": [
+        {
+          "prompt": "Dans quel état d'esprit la narratrice monte-t-elle au grenier ?",
+          "options": [
+            "Inquiète de ce qu'elle va y trouver.",
+            "Flattée que la famille lui fasse confiance.",
+            "Pressée de terminer cette tâche.",
+            "Émue de retrouver les objets de sa tante."
+          ],
+          "correct_answer": "Pressée de terminer cette tâche.",
+          "explanation": "Elle est « décidée à en finir avant midi ». On l'envoie parce que personne d'autre ne veut y aller : elle n'a donc pas de raison d'être fière."
+        },
+        {
+          "prompt": "Que comprend-on de la réponse qu'elle donne à sa mère ?",
+          "options": [
+            "Elle reproche à sa mère de la surveiller.",
+            "Elle est fière d'avoir travaillé si vite.",
+            "Elle a envie qu'on vienne l'aider.",
+            "Elle ment sur le travail accompli."
+          ],
+          "correct_answer": "Elle ment sur le travail accompli.",
+          "explanation": "Elle répond « Presque tous ! », alors que le rouleau de sacs est intact. Elle a passé la matinée à lire au lieu de jeter."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-ce-b2-009",
+      "checked": false,
+      "title": "Travailler quatre jours",
+      "text_fr": "La société Balise, qui fabrique des panneaux de signalisation près de Metz, est passée à la semaine de quatre jours il y a dix-huit mois, sans réduire les salaires. Le bilan, présenté la semaine dernière, mérite qu'on s'y arrête, car il ne ressemble ni au rêve des uns ni à la catastrophe annoncée par les autres.\nCôté positif, les arrêts maladie ont diminué d'un quart et l'entreprise reçoit trois fois plus de candidatures. La production, elle, n'a pas bougé. Mais ce résultat a une explication moins souriante : les pauses ont été raccourcies et les journées allongées d'une heure. « Je suis ravie d'avoir mon vendredi, mais le jeudi soir, je ne suis plus bonne à rien », confie Aminata, soudeuse. Dans les bureaux, l'enthousiasme est plus net que dans les ateliers, où le travail est physique.\nLa direction envisage donc de laisser chaque équipe choisir son organisation : quatre longues journées ou cinq plus courtes. Elle insiste sur un point : ce qui convient à une entreprise de quatre-vingts personnes ne vaut pas forcément pour un hôpital ou une école. Une prudence qui tranche avec les discours habituels sur le sujet.",
+      "questions": [
+        {
+          "prompt": "Comment l'entreprise a-t-elle maintenu sa production ?",
+          "options": [
+            "En allongeant les journées et en réduisant les pauses.",
+            "En laissant chaque équipe choisir ses horaires.",
+            "En embauchant une partie des nouveaux candidats.",
+            "En réorganisant les équipes des bureaux."
+          ],
+          "correct_answer": "En allongeant les journées et en réduisant les pauses.",
+          "explanation": "Les pauses sont plus courtes et les journées durent une heure de plus. Laisser chaque équipe choisir est seulement un projet de la direction."
+        },
+        {
+          "prompt": "Que prévoit la direction pour la suite ?",
+          "options": [
+            "Revenir à cinq jours dans les ateliers.",
+            "Conseiller ce modèle à d'autres secteurs.",
+            "Diminuer la durée des journées pour tous.",
+            "Laisser chaque équipe décider de son rythme."
+          ],
+          "correct_answer": "Laisser chaque équipe décider de son rythme.",
+          "explanation": "Chaque équipe pourra choisir « quatre longues journées ou cinq plus courtes ». La direction précise que ce modèle ne convient pas forcément à un hôpital ou à une école."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-ce-b2-010",
+      "checked": false,
+      "title": "Parler aux plantes",
+      "text_fr": "Depuis que ma collègue parle à son ficus, les plaisanteries ne s'arrêtent plus au bureau. Pourtant, la question intéresse sérieusement les biologistes. Les plantes n'ont évidemment pas d'oreilles et ne comprennent pas nos compliments. Mais elles réagissent à leur environnement avec une finesse que l'on a longtemps sous-estimée : à la lumière, au contact, à certaines substances présentes dans l'air et même, selon plusieurs expériences, à des vibrations.\nCela signifie-t-il que votre voix fait grandir vos géraniums ? Les chercheurs restent prudents. En laboratoire, on utilise des sons continus, d'une fréquence précise, pendant des heures. Rien à voir avec trois phrases prononcées le matin en passant l'arrosoir. Si les plantes de ma collègue sont magnifiques, l'explication est probablement plus simple : à force de leur parler, elle les regarde. Elle voit la feuille qui jaunit, la terre trop sèche, l'insecte sous la tige, et elle agit aussitôt.\nJ'ai essayé à mon tour, avec une plante grasse que je négligeais depuis des mois. Je ne sais pas si elle m'a écouté. Mais j'ai enfin remarqué qu'elle se trouvait juste au-dessus du radiateur.",
+      "questions": [
+        {
+          "prompt": "Selon l'auteur, pourquoi les plantes de sa collègue sont-elles si belles ?",
+          "options": [
+            "Elle leur parle à des heures régulières.",
+            "Elle les observe de près chaque jour.",
+            "Elle connaît bien la biologie des plantes.",
+            "Elle les a placées dans un endroit calme."
+          ],
+          "correct_answer": "Elle les observe de près chaque jour.",
+          "explanation": "En parlant à ses plantes, la collègue les regarde et remarque les problèmes. Pour l'auteur, ce ne sont pas les paroles elles-mêmes qui comptent."
+        },
+        {
+          "prompt": "Que nous apprend la fin du texte ?",
+          "options": [
+            "L'auteur préfère les plantes qui demandent peu de soins.",
+            "L'auteur regrette d'avoir acheté cette plante.",
+            "L'auteur a découvert une erreur qu'il avait commise.",
+            "L'auteur est convaincu que les plantes entendent."
+          ],
+          "correct_answer": "L'auteur a découvert une erreur qu'il avait commise.",
+          "explanation": "En s'occupant enfin de sa plante, l'auteur voit qu'elle est au-dessus du radiateur : elle était mal placée. Il ne sait pas si elle l'a « écouté »."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-ce-b2-011",
+      "checked": false,
+      "title": "L'Inattendu, à Trois-Rivières",
+      "text_fr": "Annoncer un festival de musique sans dévoiler aucun nom d'artiste : le pari des organisatrices de L'Inattendu, à Trois-Rivières, avait de quoi inquiéter leurs partenaires. Le public achète son billet à l'aveugle et ne découvre le programme qu'en entrant sur le site. L'idée est née d'une lassitude. « Chaque été, les mêmes vingt groupes tournaient d'un festival à l'autre, et leurs cachets avalaient tout notre budget », explique Noémie Gélinas, cofondatrice. En renonçant aux vedettes, l'équipe a pu inviter quarante formations au lieu de douze et les payer correctement.\nLa première année, un tiers des billets seulement avait trouvé preneur. Il a fallu trois éditions pour que la confiance s'installe. Désormais, tout est vendu en deux jours. Certains spectateurs avouent venir précisément pour ne pas avoir à choisir, eux qui passent leurs journées à comparer, à noter et à sélectionner.\nLa formule a cependant ses détracteurs. Plusieurs musiciens regrettent que leur nom n'apparaisse nulle part avant le concert : difficile, dans ces conditions, d'attirer leur propre public ou de convaincre d'autres salles. Les organisatrices ont entendu la critique. Dès cette année, elles publieront après le festival un disque réunissant tous les participants.",
+      "questions": [
+        {
+          "prompt": "Quel avantage les organisatrices ont-elles tiré de leur choix ?",
+          "options": [
+            "Elles ont obtenu l'aide de nouveaux partenaires.",
+            "Elles ont pu baisser le prix des places.",
+            "Elles ont vendu tous les billets dès la première année.",
+            "Elles ont pu faire jouer beaucoup plus de groupes."
+          ],
+          "correct_answer": "Elles ont pu faire jouer beaucoup plus de groupes.",
+          "explanation": "Sans vedettes, elles invitent quarante groupes au lieu de douze. La première année, seul un tiers des billets a été vendu."
+        },
+        {
+          "prompt": "Que vont faire les organisatrices pour répondre aux critiques ?",
+          "options": [
+            "Sortir un album avec tous les artistes.",
+            "Mieux payer les groupes peu connus.",
+            "Annoncer quelques noms avant le festival.",
+            "Inviter moins de groupes chaque année."
+          ],
+          "correct_answer": "Sortir un album avec tous les artistes.",
+          "explanation": "Elles publieront « après le festival un disque réunissant tous les participants ». Les noms restent donc secrets avant les concerts."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-ce-b2-012",
+      "checked": false,
+      "title": "Un mot difficile à traduire",
+      "text_fr": "Il y a dans ma langue maternelle, le wolof, un mot que je n'ai jamais réussi à traduire de façon satisfaisante : « teranga ». On le rend d'ordinaire par « hospitalité ». C'est juste, et c'est insuffisant. L'hospitalité commence quand l'invité frappe à la porte ; la teranga commence avant, quand on prépare un peu trop de riz au cas où quelqu'un passerait.\nPendant mes premières années à Lyon, je m'agaçais de ces trous dans la traduction. J'avais le sentiment que quelque chose de moi restait à la frontière. Puis j'ai remarqué que l'inverse se produisait aussi. Quand je téléphone à mon frère, à Thiès, je glisse sans y penser des mots français pour lesquels il me faudrait une longue phrase en wolof : « dépaysement », par exemple, que je n'ai compris qu'après l'avoir vécu.\nJe ne crois plus qu'une langue soit un pays que l'on quitte pour un autre. C'est plutôt une maison à laquelle on ajoute des pièces. Certaines portes ferment mal, on se perd parfois dans le couloir, et il arrive qu'on cherche ses clés. Mais je ne connais personne qui ait regretté d'avoir plus de place.",
+      "questions": [
+        {
+          "prompt": "Pourquoi le mot « hospitalité » ne convient-il pas tout à fait, selon l'auteur ?",
+          "options": [
+            "Il fait penser à une obligation plutôt qu'à un plaisir.",
+            "Il ne dit rien de ce qui précède l'arrivée de l'invité.",
+            "Il insiste trop sur le confort offert à l'invité.",
+            "Il s'emploie surtout entre membres d'une famille."
+          ],
+          "correct_answer": "Il ne dit rien de ce qui précède l'arrivée de l'invité.",
+          "explanation": "La teranga commence avant l'arrivée de l'invité, quand on prépare trop de riz « au cas où ». L'hospitalité commence seulement quand il frappe à la porte."
+        },
+        {
+          "prompt": "Quel changement l'auteur a-t-il connu à propos de ses deux langues ?",
+          "options": [
+            "Il réserve maintenant le wolof à la vie de famille.",
+            "Il se sent désormais plus à l'aise en français.",
+            "Il ne pense plus que l'une prend la place de l'autre.",
+            "Il a cessé de mélanger les deux quand il parle."
+          ],
+          "correct_answer": "Il ne pense plus que l'une prend la place de l'autre.",
+          "explanation": "Il croyait laisser quelque chose de lui « à la frontière ». Maintenant, il compare les langues à une maison à laquelle on ajoute des pièces. Il glisse encore des mots français quand il parle wolof."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-ce-b2-013",
+      "checked": false,
+      "title": "Le prix d'un paysage",
+      "text_fr": "Faut-il faire payer l'accès aux plus beaux sites naturels ? La question divise les habitants de la presqu'île de Penvaleg, où le sentier côtier voit défiler jusqu'à quatre mille promeneurs par jour en août. Sous leurs pas, la végétation disparaît et la falaise s'effrite.\nLa commune propose un droit d'entrée de cinq euros pendant l'été, qui financerait l'entretien du chemin. Pour ses partisans, il est normal que ceux qui abîment un lieu contribuent à le réparer. Ses adversaires dénoncent un précédent dangereux : la nature deviendrait un luxe, et une famille nombreuse renoncerait à la promenade quand un couple aisé, lui, ne verrait pas la différence.\nUn troisième camp, plus discret, fait remarquer que la discussion se trompe de cible. D'après une étude commandée par la région, le problème tient moins au nombre annuel de visiteurs qu'à leur concentration : les trois quarts passent entre 11 h et 16 h, sur les deux mêmes kilomètres. Un paiement ne changerait rien à cela. Une réservation gratuite par tranche horaire, déjà appliquée dans d'autres sites fragiles, pourrait en revanche répartir les arrivées. La commune votera en janvier. D'ici là, la falaise continue de reculer.",
+      "questions": [
+        {
+          "prompt": "Quel argument les adversaires du droit d'entrée avancent-ils ?",
+          "options": [
+            "Le nombre de promeneurs diminue déjà chaque année.",
+            "La somme demandée ne suffirait pas à réparer le chemin.",
+            "Les commerçants de la presqu'île perdraient des clients.",
+            "La mesure créerait une inégalité entre les visiteurs."
+          ],
+          "correct_answer": "La mesure créerait une inégalité entre les visiteurs.",
+          "explanation": "Selon eux, une famille nombreuse renoncerait à venir, alors qu'un couple aisé ne verrait pas la différence. L'argent servirait bien à entretenir le chemin."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-ce-b2-014",
+      "checked": false,
+      "title": "Un pont en papier",
+      "text_fr": "À l'école d'ingénieurs de Montfaucon, un cours commence chaque année par la même consigne : construire un pont en papier qui s'effondrera. Les étudiants, habitués à être récompensés pour leurs réussites, restent d'abord perplexes. La note ne dépend pas de la solidité du pont, mais de la précision avec laquelle ils auront prédit l'endroit et le moment de la rupture.\nLa professeure, Nalini Ferrand, a imaginé cet exercice après avoir travaillé douze ans dans l'industrie. Elle y avait observé que les jeunes diplômés savaient calculer, mais dissimulaient leurs doutes. « Personne n'osait dire : je ne suis pas sûr. Or, un défaut signalé tôt coûte une réunion ; signalé tard, il coûte une usine. » En faisant de l'échec un objet d'étude, elle cherche à lui retirer son caractère honteux.\nDes collègues lui ont reproché d'encourager la négligence. Les résultats semblent leur donner tort : interrogés deux ans après leur diplôme, ses anciens étudiants déclarent plus souvent que les autres avoir signalé un problème à leur hiérarchie. Cela ne prouve pas que leurs ponts tiennent mieux, reconnaît-elle avec un sourire. Mais cela prouve au moins qu'ils préviennent avant l'effondrement.",
+      "questions": [
+        {
+          "prompt": "Quel est le véritable but de cet exercice ?",
+          "options": [
+            "Développer la créativité avec des moyens très simples.",
+            "Amener les étudiants à parler plus librement d'un défaut.",
+            "Vérifier si les étudiants maîtrisent les calculs de base.",
+            "Apprendre aux étudiants à travailler en équipe."
+          ],
+          "correct_answer": "Amener les étudiants à parler plus librement d'un défaut.",
+          "explanation": "La professeure veut que l'on signale les défauts assez tôt, sans honte. Elle dit que les jeunes diplômés savaient déjà calculer."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-ce-b2-015",
+      "checked": false,
+      "title": "Les cloches du village",
+      "text_fr": "Tout a commencé par une lettre anonyme déposée à la mairie de Rocheplane : les cloches de l'église, qui sonnent toutes les heures depuis deux siècles, empêcheraient les vacanciers de dormir. Le maire, Lucien Astruc, l'a affichée sur la place, persuadé de provoquer un éclat de rire général. Il s'est trompé. En quelques jours, le village s'est coupé en deux.\nLes uns ont crié au scandale : si l'on vient à la campagne, il faut en accepter les bruits, coqs et tracteurs compris. Les autres, et parmi eux des familles installées depuis toujours, ont avoué à voix basse qu'ils n'auraient rien contre quelques heures de silence. Une habitante de quatre-vingt-neuf ans a surpris tout le monde : « Pendant la journée, je les aime. À trois heures du matin, je les déteste depuis 1960, mais on ne me l'avait jamais demandé. »\nLe conseil municipal a finalement coupé la poire en deux : les cloches se taisent désormais de 23 h à 6 h. Quant à l'auteur de la lettre, on le cherche encore. Le maire a son idée, mais il préfère la garder pour lui : il paraît que l'écriture ressemble beaucoup à celle de sa femme.",
+      "questions": [
+        {
+          "prompt": "Qu'est-ce que cette affaire a montré ?",
+          "options": [
+            "Des habitants de longue date souhaitaient aussi du silence.",
+            "Le maire avait bien deviné la réaction du village.",
+            "Les vacanciers et les habitants ne se comprennent pas.",
+            "Les jeunes tiennent moins aux traditions que les anciens."
+          ],
+          "correct_answer": "Des habitants de longue date souhaitaient aussi du silence.",
+          "explanation": "Des familles installées depuis toujours ont avoué que les cloches les gênaient. Ce sont donc aussi des habitants, parfois très âgés, et pas seulement les vacanciers, qui voulaient du calme."
+        }
+      ]
+    }
+  ]
+}

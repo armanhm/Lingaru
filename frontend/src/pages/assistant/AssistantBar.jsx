@@ -1,7 +1,8 @@
-import { useEffect, useRef } from "react";
+import * as RadixDialog from "@radix-ui/react-dialog";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { GLASS_FOCUS, cx } from "../../components/ui";
+import { ignoreToastInteraction } from "../../components/ui/overlay";
 import { CHAT_PAGE } from "../../components/patterns/chat";
 import { BAR_BUTTON, TUTOR } from "./content";
 import { ChevronGlyph, FlagGlyph, MenuGlyph, NoteGlyph, SparkleGlyph, TutorGlyph } from "./icons";
@@ -95,80 +96,62 @@ export function AssistantBar({
 
 /*
  * How many memory notes the tutor uses, and the notes themselves in a
- * popover. Opening it moves focus into it; Escape, a tap outside or Close
- * shuts it and gives focus back to the button.
+ * popover: a modal dialog (Radix, as the page's drawers) that hangs from its
+ * button instead of standing in the middle, over a clear layer that lies over
+ * the glass menu too, so a press there only closes it. Opening it
+ * moves the focus to it, not to its first button; Escape, a tap outside or
+ * Close shuts it and gives the focus back to the button.
  */
 export function MemoryNotes({ count, open, notes, onOpen, onClose }) {
   const { t } = useTranslation();
-  const panelRef = useRef(null);
-  const buttonRef = useRef(null);
-
-  useEffect(() => {
-    if (!open) return undefined;
-    panelRef.current?.focus();
-    const button = buttonRef.current;
-    const onKey = (e) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      if (button?.isConnected) button.focus();
-    };
-    // Focus moves once per opening; a new onClose each render changes nothing.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
 
   if (count < 1) return null;
   const label = t("assistant.memory.notesActive", { count });
   return (
     <div className="sm:relative">
-      <button ref={buttonRef} type="button" onClick={onOpen} aria-label={label} title={label} className={cx(ROUND, "px-3")}>
-        <NoteGlyph className="h-4 w-4" />
-        <span className="hidden sm:inline">{label}</span>
-      </button>
-      {open && (
-        <>
-          <div className="fixed inset-0 z-40" onClick={onClose} />
-          <div
-            ref={panelRef}
-            role="dialog"
-            tabIndex={-1}
-            aria-label={t("assistant.memory.popoverLabel")}
-            data-memory-popover=""
-            className="glass-sheet absolute top-full right-0 z-50 mt-2 w-80 max-w-[calc(100vw-1.5rem)] rounded-2xl p-3 focus:outline-hidden"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="max-h-64 space-y-2 overflow-y-auto">
-              {notes.length === 0 ? (
-                <p className="text-small text-fg-2">{t("assistant.memory.noNotes")}</p>
-              ) : (
-                notes.map((n) => (
-                  <div key={n.id} className="text-small">
-                    <p className="text-fg">{n.content}</p>
-                    <p className="text-caption text-fg-2">{n.category}</p>
-                  </div>
-                ))
-              )}
-            </div>
-            <div className="mt-3 flex items-center justify-end gap-3 border-t border-line pt-2">
-              <button
-                type="button"
-                onClick={onClose}
-                className={cx("min-h-11 rounded-full px-3 text-small text-fg-2 hover:text-fg", GLASS_FOCUS)}
-              >
-                {t("common.close")}
-              </button>
-              <Link
-                to="/settings/memory"
-                className={cx("inline-flex min-h-11 items-center rounded-full px-3 text-small text-accent underline-offset-2 hover:underline", GLASS_FOCUS)}
-              >
-                {t("assistant.memory.manage")}
-              </Link>
-            </div>
+      <RadixDialog.Root open={open} onOpenChange={(next) => (next ? onOpen() : onClose())}>
+        <RadixDialog.Trigger aria-label={label} title={label} className={cx(ROUND, "px-3")}>
+          <NoteGlyph className="h-4 w-4" />
+          <span className="hidden sm:inline">{label}</span>
+        </RadixDialog.Trigger>
+        <RadixDialog.Overlay data-memory-beside="" className="fixed inset-0 z-50" />
+        <RadixDialog.Content
+          aria-modal="true"
+          aria-describedby={undefined}
+          data-memory-popover=""
+          onOpenAutoFocus={(e) => {
+            e.preventDefault();
+            e.currentTarget.focus({ preventScroll: true });
+          }}
+          onInteractOutside={ignoreToastInteraction}
+          className="glass-sheet absolute top-full right-0 z-50 mt-2 w-80 max-w-[calc(100vw-1.5rem)] rounded-2xl p-3 focus:outline-hidden"
+        >
+          <RadixDialog.Title className="sr-only">{t("assistant.memory.popoverLabel")}</RadixDialog.Title>
+          <div className="max-h-64 space-y-2 overflow-y-auto">
+            {notes.length === 0 ? (
+              <p className="text-small text-fg-2">{t("assistant.memory.noNotes")}</p>
+            ) : (
+              notes.map((n) => (
+                <div key={n.id} className="text-small">
+                  <p className="text-fg">{n.content}</p>
+                  <p className="text-caption text-fg-2">{n.category}</p>
+                </div>
+              ))
+            )}
           </div>
-        </>
-      )}
+          <div className="mt-3 flex items-center justify-end gap-3 border-t border-line pt-2">
+            <RadixDialog.Close className={cx("min-h-11 rounded-full px-3 text-small text-fg-2 hover:text-fg", GLASS_FOCUS)}>
+              {t("common.close")}
+            </RadixDialog.Close>
+            <Link
+              to="/settings/memory"
+              className={cx("inline-flex min-h-11 items-center rounded-full px-3 text-small text-accent underline-offset-2 hover:underline", GLASS_FOCUS)}
+            >
+              {t("assistant.memory.manage")}
+            </Link>
+          </div>
+        </RadixDialog.Content>
+      </RadixDialog.Root>
     </div>
   );
 }

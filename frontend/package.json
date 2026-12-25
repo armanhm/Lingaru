@@ -6,14 +6,14 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "check:build": "node scripts/checks/no-gallery-in-build.mjs",
+    "check:build": "node scripts/checks/no-gallery-in-build.mjs && node scripts/checks/blur-pair-in-build.mjs",
     "kit": "vite --config vite.kit.config.mjs",
     "kit:build": "vite build --config vite.kit.config.mjs",
     "preview": "vite preview",
     "lint": "eslint . --max-warnings 0",
     "tokens": "node scripts/tokens/build.mjs",
     "test": "vitest run",
-    "test:unit": "node --test src/lib/*.test.js src/utils/*.test.js src/components/patterns/*/*.test.js scripts/tokens/*.test.mjs scripts/sweep/*.test.mjs scripts/icons/*.test.mjs",
+    "test:unit": "node --test src/lib/*.test.js src/utils/*.test.js src/components/patterns/*/*.test.js scripts/tokens/*.test.mjs scripts/sweep/*.test.mjs scripts/icons/*.test.mjs scripts/checks/*.test.mjs",
     "test:visual": "playwright test",
     "test:visual:update": "playwright test --update-snapshots",
     "sweep": "node scripts/sweep/sweep.mjs"

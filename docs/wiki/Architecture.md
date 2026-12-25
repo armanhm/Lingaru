@@ -122,12 +122,16 @@ Celery tasks live in `apps/*/tasks.py`. Beat (`CELERY_BEAT_SCHEDULE` in `config/
 |-----|------|
 | `discover.generate_daily_feed` | 03:15 UTC |
 | `discover.fetch_real_news_pipeline` | 07:00 and 19:00 UTC |
+| `core.build_due_sessions` | hourly (sessions for learners whose local night it is) |
+| `exam_prep.close_expired_exam_sessions` | every 15 minutes |
+| `users.remove_leftover_files` | hourly |
+| Retention prunes (`core`, `aipool`, `discover`, `memory`, `media`) | nightly, 04:30 to 05:05 UTC |
 
 On-demand tasks include document processing, video-lesson processing and exam EE/EO grading. There is no scheduled streak job: streaks are evaluated when activity is recorded. Most user-triggered LLM calls run inline in the request. See [Configuration and Settings](Configuration-and-Settings.md).
 
 ## CI and deploy
 
-GitHub Actions runs lint, tests, build, a Trivy scan and Playwright on push/PR. Lighthouse and visual regression run on frontend PRs. A green run on `main` deploys over SSH to the Hetzner host with a health check and code rollback. See [Testing and CI](Testing-and-CI.md) and [Deployment and Operations](Deployment-and-Operations.md).
+GitHub Actions runs lint, tests, build, Playwright smoke tests and a Trivy image scan on pull requests and on pushes to `main` and `dev`, each job only when files it covers changed. Lighthouse and visual regression run on frontend PRs. A green run on `main` deploys over SSH to the Hetzner host with a health check and code rollback. See [Testing and CI](Testing-and-CI.md) and [Deployment and Operations](Deployment-and-Operations.md).
 
 ## Where to add things
 

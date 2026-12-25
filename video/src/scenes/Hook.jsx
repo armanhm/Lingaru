@@ -1,23 +1,17 @@
-import { fitText } from "../fit.mjs";
+import { bigSize, columns, cutOption, hookHeight, isWide, WORDS } from "../layout.mjs";
 import { Big } from "../parts/Big.jsx";
 import { Marked } from "../parts/Marked.jsx";
 import { POINT, Sign, Time } from "../parts/Time.jsx";
-import { parseMarks, plainText, unbrokenText } from "../script/marks.mjs";
+import { parseMarks, plainText } from "../script/marks.mjs";
 import { momentOf } from "../script/timeline.mjs";
-import { Choice, choiceRoom, choiceSize, columns, isWide } from "./Choice.jsx";
+import { Choice } from "./Choice.jsx";
 
 const tenseOf = (option) => parseMarks(option).find((piece) => piece.tense)?.tense;
-
-// The option cut before its first mark: "Le téléphone " and "[a sonné|passe-compose]".
-const cut = (option) => {
-  const at = Math.max(0, option.indexOf("["));
-  return [option.slice(0, at), option.slice(at)];
-};
 
 // The question the video answers: its two forms, each with its sign. In landscape the
 // signs stand on one line of time under the forms.
 function Wide({ scene, whenSaid, frames, look, room }) {
-  const size = choiceSize(scene.options.map(unbrokenText), choiceRoom(look, room.height));
+  const size = bigSize(scene, look);
   return (
     <>
       <Choice look={look} height={room.height}>
@@ -41,37 +35,27 @@ function Wide({ scene, whenSaid, frames, look, room }) {
 }
 
 // In portrait each form has its own stretch of time beside its last words, up to the edge of
-// the panel. The words take this part of the width at most, then a space.
-const WORDS = 0.56;
+// the panel, after a space.
 const SPACE = 40;
 
-function Tall({ scene, whenSaid, frames, look }) {
+function Tall({ scene, whenSaid, frames, look, room }) {
   const { panel } = look;
-  const height = panel.bottom - panel.top - 2 * panel.padding;
-  const room = choiceRoom(look, height);
-  const line = { ...room, height: room.height / 2 };
-  const size = Math.min(
-    ...scene.options.flatMap((option) => {
-      const [before, after] = cut(option);
-      return [
-        fitText(plainText(before).trim(), line),
-        fitText(unbrokenText(after), { ...line, width: room.width * WORDS }),
-      ];
-    }),
-  );
+  const size = bigSize(scene, look);
   const left = room.width * WORDS + SPACE;
   const right = room.width - left;
   return (
-    <Choice look={look} height={height}>
+    <Choice look={look} height={hookHeight(look)}>
       {scene.options.map((option) => {
-        const [before, after] = cut(option);
+        const [before, after] = cutOption(option);
         const said = whenSaid(option);
         const tense = tenseOf(option);
         return (
           <Big key={option} size={size}>
             {before && <div>{plainText(before)}</div>}
             <div style={{ position: "relative" }}>
-              <Marked show={after} startAt={(offset) => said(before.length + offset)} />
+              <div style={{ width: room.width * WORDS }}>
+                <Marked show={after} startAt={(offset) => said(before.length + offset)} />
+              </div>
               {tense && (
                 <Time style={{ left, right: -panel.padding, bottom: "50%" }}>
                   <Sign

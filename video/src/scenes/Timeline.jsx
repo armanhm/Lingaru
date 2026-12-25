@@ -1,9 +1,10 @@
-import { fitText } from "../fit.mjs";
+import { bigSize } from "../layout.mjs";
 import { Big } from "../parts/Big.jsx";
 import { Marked } from "../parts/Marked.jsx";
 import { Sign, Time } from "../parts/Time.jsx";
-import { parseMarks, unbrokenText } from "../script/marks.mjs";
+import { parseMarks } from "../script/marks.mjs";
 import { momentOf } from "../script/timeline.mjs";
+import { tenses } from "../theme.mjs";
 
 // The frame at which the first words of a tense are said.
 function whenSaid(scene, lines, tense) {
@@ -21,7 +22,7 @@ export function Timeline({ frames, scene, lines, look, room }) {
   return (
     <>
       <Big
-        size={fitText(unbrokenText(scene.show), { ...room, max: 168 })}
+        size={bigSize(scene, look)}
         style={{ position: "absolute", left: padding, top: padding - 28, width: room.width }}
       >
         <Marked show={scene.show} startAt={(offset) => momentOf(lines, offset)} />
@@ -32,14 +33,14 @@ export function Timeline({ frames, scene, lines, look, room }) {
           tense="imparfait"
           look={look}
           start={whenSaid(scene, lines, "imparfait")}
-          label={scene.bar}
+          label={tenses.imparfait.name}
         />
         <Sign
           until={frames}
           tense="passe-compose"
           look={look}
           start={whenSaid(scene, lines, "passe-compose")}
-          label={scene.point}
+          label={tenses["passe-compose"].name}
         />
       </Time>
     </>

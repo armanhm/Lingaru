@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseMarks, plainText, unbrokenText } from "./marks.mjs";
+import { markDifference, parseMarks, plainText, unbrokenText } from "./marks.mjs";
 
 test("a mark takes the scene's tense when it names none", () => {
   assert.deepEqual(parseMarks("Il pleuv[ait].", "imparfait"), [
@@ -30,6 +30,20 @@ test("plainText is the sentence as it is read", () => {
 
 test("unbrokenText holds each mark together, as it is drawn", () => {
   assert.equal(unbrokenText("Nous [avons attendu|passe-compose] le bus."), "Nous avons\u00a0attendu le bus.");
+});
+
+test("markDifference marks what differs, and leaves both ends that are the same", () => {
+  const marked = (...options) => markDifference(options, "imparfait");
+  assert.deepEqual(marked("Claire dormait", "Claire a dormi"), [
+    "Claire [dormait|imparfait]",
+    "Claire [a dormi|imparfait]",
+  ]);
+  assert.deepEqual(marked("Nous mangions au restaurant", "Nous avons mangé au restaurant"), [
+    "Nous [mangions|imparfait] au restaurant",
+    "Nous [avons mangé|imparfait] au restaurant",
+  ]);
+  assert.deepEqual(marked("Il dort", "Il dort bien"), ["Il [dort|imparfait]", "Il [dort bien|imparfait]"]);
+  assert.deepEqual(marked("Non", "Oui"), ["[Non|imparfait]", "[Oui|imparfait]"]);
 });
 
 for (const [name, show, message] of [

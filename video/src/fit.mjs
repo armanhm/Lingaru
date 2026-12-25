@@ -32,6 +32,10 @@ export function countLines(text, width, size) {
   return lines;
 }
 
+// Whether `text` fits in its room at the smallest size allowed.
+export const fits = (text, { width, height }) =>
+  countLines(text, width, MIN_TEXT) * MIN_TEXT * LINE_HEIGHT <= height;
+
 // How much smaller text may get to take one line fewer.
 const WORTH_A_LINE = 0.72;
 

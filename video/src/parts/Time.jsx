@@ -11,8 +11,6 @@ const FALL = 9;
 const HEIGHT = 150;
 // The time a sign takes to be drawn and to settle.
 const DRAWN = 40;
-// Room to keep free above the line of time for a point and its label.
-export const ABOVE = 150;
 
 // Where the point lands when nothing else decides it.
 const MOMENT = 0.68;

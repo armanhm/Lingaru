@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
-import { countLines } from "../fit.mjs";
-import { OWN_CAPTION, SHAPES } from "../theme.mjs";
+import { countLines, fits } from "../fit.mjs";
+import { bigTexts, contextFits, looksOf } from "../layout.mjs";
+import { MIN_TEXT, OWN_CAPTION, SHAPES } from "../theme.mjs";
 import { parseMarks, plainText, TENSES } from "./marks.mjs";
 
 const GRAMMAR = new URL("../../../data/grammar_booster_fr.json", import.meta.url);
@@ -27,7 +28,7 @@ const SCENE_TYPES = {
   hook: { options: OPTIONS },
   rule: { tense: TENSE },
   example: { tense: TENSE, show: TEXT, translation: TEXT },
-  timeline: { show: TEXT, bar: TEXT, point: TEXT },
+  timeline: { show: TEXT },
   question: {
     context: OPTIONAL_TEXT,
     options: OPTIONS,
@@ -39,8 +40,8 @@ const SCENE_TYPES = {
   outro: {},
 };
 
-// Figure dash to horizontal bar, and the minus sign.
-const DASH = /[\u2012-\u2015\u2212]/;
+// Figure dash to horizontal bar, the minus sign, and hyphens that do not join two words.
+const DASH = /[\u2012-\u2015\u2212]|--|(^|\s)-(\s|$)/;
 const EMOJI = /\p{Extended_Pictographic}|\p{Regional_Indicator}|\u20E3/u;
 const isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 
@@ -67,12 +68,18 @@ function fieldErrors(object, fields) {
 // The marks of a text shown on screen; an error goes to `errors`.
 function readMarks(errors, field, text, tense) {
   try {
-    return { said: plainText(text), marked: parseMarks(text, tense).some((piece) => piece.tense) };
+    const marked = new Set(parseMarks(text, tense).flatMap((piece) => piece.tense ?? []));
+    return { said: plainText(text), marked };
   } catch (error) {
     errors.push(`"${field}": ${error.message}`);
     return null;
   }
 }
+
+// These words in a text, whole: "Il mange" is not in "Il mangeait".
+const wordsIn = (words) =>
+  new RegExp(`(?<![\\p{L}\\p{N}])${words.replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&")}(?![\\p{L}\\p{N}])`, "giu");
+const says = (text, words) => wordsIn(words).test(text);
 
 // A caption with more lines than its shape has room for would run into the part of the
 // picture that the social apps cover.
@@ -99,26 +106,52 @@ function sceneErrors(scene) {
   if (scene.show) {
     const read = readMarks(errors, "show", scene.show, scene.tense);
     if (read && read.said !== spoken) errors.push(`"show" reads "${read.said}" but the voice says "${spoken}"`);
-    if (read && !read.marked) errors.push('"show" marks no word: put the key words in brackets');
+    if (read?.marked.size === 0) errors.push('"show" marks no word: put the key words in brackets');
+    else if (read && type === "timeline" && read.marked.size < TENSES.length) {
+      errors.push('"show" must mark both tenses');
+    }
   }
   if (scene.context) {
     const words = scene.context.replace(/(\u2026|\.{3})$/, "").trim();
     if (!words) errors.push('"context" has no words');
-    else if (!spoken.toLowerCase().includes(words.toLowerCase())) {
+    else if (!says(spoken, words)) {
       errors.push(`"context" reads "${words}" but the voice does not say it`);
     }
   }
   if (scene.options) {
     // A hook marks its two forms; a question must not give its answer away.
-    const said = scene.options.map((option) =>
-      type === "hook" ? readMarks(errors, "options", option)?.said : option,
-    );
+    const said = scene.options.map((option) => {
+      if (type !== "hook") return option;
+      const read = readMarks(errors, "options", option);
+      if (read?.marked.size === 0) errors.push(`option "${option}" marks no word: put the key words in brackets`);
+      return read?.said;
+    });
     for (const option of said) {
-      if (option && !spoken.toLowerCase().includes(option.toLowerCase())) {
+      if (option && !says(spoken, option)) {
         errors.push(`option "${option}" is not in what the voice says`);
       }
     }
     if (said[0] && said[0] === said[1]) errors.push("the two options are the same");
+  }
+  if (scene.answerLines) {
+    const right = scene.options[scene.answer];
+    const wrong = scene.options[1 - scene.answer];
+    const answer = scene.answerLines.join(" ");
+    // One option may contain the other, so the right one is taken out first.
+    const rest = answer.replace(wordsIn(right), "\n");
+    if (rest === answer) errors.push(`"answerLines" must say "${right}", the right option`);
+    else if (says(rest, wrong)) errors.push(`"answerLines" says "${wrong}", the wrong option`);
+  }
+  if (errors.length > 0) return errors;
+
+  // What is left to know: whether it all fits in both shapes.
+  const looks = looksOf(type);
+  if (scene.context && !looks.every((look) => contextFits(scene, look))) {
+    errors.push('"context" is too long: it has one line');
+  }
+  const tooLong = looks.flatMap((look) => bigTexts(scene, look).filter(({ text, ...room }) => !fits(text, room)));
+  for (const text of new Set(tooLong.map((big) => big.text.replaceAll("\u00a0", " ")))) {
+    errors.push(`"${text}" does not fit, even at ${MIN_TEXT} px: make it shorter`);
   }
   return errors;
 }

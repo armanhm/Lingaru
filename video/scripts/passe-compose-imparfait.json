@@ -39,9 +39,7 @@
     {
       "type": "timeline",
       "lines": ["Je lisais quand le téléphone a sonné."],
-      "show": "Je [lisais|imparfait] quand le téléphone [a sonné|passe-compose].",
-      "bar": "imparfait",
-      "point": "passé composé"
+      "show": "Je [lisais|imparfait] quand le téléphone [a sonné|passe-compose]."
     },
     {
       "type": "question",

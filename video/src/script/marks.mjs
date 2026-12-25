@@ -27,6 +27,25 @@ export function parseMarks(show, defaultTense = null) {
   return pieces;
 }
 
+// The two options of a question with a mark on what differs, usually the verb. The words
+// they share at the start and at the end stay outside it.
+export function markDifference(options, tense) {
+  const [a, b] = options.map((option) => option.split(" "));
+  // At least one word of each is left to mark.
+  const most = Math.min(a.length, b.length) - 1;
+  const shared = (limit, isSame) => {
+    let count = 0;
+    while (count < limit && isSame(count)) count += 1;
+    return count;
+  };
+  const start = shared(most, (i) => a[i] === b[i]);
+  const end = shared(most - start, (i) => a.at(-1 - i) === b.at(-1 - i));
+  return [a, b].map((words) => {
+    const marked = `[${words.slice(start, words.length - end).join(" ")}|${tense}]`;
+    return [...words.slice(0, start), marked, ...words.slice(words.length - end)].join(" ");
+  });
+}
+
 // The same sentence without its brackets, as it is said.
 export function plainText(show) {
   return parseMarks(show, TENSES[0])

@@ -50,7 +50,7 @@ The lesson texts stay as they are. This is not a content overhaul.
    - If Gemini fails, the command stops and says so. It never falls back to the app's other voice (gTTS), because a video must not change voice halfway.
    - It runs on the computer, not in Docker (the container does not see `video/`). The app's own audio does not change.
 3. **Timings.** Scene lengths come from the measured lines plus the pauses. Nobody types frame numbers.
-4. **Render.** `npm run render -- <slug>` in `video/` checks the script, then writes `video/out/<slug>-16x9.mp4`, `<slug>-9x16.mp4` and a cover image for each. A `stills` command writes one image per scene in both shapes, and works before any voice exists, with assumed lengths.
+4. **Render.** `npm run render -- <slug>` in `video/` checks the script, then writes `video/out/<slug>-16x9.mp4`, `<slug>-9x16.mp4` and a cover image for each. It brings the voice to about -14 LUFS, the level of the social apps, with a true peak under -1 dB: one gain per line, so the voice cannot pump. A `stills` command writes one image per scene in both shapes, and works before any voice exists, with assumed lengths.
 
 The code is in a new top-level folder, `video/`, with its own `package.json`. The app does not depend on it. Voice files and rendered videos are not committed. Because a voice line cannot be made again exactly, an approved video is copied with its voice files to `.private/videos/<slug>/` on the owner's computer, which is also ignored by git.
 

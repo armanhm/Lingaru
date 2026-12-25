@@ -53,7 +53,7 @@
 | `hook` | `options` (2 strings) |
 | `rule` | `tense` (`imparfait` or `passe-compose`) |
 | `example` | `tense`, `show`, `translation` |
-| `timeline` | `show`, `bar`, `point` (short labels) |
+| `timeline` | `show` (the labels of the signs come from the theme) |
 | `question` | `options` (2), `answer` (0 or 1), `answerTense`, `think` (seconds, 3), `answerLines` |
 | `outro` | none |
 

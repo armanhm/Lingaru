@@ -1,4 +1,4 @@
-import { fitText } from "../fit.mjs";
+import { bigSize } from "../layout.mjs";
 import { Big } from "../parts/Big.jsx";
 import { Sign, Time } from "../parts/Time.jsx";
 import { tenses } from "../theme.mjs";
@@ -10,7 +10,7 @@ export function Rule({ frames, scene, look, room }) {
   return (
     <>
       <Big
-        size={fitText(name, { ...room, max: 240 })}
+        size={bigSize(scene, look)}
         colour={colour}
         style={{ position: "absolute", left: padding, top: padding - 24, width: room.width, lineHeight: 1.1 }}
       >

@@ -33,8 +33,8 @@ refuses("an unknown field in a scene", (s, first) => (first("example").translato
 refuses("an unknown field at the top", (s) => (s.levl = "B1"), /^passe-compose-imparfait: unknown field "levl"/);
 refuses("a missing field", (s, first) => delete first("example").translation,
   /^passe-compose-imparfait, scene 3 \(example\): "translation" is missing/);
-refuses("an empty field", (s, first) => (first("timeline").bar = " "),
-  /^passe-compose-imparfait, scene 6 \(timeline\): "bar" must be/);
+refuses("an empty field", (s, first) => (first("example").translation = " "),
+  /^passe-compose-imparfait, scene 3 \(example\): "translation" must be/);
 refuses("an empty title", (s) => (s.title = ""), /^passe-compose-imparfait: "title" must be/);
 refuses("no scenes", (s) => (s.scenes = []), /^passe-compose-imparfait: "scenes" must be/);
 refuses("a scene that says nothing", (s, first) => (first("outro").lines = []),
@@ -54,6 +54,9 @@ refuses("three options", (s, first) => first("question").options.push("Claire"),
 refuses("an em-dash", (s, first) => (first("outro").lines[0] = "Lingaru \u2014 la suite."),
   /scene 8 \(outro\): "lines" has a dash/);
 refuses("an en-dash", (s) => (s.title = "Imparfait \u2013 suite"), /^passe-compose-imparfait: "title" has a dash/);
+refuses("a hyphen used as a dash", (s, first) => (first("outro").lines[0] = "Lingaru - la suite."),
+  /scene 8 \(outro\): "lines" has a dash/);
+refuses("a double hyphen used as a dash", (s) => (s.title = "Imparfait -- suite"), /"title" has a dash/);
 refuses("an emoji", (s, first) => (first("example").translation = "The phone rang \u{1F4DE}"),
   /scene 3 \(example\): "translation" has an emoji/);
 refuses("a flag emoji", (s) => (s.title = "\u{1F1EB}\u{1F1F7}"), /"title" has an emoji/);
@@ -89,6 +92,58 @@ refuses("a context that is only an ellipsis", (s, first) => (first("question").c
   /scene 7 \(question\): "context" has no words/);
 refuses("a context outside a question", (s, first) => (first("outro").context = "Retrouve"),
   /scene 8 \(outro\): unknown field "context"/);
+
+refuses("a context longer than one line",
+  (s, first) => {
+    first("question").lines = ["À toi. Quand Paul est enfin arrivé hier soir, Claire dormait ou Claire a dormi ?"];
+    first("question").context = "Quand Paul est enfin arrivé hier soir\u2026";
+  },
+  /scene 7 \(question\): "context" is too long: it has one line/);
+
+refuses("an answer that gives the other option", (s, first) => (first("question").answer = 1),
+  /scene 7 \(question\): "answerLines" must say "Claire a dormi", the right option/);
+refuses("an answer that says both options",
+  (s, first) => (first("question").answerLines = ["Claire dormait, et pas : Claire a dormi."]),
+  /scene 7 \(question\): "answerLines" says "Claire a dormi", the wrong option/);
+refuses("an option that is only the start of a word that is said",
+  (s, first) => (first("question").options[1] = "Claire a dorm"),
+  /scene 7 \(question\): option "Claire a dorm" is not in what the voice says/);
+refuses("a timeline that marks one tense",
+  (s, first) => (first("timeline").show = "Je [lisais|imparfait] quand le téléphone a sonné."),
+  /scene 6 \(timeline\): "show" must mark both tenses/);
+refuses("a timeline that names its own labels", (s, first) => (first("timeline").bar = "passé composé"),
+  /scene 6 \(timeline\): unknown field "bar"/);
+refuses("a hook option with nothing marked", (s, first) => (first("hook").options[1] = "Le téléphone a sonné"),
+  /scene 1 \(hook\): option "Le téléphone a sonné" marks no word/);
+
+// A question with these two options, the first being right.
+const asking = (a, b) => (s, first) =>
+  Object.assign(first("question"), {
+    context: undefined,
+    lines: [`À toi. ${a} ou`, `${b} ?`],
+    options: [a, b],
+    answerLines: [`${a}.`],
+  });
+
+test("one option may start like the other", () => {
+  assert.deepEqual(errorsAfter(asking("Il mangeait", "Il mange")), []);
+  assert.deepEqual(errorsAfter(asking("Claire dort encore", "Claire dort")), []);
+});
+
+test("options may be long when what differs is short", () => {
+  assert.deepEqual(errorsAfter(asking("Nous mangions au restaurant", "Nous avons mangé au restaurant")), []);
+});
+
+refuses("options that cannot be drawn big enough",
+  asking("Nous mangions au restaurant", "Nous avons pris le petit déjeuner chez les voisins"),
+  /scene 7 \(question\): "Nous avons pris .* chez les voisins" does not fit, even at 44 px/);
+refuses("a sentence that cannot be drawn big enough",
+  (s, first) => {
+    const words = "Je lisais tranquillement dans le jardin ".repeat(13).trim();
+    first("example").lines = [words];
+    first("example").show = words.replace("lisais", "lis[ais]");
+  },
+  /scene 3 \(example\): "Je lisais .*" does not fit, even at 44 px/);
 
 test("a question may have a context, in the words of the voice, or none", () => {
   for (const context of ["Quand Paul est arrivé\u2026", "quand Paul est arrivé...", undefined]) {

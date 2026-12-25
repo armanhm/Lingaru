@@ -1,7 +1,7 @@
 # The first page as a dashboard: design
 
 Date: 2026-12-24. Status: draft, waiting for the owner's approval.
-Pictures: `docs/design/mockups/2026-12-24-dashboard/` (day, first week, night, phone; sample numbers). Where they differ from the text, the text wins: no dotted ring in the compass, pale weeks on the path, steps in the session card, nothing cut off on the phone.
+Pictures: `docs/design/mockups/2026-12-24-dashboard/` (day, first week, night, phone; sample numbers). Where they differ from the text, the text wins: no dotted ring in the compass, and squares only from the first day of practice.
 
 ## Intent
 
@@ -46,7 +46,7 @@ The old dashboard looked rich, but its compass, exam scores and mistakes were in
 **1. Greeting.** As today: a greeting for the time of day, and one line with the most useful fact, chosen by simple rules. In the last three days before an exam the line is only encouraging, never "needs practice".
 
 **2. The path.** A line across the sky, from left to right in **time**, that is **drawn by practice**.
-- Weeks with practice are a solid blue line. Weeks without are a thin pale line. So a quiet year does not look like progress, and today's session really adds its piece.
+- Weeks with practice are a solid blue line. Weeks without are a thin pale line. In the first two months it goes by day instead of by week. So a quiet year does not look like progress, and today's session really adds its piece.
 - It starts on the first day of practice, with "Start", or with the level the learner gave ("B1, your start"). That level can be changed in Settings and has no date, so it is never shown as proven.
 - It goes on dotted from "You, today" to the goal. The goal is the TCF target when one is set, otherwise the target level, with a link to change it. When the exam tests already show the goal in all four skills, the path says so and invites a new goal.
 - With an exam date, the goal sits at that date. Without one, "today" stands at two fifths of the line and the goal says "Your goal", with a link to add a date. After the date has passed, the path asks for the next one.

@@ -83,7 +83,7 @@ Quiz question kinds. Every question has `kind` and `prompt` (≤ 400), plus an o
 
 ### 4. Rendering (frontend)
 
-`MessageBlocks.jsx` maps `type` to a component. An unknown type renders nothing.
+`MessageBlocks.jsx` maps `type` to a component. An unknown type renders nothing. Each card sits in its own `CardBoundary.jsx`: one that breaks shows a short line in its place, and the text and the other cards stay.
 
 | `type` | Component | Behaviour |
 |---|---|---|

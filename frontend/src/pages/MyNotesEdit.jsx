@@ -135,6 +135,11 @@ function MarkdownToolbar({ textareaRef, value, setValue, noteId, onAIResult, onA
   const aiButtonRef = useRef(null);
   const aiMenuRef = useRef(null);
 
+  // The menu and its items go away; a focus in it goes to the menu's button.
+  const leaveAiMenu = () => {
+    if (aiMenuRef.current?.contains(document.activeElement)) aiButtonRef.current?.focus();
+  };
+
   useEffect(() => {
     if (!aiOpen) return undefined;
     const onDocDown = (e) => {
@@ -148,7 +153,9 @@ function MarkdownToolbar({ textareaRef, value, setValue, noteId, onAIResult, onA
       }
     };
     const onKey = (e) => {
-      if (e.key === "Escape") setAiOpen(false);
+      if (e.key !== "Escape") return;
+      leaveAiMenu();
+      setAiOpen(false);
     };
     document.addEventListener("mousedown", onDocDown);
     document.addEventListener("keydown", onKey);
@@ -162,6 +169,7 @@ function MarkdownToolbar({ textareaRef, value, setValue, noteId, onAIResult, onA
 
   const runAction = async (actionKey) => {
     if (aiDisabled || aiLoadingAction) return;
+    leaveAiMenu();
     setAiLoadingAction(actionKey);
     try {
       // The server runs the action on its stored copy, so persist local edits first.

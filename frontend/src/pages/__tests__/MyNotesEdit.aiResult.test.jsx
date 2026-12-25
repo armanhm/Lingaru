@@ -99,7 +99,9 @@ describe("The AI's answer to a note", () => {
     await theAnswerComes();
     const buttons = within(answer()).getAllByRole("button");
     expect(buttons).toHaveLength(4);
-    for (const el of [...buttons, buttons[0]]) {
+    // The two texts are stops too: long ones scroll, and the arrow keys do that.
+    const texts = [words.original, words.aiResult].map((name) => within(answer()).getByRole("region", { name }));
+    for (const el of [buttons[0], ...texts, ...buttons.slice(1), buttons[0]]) {
       await user.tab();
       expect(el).toHaveFocus();
     }
@@ -132,6 +134,29 @@ describe("The AI's answer to a note", () => {
     expect(answer()).toHaveFocus();
     await user.keyboard("{Escape}");
     expect(answer()).toBeNull();
+  });
+
+  it("asked for with the keyboard, it gives the focus back to the AI button, and so does Escape in the menu", async () => {
+    const user = await askForSummary();
+    await theAnswerComes();
+    await user.keyboard("{Escape}");
+    const opener = screen.getByRole("button", { name: words.aiButton });
+    opener.focus();
+    await user.keyboard("{Enter}");
+    await user.tab();
+    expect(screen.getByRole("menu")).toContainElement(document.activeElement);
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(opener).toHaveFocus();
+
+    await user.keyboard("{Enter}");
+    await user.tab();
+    await user.keyboard("{Enter}");
+    await waitFor(() => expect(runMyNoteAIAction).toHaveBeenCalledTimes(2));
+    await theAnswerComes();
+    expect(answer()).toHaveFocus();
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(opener).toHaveFocus());
   });
 
   it("a press beside it discards it, a press inside does not; Replace and Insert below still work", async () => {

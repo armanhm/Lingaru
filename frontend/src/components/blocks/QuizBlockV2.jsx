@@ -176,10 +176,11 @@ function MatchingAnswer({ question, answer, onChange, locked }) {
             <span className="text-[13.5px] font-semibold text-surface-900 dark:text-surface-50 flex-1">
               {pair.left}
             </span>
-            <svg className="w-3 h-3 text-surface-400" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
+            <svg className="w-3 h-3 text-surface-500 dark:text-surface-400" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
             </svg>
             <select
+              aria-label={pair.left}
               value={chosen ?? ""}
               disabled={locked}
               onChange={(e) => {
@@ -218,6 +219,7 @@ function ShortAnswer({ question, answer, onChange, locked }) {
         disabled={locked}
         onChange={(e) => onChange(e.target.value)}
         placeholder="Tapez votre réponse…"
+        aria-label="Ta réponse"
         className={`w-full rounded-xl border-2 px-3 py-2.5 text-[14px] font-sans bg-white dark:bg-surface-900 transition-colors focus-ring disabled:opacity-90 ${
           locked
             ? ok
@@ -249,6 +251,8 @@ function OptionButton({ letter, label, selected, disabled, onClick, tone, checkb
 
   return (
     <button
+      type="button"
+      aria-pressed={selected}
       onClick={onClick}
       disabled={disabled}
       className={`group relative flex items-start gap-2.5 px-3 py-2.5 rounded-xl text-left text-[13.5px] transition-all border-2 focus-ring ${stateClass}`}
@@ -325,10 +329,10 @@ export default function QuizBlockV2({ block }) {
       <div className="not-prose rounded-2xl border border-surface-200 dark:border-surface-700 bg-surface-50/60 dark:bg-surface-900/60 overflow-hidden">
         <div className={`px-5 py-4 bg-linear-to-br ${toneClasses} text-white`}>
           <div className="flex items-baseline justify-between gap-3">
-            <p className="text-[10px] uppercase tracking-[0.14em] font-semibold opacity-90">
+            <p className="text-[11px] uppercase tracking-[0.14em] font-semibold opacity-90">
               Quiz terminé
             </p>
-            <p className="text-[10px] font-mono uppercase tracking-[0.14em] opacity-80">
+            <p className="text-[11px] font-mono uppercase tracking-[0.14em] opacity-80">
               {score}/{questions.length}
             </p>
           </div>
@@ -368,10 +372,10 @@ export default function QuizBlockV2({ block }) {
       {/* Header */}
       <div className="px-5 py-3 border-b border-surface-100 dark:border-surface-800 bg-white/60 dark:bg-surface-800/60">
         <div className="flex items-baseline justify-between gap-3">
-          <p className="text-[10px] uppercase tracking-[0.14em] font-semibold text-primary-600 dark:text-primary-400">
+          <p className="text-[11px] uppercase tracking-[0.14em] font-semibold text-primary-600 dark:text-primary-400">
             Quiz · {kindLabel(q.kind)}
           </p>
-          <p className="text-[10px] font-mono uppercase tracking-[0.14em] text-surface-500 dark:text-surface-400">
+          <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-surface-500 dark:text-surface-400">
             {idx + 1} / {total}
           </p>
         </div>
@@ -453,7 +457,7 @@ export default function QuizBlockV2({ block }) {
             className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-[12px] font-bold transition-all ${
               isAnswered(q, answer)
                 ? "bg-linear-to-br from-primary-600 to-purple-700 text-white shadow-xs hover:shadow-glow-primary active:scale-95 focus-ring"
-                : "bg-surface-100 dark:bg-surface-800 text-surface-400 dark:text-surface-500 cursor-not-allowed"
+                : "bg-surface-100 dark:bg-surface-800 text-surface-500 dark:text-surface-400 cursor-not-allowed"
             }`}
           >
             Vérifier

@@ -1,16 +1,31 @@
 import { useState, useEffect } from "react";
+import { useAuth } from "../../../contexts/AuthContext";
 import { getGrammarTopic } from "../../../api/grammar";
 import InlineRoundWidget from "../InlineRoundWidget";
+
+const isText = (value) => typeof value === "string" && value.trim() !== "";
+
+// The server sends each example as { fr, en }. One without a sentence in the
+// language being learned, or of another shape, is left out.
+function readExamples(examples, lang, other) {
+  if (!Array.isArray(examples)) return [];
+  return examples
+    .filter((ex) => isText(ex?.[lang]))
+    .slice(0, 2)
+    .map((ex) => ({ text: ex[lang], translation: isText(ex[other]) ? ex[other] : null }));
+}
 
 /**
  * Inline grammar topic card: read-only summary of a grammar concept the
  * agent references (e.g. "le subjonctif présent"). Agent passes
- * config.slug; we fetch the topic and surface title + overview + first
+ * config.slug; we fetch the topic and surface title + summary + first
  * couple of examples. Tap "Faire l'exercice →" to start the actual drill.
  *
  * No agent slug → display a hint that the agent needs to be explicit.
  */
 export default function GrammarTopicInline({ config = {} }) {
+  const { user } = useAuth();
+  const [lang, other] = user?.target_language === "en" ? ["en", "fr"] : ["fr", "en"];
   const slug = config.slug || null;
   const [topic, setTopic] = useState(null);
   // The slug whose request has answered: until then the card is loading.
@@ -29,7 +44,7 @@ export default function GrammarTopicInline({ config = {} }) {
   }, [slug]);
 
   const empty = !topic && !loading;
-  const examples = topic?.examples?.slice(0, 2) || [];
+  const examples = readExamples(topic?.examples, lang, other);
 
   return (
     <InlineRoundWidget
@@ -46,22 +61,22 @@ export default function GrammarTopicInline({ config = {} }) {
           <h3 className="text-[16px] font-extrabold text-surface-900 dark:text-surface-50 leading-tight">
             {topic.title}
           </h3>
-          {topic.level && (
-            <span className="inline-block text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-sm bg-surface-100 dark:bg-surface-800 text-surface-600 dark:text-surface-400">
-              {topic.level}
+          {topic.cefr_level && (
+            <span className="inline-block text-[11px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-sm bg-surface-100 dark:bg-surface-800 text-surface-600 dark:text-surface-400">
+              {topic.cefr_level}
             </span>
           )}
-          {topic.overview && (
+          {topic.summary && (
             <p className="text-[13px] text-surface-700 dark:text-surface-300 leading-snug">
-              {topic.overview}
+              {topic.summary}
             </p>
           )}
           {examples.length > 0 && (
             <ul className="text-[12.5px] text-surface-600 dark:text-surface-400 space-y-0.5 pl-3 list-disc">
               {examples.map((ex, i) => (
                 <li key={i}>
-                  <span className="italic text-surface-900 dark:text-surface-100">{ex.french || ex.text || ex}</span>
-                  {ex.english && <span>: {ex.english}</span>}
+                  <span lang={lang} className="italic text-surface-900 dark:text-surface-100">{ex.text}</span>
+                  {ex.translation && <span lang={other} className="block">{ex.translation}</span>}
                 </li>
               ))}
             </ul>

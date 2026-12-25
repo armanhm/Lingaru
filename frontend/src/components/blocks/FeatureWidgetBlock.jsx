@@ -57,7 +57,7 @@ function WidgetCard({ title, ctaTo, ctaLabel, children }) {
     <div className="rounded-2xl border border-surface-200 dark:border-surface-700 bg-white dark:bg-surface-900 overflow-hidden shadow-xs">
       <div className="mode-grad-band h-1" />
       <div className="px-4 py-3 border-b border-surface-100 dark:border-surface-800 flex items-center justify-between gap-3">
-        <p className="text-[10px] uppercase tracking-[0.14em] font-semibold text-surface-500 dark:text-surface-400">
+        <p className="text-[11px] uppercase tracking-[0.14em] font-semibold text-surface-500 dark:text-surface-400">
           {title}
         </p>
         {ctaTo && (
@@ -146,7 +146,7 @@ function NewsWidget({ config, title }) {
               {article.summary}
             </p>
           )}
-          <p className="text-[10.5px] uppercase tracking-[0.12em] font-semibold text-surface-400 dark:text-surface-500 mt-1.5">
+          <p className="text-[11px] uppercase tracking-[0.12em] font-semibold text-surface-500 dark:text-surface-400 mt-1.5">
             {article.source_name || article.topic} · {article.read_minutes || 1} min
           </p>
         </Link>

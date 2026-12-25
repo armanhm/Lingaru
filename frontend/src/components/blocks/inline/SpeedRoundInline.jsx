@@ -73,7 +73,7 @@ export default function SpeedRoundInline() {
             <span className="px-3 py-1.5 rounded-lg bg-surface-100 dark:bg-surface-800 text-[16px] font-bold text-surface-900 dark:text-surface-50">
               {question.french}
             </span>
-            <span className="text-surface-400">=</span>
+            <span className="text-surface-500 dark:text-surface-400">=</span>
             <span className={`px-3 py-1.5 rounded-lg text-[16px] font-bold ${
               picked
                 ? question.isCorrect

@@ -39,17 +39,14 @@ TYPO_MIN_LENGTH = 4
 # Typed grammar answers: any final stop is dropped, not only . ! ? and …
 _FINAL_STOPS = _FINAL_PUNCTUATION + ",;:"
 # Words an accent turns into another word. Read both ways: "a" for "à" and "à" for "a".
-ACCENT_PAIRS = tuple(
-    {bare, accented}
-    for bare, accented in (
-        ("a", "à"),
-        ("ou", "où"),
-        ("la", "là"),
-        ("du", "dû"),
-        ("sur", "sûr"),
-        ("des", "dès"),
-    )
-)
+ACCENT_PAIRS = {
+    ("a", "à"),
+    ("ou", "où"),
+    ("la", "là"),
+    ("du", "dû"),
+    ("sur", "sûr"),
+    ("des", "dès"),
+}
 # The endings where é against e is another form: mangé, mangés, mangée, mangées.
 E_ENDINGS = ("e", "es", "ee", "ees")
 
@@ -132,17 +129,27 @@ class Verdict(NamedTuple):
     spelling: str | None = None
 
 
-def _accent_changes_word(given: str, expected: str) -> bool:
-    """Whether two words that differ only by accents are two different words or forms."""
-    if given == expected:
-        return False
-    if {given, expected} in ACCENT_PAIRS:
+def _adds_accent(accented: str, bare: str) -> bool:
+    """Whether `accented` is `bare` with an accent that makes another word or form.
+    The two are the same word but for their accents."""
+    if (bare, accented) in ACCENT_PAIRS:
         return True
-    bare = strip_accents(expected)
+    letters = strip_accents(bare)
     return any(
-        bare.endswith(ending) and {given[-len(ending)], expected[-len(ending)]} == {"e", "é"}
+        letters.endswith(ending) and accented[-len(ending)] == "é" and bare[-len(ending)] == "e"
         for ending in E_ENDINGS
     )
+
+
+def _another_word(given: str, expected: str) -> bool:
+    """Whether two words that differ only by accents are two different words or forms.
+
+    In a hyphenated word only an accent the learner added counts, in any of its parts
+    ("arrivé-t-il" for "arrive-t-il"); one left out makes no other word there ("la-bas")."""
+    if "-" in expected:
+        parts = zip(given.split("-"), expected.split("-"), strict=True)
+        return any(_adds_accent(g, e) for g, e in parts)
+    return _adds_accent(given, expected) or _adds_accent(expected, given)
 
 
 def _same_but_accents(given: str, expected: str) -> bool:
@@ -151,30 +158,28 @@ def _same_but_accents(given: str, expected: str) -> bool:
     if strip_accents(given) != strip_accents(expected):
         return False
     pairs = zip(re.split(r"[ ']", given), re.split(r"[ ']", expected), strict=True)
-    return not any(_accent_changes_word(g, e) for g, e in pairs)
+    return not any(_another_word(g, e) for g, e in pairs)
 
 
 def _grammar_key(text: str) -> str:
     return normalize(text).rstrip(_FINAL_STOPS)
 
 
-def _match_blanks(given: str, blanks: list[str]) -> Verdict:
-    """An answer in several blanks ("ne, pas"): every word is there, in any order."""
-    words = [w for w in re.split(r"[, ]+", given) if w]
-    exact = True
-    for blank in blanks:
-        found = blank if blank in words else None
-        if found is None:
-            exact = False
-            found = next((w for w in words if _same_but_accents(w, blank)), None)
-        if found is None:
-            return Verdict(False)
-        words.remove(found)
-    return Verdict(True, None if exact else ", ".join(blanks))
+def _as_list(key: str) -> str | None:
+    """A list of single words ("ne, pas") as its words, one space apart; None for any
+    other text, such as a sentence with a comma."""
+    parts = [part.strip() for part in key.split(",")]
+    if len(parts) < 2 or any(not part or " " in part for part in parts):
+        return None
+    return " ".join(parts)
 
 
 def _match_typed(given: str, expected: str) -> Verdict:
     key, wanted = _grammar_key(given), _grammar_key(expected)
+    words = _as_list(wanted)
+    if words is not None:
+        # The same words in the same order, split by spaces or commas, and nothing else.
+        key, wanted = " ".join(re.split(r"[, ]+", key)), words
     if not key:
         return Verdict(False)
     if key == wanted:
@@ -182,9 +187,6 @@ def _match_typed(given: str, expected: str) -> Verdict:
     if _same_but_accents(key, wanted):
         shown = unicodedata.normalize("NFC", expected).strip()
         return Verdict(True, shown.rstrip(_FINAL_STOPS))
-    blanks = [part.strip() for part in wanted.split(",")]
-    if len(blanks) > 1 and all(b and " " not in b for b in blanks):
-        return _match_blanks(key, blanks)
     return Verdict(False)
 
 

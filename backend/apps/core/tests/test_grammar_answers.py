@@ -89,15 +89,33 @@ CASES = [
     ("Va-t-il a Paris ?", "Va-t-il à Paris ?", WRONG),
     ("Va t il à Paris ?", "Va-t-il à Paris ?", WRONG),
     ("Va-t'il à Paris ?", "Va-t-il à Paris ?", WRONG),
-    # An answer in two blanks: the words, in any order, with or without the comma.
+    # Inside a hyphenated word: an accent added that makes another word is wrong, an
+    # accent left out is right with the spelling shown.
+    ("arrivé-t-il", "arrive-t-il", WRONG),
+    ("À-t-il mangé ?", "A-t-il mangé ?", WRONG),
+    ("Donne-là-moi", "Donne-la-moi", WRONG),
+    ("arrivé-t-il à l'heure", "arrive-t-il à l'heure", WRONG),
+    ("arrive-t-il", "arrivé-t-il", "arrivé-t-il"),
+    ("celui-la", "celui-là", "celui-là"),
+    ("nouveau-nes", "nouveau-nés", "nouveau-nés"),
+    ("peut-etre", "peut-être", "peut-être"),
+    ("celui-la a mange", "celui-là a mangé", WRONG),
+    # A list of words: the same words in the same order, split by spaces or commas.
     ("ne, pas", "ne, pas", RIGHT),
     ("ne pas", "ne, pas", RIGHT),
-    ("PAS  ne", "ne, pas", RIGHT),
+    ("ne,pas", "ne, pas", RIGHT),
+    ("NE  ,  pas.", "ne, pas", RIGHT),
+    ("PAS  ne", "ne, pas", WRONG),
+    ("je ne sais pas plus jamais", "ne, pas", WRONG),
+    ("ne pas pas", "ne, pas", WRONG),
+    ("merci non beaucoup", "merci, beaucoup", WRONG),
+    ("a, là", "là, a", WRONG),
     ("ne", "ne, pas", WRONG),
     ("là a", "là, a", RIGHT),
     ("la a", "là, a", WRONG),
     ("pres tres", "près, très", "près, très"),
-    # A sentence with a comma is not two blanks.
+    # A sentence with a comma is not a list of words.
+    ("Si elle vient je serai content.", "Si elle vient, je serai content.", WRONG),
     ("je serai content si elle vient", "Si elle vient, je serai content.", WRONG),
     ("si elle vient, je serai content", "Si elle vient, je serai content.", RIGHT),
 ]

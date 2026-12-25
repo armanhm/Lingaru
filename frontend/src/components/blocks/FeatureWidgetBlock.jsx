@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { PlayIcon } from "../icons";
 import client from "../../api/client";
 import WordScrambleInline from "./inline/WordScrambleInline";
 import GenderSnapInline from "./inline/GenderSnapInline";
@@ -81,13 +80,18 @@ function NewsWidget({ config, title }) {
   // narrows by topic. The agent sets this when the user says "show me
   // news about politics", it's a hint, not a hard filter.
   const [article, setArticle] = useState(null);
-  const [loading, setLoading] = useState(true);
+  // The topic whose request has answered: until then the card is loading.
+  const [settled, setSettled] = useState(null);
+  const topic = config.topic || "";
+  const loading = settled !== topic;
 
   useEffect(() => {
-    setLoading(true);
+    // An answer for a topic no longer shown changes nothing.
+    let alive = true;
     client
-      .get("/news/", { params: { topic: config.topic || undefined, page: 1 } })
+      .get("/news/", { params: { topic: topic || undefined, page: 1 } })
       .then((res) => {
+        if (!alive) return;
         // /api/news/ ships the list inside a paginator wrapper:
         //   { count, next, previous, results: { articles: [...], topics: [...] } }
         // Be defensive in case the wrapper changes, fall back to flat shapes.
@@ -99,9 +103,10 @@ function NewsWidget({ config, title }) {
           [];
         setArticle(Array.isArray(list) ? list[0] || null : null);
       })
-      .catch(() => setArticle(null))
-      .finally(() => setLoading(false));
-  }, [config.topic]);
+      .catch(() => alive && setArticle(null))
+      .finally(() => alive && setSettled(topic));
+    return () => { alive = false; };
+  }, [topic]);
 
   return (
     <WidgetCard
@@ -146,47 +151,6 @@ function NewsWidget({ config, title }) {
           </p>
         </Link>
       )}
-    </WidgetCard>
-  );
-}
-
-// ── Dictation ────────────────────────────────────────────────
-function DictationWidget({ title }) {
-  // The dictation flow itself is a multi-step page (audio → type → grade)
-  // that doesn't fit well inline. Surface a card with audio preview +
-  // deep-link instead, the agent gets credit for invoking, the user gets
-  // dropped into the focused page.
-  return (
-    <WidgetCard title={title || "Dictée express"} ctaTo="/practice/dictation" ctaLabel="Lancer la dictée →">
-      <p className="text-[13px] text-surface-700 dark:text-surface-300 leading-snug">
-        Écoute une phrase en français et tape ce que tu entends. Tu reçois un score
-        et une explication des erreurs.
-      </p>
-      <Link
-        to="/practice/dictation"
-        className="mt-3 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-[13px] font-bold mode-grad-bg text-white shadow-xs hover:shadow-glow-primary active:scale-95 transition-all focus-ring"
-      >
-        <PlayIcon size={14} />
-        Démarrer
-      </Link>
-    </WidgetCard>
-  );
-}
-
-// ── Flashcard ────────────────────────────────────────────────
-function FlashcardWidget({ title }) {
-  return (
-    <WidgetCard title={title || "Révision flashcards"} ctaTo="/practice/srs" ctaLabel="Ouvrir la session →">
-      <p className="text-[13px] text-surface-700 dark:text-surface-300 leading-snug">
-        Reprends ta révision SRS. On te montre les cartes dues du jour, calibrées
-        sur ton historique.
-      </p>
-      <Link
-        to="/practice/srs"
-        className="mt-3 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-[13px] font-bold mode-grad-bg text-white shadow-xs hover:shadow-glow-primary active:scale-95 transition-all focus-ring"
-      >
-        Réviser
-      </Link>
     </WidgetCard>
   );
 }

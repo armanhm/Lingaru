@@ -33,16 +33,18 @@ export default function Topics() {
   const [topics, setTopics] = useState(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  // AuthContext loads the profile asynchronously, so the effect below
-  // corrects the chip once target_level is known.
+  // AuthContext loads the profile asynchronously, so the chip is corrected
+  // below, while drawing, once target_level is known.
   const [activeLevel, setActiveLevel] = useState(() => levelKeyFor(user?.target_level) ?? "B2");
   const messageRef = useRef(null);
   const titleRef = useRef(null);
 
-  useEffect(() => {
+  const [seenTarget, setSeenTarget] = useState(user?.target_level);
+  if (seenTarget !== user?.target_level) {
+    setSeenTarget(user?.target_level);
     const key = levelKeyFor(user?.target_level);
     if (key) setActiveLevel(key);
-  }, [user?.target_level]);
+  }
 
   useEffect(() => {
     let live = true;

@@ -11,6 +11,3 @@ export const submitAnswer = (sessionId, questionId, answer) =>
 
 export const completeQuiz = (sessionId) =>
   client.post(`/practice/quiz/${sessionId}/complete/`);
-
-export const getQuizHistory = () =>
-  client.get("/practice/quiz/history/");

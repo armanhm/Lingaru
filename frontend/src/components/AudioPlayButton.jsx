@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback, useEffect } from "react";
+import { useState, useRef, useCallback, useLayoutEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { generateTTS } from "../api/media";
 import { splitForTts } from "../lib/splitForTts";
@@ -20,31 +20,29 @@ export default function AudioPlayButton({ text, lang, label: labelProp, size = "
   const urlsRef = useRef([]);
   const runRef = useRef(0);
 
-  // Reset cache whenever the text or its language changes
-  useEffect(() => {
+  // A new text or language: the button goes back to Play.
+  const source = `${lang}\n${text}`;
+  const [shownSource, setShownSource] = useState(source);
+  if (shownSource !== source) {
+    setShownSource(source);
+    setState("idle");
+  }
+
+  // Reset cache whenever the text or its language changes. A layout effect: the
+  // old run ends in the same commit, before its audio can land on the new text.
+  useLayoutEffect(() => {
     runRef.current += 1;
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current = null;
     }
     urlsRef.current = [];
-    setState("idle");
     // On unmount or a new text: end the run, so no chunk is fetched or played after.
     return () => {
       runRef.current += 1;
       audioRef.current?.pause();
     };
   }, [text, lang]);
-
-  const urlFor = async (chunks, i) => {
-    if (!urlsRef.current[i]) {
-      const res = await generateTTS(chunks[i], lang);
-      // audio_url may be relative (/media/audio/...) or absolute
-      const rawUrl = res.data.audio_url;
-      urlsRef.current[i] = resolveMediaUrl(rawUrl);
-    }
-    return urlsRef.current[i];
-  };
 
   const handleClick = useCallback(async () => {
     if (state === "playing") {
@@ -61,10 +59,19 @@ export default function AudioPlayButton({ text, lang, label: labelProp, size = "
 
     const run = ++runRef.current;
     const chunks = splitForTts(text);
+    const urlFor = async (i) => {
+      if (!urlsRef.current[i]) {
+        const res = await generateTTS(chunks[i], lang);
+        // audio_url may be relative (/media/audio/...) or absolute
+        const rawUrl = res.data.audio_url;
+        urlsRef.current[i] = resolveMediaUrl(rawUrl);
+      }
+      return urlsRef.current[i];
+    };
     try {
       setState("loading");
       for (let i = 0; i < chunks.length; i++) {
-        const url = await urlFor(chunks, i);
+        const url = await urlFor(i);
         if (run !== runRef.current) return;
         const audio = new Audio(url);
         audioRef.current = audio;

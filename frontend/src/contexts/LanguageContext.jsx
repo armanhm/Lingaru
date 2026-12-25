@@ -39,6 +39,7 @@ export function LanguageProvider({ children }) {
   );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components -- the hook lives beside its provider; an edit here only reloads the page in dev
 export function useLanguage() {
   return useContext(LanguageContext) || { language: "en", changeLanguage: () => {} };
 }

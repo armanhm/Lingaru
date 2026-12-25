@@ -15,6 +15,3 @@ export const getDocuments = () =>
 
 export const deleteDocument = (id) =>
   client.delete(`/documents/${id}/`);
-
-export const getDocumentChunks = (documentId) =>
-  client.get(`/documents/${documentId}/chunks/`);

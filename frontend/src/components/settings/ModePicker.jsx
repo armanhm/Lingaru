@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 
 // One Paper card for every mode; modes differ by copy only.
-export const MODE_CARDS = [
+const MODE_CARDS = [
   { key: "general" },
   { key: "exam" },
   { key: "agentic" },

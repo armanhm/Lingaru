@@ -32,31 +32,34 @@ export default function ConjugationInline() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
 
-  // Load metadata once
+  // A fresh round out of the given verbs and tenses.
+  const pickRound = useCallback((fromVerbs, fromTenses) => {
+    if (!fromVerbs.length || !fromTenses.length) return;
+    setVerb(pickRandom(fromVerbs));
+    setTense(pickRandom(fromTenses));
+    setSubject(pickRandom(SUBJECTS));
+    setAnswer("");
+    setFeedback(null);
+  }, []);
+
+  // Load the metadata once; the first round comes with it
   useEffect(() => {
     let alive = true;
     getConjugationVerbs()
       .then((res) => {
         if (!alive) return;
-        setVerbs(res.data.verbs || []);
-        setTenses(res.data.tenses || []);
+        const loadedVerbs = res.data.verbs || [];
+        const loadedTenses = res.data.tenses || [];
+        setVerbs(loadedVerbs);
+        setTenses(loadedTenses);
+        pickRound(loadedVerbs, loadedTenses);
       })
       .catch(() => alive && setError("Impossible de charger la liste des verbes."))
       .finally(() => alive && setLoading(false));
     return () => { alive = false; };
-  }, []);
+  }, [pickRound]);
 
-  // Pick a fresh round whenever the metadata is ready or onAgain is called
-  const newRound = useCallback(() => {
-    if (!verbs.length || !tenses.length) return;
-    setVerb(pickRandom(verbs));
-    setTense(pickRandom(tenses));
-    setSubject(pickRandom(SUBJECTS));
-    setAnswer("");
-    setFeedback(null);
-  }, [verbs, tenses]);
-
-  useEffect(() => { newRound(); }, [newRound]);
+  const newRound = () => pickRound(verbs, tenses);
 
   // EN target users see "coming soon" -- the API would return 400 anyway.
   if (user?.target_language === "en") {

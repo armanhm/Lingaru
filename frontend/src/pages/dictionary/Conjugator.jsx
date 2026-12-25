@@ -10,7 +10,7 @@ import { EntryTitle } from "./EntryTitle";
  * table (not tabs), so each button says whether it is pressed.
  */
 
-export const TENSE_ORDER = [
+const TENSE_ORDER = [
   "Présent",
   "Imparfait",
   "Passé composé",

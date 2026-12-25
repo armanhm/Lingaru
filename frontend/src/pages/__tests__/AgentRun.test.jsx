@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
+import { useLayoutEffect } from "react";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { Link, MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import i18n from "../../i18n";
 import en from "../../locales/en.json";
 
@@ -89,6 +90,66 @@ afterEach(async () => {
 });
 
 describe("AgentRun on the Chat pattern", () => {
+  // The old agent's reply answers after the new address is on screen but before
+  // React's passive effects run. No act() for that step: it would run them at once.
+  it("a reply landing as the agent changes is not added to the new thread", async () => {
+    const user = userEvent.setup();
+    let reply;
+    assistant.sendChatMessage.mockImplementationOnce(() => new Promise((resolve) => (reply = resolve)));
+    function Other() {
+      const { pathname } = useLocation();
+      useLayoutEffect(() => {
+        if (pathname === "/agents/autre") reply({ data: { reply: "Réponse en retard", conversation_id: 3 } });
+      }, [pathname]);
+      return <Link to="/agents/autre">other agent</Link>;
+    }
+    render(
+      <MemoryRouter initialEntries={["/agents/tuteur"]}>
+        <Routes>
+          <Route path="/agents/:slug" element={<AgentRun />} />
+        </Routes>
+        <Other />
+      </MemoryRouter>,
+    );
+    await title();
+    await user.click(screen.getByRole("button", { name: STARTER }));
+    agents.getAgent.mockResolvedValue({ data: { ...structuredClone(AGENT), slug: "autre", name: "Autre" } });
+    const wasActing = globalThis.IS_REACT_ACT_ENVIRONMENT;
+    globalThis.IS_REACT_ACT_ENVIRONMENT = false;
+    try {
+      screen.getByText("other agent").click();
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    } finally {
+      globalThis.IS_REACT_ACT_ENVIRONMENT = wasActing;
+    }
+    expect(await screen.findByRole("heading", { level: 1, name: "Autre" })).toBeInTheDocument();
+    expect(screen.queryByText("Réponse en retard")).toBeNull();
+  });
+
+  it("another agent's address starts clean: its own name, no old messages", async () => {
+    const user = userEvent.setup();
+    function Other() {
+      return <Link to="/agents/autre">other agent</Link>;
+    }
+    render(
+      <MemoryRouter initialEntries={["/agents/tuteur"]}>
+        <Other />
+        <Routes>
+          <Route path="/agents/:slug" element={<AgentRun />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await title();
+    await user.click(screen.getByRole("button", { name: STARTER }));
+    await within(log()).findByText(STARTER);
+    agents.getAgent.mockResolvedValue({ data: { ...structuredClone(AGENT), slug: "autre", name: "Autre" } });
+    await user.click(screen.getByRole("link", { name: "other agent" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Autre" })).toBeInTheDocument();
+    expect(screen.queryByText("Allons-y :", { exact: false })).toBeNull();
+    expect(within(screen.getByRole("log", { name: "Autre" })).queryByText(STARTER, { selector: "p" })).toBeNull();
+    expect(agents.startAgentRun).toHaveBeenLastCalledWith("autre");
+  });
+
   it("fills the sky as a chat", () => {
     expect(shellRoute("agents/:slug")).toEqual({ element: "<Surface sky fill><AgentRun /></Surface>", inGroup: false });
   });

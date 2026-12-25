@@ -17,13 +17,8 @@ export default function DictationInline() {
   const [error, setError] = useState(null);
   const audioRef = useRef(null);
 
-  const loadRound = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    setResult(null);
-    setUserText("");
-    try {
-      const { data } = await startDictation();
+  const fetchRound = useCallback(() => startDictation()
+    .then(({ data }) => {
       const next = {
         audio_clip_id: data.audio_clip.id,
         audio_url: data.audio_clip.audio_url,
@@ -36,15 +31,22 @@ export default function DictationInline() {
         audioRef.current = a;
         a.play().catch(() => {});
       }
-    } catch (err) {
+    })
+    .catch((err) => {
       setError(err.response?.data?.detail || "Impossible de charger la dictée.");
       setClip(null);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    })
+    .finally(() => setLoading(false)), []);
 
-  useEffect(() => { loadRound(); }, [loadRound]);
+  useEffect(() => { fetchRound(); }, [fetchRound]);
+
+  const nextRound = () => {
+    setLoading(true);
+    setError(null);
+    setResult(null);
+    setUserText("");
+    fetchRound();
+  };
 
   const replay = () => {
     if (!clip) return;
@@ -79,7 +81,7 @@ export default function DictationInline() {
       emptyCtaTo={error ? undefined : "/practice/dictation"}
       emptyCtaLabel={error ? undefined : "Aller à Dictée →"}
       score={result ? { correct: result.correct ? 1 : 0, total: 1 } : null}
-      onAgain={result ? loadRound : null}
+      onAgain={result ? nextRound : null}
       fullSessionTo="/practice/dictation"
     >
       {clip && !result && (

@@ -3,7 +3,8 @@ import { render, screen } from "@testing-library/react";
 
 vi.mock("../../AudioPlayButton", () => ({ default: () => null }));
 
-import MessageBlocks, { RENDERERS } from "../MessageBlocks";
+import MessageBlocks from "../MessageBlocks";
+import { RENDERERS } from "../renderers";
 
 const VOCAB = { type: "vocab_card", french: "la boulangerie", english: "the bakery" };
 

@@ -12,17 +12,16 @@ import { resolveMediaUrl } from "../../lib/media";
 export default function ListenChooseQuestion({ word, options, correctAnswer, onAnswer, disabled, generateTTS }) {
   const { t } = useTranslation();
   const [selected, setSelected] = useState(null);
-  const [playing, setPlaying] = useState(false);
+  // On at the start: the word is asked for as the question appears.
+  const [playing, setPlaying] = useState(true);
   const [playCount, setPlayCount] = useState(0);
   const audioRef = useRef(null);
   // Gone (the next question, Leave): a sound that arrives later plays nothing.
   const aliveRef = useRef(true);
 
-  const playAudio = async () => {
-    if (playing) return;
-    setPlaying(true);
-    try {
-      const res = await generateTTS(word);
+  // Through a new Promise, so a throw from generateTTS itself is caught too.
+  const fetchAndPlay = () => new Promise((resolve) => resolve(generateTTS(word)))
+    .then((res) => {
       if (!aliveRef.current) return;
       const url = resolveMediaUrl(res.data.audio_url);
       if (url) {
@@ -35,15 +34,21 @@ export default function ListenChooseQuestion({ word, options, correctAnswer, onA
       } else {
         setPlaying(false);
       }
-    } catch {
+    })
+    .catch(() => {
       if (aliveRef.current) setPlaying(false);
-    }
+    });
+
+  const replay = () => {
+    if (playing) return;
+    setPlaying(true);
+    fetchAndPlay();
   };
 
   // Auto-play on mount; the sound stops when the question goes.
   useEffect(() => {
     aliveRef.current = true;
-    playAudio();
+    fetchAndPlay();
     return () => {
       aliveRef.current = false;
       audioRef.current?.pause();
@@ -65,7 +70,7 @@ export default function ListenChooseQuestion({ word, options, correctAnswer, onA
       <div className="mt-6 flex justify-center">
         <button
           type="button"
-          onClick={playAudio}
+          onClick={replay}
           disabled={playing}
           aria-label={t("practice.quiz.listenChoose.play")}
           className={cx(

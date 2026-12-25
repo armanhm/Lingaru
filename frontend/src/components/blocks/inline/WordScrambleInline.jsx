@@ -22,12 +22,8 @@ export default function WordScrambleInline() {
   const [phase, setPhase] = useState("loading");   // loading | playing | correct | wrong
   const [loading, setLoading] = useState(true);
 
-  const loadRound = useCallback(async () => {
-    setLoading(true);
-    setPhase("loading");
-    setSlots([]);
-    try {
-      const { data } = await getRandomVocabulary(1, { singleWord: true });
+  const fetchRound = useCallback(() => getRandomVocabulary(1, { singleWord: true })
+    .then(({ data }) => {
       const vocab = normalizeVocabResponse(data)[0] || null;
       if (!vocab || !vocab.french) {
         setWord(null);
@@ -37,21 +33,31 @@ export default function WordScrambleInline() {
         setTiles(shuffle(letters).map((letter) => ({ letter, used: false })));
         setPhase("playing");
       }
-    } catch {
-      setWord(null);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    })
+    .catch(() => setWord(null))
+    .finally(() => setLoading(false)), []);
 
-  useEffect(() => { loadRound(); }, [loadRound]);
+  useEffect(() => { fetchRound(); }, [fetchRound]);
+
+  const nextRound = () => {
+    setLoading(true);
+    setPhase("loading");
+    setSlots([]);
+    fetchRound();
+  };
 
   const placeTile = (i) => {
     if (phase !== "playing" || tiles[i].used) return;
     const next = [...tiles];
     next[i] = { ...next[i], used: true };
     setTiles(next);
-    setSlots([...slots, i]);
+    const placed = [...slots, i];
+    setSlots(placed);
+    // The last tile checks the answer.
+    const target = word.french.replace(/\s+/g, "");
+    if (placed.length !== target.length) return;
+    const guess = placed.map((k) => next[k].letter).join("");
+    setPhase(sameWord(guess, target) ? "correct" : "wrong");
   };
 
   const removeSlot = (j) => {
@@ -62,19 +68,6 @@ export default function WordScrambleInline() {
     setTiles(next);
     setSlots(slots.filter((_, k) => k !== j));
   };
-
-  // Check the answer when slots fill up
-  useEffect(() => {
-    if (phase !== "playing" || !word) return;
-    const target = word.french.replace(/\s+/g, "");
-    if (slots.length !== target.length) return;
-    const guess = slots.map((i) => tiles[i].letter).join("");
-    const correct = sameWord(guess, target);
-    setPhase(correct ? "correct" : "wrong");
-  // We intentionally don't depend on `tiles` so a single click → place → check
-  // doesn't double-fire. slots.length transitions trigger this.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [slots, word, phase]);
 
   const wordLen = word ? word.french.replace(/\s+/g, "").length : 0;
 
@@ -88,7 +81,7 @@ export default function WordScrambleInline() {
       emptyCtaTo="/topics"
       emptyCtaLabel="Voir les sujets →"
       score={phase === "correct" || phase === "wrong" ? { correct: phase === "correct" ? 1 : 0, total: 1 } : null}
-      onAgain={phase === "correct" || phase === "wrong" ? loadRound : null}
+      onAgain={phase === "correct" || phase === "wrong" ? nextRound : null}
       fullSessionTo="/mini-games/word-scramble"
     >
       {word && (

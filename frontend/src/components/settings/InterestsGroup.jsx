@@ -16,15 +16,13 @@ export default function InterestsGroup() {
   const inFlight = useRef(false);
   const alive = useRef(true);
 
-  const load = useCallback(async () => {
-    setLoadFailed(false);
-    try {
-      const res = await getInterests();
+  const load = useCallback(() => getInterests()
+    .then((res) => {
       if (alive.current) setTopics(res.data.topics);
-    } catch {
+    })
+    .catch(() => {
       if (alive.current) setLoadFailed(true);
-    }
-  }, []);
+    }), []);
 
   useEffect(() => {
     alive.current = true;
@@ -61,7 +59,7 @@ export default function InterestsGroup() {
           {t("settings.interests.loadError")}{" "}
           <button
             type="button"
-            onClick={load}
+            onClick={() => { setLoadFailed(false); load(); }}
             className="min-h-11 rounded-sm font-medium underline underline-offset-2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
           >
             {t("settings.interests.retry")}

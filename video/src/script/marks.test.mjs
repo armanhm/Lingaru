@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { markDifference, parseMarks, plainText, unbrokenText } from "./marks.mjs";
+import { markDifference, markOptions, parseMarks, plainText, unbrokenText } from "./marks.mjs";
 
 test("a mark takes the scene's idea when it names none", () => {
   assert.deepEqual(parseMarks("Il pleuv[ait].", "imparfait"), [
@@ -52,6 +52,19 @@ test("markDifference marks what differs, and leaves both ends that are the same"
   // No space comes in after an elided word.
   assert.deepEqual(marked("Je l'ai vu", "Je t'ai vu"), ["Je [l'|imparfait]ai vu", "Je [t'|imparfait]ai vu"]);
   assert.deepEqual(marked("Non", "Oui"), ["[Non|imparfait]", "[Oui|imparfait]"]);
+});
+
+test("a question marks what differs, or only the words it names in the right option", () => {
+  const scene = {
+    options: ["Ne raconte-la-moi pas", "Ne me la raconte pas"],
+    answer: 1,
+    answerIdea: "avant",
+  };
+  assert.deepEqual(markOptions(scene), markDifference(scene.options, "avant"));
+  assert.deepEqual(markOptions({ ...scene, mark: "me la" }), [
+    "Ne [raconte-la-moi|avant] pas",
+    "Ne [me la|avant] raconte pas",
+  ]);
 });
 
 for (const [name, show, message] of [

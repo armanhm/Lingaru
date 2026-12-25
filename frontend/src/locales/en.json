@@ -1522,6 +1522,11 @@
       "climbed": "Your mastery rose by {{delta}}. Another drill takes it higher.",
       "repeat": "Repetition is the path. The next round will feel easier.",
       "xp": "Drill done, +{{xp}} XP",
+      "loading": "Loading your drill…",
+      "loadError": "We could not load your drill.",
+      "old": "This drill can no longer be shown. Start a new one.",
+      "startNew": "New drill",
+      "allAnswered": "You have answered every question.",
       "expired": "This drill has expired. Start a new one from a grammar topic.",
       "backToGrammar": "Back to Grammar",
       "backToTopic": "Back to the topic"
@@ -2418,7 +2423,8 @@
       "accent_one": "Mind the accent: <w>{{letters}}</w>. You wrote <w>{{given}}</w>.",
       "accent_other": "Mind the accents: <w>{{letters}}</w>. You wrote <w>{{given}}</w>.",
       "accentAny": "Mind the accents. You wrote <w>{{given}}</w>.",
-      "spelling": "Good. With the accents: <w>{{spelling}}</w>."
+      "spelling": "Good. With the accents: <w>{{spelling}}</w>.",
+      "repeat": "You already answered this question. Your first answer counts."
     },
     "end": {
       "title": "Session done",
@@ -2693,6 +2699,7 @@
         "failed": "Grading failed. Try again."
       },
       "transcribeError": "Your recording could not be read. Try again.",
+      "removed": "This exercise is no longer available. Your text is still here: copy it if you want to keep it.",
       "silent": "We heard nothing in that recording. Record again.",
       "duration": "Aim for about {{seconds}} seconds",
       "record": "Record your answer",
@@ -2730,6 +2737,11 @@
       "backToHub": "Exam prep",
       "starting": "Starting a new session…",
       "againError": "A new session could not start.",
+      "loading": "Loading your session…",
+      "loadError": "Your session could not be loaded.",
+      "old": "This session can no longer be shown. Start a new one.",
+      "startNew": "New session",
+      "allAnswered": "You have answered everything.",
       "expired": "This session has ended. Start a new one from the section."
     },
     "sections": {

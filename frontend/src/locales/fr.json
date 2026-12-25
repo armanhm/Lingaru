@@ -1522,6 +1522,11 @@
       "climbed": "Ta maîtrise a gagné {{delta}}. Un autre exercice la fera monter encore.",
       "repeat": "C’est en répétant qu’on progresse. Le prochain tour sera plus facile.",
       "xp": "Exercice terminé, +{{xp}} XP",
+      "loading": "Chargement de ton exercice…",
+      "loadError": "Nous n’avons pas pu charger ton exercice.",
+      "old": "Cet exercice ne peut plus être affiché. Lance-en un nouveau.",
+      "startNew": "Nouvel exercice",
+      "allAnswered": "Tu as répondu à toutes les questions.",
       "expired": "Cet exercice a expiré. Lance-en un nouveau depuis un sujet de grammaire.",
       "backToGrammar": "Retour à la grammaire",
       "backToTopic": "Retour au sujet"
@@ -2418,7 +2423,8 @@
       "accent_one": "Attention à l'accent : <w>{{letters}}</w>. Tu as écrit <w>{{given}}</w>.",
       "accent_other": "Attention aux accents : <w>{{letters}}</w>. Tu as écrit <w>{{given}}</w>.",
       "accentAny": "Attention aux accents. Tu as écrit <w>{{given}}</w>.",
-      "spelling": "Bien. Avec les accents : <w>{{spelling}}</w>."
+      "spelling": "Bien. Avec les accents : <w>{{spelling}}</w>.",
+      "repeat": "Tu as déjà répondu à cette question. C'est ta première réponse qui compte."
     },
     "end": {
       "title": "Séance terminée",
@@ -2693,6 +2699,7 @@
         "failed": "La correction a échoué. Réessaie."
       },
       "transcribeError": "Ton enregistrement n'a pas pu être lu. Réessaie.",
+      "removed": "Cet exercice n'est plus disponible. Ton texte est encore là : copie-le si tu veux le garder.",
       "silent": "Nous n'avons rien entendu dans cet enregistrement. Enregistre de nouveau.",
       "duration": "Vise environ {{seconds}} secondes",
       "record": "Enregistrer ta réponse",
@@ -2730,6 +2737,11 @@
       "backToHub": "Préparation aux examens",
       "starting": "Lancement d'une nouvelle séance…",
       "againError": "Une nouvelle séance n'a pas pu commencer.",
+      "loading": "Chargement de ta séance…",
+      "loadError": "Ta séance n'a pas pu être chargée.",
+      "old": "Cette séance ne peut plus être affichée. Lance-en une nouvelle.",
+      "startNew": "Nouvelle séance",
+      "allAnswered": "Tu as répondu à tout.",
       "expired": "Cette séance est terminée. Lance-en une nouvelle depuis la section."
     },
     "sections": {

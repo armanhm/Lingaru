@@ -202,7 +202,9 @@ def test_migration_folds_the_old_seed_and_keeps_history(tmp_path):
         # History is untouched.
         assert GrammarMastery.objects.get(pk=mastery.pk).topic_id == avoir.pk
         assert GrammarMastery.objects.get(pk=mastery.pk).mastery_score == 60
-        assert GrammarSession.objects.get(pk=session.pk).topic_id == avoir.pk
+        # Only the topic: the table has the columns of AFTER, not today's.
+        kept = GrammarSession.objects.filter(pk=session.pk)
+        assert kept.values_list("topic_id", flat=True).get() == avoir.pk
         assert GrammarAnswer.objects.get(pk=answer.pk).drill_item_id == drill.pk
         point = MapPoint.objects.get(key="grammar:passe-compose-avoir")
         assert (point.label_fr, point.cefr_level) == ("Le passé composé avec avoir", "A2")

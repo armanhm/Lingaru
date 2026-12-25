@@ -179,7 +179,7 @@ def _dispatch_grading(response_id: int, task_id: str) -> None:
     try:
         grade_response.apply_async(args=[response_id], task_id=task_id)
     except Exception as exc:
-        logger.exception("Writing exam grading of response %s did not go through", response_id)
+        logger.exception("Exam grading of response %s did not go through", response_id)
         ExamResponse.objects.filter(
             pk=response_id, grading_task_id=task_id, grading_status=ExamResponse.GRADING_PENDING
         ).update(

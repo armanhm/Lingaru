@@ -152,6 +152,7 @@ def test_answer_records_attempt_with_ref_and_points(user):
     response = _post(_client(user), session, "q1", "b")
     assert response.status_code == 200
     assert response.data == {
+        "given": "b",
         "correct": True,
         "expected": "b",
         "explanation": "Because b.",
@@ -218,6 +219,8 @@ def test_answer_twice_keeps_one_attempt_and_same_result(user):
     second = _post(client, session, "q1", "b")
     assert first.data == second.data
     assert second.data["correct"] is False
+    # The answer that counts, so a page that sent another one shows the right one.
+    assert second.data["given"] == "a"
     assert Attempt.objects.count() == 1
     assert Attempt.objects.get().user_answer == "a"
 

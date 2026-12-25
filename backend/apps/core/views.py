@@ -233,6 +233,8 @@ class TodayAnswerView(APIView):
             return Response({"detail": "That is not a valid answer for this question."}, status=400)
         return Response(
             {
+                # The stored answer: the first one counts, whatever a later one says.
+                "given": result.get("given"),
                 "correct": result["correct"],
                 "expected": result["expected"],
                 "explanation": result["explanation"],

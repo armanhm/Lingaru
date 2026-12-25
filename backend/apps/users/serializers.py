@@ -14,8 +14,22 @@ User = get_user_model()
 # phones keep it at the bottom whatever is saved.
 MENU_POSITIONS = ("bottom", "top", "left")
 
-# Allowed widget IDs for the Today Bento board (preferences["today_widgets"]).
-TODAY_WIDGET_IDS = ("daily_goal", "word_of_day", "quick_ask", "readiness", "rhythm")
+# Cards of the first page a learner may order or hide (preferences["today_widgets"]).
+# The session card is always shown, so it has no id.
+TODAY_WIDGET_IDS = (
+    "path",
+    "compass",
+    "days",
+    "word_of_day",
+    "tcf",
+    "flashcards",
+    "quick_ask",
+    # Older ids: still accepted for a page opened before the dashboard, and never
+    # rewritten. The page reads rhythm as days and readiness as tcf, and skips daily_goal.
+    "daily_goal",
+    "readiness",
+    "rhythm",
+)
 _TODAY_WIDGET_KEYS = frozenset({"order", "hidden"})
 
 

@@ -1,8 +1,9 @@
-"""Aggregated Today home data: daily goal estimate, rhythm and frozen daily pick."""
+"""The data of the first page: the daily goal's estimate, what is due, the frozen daily pick and the dashboard."""
 
+import logging
 import random
 import re
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime, time
 from zoneinfo import ZoneInfo
 
 from django.db.models import Count, Q
@@ -12,19 +13,24 @@ from apps.agents.models import Agent
 from apps.agents.serializers import apply_en_overrides_for_user
 from apps.content.models import Vocabulary
 from apps.discover.models import DiscoverCard
-from apps.gamification.services import get_or_create_stats, live_streak
-from apps.gamification.trend import WINDOW_DAYS, learner_zone
+from apps.gamification.services import get_or_create_stats
+from apps.gamification.trend import learner_zone
 from apps.progress.daily import day_plan
 from apps.progress.models import SRSCard
 from apps.progress.words import fold_word
 from apps.users.models import is_tcf_learner
 
 from . import activity
+from .dashboard.compass import load_compass
+from .dashboard.days import build_days
+from .dashboard.path import load_path
 from .learner.difficulty import effective_level
 from .map_builder import LEVELS as DIFFICULTY_TO_CEFR
-from .models import Attempt, DailySession, LearnerPointState, PracticeAnswer, Trap
+from .models import Attempt, DailySession, PracticeAnswer, Trap
 from .report.build import build_report
 from .sessions import review
+
+logger = logging.getLogger(__name__)
 
 # Fixed per-activity weights (minutes) named in the Phase 2 spec.
 READING_ARTICLE_MINUTES = 2.0
@@ -234,13 +240,10 @@ def estimate_daily_goal(user, session: DailySession | None, local_date: date) ->
         session_minutes + long_n * LONG_ATTEMPT_MINUTES + short_n * SHORT_ATTEMPT_MINUTES
     )
     estimated = round(total_minutes)
-    activities_today = answered_count + len(practice_kinds) + long_n + short_n
 
     return {
         "goal_minutes": goal_minutes,
         "estimated_minutes": estimated,
-        "activities_today": activities_today,
-        "goal_reached": goal_minutes > 0 and estimated >= goal_minutes,
     }
 
 
@@ -265,48 +268,21 @@ def _ensure_daily_pick(user, session: DailySession, local_date: date) -> dict | 
 
 
 def build_readiness(user, now: datetime) -> dict | None:
-    """Build the Readiness widget payload.
+    """What the TCF card says, or None for a learner without a TCF target.
 
-    TCF learners reuse apps.core.report.build.build_report directly so exam
-    status and section bands never diverge from /report. Non-TCF French
-    learners get their top 2 weakest practised points, or None (the widget
-    hides itself) until they have practised one.
+    It reuses apps.core.report.build.build_report directly, so the exam status and the
+    section bands never diverge from /report.
     """
-    if is_tcf_learner(user):
-        report = build_report(user, now)
-        return {
-            "kind": "tcf",
-            "target": report["target"],
-            "exam_date": report["exam_date"],
-            "weeks_left": report["weeks_left"],
-            "overall": report["overall"],
-            "sections": report["sections"],
-        }
-
-    states = list(
-        LearnerPointState.objects.filter(
-            user=user,
-            attempts__gte=1,
-            point__kind__in=("grammar", "word", "trap"),
-        )
-        .select_related("point", "point__grammar_topic")
-        .order_by("strength", "point__key")[:2]
-    )
-    if not states:
+    if not is_tcf_learner(user):
         return None
+    report = build_report(user, now)
     return {
-        "kind": "points",
-        "weakest": [
-            {
-                "key": s.point.key,
-                "label_fr": s.point.label_fr,
-                "label_en": s.point.label_en,
-                "kind": s.point.kind,
-                "strength": round(s.strength, 2),
-                "grammar_slug": s.point.grammar_topic.slug if s.point.grammar_topic_id else None,
-            }
-            for s in states
-        ],
+        "kind": "tcf",
+        "target": report["target"],
+        "exam_date": report["exam_date"],
+        "weeks_left": report["weeks_left"],
+        "overall": report["overall"],
+        "sections": report["sections"],
     }
 
 
@@ -349,6 +325,22 @@ def build_quick_ask(user, session: DailySession | None) -> dict:
     return {"suggestions": suggestions[:2], "agents": agents}
 
 
+# The parts of the page that may fail on their own, in page order.
+PARTS = ("path", "compass", "days")
+
+
+def _part(failed: set, names: tuple, build):
+    """What `build` gives, or None when it fails, with the parts of the page this costs added to
+    `failed`: a failure never hides the other parts, nor looks like a new learner. The error's
+    type only is logged, for a database message may hold the learner's text."""
+    try:
+        return build()
+    except Exception as exc:
+        logger.error("Home part %s failed: %s", ", ".join(names), type(exc).__name__)
+        failed.update(names)
+        return None
+
+
 def build_home(user, now: datetime | None = None) -> dict:
     """Build the GET /api/core/home/ payload for a French learner without opening Today.
 
@@ -372,26 +364,29 @@ def build_home(user, now: datetime | None = None) -> dict:
     stats = get_or_create_stats(user)
     srs_due = day_plan(user, now).total
     core_review = review.due_summary(user, now)
-    # The last seven session days, today's included.
-    week = [local_date - timedelta(days=n) for n in range(WINDOW_DAYS - 1, -1, -1)]
-    done = activity.day_counts(user, week[0], local_date)
-    xp = activity.xp_by_day(user, week[0], local_date)
-    week_days = [
-        {"date": day.isoformat(), "active": day in done, "xp": xp.get(day, 0)} for day in week
-    ]
+    failed: set[str] = set()
+    # Every active day so far: the path and the days read it.
+    history = _part(
+        failed,
+        ("path", "days"),
+        lambda: activity.day_counts(user, activity.BEGINNING, local_date),
+    )
+    path = days = None
+    if history is not None:
+        best = stats.longest_streak
+        path = _part(failed, ("path",), lambda: load_path(user, now, local_date, history, best))
+        days = _part(failed, ("days",), lambda: build_days(history, local_date, best))
+    compass = _part(failed, ("compass",), lambda: load_compass(user, local_date))
 
     return {
         "date": local_date.isoformat(),
         "daily_goal": daily_goal,
-        "rhythm": {
-            "streak": live_streak(stats, local_date),
-            "longest_streak": stats.longest_streak,
-            "srs_due": srs_due,
-            "core_review": core_review,
-            "week_xp": sum(xp.values()),
-            "week_days": week_days,
-        },
+        "rhythm": {"srs_due": srs_due, "core_review": core_review},
         "daily_pick": pick,
         "readiness": build_readiness(user, now),
         "quick_ask": build_quick_ask(user, session),
+        "path": path,
+        "compass": compass,
+        "days": days,
+        "failed": [part for part in PARTS if part in failed],
     }

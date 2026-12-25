@@ -23,7 +23,7 @@ describe("News today note", () => {
     const notes = screen.getAllByText("dans ta séance du jour");
     expect(notes).toHaveLength(1);
     const link = notes[0].closest("a");
-    expect(link).toHaveAttribute("href", "/today");
+    expect(link).toHaveAttribute("href", "/today/session#today-read");
     expect(notes[0].closest("[lang='fr']")).not.toBeNull();
     expect(notes[0].closest("article")).toHaveTextContent("Seconde");
   });

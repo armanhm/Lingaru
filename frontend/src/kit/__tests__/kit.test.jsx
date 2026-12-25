@@ -384,7 +384,7 @@ describe("the UI kit", () => {
     const xhr = vi.spyOn(XMLHttpRequest.prototype, "open");
     const fetchSpy = vi.fn();
     vi.stubGlobal("fetch", fetchSpy);
-    render(<FrameApp route="/today" initial={DEFAULT_STATE} />);
+    render(<FrameApp route="/today/session" initial={DEFAULT_STATE} />);
     expect(await screen.findByText(TODAY_FR.article.title, {}, { timeout: 4000 })).toBeInTheDocument();
     // Mid-session: some questions already carry their correction.
     expect(screen.getByRole("heading", { name: "Practice" })).toBeInTheDocument();

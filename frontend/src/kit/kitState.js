@@ -68,9 +68,10 @@ export function cleanState(raw = {}) {
 
 // The frame's address: the kit page with the route, the learner and the state
 // at the time the frame was made (later changes arrive as messages).
-export function frameSrc(pathname, { route, learner, mode }, state) {
+export function frameSrc(pathname, { route, learner, mode, history }, state) {
   const params = new URLSearchParams({ frame: route, learner, ...state });
   if (mode) params.set("mode", mode);
+  if (history) params.set("history", history);
   return `${pathname}?${params}`;
 }
 
@@ -91,6 +92,8 @@ export function readFrameParams(search) {
     // bottom). It shows from the lg breakpoint, as in the app.
     menu: menu === "top" || menu === "left" ? menu : null,
     mode: mode === "exam" || mode === "agentic" ? mode : null,
+    // How long the frame's learner has practised (fixtures/histories.js).
+    history: params.get("history"),
     state: cleanState(Object.fromEntries(params)),
   };
 }

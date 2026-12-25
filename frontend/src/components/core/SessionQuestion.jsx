@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useAnsweredFocus } from "../../hooks/useAnsweredFocus";
+import { dropDraft, keepDraft, readDraft } from "../../lib/sessionDrafts";
 import { CheckIcon } from "../icons";
 import { Spelling } from "../patterns/Spelling";
 import { Button, Input, SheetLine, cx } from "../ui";
@@ -15,7 +17,9 @@ import FeedbackToggle from "./FeedbackToggle";
  * the right spelling in one calm line.
  * `onAnswer(item, value)` returns a promise; an answered question also offers
  * "Not useful" (`onNotUseful(item, value)`, flag in `notUseful`); a true
- * or false answer is a boolean, and a blank short answer is never sent.
+ * or false answer is a boolean, and a blank short answer is never sent. A
+ * half-typed short answer is kept in memory by `sessionId` and item
+ * (lib/sessionDrafts) until it is sent, so leaving the page does not lose it.
  *
  * `justAnswered` marks an answer given on this visit: the red pen draws the
  * tick or strikes the wrong answer through, and the explanation unfolds. An
@@ -115,6 +119,7 @@ const CHOICE = "min-h-11 w-full justify-start whitespace-normal text-left sm:w-a
 
 export default function SessionQuestion({
   item,
+  sessionId,
   onAnswer,
   notUseful = false,
   onNotUseful,
@@ -126,20 +131,11 @@ export default function SessionQuestion({
 }) {
   const { t } = useTranslation();
   const promptId = useId();
-  const [text, setText] = useState("");
+  const [text, setText] = useState(() => readDraft(sessionId, item.id));
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  const answeredRef = useRef(null);
   const alertRef = useRef(null);
-  const wasOpen = useRef(!item.answer);
-
-  // The control the learner used unmounts when the answer arrives, so focus
-  // moves to the answered block, which is read out. A question that arrives
-  // already answered does not take focus.
-  useEffect(() => {
-    if (item.answer && wasOpen.current) answeredRef.current?.focus();
-    wasOpen.current = !item.answer;
-  }, [item.answer]);
+  const { answeredRef, formProps, sending } = useAnsweredFocus(item.answer);
 
   // A failed save disables nothing for good: focus goes to the message.
   useEffect(() => {
@@ -147,10 +143,12 @@ export default function SessionQuestion({
   }, [failed]);
 
   const send = async (value) => {
+    sending();
     setBusy(true);
     setFailed(false);
     try {
       await onAnswer(item, value);
+      dropDraft(sessionId, item.id);
     } catch {
       setFailed(true);
       setBusy(false);
@@ -188,7 +186,7 @@ export default function SessionQuestion({
           justAnswered={justAnswered}
         />
       ) : (
-        <div>
+        <div {...formProps}>
           {item.kind === "mcq" && (
             <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap" role="group" aria-labelledby={promptId}>
               {(item.options || []).map((option) => (
@@ -209,7 +207,10 @@ export default function SessionQuestion({
               <Input
                 aria-labelledby={promptId}
                 value={text}
-                onChange={(e) => setText(e.target.value)}
+                onChange={(e) => {
+                  setText(e.target.value);
+                  keepDraft(sessionId, item.id, e.target.value);
+                }}
                 autoComplete="off"
                 autoCapitalize="off"
                 spellCheck={false}

@@ -25,7 +25,8 @@ const EXAM_MODE_SECTIONS = ["CE", "CO", "EE"];
  * English, everything under the header is dimmed under Coming soon. For a
  * learner of French, Reading, Listening and Writing each have, under their
  * tile, "Mode examen" (to its start screen) or, with a test unfinished,
- * "Reprendre".
+ * "Reprendre"; then "Entraînement" (with help, without a timer) or, with a text
+ * unfinished, a way back to it. One line above the tiles tells the two apart.
  */
 export default function ExamPrepHub() {
   const { t } = useTranslation();
@@ -67,43 +68,49 @@ export default function ExamPrepHub() {
   } else if (hub === null) {
     sections = <PageState kind="loading" />;
   } else {
+    const training = french && (hub.sections || []).some((s) => s.training_available);
     sections = (
-      <TileGrid label={t("examPrep.hub.sectionsLabel")}>
-        {(hub.sections || []).map((s) => {
-          const place = CEFR_LEVELS.indexOf(s.estimated_cefr);
-          // A section the page has no name for has no skill either: no part
-          // is left empty.
-          const status = [
-            t(`examPrep.sections.${s.code}.skill`, { defaultValue: "" }),
-            t("examPrep.hub.exercises", { count: s.exercise_count ?? 0 }),
-            t("examPrep.hub.sessions", { count: s.sessions_completed ?? 0 }),
-            place >= 0 ? t("examPrep.hub.estimated", { level: s.estimated_cefr }) : t("examPrep.hub.notStarted"),
-          ]
-            .filter(Boolean)
-            .join(" · ");
-          const tile = (
-            <Tile
-              title={t(`examPrep.sections.${s.code}.name`, { defaultValue: s.label || s.code })}
-              lang="fr"
-              status={status}
-              progress={place >= 0 ? (place + 1) / CEFR_LEVELS.length : 0}
-              to={`/exam-prep/${s.code}`}
-            />
-          );
-          const examAction = french && EXAM_MODE_SECTIONS.includes(s.code) && (s.unfinished_exam || s.exam_short_available);
-          if (!examAction) return (
-              <div key={s.code} className="h-full [&>a]:h-full">
-                {tile}
+      <>
+        {training && <TwoModes />}
+        <TileGrid label={t("examPrep.hub.sectionsLabel")}>
+          {(hub.sections || []).map((s) => {
+            const place = CEFR_LEVELS.indexOf(s.estimated_cefr);
+            // A section the page has no name for has no skill either: no part
+            // is left empty.
+            const status = [
+              t(`examPrep.sections.${s.code}.skill`, { defaultValue: "" }),
+              t("examPrep.hub.exercises", { count: s.exercise_count ?? 0 }),
+              t("examPrep.hub.sessions", { count: s.sessions_completed ?? 0 }),
+              place >= 0 ? t("examPrep.hub.estimated", { level: s.estimated_cefr }) : t("examPrep.hub.notStarted"),
+            ]
+              .filter(Boolean)
+              .join(" · ");
+            const tile = (
+              <Tile
+                title={t(`examPrep.sections.${s.code}.name`, { defaultValue: s.label || s.code })}
+                lang="fr"
+                status={status}
+                progress={place >= 0 ? (place + 1) / CEFR_LEVELS.length : 0}
+                to={`/exam-prep/${s.code}`}
+              />
+            );
+            const examAction = french && EXAM_MODE_SECTIONS.includes(s.code) && (s.unfinished_exam || s.exam_short_available);
+            const trainingAction = french && (s.unfinished_training || s.training_available);
+            if (!examAction && !trainingAction) return (
+                <div key={s.code} className="h-full [&>a]:h-full">
+                  {tile}
+                </div>
+              );
+            return (
+              <div key={s.code} className="flex h-full flex-col gap-2">
+                <div className="min-h-0 flex-1 [&>a]:h-full">{tile}</div>
+                {examAction && <ExamModeAction section={s.code} unfinished={s.unfinished_exam} />}
+                {trainingAction && <TrainingAction section={s.code} unfinished={s.unfinished_training} />}
               </div>
             );
-          return (
-            <div key={s.code} className="flex h-full flex-col gap-2">
-              <div className="min-h-0 flex-1 [&>a]:h-full">{tile}</div>
-              <ExamModeAction section={s.code} unfinished={s.unfinished_exam} />
-            </div>
-          );
-        })}
-      </TileGrid>
+          })}
+        </TileGrid>
+      </>
     );
   }
 
@@ -171,6 +178,48 @@ function ExamModeAction({ section, unfinished }) {
         </Link>
       )}
     </>
+  );
+}
+
+// Training under a tile, below exam mode: a link to where it starts or, with a
+// text unfinished, back to that text.
+function TrainingAction({ section, unfinished }) {
+  const { t } = useTranslation();
+  const start = `/exam-prep/${section}/training`;
+  return (
+    <>
+      <Link to={unfinished ? `${start}/${unfinished.session_id}` : start} className={ACTION}>
+        <span lang="fr" className="block text-body font-semibold text-fg">
+          {t(unfinished ? "examTraining.hub.resume" : "examTraining.hub.start")}
+        </span>{" "}
+        <span className="block text-small text-fg-2">
+          {t(unfinished ? "examTraining.hub.resumeLine" : "examTraining.hub.startLine")}
+        </span>
+      </Link>
+      {unfinished && (
+        <Link to={start} className={SMALL_LINK}>
+          {t("examTraining.hub.new")}
+        </Link>
+      )}
+    </>
+  );
+}
+
+// What sets the two ways to practise apart, in one sentence each.
+function TwoModes() {
+  const { t } = useTranslation();
+  return (
+    <dl className="glass m-0 mb-4 grid gap-1 rounded-lg px-4 py-3 text-body text-fg">
+      {["exam", "training"].map((mode) => (
+        <div key={mode}>
+          <dt lang="fr" className="inline font-semibold">
+            {t(mode === "exam" ? "examMode.hub.start" : "examTraining.hub.start")}
+          </dt>
+          {": "}
+          <dd className="m-0 inline">{t(`examTraining.hub.${mode}Means`)}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 

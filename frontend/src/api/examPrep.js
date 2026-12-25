@@ -31,6 +31,11 @@ export const startExamTraining = (section, { taskNumber, level } = {}) =>
     ...(level ? { cefr_level: level } : {}),
   });
 
+// "Je bloque": two short ideas or one sentence ({ ideas, sentence }) for a writing
+// training's task and the text so far. The server gives up after 20 s.
+export const unblockTraining = (exerciseId, text) =>
+  client.post("/exam-prep/training/unblock/", { exercise_id: exerciseId, text }, { timeout: 30000 });
+
 // One writing task's text. The timeout lets a hung save be retried.
 export const saveExamDraft = (sessionId, { exerciseId, text, seq }) =>
   client.post(

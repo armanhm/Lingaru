@@ -312,4 +312,44 @@ describe("ExamPrepHub", () => {
       expect(fr.examMode.hub.untimed).toBe("Sans chrono");
     });
   });
+
+  describe("training", () => {
+    const withTraining = (extra = {}) =>
+      api.getExamHub.mockResolvedValue({
+        data: {
+          sections: SECTIONS.map((s) => ({ ...s, training_available: s.code !== "EO", ...extra[s.code] })),
+        },
+      });
+    const trainingLinks = () => screen.queryAllByRole("link", { name: /Entraînement With help, no timer/ });
+
+    it("stands under reading, listening and writing, and the page says what sets it apart", async () => {
+      withTraining();
+      renderPage();
+      await screen.findByRole("list", { name: en.examPrep.hub.sectionsLabel });
+      expect(trainingLinks().map((a) => a.getAttribute("href"))).toEqual([
+        "/exam-prep/CO/training",
+        "/exam-prep/CE/training",
+        "/exam-prep/EE/training",
+      ]);
+      expect(screen.getByText("like the day of the exam, with no help.")).toBeInTheDocument();
+      expect(screen.getByText(/^with help while you work and no timer/)).toBeInTheDocument();
+    });
+
+    it("leads back to a text in progress, or to a new one", async () => {
+      withTraining({ EE: { unfinished_training: { session_id: 5 } } });
+      renderPage();
+      const back = await screen.findByRole("link", { name: /Reprendre l'entraînement/ });
+      expect(back).toHaveAttribute("href", "/exam-prep/EE/training/5");
+      expect(screen.getByRole("link", { name: "New training" })).toHaveAttribute("href", "/exam-prep/EE/training");
+    });
+
+    it("a learner of English sees nothing new, whatever the server says", async () => {
+      authValue = { user: { target_language: "en" } };
+      withTraining({ EE: { unfinished_training: { session_id: 5 } } });
+      renderPage();
+      await screen.findByRole("list", { name: en.examPrep.hub.sectionsLabel });
+      expect(screen.queryByText(/ntraînement/)).toBeNull();
+      expect(screen.queryByText(en.examTraining.hub.examMeans)).toBeNull();
+    });
+  });
 });

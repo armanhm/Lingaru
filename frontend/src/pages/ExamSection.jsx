@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { getExamExercises, startExamSession } from "../api/examPrep";
+import { getExamExercises, startExamSession, startExamTraining } from "../api/examPrep";
 import { useRetryFocus } from "../hooks/useRetryFocus";
 import { Button } from "../components/ui";
 import { PageState } from "../components/patterns";
@@ -18,8 +18,11 @@ const SECTIONS = ["CO", "CE", "EE", "EO"];
  * pressed, keeps focus while it starts, stores the session where the
  * exercise page reads it and goes there; a start that settles after the
  * learner left stores nothing and goes nowhere.
+ *
+ * With `training` (ExamTraining.jsx, reading and listening) the page is the same
+ * and says it is training: the session it starts comes with a tip per question.
  */
-export default function ExamSection() {
+export default function ExamSection({ training = false }) {
   const { t } = useTranslation();
   const { section } = useParams();
   const navigate = useNavigate();
@@ -89,7 +92,9 @@ export default function ExamSection() {
     setStarting(true);
     setStartError(null);
     try {
-      const res = await startExamSession(section, level, "practice");
+      const res = await (training
+        ? startExamTraining(section, { level })
+        : startExamSession(section, level, "practice"));
       if (!mountedRef.current) return;
       sessionStorage.setItem(`exam_session_${res.data.session_id}`, JSON.stringify(res.data));
       navigate(`/exam-prep/${section}/${res.data.session_id}`);
@@ -134,7 +139,9 @@ export default function ExamSection() {
             aria-disabled={starting ? "true" : undefined}
             className="w-full sm:w-auto"
           >
-            {starting ? t("examPrep.section.starting") : t("examPrep.section.start", { count: exercises.length })}
+            {starting
+              ? t("examPrep.section.starting")
+              : t(training ? "examTraining.questions.start" : "examPrep.section.start", { count: exercises.length })}
           </Button>
         </div>
       </>
@@ -150,7 +157,7 @@ export default function ExamSection() {
           </Link>
         }
         title={<span lang="fr">{known ? t(`examPrep.sections.${section}.name`) : section}</span>}
-        line={known ? t(`examPrep.sections.${section}.line`) : undefined}
+        line={training ? t("examTraining.questions.line") : known ? t(`examPrep.sections.${section}.line`) : undefined}
         filters={{
           label: t("examPrep.section.level"),
           options: CEFR_LEVELS.map((l) => ({ value: l, label: l })),

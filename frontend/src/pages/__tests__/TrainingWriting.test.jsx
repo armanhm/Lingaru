@@ -19,7 +19,7 @@ vi.mock("../../api/examPrep", () => ({
   unblockTraining: vi.fn(),
 }));
 
-import { completeExamSession, resumeExamSession, saveExamDraft } from "../../api/examPrep";
+import { completeExamSession, resumeExamSession, saveExamDraft, unblockTraining } from "../../api/examPrep";
 import TrainingWriting from "../TrainingWriting";
 
 const draft = (text, seq = 4) => ({ ...TRAINING, drafts: { 301: { text, seq } } });
@@ -106,6 +106,18 @@ describe("TrainingWriting", () => {
     // After the selection: nothing the learner wrote is replaced.
     expect(text).toHaveValue("Salut Je suis désolé, mais Lina ! Je t'écris pour te proposer ");
     expect(text.selectionStart).toBe("Salut Je suis désolé, mais".length);
+  });
+
+  it("sends the text as it is now with I'm stuck, and a failure leaves the phrases usable", async () => {
+    unblockTraining.mockRejectedValue({ response: { status: 503 } });
+    renderPage();
+    const text = await area();
+    fireEvent.change(text, { target: { value: "Salut" } });
+    await userEvent.click(screen.getByRole("button", { name: "I'm stuck" }));
+    expect(unblockTraining).toHaveBeenCalledWith(301, "Salut");
+    expect(screen.getByText(en.examTraining.stuck.failed)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /Je t'écris/ }));
+    expect(text).toHaveValue("Salut Je t'écris pour te proposer ");
   });
 
   it("does not add a phrase to a full text", async () => {

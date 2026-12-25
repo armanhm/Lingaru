@@ -7,7 +7,7 @@ import { settleWithin } from "../components/exam/settleWithin";
 import { PageState } from "../components/patterns";
 import { EXERCISE_ACTION, EXERCISE_PAGE, ExerciseBar, focusExerciseCard } from "../components/patterns/exercise";
 import { FOCUS_SKIP_TARGET } from "../components/shell/surfaceContext";
-import { HelpPanel, TRAINING_COLOURS } from "../components/training";
+import { HelpPanel, StuckHelp, TRAINING_COLOURS } from "../components/training";
 import { Button, cx, Dialog } from "../components/ui";
 
 /*
@@ -190,12 +190,15 @@ function Training({ sessionId }) {
     );
   } else {
     const words = countWords(text);
+    const insert = (phrase) => paneRef.current.insert(phrase);
     content = (
       <>
         <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-[3fr_2fr]">
           <div className="grid content-start gap-6 xl:grid-cols-2">
             <WritingTask task={task} headingId={headingId} />
-            <HelpPanel help={task.help} onInsert={(phrase) => paneRef.current.insert(phrase)} />
+            <HelpPanel help={task.help} onInsert={insert}>
+              <StuckHelp exerciseId={task.id} getText={() => text} onInsert={insert} />
+            </HelpPanel>
           </div>
           <div className="min-w-0">
             <WritingPane

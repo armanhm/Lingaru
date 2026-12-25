@@ -161,9 +161,23 @@ describe("the UI kit", () => {
       "exam-mode-ee-start",
       "exam-mode-ee",
       "exam-mode-ee-review",
+      "training-ee-start",
+      "training-ee",
     ]);
     const ids = PLACE_SCREENS.map((s) => s.id);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("the training fixtures answer start, resume, the help and the marking", async () => {
+    const reading = await client.post("/exam-prep/sessions/start/", { section: "CE", kind: "training", cefr_level: "B1" });
+    expect(reading.data).toMatchObject({ session_id: 98, kind: "training" });
+    expect(reading.data.exercises[0].content.questions[0].tip.fr).toBeTruthy();
+    const writing = await client.get("/exam-prep/sessions/97/resume/");
+    expect(writing.data.exercises[0].help.tips).toHaveLength(2);
+    const nudge = await client.post("/exam-prep/training/unblock/", { exercise_id: 503, text: "" });
+    expect(nudge.data.ideas).toHaveLength(2);
+    const marked = await client.post("/exam-prep/sessions/97/complete/");
+    expect(marked.data).toMatchObject({ kind: "training", status: "done", cefr_estimate: "" });
   });
 
   it("the exam mode fixtures answer start by kind, and resume, respond and complete by session", async () => {
@@ -211,7 +225,15 @@ describe("the UI kit", () => {
     const { unmount } = render(<FrameApp route={route} initial={DEFAULT_STATE} />);
     let topBar = ["exam-mode-co", "exam-mode-start"].includes(id) ? "TCF, Compréhension orale" : "TCF, Compréhension écrite";
     if (id.startsWith("exam-mode-ee")) topBar = "TCF, Expression écrite";
+    if (id.startsWith("training-ee")) topBar = "Writing training";
     await screen.findByRole("heading", { name: topBar }, { timeout: 4000 });
+    if (id === "training-ee-start") {
+      expect(await screen.findByRole("button", { name: /^Task 3/ }, { timeout: 4000 })).toBeInTheDocument();
+    }
+    if (id === "training-ee") {
+      expect(await screen.findByRole("button", { name: "I'm stuck" }, { timeout: 4000 })).toBeInTheDocument();
+      expect(screen.getByRole("textbox", { name: "Your text for task 3" }).value).not.toBe("");
+    }
     if (id === "exam-mode-start") {
       expect(await screen.findByRole("radio", { name: "With timer" }, { timeout: 4000 })).toBeChecked();
       expect(screen.getByText("Short test, up to 15 questions")).toBeInTheDocument();

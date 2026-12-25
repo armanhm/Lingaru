@@ -2749,6 +2749,15 @@
     }
   },
   "examTraining": {
+    "hub": {
+      "start": "Entraînement",
+      "startLine": "With help, no timer",
+      "resume": "Reprendre l'entraînement",
+      "resumeLine": "Your text is saved, no timer",
+      "new": "New training",
+      "examMeans": "like the day of the exam, with no help.",
+      "trainingMeans": "with help while you work and no timer. It does not count towards your level."
+    },
     "writingTitle": "Writing training",
     "notCounted": "Done with help: it does not count towards your level.",
     "again": "Another training",
@@ -2774,6 +2783,22 @@
       "unfinished": "You have a text in progress. If you start another task, it will be marked as it is.",
       "resume": "Go on with my text",
       "failed": "The training could not start. Try again."
+    },
+    "questions": {
+      "line": "With a tip for each question, the answer explained at once, and no timer.",
+      "start_one": "Start training ({{count}} exercise)",
+      "start_other": "Start training ({{count}} exercises)",
+      "tip": "Tip:",
+      "listenAgain": "Listen again"
+    },
+    "stuck": {
+      "button": "I'm stuck",
+      "line": "An AI reads your text and suggests what to say next. Up to 10 times an hour.",
+      "busy": "Looking for an idea…",
+      "ideas": "You could talk about this:",
+      "sentence": "A sentence to adapt. Tap to add it:",
+      "failed": "No idea this time. The phrases below can help you go on.",
+      "limit": "You have asked 10 times this hour. The phrases below are still here to help."
     },
     "help": {
       "title": "Help",
@@ -2868,6 +2893,8 @@
       "exam-mode-ee-start": "Exam mode, the writing start screen",
       "exam-mode-ee": "Exam mode, a writing test",
       "exam-mode-ee-review": "Exam mode, the writing result",
+      "training-ee-start": "Training, the writing start page",
+      "training-ee": "Training, a writing task with help",
       "flashcards-day": "Flashcards, a normal day",
       "flashcards-new": "Flashcards, only new words",
       "flashcards-last": "Flashcards, the last card with Undo",

@@ -2749,6 +2749,15 @@
     }
   },
   "examTraining": {
+    "hub": {
+      "start": "Entraînement",
+      "startLine": "Avec de l'aide, sans chrono",
+      "resume": "Reprendre l'entraînement",
+      "resumeLine": "Ton texte est enregistré, sans chrono",
+      "new": "Nouvel entraînement",
+      "examMeans": "comme le jour de l'examen, sans aide.",
+      "trainingMeans": "avec de l'aide pendant que tu travailles, sans chrono. Cela ne compte pas pour ton niveau."
+    },
     "writingTitle": "Entraînement à l'écrit",
     "notCounted": "Fait avec de l'aide : cela ne compte pas pour ton niveau.",
     "again": "Autre entraînement",
@@ -2774,6 +2783,22 @@
       "unfinished": "Tu as un texte en cours. Si tu commences une autre tâche, il sera corrigé tel quel.",
       "resume": "Continuer mon texte",
       "failed": "L'entraînement n'a pas pu commencer. Réessaie."
+    },
+    "questions": {
+      "line": "Avec un conseil par question, la réponse expliquée tout de suite, et sans chrono.",
+      "start_one": "Commencer l'entraînement ({{count}} exercice)",
+      "start_other": "Commencer l'entraînement ({{count}} exercices)",
+      "tip": "Conseil :",
+      "listenAgain": "Réécouter"
+    },
+    "stuck": {
+      "button": "Je bloque",
+      "line": "Une IA lit ton texte et te propose quoi dire ensuite. Jusqu'à 10 fois par heure.",
+      "busy": "Je cherche une idée…",
+      "ideas": "Tu peux parler de ceci :",
+      "sentence": "Une phrase à adapter. Appuie pour l'ajouter :",
+      "failed": "Pas d'idée cette fois. Les phrases plus bas peuvent t'aider à continuer.",
+      "limit": "Tu as demandé 10 fois cette heure. Les phrases plus bas restent là pour t'aider."
     },
     "help": {
       "title": "Aide",
@@ -2868,6 +2893,8 @@
       "exam-mode-ee-start": "Mode examen, le départ de l'écrit",
       "exam-mode-ee": "Mode examen, une épreuve d'écrit",
       "exam-mode-ee-review": "Mode examen, la correction de l'écrit",
+      "training-ee-start": "Entraînement, le départ de l'écrit",
+      "training-ee": "Entraînement, une tâche d'écrit avec de l'aide",
       "flashcards-day": "Cartes, un jour normal",
       "flashcards-new": "Cartes, seulement des mots nouveaux",
       "flashcards-last": "Cartes, la dernière avec Annuler",

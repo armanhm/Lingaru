@@ -205,7 +205,7 @@ export function labelsOf(scene, look, ideas) {
   const labels = shown.map(({ label, sign }, i) => {
     const width = labelWidth(label, LABEL);
     const isAbove = isBoth && isLabelAbove(sign);
-    const from = sign === "point" ? MOMENT * widthOf(look) - width / 2 : labelAt(sign, places[i].left);
+    const from = sign === "point" ? MOMENT * widthOf(look) - width / 2 : labelAt(sign, places[i]);
     return { text: label, isAbove, from, to: from + width, end: Math.min(box.right, labelEnd(sign, places[i], isAbove)) };
   });
   return labels.map(({ text, isAbove, from, to, end }) => {

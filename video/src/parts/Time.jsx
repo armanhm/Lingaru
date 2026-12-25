@@ -151,6 +151,7 @@ export function Pair({ first, second, starts, look, labels = false, ...props }) 
       start={starts[i]}
       label={labels ? idea.label : undefined}
       above={isLabelAbove(idea.sign)}
+      bare={i === 1}
     />
   ));
   // A point lies on its bar, what goes into a place over what comes out of it, and the road

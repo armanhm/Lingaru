@@ -1,8 +1,10 @@
 // The two ideas of a video, and the signs that stand for them. Signs come in pairs, each
-// sign being what the other is not. There are two families:
+// sign being what the other is not. There are three families:
 // - on a line of time, a bar for what was going on and a point for what happened;
 // - on a path, always with the same alphabet: a disc is what moves or acts, a ring is a
-//   place, a square is a thing, a dashed line is only imagined.
+//   place, a square is a thing, a dashed line is only imagined;
+// - around an upright mark: a small word that stands between two things, or a moment that
+//   something comes before or after.
 import { IDEA_COLOURS } from "./theme.mjs";
 
 // Radius of the ring that stands for a place.
@@ -25,20 +27,30 @@ export const roadOf = (l, r, k = 1) => ({
   disc: ROAD_END * k,
 });
 
+// What happened before another moment, that moment, and what happened after it, as parts of
+// the way.
+const AROUND = { earlier: 0.17, mark: 0.38, next: 0.6 };
+export const aroundOf = (l, r) =>
+  Object.fromEntries(Object.entries(AROUND).map(([name, part]) => [name, l + part * (r - l)]));
+
 // Where the label of a path starts: under its sign, away from the sentence, and clear of the
-// ring something comes out of.
-export const labelAt = (sign, left, scale = 1) => (sign === "out" ? left + 2 * PLACE * scale + 24 : left);
+// ring something comes out of, or after the moment something follows.
+export function labelAt(sign, { left, right }, scale = 1) {
+  if (sign === "out") return left + 2 * PLACE * scale + 24;
+  if (sign === "next") return aroundOf(left, endOf({ left, right }, scale)).mark + 24;
+  return left;
+}
 // How far it may go: up to the ring something goes into; over an imagined road, as long as
 // the road is still low.
 const LOW = 0.3;
 export function labelEnd(sign, place, isAbove) {
   if (sign === "in") return endOf(place) - 2 * PLACE;
-  if (!isAbove) return Infinity;
+  if (sign !== "imagined" || !isAbove) return Infinity;
   const { fork, end } = roadOf(place.left, endOf(place));
   return fork + LOW * (end - fork);
 }
-// When both roads are drawn, the imagined one has its label above.
-export const isLabelAbove = (sign) => sign === "imagined";
+// When both signs of a pair are drawn on the same way, one of them has its label above.
+export const isLabelAbove = (sign) => ["imagined", "earlier"].includes(sign);
 
 const shared = (box) => [box, box];
 const halves = ({ left, right }) => {
@@ -63,9 +75,19 @@ export const PAIRS = [
   { signs: ["in", "out"], together: joined },
   { signs: ["act", "move"], together: halves },
   { signs: ["open", "imagined"], together: shared, always: true },
+  { signs: ["act", "via"], together: halves },
+  { signs: ["act", "acted"], together: halves },
+  { signs: ["after", "before"], together: halves },
+  { signs: ["some", "none"], together: halves },
+  { signs: ["earlier", "next"], together: shared, always: true },
 ];
 
 export const pairOf = (a, b) => PAIRS.find(({ signs }) => a !== b && signs.includes(a) && signs.includes(b));
+
+// The two ideas of a video in the order their signs are drawn when nothing says one first.
+export function inDrawnOrder([a, b]) {
+  return pairOf(a.sign, b.sign).signs[0] === a.sign ? [a, b] : [b, a];
+}
 
 // Where each of two signs stands on one line, given in the order they are said.
 export function arrange([first, second], box) {

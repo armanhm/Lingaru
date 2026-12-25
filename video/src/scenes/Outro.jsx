@@ -1,5 +1,5 @@
 import { fitText } from "../fit.mjs";
-import { PAIRS } from "../ideas.mjs";
+import { inDrawnOrder } from "../ideas.mjs";
 import { Big } from "../parts/Big.jsx";
 import { useIdeas } from "../parts/ideas.jsx";
 import { Pair, Time } from "../parts/Time.jsx";
@@ -11,7 +11,7 @@ const NAME = "Lingaru";
 export function Outro({ frames, look, room }) {
   const { padding } = look.panel;
   const ideas = Object.values(useIdeas());
-  const [first, second] = PAIRS.flatMap(({ signs }) => signs).flatMap((sign) => ideas.filter((idea) => idea.sign === sign));
+  const [first, second] = inDrawnOrder(ideas);
   return (
     <>
       <div style={{ position: "absolute", left: padding, top: padding - 40, width: room.width }}>

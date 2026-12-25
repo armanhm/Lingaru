@@ -19,6 +19,8 @@ from apps.assistant.models import Conversation, Message
 from services.llm.base import LLMResponse
 from services.llm.prompts import SYSTEM_PROMPTS, get_system_prompt
 
+from .page_lists import page_mentions
+
 CHAT = "/api/assistant/chat/"
 KEYS = ("grammar", "correct", "vocab", "conjugate", "translate", "idiom", "culture", "pron", "exam")
 LANGUAGES = ("fr", "en")
@@ -66,7 +68,7 @@ def sent(ai):
 
 
 def test_the_mentions_are_the_ones_the_page_offers():
-    assert tuple(MENTION_MODES) == KEYS
+    assert tuple(MENTION_MODES) == KEYS == page_mentions()
     assert set(MENTION_MODES.values()) <= set(SYSTEM_PROMPTS["fr"])
 
 
@@ -142,6 +144,20 @@ def test_a_learner_of_english_gets_an_english_instruction(key):
     # No French words, and nothing about the exams or the cards of French.
     assert not re.search(r"[àâçéèêëîïôûœ«»]|\b(le|la|les|une|des|avec|réponse|TCF|TEF)\b", en)
     assert "vocab_card" not in en and "expression'" not in en
+
+
+@pytest.mark.parametrize("key", ["vocab", "idiom"])
+def test_a_learner_of_english_gets_the_french_translation_in_the_prose(key):
+    """Their two cards are not offered in English, so the translation is asked for in words."""
+    assert "short French translation in the prose" in " ".join(mention_section("en", key).split())
+
+
+def test_translate_takes_any_language():
+    fr, en = mention_section("fr", "translate"), mention_section("en", "translate")
+    assert "quelle qu'elle soit" in fr
+    assert "en français, ou en anglais si le texte est déjà en français" in fr
+    assert "whatever it is" in en
+    assert "into English, or into French if the text is already in English" in en
 
 
 def test_an_unknown_language_gets_the_french_ones():

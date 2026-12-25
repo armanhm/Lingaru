@@ -145,8 +145,9 @@ _FR = {
         "Émets une `conjugation_table` PAR temps demandé, toutes dans la même liste.",
     ),
     "translate": (
-        "Traduis ce texte. Détecte la langue source, le français ou l'anglais, et donne la "
-        "traduction dans l'autre langue, avec une note sur les choix difficiles.",
+        "Traduis ce texte. Détecte la langue source, quelle qu'elle soit, et donne la "
+        "traduction en français, ou en anglais si le texte est déjà en français, avec une "
+        "note sur les choix difficiles.",
         _BLOCKS["fr"],
     ),
     "idiom": (
@@ -191,7 +192,8 @@ _EN = {
     "correct": ("Correct this English text and explain each mistake.",),
     "vocab": (
         "Give the definition, the part of speech, the pronunciation in IPA and 2 example "
-        "sentences for the English word asked about.",
+        "sentences for the English word asked about. Add its short French translation in the "
+        "prose.",
         _BLOCKS["en"],
         _example('Example for "market":', {"type": "audio", "text": "market", "lang": "en"}),
     ),
@@ -215,13 +217,14 @@ _EN = {
         "Write one `conjugation_table` PER tense, all in the same list.",
     ),
     "translate": (
-        "Translate this text. Detect the source language, English or French, and give the "
-        "translation in the other one, with a note in English on the difficult choices.",
+        "Translate this text. Detect the source language, whatever it is, and translate it "
+        "into English, or into French if the text is already in English, with a note in "
+        "English on the difficult choices.",
         _BLOCKS["en"],
     ),
     "idiom": (
         "Explain this English idiom: its literal meaning, its real meaning, its register, and "
-        "one example of how it is used.",
+        "one example of how it is used. Add a short French translation in the prose.",
         _BLOCKS["en"],
         _example("Example:", {"type": "audio", "text": "under the weather", "lang": "en"}),
     ),

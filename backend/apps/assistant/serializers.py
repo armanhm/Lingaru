@@ -22,6 +22,7 @@ class ChatRequestSerializer(serializers.Serializer):
         ("roleplay_market", "Roleplay: Market"),
         ("roleplay_train", "Roleplay: Train Station"),
         ("roleplay_pharmacy", "Roleplay: Pharmacy"),
+        ("roleplay_deli", "Roleplay: Deli"),
     ]
 
     message = serializers.CharField(min_length=1)

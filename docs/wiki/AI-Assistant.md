@@ -24,7 +24,7 @@ The Telegram bot (`apps/bot/handlers/chat.py`, `agents.py`) has its own copy of 
 |---|---|
 | Conversation | A thread owned by one user. Its title is generated from the first message. `context` is `agent:<slug>` when an agent run created it. |
 | Message | One turn, `role` `user` or `assistant`. Assistant messages store `provider`, `tokens_used` and `blocks`. |
-| Mode | Request field that selects the base system prompt (`conversation`, `grammar_correction`, `grammar_explanation`, ten `roleplay_*`). See [LLM Providers and Prompts](LLM-Providers-and-Prompts.md). |
+| Mode | Request field that selects the base system prompt (`conversation`, `grammar_correction`, `grammar_explanation`, eleven `roleplay_*`). See [LLM Providers and Prompts](LLM-Providers-and-Prompts.md). |
 | Agent | A DB-stored persona selected by `agent_slug`. Its prompt replaces the mode prompt. See [Agents](Agents.md). |
 | User mode `agentic` | `User.mode == "agentic"` adds the block instruction and a footer that teaches the model to emit `action` / `feature_widget` blocks. See [Agentic Blocks](Agentic-Blocks.md). |
 | Blocks | Structured payloads parsed out of the reply and rendered as cards. See [Agentic Blocks](Agentic-Blocks.md). |

@@ -1213,7 +1213,9 @@
     },
     "tutor": {
       "line": "Paris · amicale",
-      "about": "Trentenaire parisienne. Tutoie, parle vite, taquine gentiment."
+      "line_en": "Prof d'anglais · patiente",
+      "about": "Trentenaire parisienne. Tutoie, parle vite, taquine gentiment.",
+      "about_en": "Chaleureuse et patiente. Elle t'encourage, te corrige en douceur et relance la conversation."
     },
     "mentions": {
       "grammar": {

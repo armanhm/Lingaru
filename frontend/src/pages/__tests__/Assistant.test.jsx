@@ -356,6 +356,21 @@ describe("Assistant: modes, memory notes, voice, sessions and the History, Tuteu
     expect(api.sendChatMessage).toHaveBeenCalledWith("Il faut que tu viens.", "grammar_correction", 3);
   });
 
+  it("Tuteur drawer: a learner of English reads about an English tutor", async () => {
+    const user = userEvent.setup();
+    auth.user = { username: "lea", mode: "general", target_language: "en" };
+    renderPage();
+    await resumed();
+    await user.click(within(pageBar()).getByRole("button", { name: "Claire" }));
+    const drawer = screen.getByRole("dialog", { name: en.assistant.drawer.tuteurTitle });
+    expect(drawer).toHaveTextContent(en.assistant.tutor.line_en);
+    expect(drawer).toHaveTextContent(en.assistant.tutor.about_en);
+    expect(drawer).not.toHaveTextContent(/Paris/);
+    await act(() => i18n.changeLanguage("fr"));
+    expect(drawer).toHaveTextContent(fr.assistant.tutor.line_en);
+    expect(drawer).toHaveTextContent(fr.assistant.tutor.about_en);
+  });
+
   it("memory notes: the count, the notes in a popover, and Undo on a saved note", async () => {
     const user = userEvent.setup();
     memory.getMemoryCount.mockResolvedValue(2);
@@ -514,6 +529,10 @@ describe("Assistant: modes, memory notes, voice, sessions and the History, Tuteu
     await resumed();
     await user.type(field(), "@vocab la clé{Enter}");
     expect(api.sendChatMessage).toHaveBeenCalledWith("@vocab la clé", "conversation", 3, null, { mention: "vocab" });
+    // The next plain message is back in the scene.
+    await waitFor(() => expect(field()).toBeEnabled());
+    await user.type(field(), "Merci, et le petit déjeuner ?{Enter}");
+    expect(api.sendChatMessage).toHaveBeenLastCalledWith("Merci, et le petit déjeuner ?", "roleplay_hotel", 3);
   });
 
   it("@agents: named and explained in the interface's language, for the language learned", async () => {

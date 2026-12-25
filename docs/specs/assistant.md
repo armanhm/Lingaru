@@ -107,7 +107,7 @@ Request (JSON):
 | Field | Type | Required | Notes |
 |---|---|---|---|
 | `message` | string, min length 1 | yes | |
-| `mode` | enum | no (default `conversation`) | `conversation`, `grammar_correction`, `grammar_explanation`, `roleplay_hotel`, `roleplay_airport`, `roleplay_bank`, `roleplay_school`, `roleplay_job_interview`, `roleplay_restaurant`, `roleplay_doctor`, `roleplay_market`, `roleplay_train`, `roleplay_pharmacy` |
+| `mode` | enum | no (default `conversation`) | `conversation`, `grammar_correction`, `grammar_explanation`, `roleplay_hotel`, `roleplay_airport`, `roleplay_bank`, `roleplay_school`, `roleplay_job_interview`, `roleplay_restaurant`, `roleplay_doctor`, `roleplay_market`, `roleplay_train`, `roleplay_pharmacy`, `roleplay_deli` |
 | `conversation_id` | int \| null | no | |
 | `agent_slug` | string \| null \| "" | no | an unknown or inactive slug is ignored |
 | `mention` | enum \| null | no | the key of an @-mention (FR-17); an unknown one is a 400 on this field |

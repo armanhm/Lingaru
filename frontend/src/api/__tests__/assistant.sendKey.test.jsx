@@ -34,6 +34,16 @@ describe("a message with an @agent", () => {
     });
     expect(plain).not.toHaveProperty("mention");
   });
+
+  it("keeps the key of the send, and the agent's, when it is sent again", async () => {
+    post.mockRejectedValueOnce(new Error("Network Error"));
+    const ask = () => sendChatMessage("@vocab marché", "conversation", 3, null, { mention: "vocab" });
+    await expect(ask()).rejects.toThrow("Network Error");
+    await ask();
+    const [first, second] = post.mock.calls.map(([, body]) => body);
+    expect(first).toMatchObject({ mention: "vocab", send_key: expect.any(String) });
+    expect(second).toEqual(first);
+  });
 });
 
 describe("the key of a send", () => {

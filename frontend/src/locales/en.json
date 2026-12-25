@@ -1213,7 +1213,9 @@
     },
     "tutor": {
       "line": "Paris · friendly",
-      "about": "A Parisian in her thirties. Casual, talks fast, teases gently."
+      "line_en": "English tutor · patient",
+      "about": "A Parisian in her thirties. Casual, talks fast, teases gently.",
+      "about_en": "Warm and patient. She encourages you, corrects you gently and keeps the conversation going."
     },
     "mentions": {
       "grammar": {

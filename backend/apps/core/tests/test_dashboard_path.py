@@ -246,6 +246,23 @@ def test_a_run_is_a_moment_from_seven_days(length, shown):
     assert path_of(user)["moments"] == (expected if shown else [])
 
 
+@pytest.mark.parametrize("last", [0, 1])
+def test_the_best_run_is_no_moment_while_it_goes_on(last):
+    user = learner()
+    for n in range(8):
+        answers(user, ago(last + n))
+    assert path_of(user)["moments"] == []
+    # A shorter run that has ended is not the best one.
+    for n in range(7):
+        answers(user, ago(30 + n))
+    assert path_of(user)["moments"] == []
+    # One as long is.
+    answers(user, ago(37))
+    assert path_of(user)["moments"] == [
+        {"kind": "best_run", "date": ago(30).isoformat(), "days": 8}
+    ]
+
+
 def test_a_test_closed_later_by_the_app_is_dated_by_the_learner():
     user = learner()
     exam(user, ago(20))

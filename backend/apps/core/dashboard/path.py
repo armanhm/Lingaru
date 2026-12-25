@@ -70,9 +70,11 @@ def _moments(by_skill, first_full: date | None, days: list[date], today, day_of_
     moments = _level_moments(by_skill, day_of_test)
     if first_full is not None:
         moments.append({"kind": "first_full_writing", "date": first_full})
+    # A run still going is no moment yet: the days show it, and here it would sit on "today".
     run = runs(days, today)
-    if run.best >= MIN_RUN:
-        moments.append({"kind": "best_run", "date": run.best_end, "days": run.best})
+    ended = runs(days[: len(days) - run.current], today)
+    if ended.best == run.best >= MIN_RUN:
+        moments.append({"kind": "best_run", "date": ended.best_end, "days": ended.best})
     return [{**m, "date": m["date"].isoformat()} for m in moments[:MAX_MOMENTS]]
 
 
@@ -93,7 +95,7 @@ def build_path(
     the learner's zone as `now` is; `day_of_test` gives the session day a test belongs to
     and `first_full` is that of the first full writing test.
     """
-    days = sorted(days)
+    days = sorted({day for day in days if day <= today})
     if not days:
         return None
     by_skill = {skill: [t for t in tests if t.skill == skill] for skill in SECTIONS}

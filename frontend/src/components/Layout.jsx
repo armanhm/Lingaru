@@ -7,9 +7,11 @@ import { LearningLanguageFlag } from "./ui/LearningLanguageFlag";
 import OnboardingModal from "./OnboardingModal";
 import PageErrorBoundary from "./PageErrorBoundary";
 import GlassMenu from "./shell/GlassMenu";
+import SideMenu from "./shell/SideMenu";
 import DictionarySearch from "./shell/DictionarySearch";
 import { FOCUS_SKIP_TARGET, ShellChromeProvider } from "./shell/surfaceContext";
 import { useMenuPosition } from "../hooks/useMenuPosition";
+import { useSideMenu } from "../hooks/useSideMenu";
 import { useSendFlashcardAnswers } from "../hooks/useFlashcardOutbox";
 import { PageState } from "./patterns";
 
@@ -55,11 +57,13 @@ function PageOutlet() {
  * (scroll-blur-top), which has no colour to disagree with the sky.
  *
  * From the lg breakpoint the learner may put the menu at the top, in the
- * header row, or on the left as a rail (Settings; hooks/useMenuPosition.js,
- * which sets data-menu on the root). The rooms follow it in index.css: at
- * the top the header's room grows to the bar, on the left main keeps
- * --menu-clearance-left free, and either way the bottom keeps only the safe
- * area. The bottom fade belongs to the bar at the bottom, so it goes too:
+ * header row, or have the whole left side as the menu (Settings;
+ * hooks/useMenuPosition.js, which sets data-menu on the root). The rooms
+ * follow it in index.css: at the top the header's room grows to the bar, on
+ * the left main keeps --menu-clearance-left free (the open panel's room or
+ * the strip's, hooks/useSideMenu.js), and either way the bottom keeps only
+ * the safe area. On the left the wordmark and the language stand in the
+ * menu, so the header keeps only the search button. The bottom fade belongs to the bar at the bottom, so it goes too:
  * the end of a page has no menu to scroll above.
  */
 const PLAIN_CHROME = { focus: false, fill: false };
@@ -69,6 +73,9 @@ export default function Layout() {
   const { t } = useTranslation();
   const mainRef = useRef(null);
   const menuPosition = useMenuPosition();
+  const onLeft = menuPosition === "left";
+  // One dictionary search, opened by the round button and by the left menu.
+  const [searching, setSearching] = useState(false);
   // Flashcard answers given without a connection go out from any page.
   useSendFlashcardAnswers();
 
@@ -79,6 +86,8 @@ export default function Layout() {
     (next) => setChrome((now) => (now.focus === next.focus && now.fill === next.fill ? now : next)),
     [],
   );
+
+  const side = useSideMenu(onLeft, focus);
 
   // On the root, so every bottom bar and toast (some outside the Layout)
   // reads the smaller clearance while the menu is away.
@@ -118,28 +127,35 @@ export default function Layout() {
           {t("layout.skipToContent")}
         </a>
 
+        {/* On the left the menu comes first, as it is seen. */}
+        {!focus && onLeft && <SideMenu {...side} onSearch={() => setSearching(true)} />}
+
         {!focus && (
-          <header className="pointer-events-none absolute inset-x-0 top-0 z-30 flex items-center justify-between gap-2 px-3 pt-3 sm:px-5">
-            <div className="glass-control pointer-events-auto flex h-11 min-w-0 items-center pr-2">
-              <Link
-                to="/"
-                className="inline-flex h-11 items-center rounded-full px-3 text-h3 text-fg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
-              >
-                Lingaru
-              </Link>
-              {user && <LearningLanguageFlag language={user.target_language} />}
-            </div>
+          <header
+            className={cx(
+              "pointer-events-none absolute inset-x-0 top-0 z-30 flex items-center gap-2 px-3 pt-3 sm:px-5",
+              onLeft ? "justify-end" : "justify-between",
+            )}
+          >
+            {!onLeft && (
+              <div className="glass-control pointer-events-auto flex h-11 min-w-0 items-center pr-2">
+                <Link
+                  to="/"
+                  className="inline-flex h-11 items-center rounded-full px-3 text-h3 text-fg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                  Lingaru
+                </Link>
+                {user && <LearningLanguageFlag language={user.target_language} />}
+              </div>
+            )}
             {/* At the top the menu is in the header row, so Tab reaches it
                between the wordmark and the search, as it is seen. */}
             {menuPosition === "top" && <GlassMenu position="top" />}
             <div className="pointer-events-auto">
-              <DictionarySearch />
+              <DictionarySearch open={searching} onOpenChange={setSearching} />
             </div>
           </header>
         )}
-
-        {/* On the left the rail comes before the page, as it is seen. */}
-        {!focus && menuPosition === "left" && <GlassMenu position="left" />}
 
         {/* The soft top edge: content scrolling up behind the header blurs
            away. Blur alone, faded by a mask, so it has no colour of its own;
@@ -160,7 +176,7 @@ export default function Layout() {
           tabIndex={-1}
           className={cx(
             "scroll-area min-h-0 flex-1 focus:outline-hidden",
-            // The rail's room on the left (none unless the menu is there).
+            // The menu's room on the left (none unless the menu is there).
             "pl-(--menu-clearance-left)",
             // The header's and the menu's room are also scroll padding, so
             // content scrolled into view (focus, a rail that measures) stays

@@ -16,24 +16,20 @@ import { PLACES, PLACE_ICONS, placeFor } from "./places";
  *   bottom  the floating bar at the bottom centre (the default)
  *   top     the same bar in the header row, centred between the wordmark and
  *           the search button, its middle on the header's middle
- *   left    a rail on the left edge, vertically centred: the places in a
- *           column, each icon over its full label, like the bar on a phone
- * The rail is centred, not hung under the wordmark: it is a dock along its
- * edge, as the bar is along the bottom, and the top left corner keeps only
- * the wordmark. Only the axis changes: the same five links, names and order,
- * the same glass and the same light.
+ * On the left the menu is another component, the panel of SideMenu.jsx, with
+ * the same five places, the same glass and the same light.
  *
  * It has its own glass (glass-menu in index.css, sky.menu in tokens.json),
  * so it stands apart from the panels: liquid glass on the light skies, the
  * smoked dock on the dark one, switched by .dark like the text on the sky.
  * The chosen place's light is one element that slides from place to place
- * when the route changes, along the bar or down the rail (in place under
- * reduced motion, and on a resize or a font load, which only measure again).
+ * when the route changes (in place under reduced motion, and on a resize or a
+ * font load, which only measure again).
  * A route that belongs to no place has no light.
  *
  * The page scrolls on behind it; --menu-clearance (index.css) is the room it
- * takes at the bottom, --header-clearance at the top and
- * --menu-clearance-left on the left, each following data-menu on the root.
+ * takes at the bottom and --header-clearance at the top, each following
+ * data-menu on the root.
  */
 
 function prefersReducedMotion() {
@@ -103,16 +99,14 @@ function useIndicator(current, position) {
   return { links, box: current ? box : null };
 }
 
-// Where the bar or the rail sits, and how its places stand, by position.
+// Where the bar sits, and how its places stand, by position.
 const NAV = {
   bottom: "left-1/2 -translate-x-1/2 rounded-full p-1.5 bottom-[calc(1rem+env(safe-area-inset-bottom))] w-max max-w-[calc(100vw-1rem)]",
   top: "left-1/2 -translate-x-1/2 rounded-full p-1 top-[2.125rem] -translate-y-1/2 w-max",
-  left: "left-5 top-1/2 -translate-y-1/2 rounded-[1.75rem] p-1.5 w-24",
 };
 const LIST = {
   bottom: "flex items-stretch gap-0.5 min-[400px]:gap-1",
   top: "flex items-stretch gap-1",
-  left: "flex flex-col items-stretch gap-1",
 };
 const LINK = {
   bottom: cx(
@@ -120,7 +114,6 @@ const LINK = {
     "md:flex-row md:gap-2 md:px-4 md:py-2 md:text-small",
   ),
   top: "rounded-full flex-row gap-2 px-4 py-2 text-small leading-tight",
-  left: "w-full rounded-2xl flex-col gap-1 px-1 py-2 text-[12px] leading-tight text-center",
 };
 
 export default function GlassMenu({ position = "bottom" }) {
@@ -128,14 +121,12 @@ export default function GlassMenu({ position = "bottom" }) {
   const { pathname } = useLocation();
   const current = placeFor(pathname);
   const where = NAV[position] ? position : "bottom";
-  const axis = where === "left" ? "y" : "x";
   const { links, box } = useIndicator(current, where);
 
   return (
     <nav
       aria-label={t("layout.mainNav")}
       data-position={where}
-      data-axis={axis}
       // pointer-events-auto: at the top it sits inside the header, which lets
       // clicks through to the page everywhere but its own pieces.
       className={cx("glass-menu pointer-events-auto fixed z-40", NAV[where])}
@@ -184,7 +175,7 @@ export default function GlassMenu({ position = "bottom" }) {
                     </span>
                   </>
                 ) : (
-                  // Top and left exist only from lg, where the full label fits.
+                  // The top exists only from lg, where the full label fits.
                   <span aria-hidden="true">{t(`shell.places.${key}`)}</span>
                 )}
               </Link>

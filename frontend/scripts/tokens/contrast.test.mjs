@@ -263,6 +263,44 @@ test('menu labels pass over every sky, in both looks', () => {
   assert.deepEqual(failures, []);
 });
 
+// The left menu (shell/SideMenu.jsx) lies on the same glass. The page one is on
+// has the fill --item-chosen (src/index.css by day and by night, the dark
+// themes' own in tokens.json) with the chosen label on it, and every page has
+// its icon in the accent: a mark, 3:1, at rest, under the pointer and chosen.
+test('the left menu: the chosen page and the accent icons pass over every sky and in every theme', () => {
+  const css = readFileSync(new URL('../../src/index.css', import.meta.url), 'utf8');
+  const inCss = (selector) => new RegExp(`${selector}\\s*\\{[^}]*--item-chosen:\\s*([^;]+);`).exec(css)?.[1];
+  assert.equal(inCss(':root'), 'var(--sheet-fill)');
+  const chosenOf = (look) => {
+    const value = look.extras['item-chosen'] ?? (look.mode === 'dark' ? inCss('\\.dark') : null);
+    if (!value) return look.sheet;
+    const [r, g, b, alpha] = value.match(/[\d.]+/g).map(Number);
+    return { fill: `#${[r, g, b].map((n) => n.toString(16).padStart(2, '0')).join('')}`, alpha };
+  };
+  const failures = [];
+  const check = (label, fg, bg, min) => {
+    const ratio = contrastRatio(fg, bg);
+    if (ratio < min) failures.push(`${label}: ${ratio.toFixed(2)} < ${min}`);
+  };
+  const gate = (label, look, bar) => {
+    const { menu: m, semantic } = look;
+    const c = chosenOf(look);
+    const chosen = composite(c.fill, c.alpha, bar);
+    check(`${label} chosen page`, m.labelOn, chosen, AA);
+    check(`${label} icon`, semantic.accent, bar, 3);
+    check(`${label} icon hovered`, semantic.accent, composite(m.hover.fill, m.hover.alpha, bar), 3);
+    check(`${label} icon chosen`, semantic.accent, chosen, 3);
+  };
+  for (const sky of skyBackgrounds()) {
+    const m = sky.look.menu;
+    for (const [end, alpha] of [['top', m.alphaTop], ['bottom', m.alphaBottom]]) {
+      gate(`${sky.label} ${end}`, sky.look, composite(m.fill, alpha, sky.hex));
+    }
+  }
+  for (const look of LOOKS) gate(`${look.name} solid`, look, look.menu.solid);
+  assert.deepEqual(failures, []);
+});
+
 // The news front page's paper (--newsprint in src/index.css) is a fixed
 // colour outside the tokens, by day (:root) and by night (.dark): the text
 // roles drawn on it hold AA on both.

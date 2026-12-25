@@ -94,6 +94,11 @@
       "ask": "Demander",
       "you": "Toi"
     },
+    "side": {
+      "open": "Ouvrir le menu",
+      "close": "Fermer le menu",
+      "pages": "{{place}} : pages"
+    },
     "searchDictionary": "Chercher dans le dictionnaire",
     "search": "Chercher",
     "openDictionary": "Ouvrir le dictionnaire",

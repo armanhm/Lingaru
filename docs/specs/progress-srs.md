@@ -4,7 +4,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 
 ## 1. Purpose & scope
 
-**In scope:** SM-2 spaced-repetition cards over `content.Vocabulary` and personal cards (a learner's own word, saved from a tapped word), the mistake journal, conjugation drills backed by `content.Question(type="conjugation")`, lesson completion records, per-topic progress, and the `seed_flashcards` / `seed_conjugations` commands.
+**In scope:** spaced-repetition cards (FSRS, a memory model) over `content.Vocabulary` and personal cards (a learner's own word, saved from a tapped word), the mistake journal, conjugation drills backed by `content.Question(type="conjugation")`, lesson completion records, per-topic progress, and the `seed_flashcards` / `seed_conjugations` commands.
 
 **Out of scope:** Grammar Booster mastery scheduling (`apps/grammar/scoring.py`), quiz sessions (see [practice](practice.md)), XP/streak internals (see [gamification](gamification.md)), the dictionary conjugator (`apps/dictionary`).
 
@@ -15,7 +15,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 | FR-1 | Each user has at most one SRS card per vocabulary item. |
 | FR-2 | The flashcards of a day are the due reviews, then a few new words (`srs_new_per_day`, 5 by default), at most 60 cards, in the learner's `target_language`. Every place that shows or counts them reads the same plan (section 5). |
 | FR-3 | Cards in other languages are retained and reappear when the user switches back. |
-| FR-4 | Rating a card (again, hard, good) applies SM-2 (section 5) and stores the answer in `ReviewLog`. Only the first answer to a card on a session day moves its schedule; it earns XP once that day. An answer that waited offline belongs to the day it was given. Only the owner can rate a card (`404` otherwise). |
+| FR-4 | Rating a card (again, hard, good) moves its memory and its next review (FSRS, section 5) and stores the answer in `ReviewLog`. Only the first answer to a card on a session day moves its schedule; it earns XP once that day. An answer that waited offline belongs to the day it was given. Only the owner can rate a card (`404` otherwise). |
 | FR-5 | Wrong quiz and conjugation answers are recorded as `MistakeEntry` rows with a `mistake_type`. |
 | FR-6 | The mistake list returns only the user's entries, newest first, paginated, optionally filtered by `type` and `reviewed`. |
 | FR-7 | A user can mark 1-100 of their own mistakes as reviewed in one request; ids belonging to others are ignored. |
@@ -44,11 +44,13 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 | `source` | `CharField(10)`, `SOURCE_CHOICES` (`news`, `lesson`), blank | `""` | Where the word was saved from. |
 | `source_id` | `PositiveIntegerField`, nullable | | The article or lesson id. |
 | `word_key` | `CharField(300)`, blank, not editable | `""` | `fold_word(word)`, set in `save()` on a personal card. |
-| `ease_factor` | `FloatField` | 2.5 | Floor 1.3. |
-| `interval_days` | `PositiveIntegerField` | 0 | |
-| `next_review_at` | `DateTimeField` | `timezone.now` | Means nothing before the first review. |
+| `stability` | `FloatField`, nullable | null | Days until the chance to remember the word has fallen to 90%. Null before the first review. |
+| `difficulty` | `FloatField`, nullable | null | 1 to 10. Null before the first review. |
+| `ease_factor` | `FloatField` | 2.5 | SM-2's, no longer moved; kept for one release. |
+| `interval_days` | `PositiveIntegerField` | 0 | Session days from the last counted answer to the next review, 1 to 365. |
+| `next_review_at` | `DateTimeField` | `timezone.now` | The middle (15:00) of the session day the card is due. Means nothing before the first review. |
 | `repetitions` | `PositiveIntegerField` | 0 | Consecutive successful reviews. |
-| `last_quality` | `PositiveIntegerField` | 0 | |
+| `last_quality` | `PositiveIntegerField` | 0 | The quality (0 to 5) of the last counted answer. |
 | `last_reviewed_at` | `DateTimeField`, nullable | null | The last counted answer. Null: the card is new. |
 | `saved_at` | `DateTimeField`, nullable | null | When the learner saved the word or took it from a note. Null on a seeded card, which is not a saved word. |
 
@@ -63,6 +65,8 @@ The card reads its sides through four properties, so callers never touch `vocabu
 
 Migration `0010_backfill_review_dates` fills the dates of older cards: `last_reviewed_at` is `next_review_at` minus the interval where there is an interval, and `saved_at` is set on personal cards and the cards of the hidden Our Notes lesson. A word saved before on a real lesson's card cannot be told from a seeded one, so it is no longer listed as saved until the learner saves it again. It also copies the word ranks into `Vocabulary.frequency_rank`.
 
+Migration `0011_card_memory` adds `stability` and `difficulty`, and `0012_convert_sm2_cards` fills them for the cards SM-2 scheduled (`from_sm2`, section 5): the dates stay, a card never reviewed stays new, and running it again changes nothing. After the way back SM-2 goes on from the interval, which stays true, and the ease the card had. Migrating forward once more is then approximate for a card answered in between: its interval holds the learner's target and the spread, so it is not exactly the stability the card had, and the ease is still the old one. `0012` has its own copy of the conversion, so later changes to `scheduling.py` leave it alone.
+
 ### `ReviewLog` (`progress_review_log`)
 
 One row for each answer, for undo and for tuning the schedule later. `ReviewLog.objects` and `card.reviews` give only the answers that stand; the undone ones are reached through `ReviewLog.with_undone` alone, so no count, plan or later tuning can include them by mistake.
@@ -74,7 +78,7 @@ One row for each answer, for undo and for tuning the schedule later. `ReviewLog.
 | `reviewed_at`, `day` | When the learner answered (for an offline answer earlier than when it arrived), and the learner's session day (03:00 to 02:59 in their time zone) |
 | `counted` | True for the first answer of the card that day, the one that moved its schedule. False when a later answer had already moved it. Unique per `(card, day)` where true and not undone. |
 | `before` | JSON: the card's schedule before the answer (`SCHEDULE_FIELDS` in `services.py`) |
-| `predicted` | The chance of remembering the schedule gave; null with SM-2 |
+| `predicted` | The chance (0 to 1) the model gave the word before a counted answer. Null for a new word, for practice and for answers from before the model. |
 | `ref` | The name of the answer, from the page or made by the server. Unique per card, undone answers included. |
 | `undone_at` | When the answer was taken back; null while it stands |
 
@@ -239,11 +243,11 @@ The days are the learner's session days. `day_plan(user, now=None, extra=0)` ret
 
 - A review is due on the session day of its `next_review_at`, from 03:00 on, whatever its hour. A card counted today is never due today.
 - At most `MAX_PER_DAY` (60) cards a day, those already done included. Reviews fill the day first; new words take what is left, up to the learner's number minus the new words first reviewed today.
-- Reviews start with the words whose last counted answer is "again", however long ago. Then the longest interval, then the least overdue: the words most likely still known.
+- Reviews start with the words whose last counted answer is "again", however long ago. Then the words most likely still known: by the chance the memory model gives them today (`recall`), then by stability. So a day after a break starts with success.
 - New words: those the learner saved, the oldest first. Then, for French, the words of topics at the learner's level (`effective_level`; C2 takes the highest topics), the most frequent first (`Vocabulary.frequency_rank`, copied from the map by `build_map`; words without a rank after them). Then the order of topics and lessons. Learners of English get the saved words, then the order of the lessons.
 - A session day follows the learner's time zone of the moment. Moving the zone west during a day can turn the clock back to the day before, or start the same day again later: a few more new words may then come. Nothing is lost, and it is left so.
 - The learner's number is `preferences.srs_new_per_day`: 0, 5, 10 or 20 (`PATCH /api/users/me/` refuses anything else; `null` goes back to 5).
-- Three queries for the counts and up to three for the cards, however many cards there are.
+- Three queries for the counts and up to three for the cards, however many cards there are. The due reviews are read whole and put in order in Python, as the chance is not in the database.
 
 It is read by `srs/due/`, `rhythm.flashcards` of `/api/core/home/` (the counts alone), `srs.due` of the trend report and the bot's `/daily`.
 
@@ -257,20 +261,37 @@ It is read by `srs/due/`, `rhythm.flashcards` of `/api/core/home/` (the counts a
 - **Learners of English** see the English word first and its French meaning after; a word saved with itself as its meaning is not shown twice.
 - The chat's flashcards (`FlashcardsInline.jsx`) use the same cards, ratings and outbox.
 
-The setting "New words a day" (Settings, Learning) is `preferences.srs_new_per_day`, with the cards a day to expect beside each choice: about 30 for 5 new words, 50 for 10 and 60, the most a day holds, for 20 (a simulation of SM-2 with nine answers in ten known, after a month or two). The older `flashcard_count` and `flashcard_order` are ignored and no longer saved.
+Settings, Learning has two choices: "New words a day" (`preferences.srs_new_per_day`) and "How sure do you want to be?" (`preferences.srs_target`), said as words still known in 20 and as an aim, not a promise. Beside each choice stand the cards a day to expect, and each list follows the other's choice (`lib/flashcardWork.js`):
 
-### SM-2 (`sm2_update` in `apps/core/sm2.py`, applied by `schedule` in `apps/progress/services.py`)
+| | 5 new words | 10 | 20 |
+|---|---|---|---|
+| Fewer cards (85) | 30 | 55 | 60 |
+| Balanced (90) | 35 | 60 | 60 |
+| Very sure (95) | 50 | 60 | 60 |
 
-`schedule` is the one place that decides when a flashcard comes back. The ratings are the qualities 1 (again), 3 (hard) and 5 (good).
+They come from a simulation with `scheduling.py` and the rules of the day (60 cards, reviews first): the mean of days 31 to 90, new words included, rounded to five. The made-up learner remembers each word with the chance the model gives it, presses Hard for 15% of the words known, and starts new words with Again (50%), Hard (15%) or I knew it (35%). They are a guide, not a forecast: a learner who knows more of the words at the start has about 5 to 10 cards fewer at 5 new words, one who knows none 5 to 10 more, and the number keeps growing for months (about 55 after half a year at the balanced choice). When the day is full, a surer choice leaves less room for new words. Without new words the work depends on the words met so far, so the choices are only compared. The older `flashcard_count` and `flashcard_order` are ignored and no longer saved.
 
-| Parameter | Value |
-|-----------|-------|
-| Quality range | 0-5; outside raises `ValueError` (API validates first). |
-| EF update | `EF' = max(1.3, EF + 0.1 - (5 - q) * (0.08 + (5 - q) * 0.02))`, applied on every review. |
-| Lapse threshold | `q < 3` -> `repetitions = 0`, `interval = 1`. |
-| Intervals on success | 1st: 1 day; 2nd: 6 days; nth: `round(prev_interval * EF')`, for a flashcard at most 365 days (`MAX_INTERVAL_DAYS`). |
-| Next review | The answer's time plus `interval_days`. |
-| Mastered (trend report) | `interval_days >= 21`. |
+### The memory model (`apps/progress/scheduling.py`)
+
+FSRS, from the [`fsrs`](https://github.com/open-spaced-repetition/py-fsrs) package (MIT), with its default weights. Its optimizer and the packages that needs are not installed. `scheduling.py` has pure functions and is the only place that calls the library; `schedule` in `services.py` applies it to a card.
+
+| Function | |
+|---|---|
+| `review(memory, rating, day, *, target, seed)` | One answer on a session day (`memory` is None for a new word): the new memory (stability, difficulty, day), the day the card is due, and the chance the model gave the word before. |
+| `recall(memory, day)` | The chance, 0 to 1, that the word is remembered on a day |
+| `from_sm2(interval_days, ease_factor)` | The stability and difficulty of a card SM-2 scheduled |
+
+- **Ratings.** Again, hard and good are the library's Again, Hard and Good; its Easy is not used. A `quality` from an old page: 0 to 2 again, 3 hard, 4 and 5 good.
+- **Whole session days.** The library gets no steps in minutes and sees one moment per session day, so an answer in the evening and one the next morning are a day apart. Early and late reviews count the days that really passed. Two counted answers are never less than a day apart, also for a learner who lives a date twice by flying west.
+- **The next review** after hard or good is the day the chance falls to the learner's target, at least 1 and at most 365 days later (`MAX_INTERVAL_DAYS`). After again it is the next session day, without spread, however long the word was known: this rule is ours, the model alone would wait days for a word known for a year. The memory after it is the model's.
+- **Spread.** From 3 days on, a card answered hard or good comes back up to 5% earlier or later (at least a day), so that words learned together do not all return together. The library's own spread is random and is off; ours is drawn from the card and the session day of the answer. The same answer so gives the same date when it is sent again, undone and given again, or arrives late.
+- **Only a counted answer** moves the memory. Practice, and a late answer that a later one has overtaken, change neither stability nor difficulty. An undo puts both back.
+- **The target** is `preferences.srs_target`: 85, 90 (the default) or 95 (`PATCH /api/users/me/` refuses anything else; `null` goes back to 90). It counts from the next answer; dates already set stay.
+- **From SM-2.** SM-2 aims at about 90% remembered, which is what a stability means, so the interval becomes the stability. The difficulty is found by asking the library: the one with which a good answer on the due day lets the interval grow by the card's ease. A reviewed card without a memory (an undo that brings back a state from before the model) is converted the same way when it is next needed.
+- **Mastered** (trend report) is a stability of 21 days or more, so it does not depend on the target.
+- **For a later tuning** the log keeps each answer with its day, whether it counted, the state before it and the prediction.
+
+SM-2 (`apps/core/sm2.py`) still schedules the learner state of the core ([core.md](core.md)) and the grammar topics.
 
 ### Saving a word (`save_word` and `saved_words` in `apps/progress/services.py`)
 
@@ -278,7 +299,7 @@ The setting "New words a day" (Settings, Learning) is `preferences.srs_new_per_d
 
 1. **The learner's personal card** with the same `word_key` in that language: returned, `created=False`.
 2. **A vocabulary row to reuse** (the reuse rule): a `Vocabulary` row with `language` and `lesson__language` both the learner's language, whose learned-side field (`french` for `fr`, `english` for `en`) matches the word ignoring case and whose fold equals the key, the lowest id first. Rows of the hidden Our Notes lesson (`OUR_NOTES_LESSON_TITLE` under the topic `OUR_NOTES_TOPIC_NAME`, from `apps/notes/constants.py`) are never reused. The card is `SRSCard.objects.get_or_create(user, vocabulary=row)`; its `saved_at` is set when it has none, so a seeded card becomes a saved word (`created=False`).
-3. **A new personal card**, with `saved_at` now (SM-2 defaults), created in a savepoint. When a racing save already created it (an `IntegrityError` on `unique_personal_srs_word`), the existing card is returned with `created=False`.
+3. **A new personal card**, with `saved_at` now, new, created in a savepoint. When a racing save already created it (an `IntegrityError` on `unique_personal_srs_word`), the existing card is returned with `created=False`.
 
 `saved_words(user, words)` returns the given words, unchanged and in order, whose fold matches a personal card key of the learner in their language, or the folded learned-side text of a vocabulary row whose card the learner saved (`saved_at`), under the same reuse rule. A seeded card is not a saved word.
 
@@ -313,6 +334,7 @@ No Celery tasks. Management commands:
 
 | Dependency | Use |
 |------------|-----|
+| `fsrs` (Python package) | The memory model |
 | `apps.content` | `Vocabulary`, `Question`, `Lesson`, `Topic` |
 | `apps.gamification.services` | `award_xp`, `safe_check_streak` |
 | Callers of `record_mistake` | `apps.practice` |

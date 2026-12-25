@@ -28,7 +28,7 @@ class SRSCardSerializer(serializers.ModelSerializer):
 
 
 class SRSReviewSerializer(serializers.Serializer):
-    """`rating`, or the SM-2 `quality` a page opened before the ratings still sends."""
+    """`rating`, or the `quality` (0 to 5) a page opened before the ratings still sends."""
 
     card_id = serializers.IntegerField()
     rating = serializers.ChoiceField(choices=ReviewLog.RATING_CHOICES, required=False)

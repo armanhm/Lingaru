@@ -79,9 +79,13 @@ export function AuthProvider({ children }) {
   const [retryFailed, setRetryFailed] = useState(false);
   const retryingRef = useRef(false);
 
-  const loadMe = useCallback(
-    () =>
-      client
+  // `again`: another tab may sign someone in while this call is on its way, and
+  // then the refusal is about tokens that are gone. The new ones stay, and the
+  // learner they belong to is loaded instead, once.
+  const loadMe = useCallback(() => {
+    const load = (again) => {
+      const askedWith = localStorage.getItem("refresh_token");
+      return client
         .get("/users/me/")
         .then((res) => {
           claimSessionStorage(res.data);
@@ -95,17 +99,22 @@ export function AuthProvider({ children }) {
           // device's copy; with no session, the page has no menu.
           clearMenuAttribute();
           if (isAuthFailure(err)) {
-            localStorage.removeItem("access_token");
-            localStorage.removeItem("refresh_token");
+            const stored = localStorage.getItem("refresh_token");
+            const replaced = stored !== null && stored !== askedWith;
+            if (replaced && again) return load(false);
+            if (!replaced) {
+              localStorage.removeItem("access_token");
+              localStorage.removeItem("refresh_token");
+            }
             setBootFailed(false);
             return "refused";
           }
           setBootFailed(true);
           return "failed";
-        })
-        .finally(() => setLoading(false)),
-    [],
-  );
+        });
+    };
+    return load(true).finally(() => setLoading(false));
+  }, []);
 
   useEffect(() => {
     if (localStorage.getItem("access_token")) loadMe();

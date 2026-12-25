@@ -93,6 +93,7 @@ const S = en.settings;
 const L = S.learning.rows;
 const G = S.games.rows;
 const more = (label) => en.settingsLayout.more.replace("{{label}}", label);
+const described = (control) => document.getElementById(control.getAttribute("aria-describedby")).textContent;
 const less = (label) => en.settingsLayout.less.replace("{{label}}", label);
 
 // The window's width as matchMedia reports it (lg is 64rem).
@@ -331,6 +332,30 @@ describe("Settings: every field still saves as before", () => {
     await waitFor(() => expect(showToast).toHaveBeenCalledWith(S.prefs.savedToast, "success"));
   });
 
+  it("learning: how sure to be, each choice with the work to expect; both choices follow each other", async () => {
+    authValue.user = { ...USER, preferences: { srs_target: null } };
+    const user = userEvent.setup();
+    renderAt("/settings/learning");
+    const group = screen.getByRole("radiogroup", { name: "How sure do you want to be?" });
+    expect(group).toHaveAccessibleDescription(L.srs_target.hint);
+    const choices = within(group).getAllByRole("radio");
+    expect(choices.map((c) => [c.value, c.checked])).toEqual([["85", false], ["90", true], ["95", false]]);
+    expect(choices.map(described)).toEqual([
+      "about 30 cards a day", "about 35 cards a day", "about 50 cards a day",
+    ]);
+
+    const newWords = screen.getByRole("radiogroup", { name: L.srs_new_per_day.label });
+    await user.click(choices[2]);
+    expect(described(within(newWords).getByRole("radio", { name: "5 words" }))).toBe("about 50 cards a day");
+    // Without new words the work depends on the words met so far.
+    await user.click(within(newWords).getByRole("radio", { name: "None" }));
+    expect(choices.map(described)).toEqual(["fewest reviews", "more reviews", "most reviews"]);
+
+    await user.click(screen.getByRole("button", { name: S.prefs.save }));
+    await waitFor(() => expect(patch).toHaveBeenCalledTimes(1));
+    expect(patch.mock.calls[0][1].preferences).toMatchObject({ srs_target: 95, srs_new_per_day: 0 });
+  });
+
   it("learning: new words a day, each choice with the work to expect; the settings the day replaced are gone", async () => {
     // An old number of cards per session is ignored, and a null means the default.
     authValue.user = { ...USER, preferences: { flashcard_count: 30, flashcard_order: "random", srs_new_per_day: null } };
@@ -340,7 +365,9 @@ describe("Settings: every field still saves as before", () => {
     expect(group).toHaveAccessibleDescription(L.srs_new_per_day.hint);
     const choices = within(group).getAllByRole("radio");
     expect(choices.map((c) => c.value)).toEqual(["0", "5", "10", "20"]);
-    choices.forEach((c) => expect(c).toHaveAccessibleDescription(L.srs_new_per_day.work[c.value]));
+    expect(choices.map(described)).toEqual([
+      "only the reviews", "about 35 cards a day", "about 60 cards a day", "about 60 cards a day",
+    ]);
     expect(choices[1]).toBeChecked();
     expect(screen.queryByText("Cards per session")).toBeNull();
     expect(screen.queryByText("Card order")).toBeNull();

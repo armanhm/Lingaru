@@ -12,9 +12,10 @@ from apps.content.models import Lesson, Topic, Vocabulary
 from apps.core.activity import day_of
 from apps.core.map_builder import build_map
 from apps.gamification.trend import weekly_report
+from apps.progress import scheduling
 from apps.progress.daily import MAX_PER_DAY, day_plan
 from apps.progress.models import ReviewLog, SRSCard
-from apps.progress.services import review_card, undo_review
+from apps.progress.services import memory_of, recall_target, review_card, undo_review
 
 pytestmark = pytest.mark.django_db
 
@@ -163,8 +164,9 @@ def test_a_whole_day_is_worked_off_and_then_finished(user):
     plan = day_plan(user, NOW)
     assert _numbers(plan) == (0, 0, 60, 0)
     assert plan.finished is True
-    # Tomorrow brings the two words learnt today and five new ones.
-    assert _numbers(day_plan(user, NOW + DAY)) == (2, 5, 0, 0)
+    # Tomorrow brings five new words; the two learnt today come the day after.
+    assert _numbers(day_plan(user, NOW + DAY)) == (0, 5, 0, 0)
+    assert _numbers(day_plan(user, NOW + 2 * DAY)) == (2, 5, 0, 0)
 
 
 def test_after_a_break_the_day_starts_with_the_words_known_best(user):
@@ -176,27 +178,41 @@ def test_after_a_break_the_day_starts_with_the_words_known_best(user):
     assert _words(day_plan(user, NOW)) == ["solide0", "moyen0", "fragile0"]
 
 
+def test_the_words_known_best_are_those_the_model_expects_to_be_remembered(user):
+    """Not the longest interval: one far overdue can be less sure than a shorter one."""
+    lesson = _lesson()
+    _due(user, lesson, 1, interval=40, overdue=120, prefix="long")
+    _due(user, lesson, 1, interval=12, overdue=2, prefix="court")
+
+    cards = day_plan(user, NOW).cards
+
+    assert [card.french_text for card in cards] == ["court0", "long0"]
+    today = day_of(user, NOW)
+    chances = [scheduling.recall(memory_of(user, card), today) for card in cards]
+    assert chances == sorted(chances, reverse=True)
+
+
 def test_forgotten_words_open_the_day_however_long_ago(user):
     lesson = _lesson()
     _due(user, lesson, 1, interval=30, prefix="solide")
     recent, known, old = _seed(user, lesson, 3)
     _rate(user, old, "again", now=NOW - 21 * DAY)
-    _rate(user, known, now=NOW - DAY)
+    _rate(user, known, now=NOW - 2 * DAY)
     _rate(user, recent, "again", now=NOW - DAY)
     # A later practice answer that day does not make it a known word.
     _rate(user, recent, "good", now=NOW - DAY + timedelta(minutes=5))
 
-    assert _words(day_plan(user, NOW)) == ["mot0", "mot2", "solide0", "mot1"]
+    assert _words(day_plan(user, NOW)) == ["mot0", "mot2", "mot1", "solide0"]
 
 
 def test_a_card_never_comes_back_on_the_day_it_was_answered(user):
-    """The day the clocks go back has 25 hours: a day later can still be the same day."""
+    """Whole days: also on the day the clocks go back, which has 25 hours."""
     user.timezone = "Europe/Paris"
     (card,) = _seed(user, _lesson(), 1)
     morning = datetime(2026, 10, 24, 1, 10, tzinfo=timezone.utc)  # 03:10 in Paris
-    _rate(user, card, now=morning)
+    _rate(user, card, "again", now=morning)
     card.refresh_from_db()
-    assert day_of(user, card.next_review_at) == day_of(user, morning)
+    assert day_of(user, card.next_review_at) == day_of(user, morning) + DAY
 
     assert _numbers(day_plan(user, morning + timedelta(hours=14))) == (0, 0, 1, 0)
     assert _numbers(day_plan(user, morning + timedelta(hours=26))) == (1, 0, 0, 0)
@@ -206,7 +222,7 @@ def test_a_new_word_answered_yesterday_leaves_todays_allowance(user):
     _seed(user, _lesson(), 30)
     late = day_plan(user, NOW).cards[:3]
     for card in late:
-        review_card(user, card.pk, rating="good", answered_at=NOW - DAY, now=NOW)
+        review_card(user, card.pk, rating="hard", answered_at=NOW - DAY, now=NOW)
 
     # They count for yesterday, and their first review is today's.
     assert _numbers(day_plan(user, NOW)) == (3, 5, 0, 0)
@@ -345,6 +361,28 @@ def test_the_choice_can_change_during_the_day(user, choice, new):
     assert day_plan(user, NOW).new == new
 
 
+def test_the_target_can_change_during_the_day(user):
+    """It counts from the next answer; what was answered keeps its date."""
+    cards = _due(user, _lesson(), 3, interval=30)
+    first, _, _ = _rate(user, cards[0])
+
+    user.preferences = {"srs_target": 95}
+    assert _numbers(day_plan(user, NOW)) == (2, 0, 1, 0)
+    second, _, _ = _rate(user, cards[1])
+    user.preferences = {"srs_target": 85}
+    third, _, _ = _rate(user, cards[2])
+
+    assert second.interval_days < first.interval_days < third.interval_days
+    first.refresh_from_db()
+    assert first.interval_days == (day_of(user, first.next_review_at) - day_of(user, NOW)).days
+
+
+@pytest.mark.parametrize("stored", [None, "95", 80, 0.95, True, [95]])
+def test_an_unknown_stored_target_is_the_default(user, stored):
+    user.preferences = {"srs_target": stored}
+    assert recall_target(user) == 90
+
+
 def test_a_few_more_gives_waiting_reviews_then_new_words(user):
     lesson = _lesson()
     _seed(user, lesson, 30)
@@ -406,7 +444,7 @@ def test_when_the_next_cards_come(user):
 
     # New words come tomorrow already, unless the learner wants none.
     _seed(user, lesson, 1)
-    _rate(user, day_plan(user, NOW).cards[0])
+    _rate(user, day_plan(user, NOW).cards[0], "again")
     assert _after(user) == (date(2026, 3, 11), False)
     _seed(user, lesson, 1, prefix="autre")
     user.preferences = {"srs_new_per_day": 0}
@@ -425,11 +463,11 @@ def test_reviews_beyond_the_day_come_tomorrow(user):
 
 
 def test_the_next_cards_never_come_today(user):
-    """On the day the clocks go back a day later is still today."""
+    """Also on the day the clocks go back, which has 25 hours."""
     user.timezone = "Europe/Paris"
     (card,) = _seed(user, _lesson(), 1)
     morning = datetime(2026, 10, 24, 1, 10, tzinfo=timezone.utc)
-    _rate(user, card, now=morning)
+    _rate(user, card, "again", now=morning)
     assert day_plan(user, morning).next_day == day_of(user, morning) + DAY
 
 

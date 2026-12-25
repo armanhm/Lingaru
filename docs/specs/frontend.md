@@ -38,7 +38,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 |---|---|
 | FR-10 | Login posts credentials to `/api/users/login/`, receives a JWT pair, then loads the profile from `/api/users/me/`. |
 | FR-11 | Every API request carries `Authorization: Bearer <access>` when a session exists. |
-| FR-12 | On a 401, the client attempts exactly one token refresh through `/api/users/token/refresh/` and retries the original request once. If the refresh fails, the session is cleared and the browser navigates to `/login`. |
+| FR-12 | On a 401, the client attempts exactly one token refresh through `/api/users/token/refresh/` and retries the original request once. If the refresh fails, the session is cleared and the browser navigates to `/login`. A refusal never clears tokens stored since the request (a sign-in in another tab): the learner they belong to is loaded instead. |
 | FR-13 | Registration returns `202 {status: "pending_approval", ...}` and does not create a session. A login attempt by an unapproved account surfaces the server's `detail` message. |
 | FR-14 | Logout clears the client session and the in-memory user, then navigates to `/login`. |
 | FR-15 | Only `AuthContext` and `api/client.js` read or write session credentials. |

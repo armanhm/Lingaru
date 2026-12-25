@@ -1,7 +1,7 @@
-"""Characterisation of SM-2 scheduling at every place that schedules a review.
+"""Characterisation of SM-2 scheduling at every place that uses it.
 
-Flashcards (progress), the learner state (core) and grammar topic mastery all space
-reviews with SM-2, with different step rules. These tests pin each one as a learner
+The learner state (core) and grammar topic mastery both space reviews with SM-2, with
+different step rules; flashcards have a memory model (progress/scheduling.py). These tests pin each one as a learner
 sees it today; a change to a number here is a learner-visible change.
 """
 
@@ -30,42 +30,6 @@ def learner(db):
         password="pw12345!x",
         target_language="fr",
     )
-
-
-# -- flashcards: POST /api/progress/srs/review/ on a personal card ---------------------
-
-
-@pytest.mark.django_db
-def test_flashcard_review_schedule_on_a_personal_card(learner, monkeypatch):
-    card = SRSCard.objects.create(user=learner, word="flâner", meaning="to stroll", language="fr")
-    api = APIClient()
-    api.force_authenticate(user=learner)
-    seen = []
-    # One answer a day: only the first of a session day moves the schedule.
-    start = timezone.now()
-    for day, quality in enumerate((5, 5, 5, 1, 4, 4, 3)):
-        before = start + timedelta(days=day)
-        monkeypatch.setattr("django.utils.timezone.now", lambda at=before: at)
-        response = api.post(
-            "/api/progress/srs/review/", {"card_id": card.id, "quality": quality}, format="json"
-        )
-        assert response.status_code == 200
-        card.refresh_from_db()
-        assert card.next_review_at - before == timedelta(days=card.interval_days)
-        seen.append((card.repetitions, round(card.ease_factor, 4), card.interval_days))
-    assert seen == [
-        (1, 2.6, 1),
-        (2, 2.7, 6),
-        # The third step grows by the ease after this review (2.8): round(6 * 2.8) = 17.
-        (3, 2.8, 17),
-        # A lapse restarts the steps at 1 day and lowers the ease too (2.8 - 0.54).
-        (0, 2.26, 1),
-        (1, 2.26, 1),
-        (2, 2.26, 6),
-        (3, 2.12, 13),
-    ]
-    assert (response.data["french"], response.data["english"]) == ("flâner", "to stroll")
-    assert response.data["interval_days"] == 13
 
 
 # -- learner state: a right answer is quality 4, a wrong one quality 1 -----------------

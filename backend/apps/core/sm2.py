@@ -1,4 +1,5 @@
-"""SM-2 spaced repetition: the one scheduler for flashcards, map points and grammar topics.
+"""SM-2 spaced repetition: the scheduler for map points and grammar topics (flashcards have a
+memory model of their own, apps/progress/scheduling.py).
 
 Pure functions, no ORM. Each review step updates the ease and picks the next interval:
 
@@ -8,7 +9,7 @@ Pure functions, no ORM. Each review step updates the ease and picks the next int
 - a passed review counts one more repetition: the 1st waits first_interval days, the
   2nd 6 days, later ones the last interval times the ease.
 
-Flashcards and the learner state use the defaults. Grammar topic mastery passes its own
+The learner state uses the defaults. Grammar topic mastery passes its own
 step rules (see apps/grammar/scoring.py).
 """
 

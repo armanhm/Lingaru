@@ -24,7 +24,9 @@ STRONG_WEEK_XP = 200
 LONG_STREAK = 7
 GOOD_STREAK = 3
 DEFAULT_ZONE = "Europe/Paris"
-MASTERED_INTERVAL_DAYS = 21
+# The memory model expects the word to be remembered for this many days, whatever the
+# learner chose in Settings.
+MASTERED_STABILITY_DAYS = 21
 STEADY_LESSONS = 3
 
 
@@ -94,7 +96,7 @@ def srs_insight(due: int, mastered: int) -> dict | None:
         return {
             "type": "great",
             "text": (
-                f"{mastered} SRS card{plural} mastered (21+ day interval). "
+                f"{mastered} SRS card{plural} mastered (likely to be remembered for 3 weeks or more). "
                 "Great long-term retention!"
             ),
         }
@@ -224,7 +226,7 @@ def weekly_report(user, now=None) -> dict:
         .filter(cards_in_language(language))
         .aggregate(
             total=Count("id"),
-            mastered=Count("id", filter=Q(interval_days__gte=MASTERED_INTERVAL_DAYS)),
+            mastered=Count("id", filter=Q(stability__gte=MASTERED_STABILITY_DAYS)),
         )
     )
 

@@ -1,6 +1,6 @@
 """A review counts once per card and day, is kept in the log, and can be undone."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 import pytest
 from django.contrib.auth import get_user_model
@@ -15,6 +15,7 @@ from apps.core.learner.state import rebuild_learner_state
 from apps.core.models import Attempt, LearnerPointState, MapPoint
 from apps.gamification.models import Badge, UserBadge, UserStats, XPTransaction
 from apps.gamification.services import check_streak
+from apps.progress import scheduling
 from apps.progress.models import ReviewLog, SRSCard
 
 pytestmark = pytest.mark.django_db
@@ -23,6 +24,8 @@ User = get_user_model()
 REVIEW = "/api/progress/srs/review/"
 UNDO = "/api/progress/srs/undo/"
 STATE = (
+    "stability",
+    "difficulty",
     "ease_factor",
     "interval_days",
     "repetitions",
@@ -97,6 +100,8 @@ def test_a_review_is_logged_with_the_state_before(api, user, card, clock):
     assert str(log.day) == "2026-03-10"
     assert log.predicted is None
     assert log.before == {
+        "stability": None,
+        "difficulty": None,
         "ease_factor": 2.5,
         "interval_days": 0,
         "repetitions": 0,
@@ -105,7 +110,7 @@ def test_a_review_is_logged_with_the_state_before(api, user, card, clock):
         "last_reviewed_at": None,
     }
     assert card.last_reviewed_at == clock.now
-    assert card.next_review_at == clock.now + timedelta(days=1)
+    assert card.next_review_at == datetime(2026, 3, 11, 15, 0, tzinfo=timezone.utc)
 
 
 @pytest.mark.parametrize(
@@ -443,14 +448,124 @@ def test_an_attempt_that_fails_costs_only_itself(api, user, card, monkeypatch):
 
 
 def test_a_card_comes_back_after_a_year_at_the_latest(api, user, card, clock):
-    """SM-2 has no ceiling of its own: a long run of known answers went past the calendar."""
-    for _ in range(40):
+    for _ in range(12):
         _rate(api, card, rating="good")
-        assert card.interval_days <= 365
-        clock.now += timedelta(days=1)
+        assert 1 <= card.interval_days <= 365
+        clock.now = card.next_review_at
 
-    assert (card.interval_days, card.repetitions) == (365, 40)
-    assert card.next_review_at == card.last_reviewed_at + timedelta(days=365)
+    assert card.stability > 365
+    assert card.interval_days > 340
+    assert card.repetitions == 12
+
+
+# -- the memory model --------------------------------------------------------------------
+
+
+def _day(moment):
+    return (moment - timedelta(hours=3)).date()  # the learner lives in UTC
+
+
+def test_an_answer_moves_the_memory_and_the_log_keeps_the_prediction(api, user, card, clock):
+    _rate(api, card, rating="good")
+    learnt = (card.stability, card.difficulty)
+    assert ReviewLog.objects.get().predicted is None  # a new word: nothing to predict
+    assert card.next_review_at.hour == 15  # the middle of the session day
+
+    evening, clock.now = clock.now, clock.now + timedelta(days=5)
+    _rate(api, card, rating="hard")
+
+    log = ReviewLog.objects.latest("pk")
+    expected = scheduling.review(
+        scheduling.Memory(*learnt, _day(evening)),
+        "hard",
+        _day(clock.now),
+        target=90,
+        seed=str(card.pk),
+    )
+    assert log.predicted == expected.predicted and 0.8 < log.predicted < 0.9
+    assert (log.before["stability"], log.before["difficulty"]) == learnt
+    assert (card.stability, card.difficulty) == (
+        expected.memory.stability,
+        expected.memory.difficulty,
+    )
+    assert _day(card.next_review_at) == expected.due_day
+
+
+def test_an_evening_and_the_next_morning_are_a_day_apart(api, card, clock):
+    _rate(api, card, rating="again")
+    clock.now += timedelta(hours=9)  # 21:00, then 06:00
+    _rate(api, card, rating="good")
+    assert ReviewLog.objects.filter(counted=True).count() == 2
+    a_day = ReviewLog.objects.latest("pk").predicted
+
+    _undo(api, card)
+    clock.now += timedelta(hours=14)  # 20:00, still the next day
+    _rate(api, card, rating="good")
+    assert ReviewLog.objects.latest("pk").predicted == a_day
+
+
+def test_the_same_answer_given_again_has_the_same_date(api, card, clock):
+    """Sent twice, undone and given again, or arrived late: always the same."""
+    for _ in range(3):
+        _rate(api, card, rating="good")
+        clock.now = card.next_review_at
+    _rate(api, card, rating="good", ref="swipe")
+    after = _state(card)
+    assert card.interval_days > 20
+
+    _rate(api, card, rating="good", ref="swipe")
+    assert _state(card) == after
+
+    _undo(api, card, "swipe")
+    answered_at = clock.now
+    clock.now += timedelta(hours=3)
+    _rate(api, card, rating="good", ref="again")
+    assert card.next_review_at == after[STATE.index("next_review_at")]
+
+    _undo(api, card, "again")
+    clock.now += timedelta(days=4)
+    _rate(api, card, rating="good", ref="late", answered_at=answered_at.isoformat())
+    assert _state(card) == after
+
+
+def test_practice_leaves_the_memory_alone(api, card, clock):
+    _rate(api, card, rating="hard")
+    memory = (card.stability, card.difficulty)
+    _rate(api, card, rating="good")  # later the same day
+    clock.now += timedelta(days=3)
+    _rate(api, card, rating="good")
+    moved = (card.stability, card.difficulty)
+    _rate(api, card, rating="again", answered_at=_late(clock, days=1))  # overtaken
+
+    assert moved != memory
+    assert (card.stability, card.difficulty) == moved
+    practice = ReviewLog.objects.filter(counted=False)
+    assert [log.predicted for log in practice] == [None, None]
+
+
+def test_an_undo_can_bring_back_a_state_from_before_the_model(api, user, card, clock):
+    """Answered before the update and undone after it: the interval and ease give the memory."""
+    clock.now += timedelta(days=20)
+    SRSCard.objects.filter(pk=card.pk).update(
+        interval_days=6,
+        repetitions=2,
+        ease_factor=2.7,
+        last_quality=5,
+        last_reviewed_at=clock.now - timedelta(days=6),
+        next_review_at=clock.now,
+    )
+    _rate(api, card, rating="again", ref="old")
+    after = (card.stability, card.difficulty)
+    log = ReviewLog.objects.get()
+    del log.before["stability"], log.before["difficulty"]
+    log.save()
+
+    assert _undo(api, card, "old").status_code == 200
+    assert (card.stability, card.interval_days) == (None, 6)
+    assert api.get("/api/progress/srs/due/").data["plan"]["reviews"] == 1
+
+    _rate(api, card, rating="again", ref="new")
+    assert (card.stability, card.difficulty) == after
 
 
 @pytest.mark.parametrize("url", [REVIEW, UNDO])
@@ -481,8 +596,8 @@ def test_an_offline_answer_belongs_to_when_it_was_given(api, user, card, clock):
     log = ReviewLog.objects.get()
     assert (log.reviewed_at, str(log.day), log.counted) == (yesterday, "2026-03-09", True)
     assert card.last_reviewed_at == yesterday
-    assert card.next_review_at == clock.now
-    assert data["interval_days"] == 1
+    assert str(card.next_review_at.date()) == "2026-03-11"
+    assert data["interval_days"] == 2
     award = XPTransaction.objects.get(user=user)
     assert award.source_id == f"srs_card_{card.pk}_2026-03-09"
     assert award.created_at == yesterday
@@ -534,8 +649,11 @@ def test_an_answer_that_arrives_after_a_later_one_is_practice(api, user, card, c
 def test_offline_answers_of_two_days_arrive_in_order(api, card, clock):
     for days in (3, 2):
         _rate(api, card, rating="good", answered_at=_late(clock, days=days))
-    assert (card.repetitions, card.interval_days) == (2, 6)
-    assert card.next_review_at == clock.now + timedelta(days=4)
+    first = scheduling.review(None, "good", date(2026, 3, 7), target=90, seed=str(card.pk))
+    second = scheduling.review(first.memory, "good", date(2026, 3, 8), target=90, seed=str(card.pk))
+    assert card.repetitions == 2
+    assert card.stability == second.memory.stability
+    assert card.next_review_at.date() == second.due_day
 
 
 def test_a_late_answer_is_folded_into_the_word_in_its_place(api, user, card, clock):

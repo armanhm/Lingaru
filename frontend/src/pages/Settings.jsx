@@ -24,6 +24,7 @@ import {
 import { PageState } from "../components/patterns";
 import ModePicker from "../components/settings/ModePicker";
 import InterestsGroup from "../components/settings/InterestsGroup";
+import { cardsADay } from "../lib/flashcardWork";
 import { formatRelative } from "../lib/relativeTime";
 import { NCLC_TARGETS, targetBand } from "../lib/tcf";
 import { ErrorIcon, PlusIcon, WarningIcon } from "../components/icons";
@@ -42,6 +43,7 @@ const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
 
 const DEFAULT_PREFS = {
   srs_new_per_day: 5,
+  srs_target: 90,
   quiz_questions: 10,
   conjugation_questions: 15,
   dictation_rounds: 5,
@@ -64,6 +66,9 @@ const DEFAULT_PREFS = {
 
 // The new flashcards a day the server accepts (SRS_NEW_PER_DAY_CHOICES).
 const NEW_WORDS = [0, 5, 10, 20];
+
+// How sure a learner can choose to be of a flashcard (SRS_TARGET_CHOICES).
+const TARGETS = [85, 90, 95];
 
 // The seven sections, in the order of the old tabs; each opens at
 // /settings/<key>.
@@ -695,6 +700,11 @@ export default function Settings() {
     />
   );
 
+  // Each of the two flashcard choices shows the work it means with the other.
+  const newWords = prefs.srs_new_per_day ?? DEFAULT_PREFS.srs_new_per_day;
+  const target = prefs.srs_target ?? DEFAULT_PREFS.srs_target;
+  const cardsText = (sure, words) => t("settings.learning.rows.srs_new_per_day.cards", { count: cardsADay(sure, words) });
+
   const renderSection = (key) => {
     switch (key) {
       case "appearance":
@@ -744,10 +754,20 @@ export default function Settings() {
                 options={NEW_WORDS.map((value) => ({
                   value,
                   label: t(`settings.learning.rows.srs_new_per_day.options.${value}`),
-                  note: t(`settings.learning.rows.srs_new_per_day.work.${value}`),
+                  note: value === 0 ? t("settings.learning.rows.srs_new_per_day.none") : cardsText(target, value),
                 }))}
-                value={prefs.srs_new_per_day ?? DEFAULT_PREFS.srs_new_per_day}
+                value={newWords}
                 onChange={(v) => setPref("srs_new_per_day", v)}
+              />
+              <ChoiceList
+                {...rowText("learning", "srs_target")}
+                options={TARGETS.map((value) => ({
+                  value,
+                  label: t(`settings.learning.rows.srs_target.options.${value}`),
+                  note: newWords === 0 ? t(`settings.learning.rows.srs_target.reviews.${value}`) : cardsText(value, newWords),
+                }))}
+                value={target}
+                onChange={(v) => setPref("srs_target", v)}
               />
               {switchRow("show_pronunciation")}
               {switchRow("show_example_sentences")}

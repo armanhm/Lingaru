@@ -75,7 +75,9 @@ def _learner_with_data():
             vocabulary=vocab,
             last_reviewed_at=past - timedelta(days=30),
             next_review_at=past,
-            interval_days=30 if i < 2 else 1,
+            stability=21 if i < 2 else 20.9,
+            difficulty=5,
+            interval_days=30,
         )
     UserStats.objects.update_or_create(user=user, defaults={"current_streak": 4, "level": 3})
     return user

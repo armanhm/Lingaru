@@ -312,7 +312,8 @@ def test_a_body_that_is_no_object_is_refused(client, ai, url):
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("path", PATHS)
 class TestACommitThatFails:
-    """The ids of the turn are free again then, and SQLite gives them to the next one."""
+    """The ids of the turn are free again then, and SQLite gives them to the next one.
+    PostgreSQL does not, so the tests give that turn these ids themselves."""
 
     def fail(self, client, path):
         """Send A, whose commit fails. Answers what the cache was given for it."""
@@ -326,10 +327,10 @@ class TestACommitThatFails:
         name, held, _ = next(c.args for c in kept.set.call_args_list if isinstance(c.args[1], dict))
         return name, held
 
-    def another_turn(self, client, held):
-        client.post(CHAT, {"message": "Autre chose", "send_key": "b"}, format="json")
-        # SQLite reuses the ids; the test says so, or it would prove nothing.
-        assert Message.objects.filter(pk__in=[held["user"], held["reply"]]).count() == 2
+    def another_turn(self, user, held):
+        chat = Conversation.objects.create(user=user, title="Autre chose")
+        for pk, role in ((held["user"], "user"), (held["reply"], "assistant")):
+            Message.objects.create(pk=pk, conversation=chat, role=role, content="Autre chose")
 
     def says_unknown_and_stores_a(self, client, path):
         assert client.get(f"{SENDS}a/").data == {"status": "unknown"}
@@ -337,18 +338,18 @@ class TestACommitThatFails:
         assert Message.objects.filter(role="user", content__contains=TEXT).count() == 1
         assert Message.objects.count() == 4
 
-    def test_frees_the_key(self, client, ai, path):
+    def test_frees_the_key(self, client, user, ai, path):
         name, held = self.fail(client, path)
         assert cache.get(name) is None
-        self.another_turn(client, held)
+        self.another_turn(user, held)
         self.says_unknown_and_stores_a(client, path)
 
     def test_a_worker_that_died_before_the_commit_is_not_taken_for_another_turn(
-        self, client, ai, path
+        self, client, user, ai, path
     ):
         name, held = self.fail(client, path)
         cache.set(name, held)  # it never got to free its key
-        self.another_turn(client, held)
+        self.another_turn(user, held)
         self.says_unknown_and_stores_a(client, path)
 
     def test_the_error_is_the_one_that_happened(self, client, ai, path):

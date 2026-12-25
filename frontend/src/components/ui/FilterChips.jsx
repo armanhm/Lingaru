@@ -46,7 +46,7 @@ export function FilterChips({ label, options, value, onChange, surface = "canvas
               surface === "sky"
                 ? selected
                   ? "border-accent bg-accent text-on-accent"
-                  : "glass text-fg hover:bg-(--sheet-fill)"
+                  : "glass text-fg hover:bg-(--control-hover)"
                 : selected
                   ? "border-accent bg-accent/10 text-accent-strong"
                   : "glass-control text-fg-2 hover:text-fg",

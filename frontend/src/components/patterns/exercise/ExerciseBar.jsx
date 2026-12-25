@@ -33,7 +33,7 @@ export function ExerciseBar({ title, done = 0, total = 0, backTo, titleId }) {
           aria-label={t("exercise.leave")}
           className={cx(
             "glass-control flex size-11 shrink-0 items-center justify-center text-fg",
-            "transition-colors duration-150 ease-out motion-reduce:transition-none hover:bg-(--sheet-fill)",
+            "transition-colors duration-150 ease-out motion-reduce:transition-none hover:bg-(--control-hover)",
             "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent",
           )}
         >

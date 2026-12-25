@@ -3,7 +3,7 @@ import { cx } from "../ui";
 
 const TILE =
   "glass rounded-lg flex w-full min-h-11 items-start gap-4 p-4 text-left " +
-  "transition-colors duration-150 ease-out motion-reduce:transition-none hover:bg-(--sheet-fill) " +
+  "transition-colors duration-150 ease-out motion-reduce:transition-none hover:bg-(--control-hover) " +
   "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent " +
   "focus-visible:ring-offset-2 focus-visible:ring-offset-canvas";
 

@@ -21,7 +21,7 @@ const LABEL = "m-0 text-small font-semibold text-fg-2";
 
 const LINK_PANEL =
   "glass block min-w-0 rounded-panel p-5 no-underline transition-colors duration-150 ease-out motion-reduce:transition-none " +
-  "hover:bg-(--sheet-fill) focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent " +
+  "hover:bg-(--control-hover) focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent " +
   "focus-visible:ring-offset-2 focus-visible:ring-offset-canvas";
 
 function Panel({ title, kind, compact = false, children }) {

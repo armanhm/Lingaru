@@ -23,5 +23,5 @@ const ACTION =
 
 export const EXERCISE_ACTION = {
   primary: cx(ACTION, "bg-accent text-on-accent hover:bg-accent-strong"),
-  secondary: cx(ACTION, "glass text-accent hover:bg-(--sheet-fill)"),
+  secondary: cx(ACTION, "glass text-accent hover:bg-(--control-hover)"),
 };

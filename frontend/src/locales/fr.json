@@ -884,11 +884,23 @@
       "errorToast": "Échec de l'enregistrement"
     },
     "sky": {
-      "title": "Ciel",
-      "description": "L'aspect du ciel derrière l'appli",
-      "follow": "Suivre mon ciel",
-      "day": "Toujours le jour",
-      "night": "Toujours la nuit",
+      "title": "Thème",
+      "description": "Les couleurs de l'appli",
+      "followHint": "Change avec ta ville, l'heure et la météo.",
+      "groups": { "light": "Clair", "dark": "Sombre" },
+      "themes": {
+        "sky": "Suivre le ciel",
+        "day": "Jour",
+        "afternoon": "Après-midi",
+        "garden": "Jardin",
+        "lilac": "Lilas",
+        "mist": "Brume",
+        "night": "Nuit",
+        "charcoal": "Anthracite",
+        "black": "Noir",
+        "forest": "Forêt"
+      },
+      "weatherNote": "Jour et Nuit montrent encore la météo. Les autres gardent toujours les mêmes couleurs.",
       "addCity": "Ajoute ta ville pour que le ciel suive ta météo."
     },
     "menu": {
@@ -2757,6 +2769,7 @@
     },
     "tokens": {
       "skies": "Ciels",
+      "themes": "Thèmes d'une seule couleur",
       "colours": "Rôles de couleur",
       "type": "Échelle typographique",
       "radii": "Arrondis"

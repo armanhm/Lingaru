@@ -57,7 +57,7 @@ export function NoteCard({ note }) {
       aria-describedby={cx(`${id}-meta ${id}-preview`, shown.length > 0 && `${id}-tags`, `${id}-foot`)}
       className={cx(
         "glass flex h-full min-w-0 flex-col gap-2 rounded-lg p-4 no-underline",
-        "transition-colors duration-150 ease-out motion-reduce:transition-none hover:bg-(--sheet-fill)",
+        "transition-colors duration-150 ease-out motion-reduce:transition-none hover:bg-(--control-hover)",
         GLASS_FOCUS,
       )}
     >

@@ -2,7 +2,7 @@ import { useId } from "react";
 import { cx } from "../../ui";
 
 /*
- * A short choice of two to four (the sky, a difficulty, a language): native
+ * A short choice of two to four (the menu's place, a difficulty, a language): native
  * radios drawn as one pill track, so the arrow keys and screen readers work
  * as for any radio group. `options` is `[{ value, label, lang? }]` (`lang` for
  * a label in another language, such as "Français"); `label` names the

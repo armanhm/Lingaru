@@ -37,7 +37,8 @@ This is the story of Lingaru, a French and English learning app, from its first 
 17. [Exam mode, an interactive Today, and the majors](#17-exam-mode-an-interactive-today-and-the-majors)
 18. [The first page becomes a dashboard](#18-the-first-page-becomes-a-dashboard)
 19. [A review schedule that adapts](#19-a-review-schedule-that-adapts)
-20. [Where things stand](#where-things-stand)
+20. [Seven more themes](#20-seven-more-themes)
+21. [Where things stand](#where-things-stand)
 
 ---
 
@@ -563,6 +564,36 @@ The owner asked whether the app learns how a learner learns. It did not: fixed r
 - **A chart must say something on the first day.** The words chart was drawn twice before it was built, with 240 words and with the five of the first day. A line over time would have stayed empty for weeks, so it is bars by group.
 - **Let what stands below wait, not move.** The chart arrives after the rest of the page and may not come at all, so no room can be kept for it. The panels below it are drawn once its answer is known, and that answer has a time limit.
 - **Made-up data must have the real shape.** "Recent activity" on the same page said "+0 XP" and hid the learner's mistakes: the page, its test and the kit agreed on field names the server does not send. A backend test now pins the names the page reads.
+
+---
+
+## 20. Seven more themes
+
+The app had one light look and one dark blue one. The owner asked for more: darker ones without the blue, and other light ones. They were drawn on the real first page first, and the owner chose from the pictures.
+
+**For a learner.**
+
+- **Ten themes in Settings, Appearance,** each with a small drawing of its colours. Follow the sky is still the start. Light: Day, Afternoon, Garden, Lilac, Mist. Dark: Night, Charcoal, Black, Forest.
+- **The new ones keep one colour,** whatever the hour and the weather. Day and Night still show the weather, and the greeting still knows what time it is.
+- **A theme fades into the next one** quickly, and a reload starts in the right colour.
+
+| | |
+|---|---|
+| Garden ![The first page in Garden](evolution/2026-12/theme-garden.png) | Black ![The first page in Black](evolution/2026-12/theme-black.png) |
+| Forest ![The first page in Forest](evolution/2026-12/theme-forest.png) | The choice ![The themes in Settings](evolution/2026-12/themes-settings.png) |
+
+**For a developer.**
+
+- `sky.themes` in `tokens.json` is the one list. The CSS and `design/themes.js` are generated from it; the provider, Settings and the kit read that file, and a test runs the first-paint script of `index.html` beside the provider for every theme.
+- A theme takes the place of the phase on the page (`data-sky-phase="garden"`), so nothing else had to learn about themes.
+- The contrast gate checks every pair it had in every theme too: 111 backgrounds instead of 90.
+
+**Lessons learned**
+
+- **"Dark" had meant "dark blue".** The mockups changed four colours. In the app the blue was also in the solid cards used without blur, the newsprint, the lines, the older components and the inside of the marks on the path. A dark theme now names all of them, and a test fails if one is missing.
+- **A gate on text does not see everything.** In Black the glass and the sheet have the same colour, so the chosen chat in the list passed every check and could not be seen. The pictures showed it. The gate now also asks whether a chosen or hovered piece can be told from what is around it.
+- **A slow fade suits the sky, not a choice.** Three seconds is pleasant when the evening comes. From Garden to Forest the text was light at once and the sky was not dark yet, so nothing on it could be read. A choice now takes 300 ms.
+- **The first frame is drawn before the app.** A reload showed cream paper for a moment before any sky, in Day as well. The page now has the colour of its sky from the start.
 
 ---
 

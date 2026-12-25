@@ -24,6 +24,7 @@ import {
 import { PageState } from "../components/patterns";
 import ModePicker from "../components/settings/ModePicker";
 import InterestsGroup from "../components/settings/InterestsGroup";
+import { ThemePicker } from "../components/settings/ThemePicker";
 import { cardsADay } from "../lib/flashcardWork";
 import { formatRelative } from "../lib/relativeTime";
 import { NCLC_TARGETS, targetBand } from "../lib/tcf";
@@ -710,19 +711,11 @@ export default function Settings() {
       case "appearance":
         return (
           <>
-            {/* The group is the sky itself, so its title does not repeat the
-                section's name; the choice is a block under it. */}
+            {/* The choice of theme is a block of its own under the group's title. */}
             <SettingsGroup title={t("settings.sky.title")} description={t("settings.sky.description")}>
-              <div className="space-y-2 py-4">
-                <Segmented
-                  label={t("settings.sky.title")}
-                  options={["sky", "day", "night"].map((value) => ({
-                    value,
-                    label: t(`settings.sky.${value === "sky" ? "follow" : value}`),
-                  }))}
-                  value={theme}
-                  onChange={setTheme}
-                />
+              <div className="space-y-3 py-4">
+                <ThemePicker value={theme} onChange={setTheme} />
+                <p className="m-0 text-small text-fg-2">{t("settings.sky.weatherNote")}</p>
                 {!user?.city && <p className="m-0 text-small text-fg-2">{t("settings.sky.addCity")}</p>}
               </div>
             </SettingsGroup>

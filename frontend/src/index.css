@@ -617,6 +617,20 @@
   border-radius: 9999px;
 }
 
+/* Two fills on glass. --item-chosen: the chosen item of a list (the Settings
+   sections, the chats) and the chosen tile of a quiz. --control-hover: a button
+   or a tile under the pointer. Both are the sheet's fill, which stands out from
+   the glass by day. At night the sheet and the glass are nearly one colour, so
+   the chosen item takes a light tint; the dark themes (tokens.json) bring a
+   lighter fill of their own for both. */
+:root {
+  --item-chosen: var(--sheet-fill);
+  --control-hover: var(--sheet-fill);
+}
+.dark {
+  --item-chosen: rgba(200, 212, 255, 0.12);
+}
+
 /* The drawings of the first page (components/today/dashboard). One blue, on the
    sky and on glass: solid is what was practised, pale is what was not or is
    still to come. The night has its own steps, where lighter is more. */
@@ -1150,6 +1164,11 @@
 
   body {
     @apply bg-canvas text-fg transition-colors duration-200 font-sans antialiased;
+  }
+  /* Until React has drawn the sky (SkyBackdrop), the page is already the
+     colour of the theme: index.html has set the attributes. */
+  body:has(> #root:empty) {
+    background-color: var(--sky-field, var(--pp-canvas));
   }
 
   /* Scrollbar styling */

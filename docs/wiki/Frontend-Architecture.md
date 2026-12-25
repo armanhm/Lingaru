@@ -46,7 +46,7 @@ flowchart LR
 
 ### Boot
 
-1. `index.html` runs an inline script that sets the sky phase, the weather and the `dark` class (night) before React loads, from today's cached sky body (`sky-body`, when a learner is signed in) or the clock, then the saved theme choice, so the first frame already has the right sky. It also loads the Onest and JetBrains Mono fonts from Google Fonts.
+1. `index.html` runs an inline script that sets the sky phase, the weather and the `dark` class (night and the dark themes) before React loads, from today's cached sky body (`sky-body`, when a learner is signed in) or the clock, then the saved theme choice, so the first frame already has the right sky. It also loads the Onest and JetBrains Mono fonts from Google Fonts.
 2. `main.jsx` calls `initSentry()`, imports `index.css` and `i18n.js`, and renders `<StrictMode><BrowserRouter><App/></BrowserRouter></StrictMode>`.
 3. `App.jsx` nests the providers in this order:
 
@@ -143,7 +143,7 @@ sequenceDiagram
 | Kind | Where it lives |
 |---|---|
 | Current user, login/logout | `AuthContext` (`useAuth()`) |
-| Sky and theme (`sky`, `day`, `night`) | `SkyContext` (`useSky()`), saved as `theme` in localStorage |
+| Sky and theme (`sky`, `day`, `night` and seven of one colour, listed in `design/themes.js`) | `SkyContext` (`useSky()`), saved as `theme` in localStorage |
 | UI language | `LanguageContext` syncs `user.ui_language` into i18next and `<html lang>` |
 | Mode | `ModeContext` mirrors `user.mode` to `<html data-mode>` |
 | Toasts | `ToastContext` (`useToast().showToast(msg, type, duration)`) |
@@ -155,7 +155,7 @@ Client-side storage keys, excluding session credentials:
 
 | Key | Storage | Purpose |
 |---|---|---|
-| `theme` | local | `sky` / `day` / `night` (an old `dark` reads as `night`, `light` as `sky`) |
+| `theme` | local | The theme: `sky` / `day` / `night` or one of the seven of one colour (an old `dark` reads as `night`, `light` and anything unknown as `sky`) |
 | `menu-position` | local | The device's copy of `preferences.menu_position` (`bottom` / `top` / `left`), read before first paint |
 | `sky-body` | local | The learner's sky from `GET /api/core/sky/`, kept for the local date and city |
 | `lingaru-ui-language` | local | i18next detector cache |

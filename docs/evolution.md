@@ -751,6 +751,8 @@ The owner showed a menu they love: frosted glass over a real landscape. Lingaru'
 - **Glass that makes a sky glow makes a meadow shout.** The menu strengthened the colours behind it to 220 %. Over the grass it turned lime. On the pictures by day it is 130 %.
 - **What changes together must change at the same speed.** At sunset the words changed at once and the picture took three seconds, so for a moment light words stood on a light picture. Only a screenshot in the middle of the change showed it.
 
+**Pull request:** #341.
+
 ---
 
 ## Where things stand

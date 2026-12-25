@@ -96,8 +96,8 @@ The client persists no domain data. Server data is fetched per page.
 | `myNotes:splitPct` | local | number from 25 to 75 |
 | `lingaru:last-activity` | session | `{label, url, ts}`, expires after 10 min |
 | `lingaru:flashcard-answers:<user id>` | local | Flashcard answers and undos the server has not confirmed: `[{ref, cardId, rating, at, tried?, undo?}]`, ids and ratings only, no words. Removed once sent. |
-| `exam_session_<sessionId>` | session | Payload from `POST /exam-prep/sessions/start/`, until the session is finished (`lib/heldSession.js`) |
-| `grammar_session_<sessionId>` | session | Payload from `POST /grammar/sessions/start/`, until the session is finished |
+| `exam_session_<sessionId>` | session | Payload from `POST /exam-prep/sessions/start/`, until the session's page shows it, once (`lib/heldSession.js`) |
+| `grammar_session_<sessionId>` | session | Payload from `POST /grammar/sessions/start/`, until the session's page shows it, once |
 | `celebrated-streak-<n>` | session | `"1"` |
 
 ## 4. API contract

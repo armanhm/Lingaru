@@ -14,15 +14,19 @@ export default function Confetti({ count = 40, duration = 1500 }) {
     return () => clearTimeout(t);
   }, [duration]);
 
+  // Each piece's place, rolled once when the burst mounts.
+  const [rolled] = useState(() => Array.from({ length: count }, () => ({
+    left: Math.random() * 100,
+    delay: Math.random() * 200,
+    size: 6 + Math.random() * 6,
+    rotate: Math.random() * 360,
+    drift: (Math.random() - 0.5) * 100,
+  })));
+
   if (!visible) return null;
 
-  const pieces = Array.from({ length: count }).map((_, i) => {
-    const left = Math.random() * 100;
-    const delay = Math.random() * 200;
-    const size = 6 + Math.random() * 6;
+  const pieces = rolled.map(({ left, delay, size, rotate, drift }, i) => {
     const color = COLORS[i % COLORS.length];
-    const rotate = Math.random() * 360;
-    const drift = (Math.random() - 0.5) * 100;
     return (
       <span
         key={i}

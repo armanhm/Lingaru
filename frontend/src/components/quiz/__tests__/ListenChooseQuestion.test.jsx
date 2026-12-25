@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, waitFor } from "@testing-library/react";
 import i18n from "../../../i18n";
 import ListenChooseQuestion from "../ListenChooseQuestion";
 
@@ -51,5 +51,18 @@ describe("ListenChooseQuestion", () => {
     arrive({ data: { audio_url: "/media/tts-1.mp3" } });
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(made).toHaveLength(0);
+  });
+
+  it("keeps Play off while the word is on its way and playing", async () => {
+    const generateTTS = vi.fn().mockResolvedValue({ data: { audio_url: "/media/tts-1.mp3" } });
+    const { getByRole } = render(<ListenChooseQuestion {...props(generateTTS)} />);
+    const button = getByRole("button", { name: "Play the word" });
+    expect(button).toBeDisabled();
+    await waitFor(() => expect(made).toHaveLength(1));
+    act(() => made[0].onended());
+    expect(button).toBeEnabled();
+    fireEvent.click(button);
+    expect(button).toBeDisabled();
+    await waitFor(() => expect(made).toHaveLength(2));
   });
 });

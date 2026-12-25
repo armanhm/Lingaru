@@ -109,4 +109,13 @@ describe("AudioPlayButton", () => {
     expect(played).toHaveLength(1);
     expect(generateTTS).toHaveBeenCalledTimes(1);
   });
+
+  it("goes back to Play when the text changes while it plays", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<AudioPlayButton text="Un texte." label="Listen" />);
+    await user.click(screen.getByRole("button", { name: "Listen" }));
+    await screen.findByRole("button", { name: "Stop audio" });
+    rerender(<AudioPlayButton text="Un autre texte." label="Listen" />);
+    expect(screen.getByRole("button", { name: "Listen" })).toBeInTheDocument();
+  });
 });

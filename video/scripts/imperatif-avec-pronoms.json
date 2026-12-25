@@ -1,0 +1,60 @@
+{
+  "slug": "imperatif-avec-pronoms",
+  "title": "« Donne-le-moi », « ne me le donne pas »",
+  "level": "A2",
+  "lesson": "imperatif-avec-pronoms",
+  "ideas": [
+    { "id": "avant", "label": "avant", "sign": "ahead" },
+    { "id": "apres", "label": "après", "sign": "behind" }
+  ],
+  "scenes": [
+    {
+      "type": "hook",
+      "lines": ["On dit : donne-le-moi, et ne me le donne pas.", "Où vont les pronoms ?"],
+      "options": ["Donne-[le-moi|apres]", "Ne [me le|avant] donne pas"]
+    },
+    {
+      "type": "rule",
+      "idea": "apres",
+      "lines": ["Impératif affirmatif : après le verbe.", "D'abord le, la, les, puis la personne."]
+    },
+    {
+      "type": "example",
+      "idea": "apres",
+      "lines": ["Ton numéro ? Donne-le-moi."],
+      "show": "Ton numéro ? Donne-[le-moi].",
+      "translation": "Your number? Give it to me."
+    },
+    {
+      "type": "rule",
+      "idea": "avant",
+      "lines": ["Impératif négatif : avant le verbe.", "Moi devient me, en premier : me le."]
+    },
+    {
+      "type": "example",
+      "idea": "avant",
+      "lines": ["Mon cadeau ? Ne me le montre pas."],
+      "show": "Mon cadeau ? Ne [me le] montre pas.",
+      "translation": "My present? Don’t show it to me."
+    },
+    {
+      "type": "both",
+      "lines": ["Ton secret ? Dis-le-moi.", "Non, ne me le dis pas."],
+      "show": "Ton secret ? Dis-[le-moi|apres]. Non, ne [me le|avant] dis pas."
+    },
+    {
+      "type": "question",
+      "lines": ["À toi. La fin du film ?", "Ne raconte-la-moi pas, ou ne me la raconte pas ?"],
+      "context": "La fin du film ?",
+      "options": ["Ne raconte-la-moi pas", "Ne me la raconte pas"],
+      "answer": 1,
+      "answerIdea": "avant",
+      "think": 3,
+      "answerLines": ["Ne me la raconte pas : avant le verbe."]
+    },
+    {
+      "type": "outro",
+      "lines": ["Retrouve la leçon et les exercices sur Lingaru."]
+    }
+  ]
+}

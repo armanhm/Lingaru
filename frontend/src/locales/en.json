@@ -2748,6 +2748,42 @@
       }
     }
   },
+  "examTraining": {
+    "writingTitle": "Writing training",
+    "notCounted": "Done with help: it does not count towards your level.",
+    "again": "Another training",
+    "loading": "Loading your task",
+    "notFound": "This training cannot be found.",
+    "loadFailed": "The training could not load. Try again.",
+    "completeFailed": "The marking could not be started. Try again.",
+    "back": "Back to training",
+    "none": "No training task yet. Come back later.",
+    "finish": "Get it marked",
+    "confirmTitle": "Get your text marked?",
+    "confirmBody": "You will not be able to change it afterwards.",
+    "keepWriting": "Keep writing",
+    "outOfRange_one": "Your text has {{count}} word, the task asks for {{min}} to {{max}}. The mark will be 10 out of 20 at most.",
+    "outOfRange_other": "Your text has {{count}} words, the task asks for {{min}} to {{max}}. The mark will be 10 out of 20 at most.",
+    "start": {
+      "line": "One task, with starters, phrases and tips. No timer.",
+      "which": "Which task",
+      "words": "{{min}} to {{max}} words",
+      "task1": "A short message",
+      "task2": "A story or an article",
+      "task3": "Your opinion on two documents",
+      "unfinished": "You have a text in progress. If you start another task, it will be marked as it is.",
+      "resume": "Go on with my text",
+      "failed": "The training could not start. Try again."
+    },
+    "help": {
+      "title": "Help",
+      "tips": "Tips",
+      "tap": "Tap a phrase to add it to your text.",
+      "full": "Your text is too long to add this phrase.",
+      "starters": "To get started",
+      "phrases": "Useful phrases"
+    }
+  },
   "kit": {
     "title": "Lingaru UI kit",
     "intro": "The real tokens, components and screens, with made-up data and no server. The bar at the top sets the sky and the language everywhere on the board.",

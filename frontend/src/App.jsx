@@ -56,6 +56,8 @@ const ExamSection = lazy(() => import("./pages/ExamSection"));
 const ExamExercise = lazy(() => import("./pages/ExamExercise"));
 const ExamStart = lazy(() => import("./pages/ExamStart"));
 const ExamSessionPage = lazy(() => import("./pages/ExamSessionPage"));
+const ExamTraining = lazy(() => import("./pages/ExamTraining"));
+const TrainingWriting = lazy(() => import("./pages/TrainingWriting"));
 const GrammarHub = lazy(() => import("./pages/GrammarHub"));
 const GrammarLibrary = lazy(() => import("./pages/GrammarLibrary"));
 const GrammarTopic = lazy(() => import("./pages/GrammarTopic"));
@@ -172,6 +174,9 @@ export default function App({ sky = null }) {
           <Route path="mini-games/listening-challenge" element={<Surface sky focus><ListeningChallenge /></Surface>} />
           {/* Practice 2's exam exercise, one step at a time. */}
           <Route path="exam-prep/:section/:sessionId" element={<Surface sky focus><ExamExercise /></Surface>} />
+          {/* Training: where it starts (on the Library pattern) and its writing page. */}
+          <Route path="exam-prep/:section/training" element={<Surface sky><ExamTraining /></Surface>} />
+          <Route path="exam-prep/EE/training/:sessionId" element={<Surface sky focus><TrainingWriting /></Surface>} />
           <Route path="exam-prep/:section/exam/start" element={<Surface sky focus><ExamStart /></Surface>} />
           {/* Exam mode: a timed test in its own plain frame, over the sky; in
              focus, so the header and the menu step aside. */}

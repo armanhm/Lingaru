@@ -20,6 +20,17 @@ export const startExamMode = (section, { timed = true, kind = "exam_short", task
     ...(taskNumber ? { task_number: taskNumber } : {}),
   });
 
+// Training: with help and without a timer. Writing takes one task (`taskNumber`),
+// held on the server like an exam; reading and listening take a `level` and get a
+// practice session whose questions have a tip.
+export const startExamTraining = (section, { taskNumber, level } = {}) =>
+  client.post("/exam-prep/sessions/start/", {
+    section,
+    kind: "training",
+    ...(taskNumber ? { task_number: taskNumber } : {}),
+    ...(level ? { cefr_level: level } : {}),
+  });
+
 // One writing task's text. The timeout lets a hung save be retried.
 export const saveExamDraft = (sessionId, { exerciseId, text, seq }) =>
   client.post(

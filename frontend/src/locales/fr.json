@@ -2748,6 +2748,42 @@
       }
     }
   },
+  "examTraining": {
+    "writingTitle": "Entraînement à l'écrit",
+    "notCounted": "Fait avec de l'aide : cela ne compte pas pour ton niveau.",
+    "again": "Autre entraînement",
+    "loading": "Chargement de ta tâche",
+    "notFound": "Cet entraînement est introuvable.",
+    "loadFailed": "L'entraînement n'a pas pu se charger. Réessaie.",
+    "completeFailed": "La correction n'a pas pu être lancée. Réessaie.",
+    "back": "Retour à l'entraînement",
+    "none": "Pas encore de tâche d'entraînement. Reviens plus tard.",
+    "finish": "Faire corriger",
+    "confirmTitle": "Faire corriger ton texte ?",
+    "confirmBody": "Tu ne pourras plus le modifier ensuite.",
+    "keepWriting": "Continuer d'écrire",
+    "outOfRange_one": "Ton texte a {{count}} mot, la tâche en demande {{min}} à {{max}}. La note sera de 10 sur 20 au maximum.",
+    "outOfRange_other": "Ton texte a {{count}} mots, la tâche en demande {{min}} à {{max}}. La note sera de 10 sur 20 au maximum.",
+    "start": {
+      "line": "Une tâche, avec des débuts de texte, des phrases et des conseils. Sans chrono.",
+      "which": "Quelle tâche",
+      "words": "{{min}} à {{max}} mots",
+      "task1": "Un message court",
+      "task2": "Un récit ou un article",
+      "task3": "Ton avis sur deux documents",
+      "unfinished": "Tu as un texte en cours. Si tu commences une autre tâche, il sera corrigé tel quel.",
+      "resume": "Continuer mon texte",
+      "failed": "L'entraînement n'a pas pu commencer. Réessaie."
+    },
+    "help": {
+      "title": "Aide",
+      "tips": "Conseils",
+      "tap": "Appuie sur une phrase pour l'ajouter à ton texte.",
+      "full": "Ton texte est trop long pour ajouter cette phrase.",
+      "starters": "Pour commencer",
+      "phrases": "Phrases utiles"
+    }
+  },
   "kit": {
     "title": "Kit d'interface Lingaru",
     "intro": "Les vrais jetons, composants et écrans, avec des données inventées et sans serveur. La barre du haut règle le ciel et la langue partout sur le tableau.",

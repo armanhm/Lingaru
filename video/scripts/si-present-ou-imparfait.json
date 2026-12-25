@@ -16,7 +16,7 @@
     {
       "type": "rule",
       "idea": "present",
-      "lines": ["Si avec le présent : une situation possible.", "Souvent, la suite est au futur."]
+      "lines": ["Si avec le présent : une situation possible."]
     },
     {
       "type": "example",

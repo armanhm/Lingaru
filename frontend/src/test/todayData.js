@@ -39,7 +39,7 @@ export const homeData = (over = {}) => ({
     estimated_minutes: 0,
   },
   rhythm: {
-    srs_due: 6,
+    flashcards: { reviews: 4, new: 2, done: 0, finished: false },
     core_review: { due: 0, next_due_at: null, has_practised: false, open_review_id: null },
   },
   daily_pick: {

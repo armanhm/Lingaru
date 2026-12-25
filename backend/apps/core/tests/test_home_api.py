@@ -337,8 +337,9 @@ def test_home_counts_the_flashcards_due_in_french_only(db):
     )
 
     rhythm = _client(camille).get(URL).data["rhythm"]
-    assert set(rhythm) == {"srs_due", "core_review"}
-    assert rhythm["srs_due"] == 1
+    assert set(rhythm) == {"flashcards", "core_review"}
+    # The French card is new to the learner; the English one is no part of the day.
+    assert rhythm["flashcards"] == {"reviews": 0, "new": 1, "done": 0, "finished": False}
     assert "due" in rhythm["core_review"]
 
 

@@ -522,7 +522,9 @@ def test_every_count_is_the_plan(user, api, at_noon):
     total = day_plan(user, NOW).total
     assert total == 16
 
-    assert api.get("/api/core/home/").data["rhythm"]["srs_due"] == total
+    home = api.get("/api/core/home/").data["rhythm"]["flashcards"]
+    assert home == {"reviews": 11, "new": 5, "done": 1, "finished": False}
+    assert home.items() <= api.get(DUE, {"limit": 0}).data["plan"].items()
     assert weekly_report(user, NOW)["srs"]["due"] == total
     assert _day_plan(user).total == total
     assert ReviewLog.objects.count() == 1

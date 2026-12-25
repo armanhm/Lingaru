@@ -2,17 +2,17 @@ import { useId } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../contexts/AuthContext";
-import { DUE_LIMIT, useHomeData } from "../../hooks/useHomeData";
+import { useHomeData } from "../../hooks/useHomeData";
+import { cardsLeftText } from "../../lib/flashcardRound";
 import AudioPlayButton from "../AudioPlayButton";
 import { cx } from "../ui";
 
 /*
  * The small panels of the home page, for every learner: the streak, the
- * flashcards due (a link to the review) and a word of the day with its
+ * flashcards of the day (a link to them) and a word of the day with its
  * audio. Their data comes from useHomeData, whose calls start together and
- * never wait for anything else. Each panel is its own component (Today's
- * rail uses the word panel, compact, and RailStats for the numbers); HomePanels lays all three out for a page without a
- * rail, and each appears when its answer arrives and stays hidden when its
+ * never wait for anything else. Each panel is its own component 
+ * and HomePanels lays all three out; each appears when its answer arrives and stays hidden when its
  * call fails or returns nothing; a streak of 0 is never shown. Each panel carries `data-panel` (streak,
  * cards, word).
  */
@@ -46,16 +46,24 @@ export function StreakPanel({ streak }) {
   );
 }
 
-export function CardsPanel({ due }) {
+// A day that never had a card says nothing, so the panel stays hidden.
+export function CardsPanel({ cards }) {
   const { t } = useTranslation();
-  if (due === null) return null;
+  if (!cards || (cards.finished && !cards.done)) return null;
+  const left = cards.reviews + cards.new;
   return (
     <Link to="/practice/srs" data-panel="cards" className={LINK_PANEL}>
-      <span className={cx(LABEL, "block")}>{t("today.home.cards")}</span>
-      <span className="mt-1 block text-h2 text-fg tabular-nums">{due >= DUE_LIMIT ? `${DUE_LIMIT}+` : due}</span>
-      <span className="mt-1 block text-small text-accent-strong">
-        {due > 0 ? t("today.home.cardsReview") : t("today.home.cardsNone")}
-      </span>
+      <span className={cx(LABEL, "block")}>{t("today.home.cards")}</span>{" "}
+      {cards.finished ? (
+        <span className="mt-1 block text-h4 text-fg">{t("practice.srs.doneTitle")}</span>
+      ) : (
+        <>
+          <span className="mt-1 block text-h2 text-fg tabular-nums">{left}</span>{" "}
+          <span className="mt-1 block text-small text-accent-strong">
+            {cardsLeftText(t, { reviews: cards.reviews, fresh: cards.new })}
+          </span>
+        </>
+      )}
     </Link>
   );
 }
@@ -109,12 +117,12 @@ export function WordPanel({ word, compact = false }) {
 }
 
 export function HomePanels({ className }) {
-  const { streak, due, word } = useHomeData();
-  if (!streak && due === null && !word) return null;
+  const { streak, cards, word } = useHomeData();
+  if (!streak && !cards && !word) return null;
   return (
     <div className={cx("min-w-0", className)}>
       <StreakPanel streak={streak} />
-      <CardsPanel due={due} />
+      <CardsPanel cards={cards} />
       <WordPanel word={word} />
     </div>
   );

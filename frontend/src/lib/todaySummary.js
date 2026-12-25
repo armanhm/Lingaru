@@ -113,9 +113,14 @@ export function sessionHolds(t, lang, session) {
 
 const POINTS_NAMED = 2;
 
-// More flashcards than this are too many for one day: the page then gives no
-// minutes and asks for a few.
-export const CARDS_FOR_A_DAY = 60;
+/**
+ * Whether the first page has anything to say about flashcards or practice
+ * points (`rhythm` of GET /core/home/): a day with neither has no card.
+ */
+export function hasFlashcards(rhythm) {
+  const { flashcards: cards, core_review: review } = rhythm ?? {};
+  return Boolean((cards && (!cards.finished || cards.done > 0)) || review?.due > 0 || review?.open_review_id);
+}
 
 /**
  * The points a session is built around, two at most, grammar and traps before

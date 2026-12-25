@@ -1,12 +1,12 @@
 import client from "./client";
 
-export const getSRSDueCards = (limit = 20) =>
-  client.get("/progress/srs/due/", { params: { limit } });
-
 // Today's flashcards: { cards, count, plan }, the reviews first, then the new
 // words (docs/specs/progress-srs.md). `more` asks for that many beyond the day.
 export const getFlashcards = ({ more } = {}) =>
   client.get("/progress/srs/due/", { params: more ? { more } : {} });
+
+// The same plan without its cards, for a page that only counts them.
+export const getFlashcardPlan = () => client.get("/progress/srs/due/", { params: { limit: 0 } });
 
 // A send without a reply by then counts as unknown and is sent again.
 const SRS_TIMEOUT_MS = 15000;

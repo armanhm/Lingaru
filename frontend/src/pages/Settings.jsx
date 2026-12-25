@@ -48,7 +48,6 @@ const DEFAULT_PREFS = {
   show_pronunciation: true,
   autoplay_audio: false,
   show_example_sentences: true,
-  flashcard_order: "due_first",
   quiz_difficulty: "mixed",
   coaching_tips: true,
   daily_reminder: false,
@@ -749,22 +748,6 @@ export default function Settings() {
                 }))}
                 value={prefs.srs_new_per_day ?? DEFAULT_PREFS.srs_new_per_day}
                 onChange={(v) => setPref("srs_new_per_day", v)}
-              />
-              <SettingsRow
-                {...rowText("learning", "flashcard_order")}
-                htmlFor="pref-flashcard-order"
-                control={
-                  <Select
-                    id="pref-flashcard-order"
-                    value={prefs.flashcard_order}
-                    onChange={(e) => setPref("flashcard_order", e.target.value)}
-                    wrapperClassName={SETTINGS_FIELD}
-                  >
-                    {["due_first", "random", "hardest_first", "newest_first"].map((order) => (
-                      <option key={order} value={order}>{t(`settings.learning.order.${order}`)}</option>
-                    ))}
-                  </Select>
-                }
               />
               {switchRow("show_pronunciation")}
               {switchRow("show_example_sentences")}

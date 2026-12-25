@@ -63,6 +63,16 @@ class DayPlan:
     def finished(self) -> bool:
         return self.total == 0
 
+    @property
+    def counts(self) -> dict:
+        """The day in numbers, as every page shows it."""
+        return {
+            "reviews": self.reviews,
+            "new": self.new,
+            "done": self.done,
+            "finished": self.finished,
+        }
+
     @cached_property
     def more(self) -> bool:
         """Whether a finished day can go on: reviews waiting, or words never seen."""

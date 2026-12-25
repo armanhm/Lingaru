@@ -158,7 +158,7 @@ export const HOME_FR = {
     estimated_minutes: 8,
   },
   rhythm: {
-    srs_due: 12,
+    flashcards: { reviews: 12, new: 5, done: 0, finished: false },
     core_review: { due: 6, next_due_at: null, has_practised: true, open_review_id: null },
   },
   daily_pick: {

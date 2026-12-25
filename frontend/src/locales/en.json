@@ -204,9 +204,8 @@
         "again": "See the session again",
         "next": {
           "review": "Continue your review",
-          "someFlashcards": "Review a few flashcards",
-          "flashcards_one": "Review {{count}} flashcard",
-          "flashcards_other": "Review {{count}} flashcards",
+          "flashcards_one": "Go through {{count}} flashcard",
+          "flashcards_other": "Go through {{count}} flashcards",
           "points_one": "Review {{count}} practice point",
           "points_other": "Review {{count}} practice points",
           "listening": "Try a dictation",
@@ -280,14 +279,11 @@
       },
       "cards": {
         "title": "Flashcards",
-        "due_one": "{{count}} to review",
-        "due_other": "{{count}} to review",
         "minutes_one": "About {{count}} minute",
         "minutes_other": "About {{count}} minutes",
-        "few": "A few are enough for today.",
-        "none": "Nothing to review",
-        "noneText": "New cards come with the words you save.",
-        "open": "Review the cards",
+        "open": "Go through the cards",
+        "pointsTitle": "Practice points",
+        "pointsOpen": "Review the points",
         "points_one": "{{count}} practice point to review",
         "points_other": "{{count}} practice points to review",
         "continue": "Continue your review"
@@ -350,9 +346,7 @@
       "streak": "Streak",
       "streakDays_one": "{{count}} day",
       "streakDays_other": "{{count}} days",
-      "cards": "Flashcards due",
-      "cardsReview": "Review them",
-      "cardsNone": "Nothing due",
+      "cards": "Flashcards today",
       "word": "Word of the day"
     },
     "rail": {
@@ -466,13 +460,6 @@
         "assistant": "Ask the assistant"
       },
       "assistantPrompt": "Explain \"{{point}}\" in French with two short examples."
-    },
-    "stats": {
-      "label": "Your numbers",
-      "streak_one": "day in a row",
-      "streak_other": "days in a row",
-      "exam_one": "day to the TCF exam",
-      "exam_other": "days to the TCF exam"
     },
     "title": "Aujourd'hui",
     "read": "Read",
@@ -732,10 +719,6 @@
             "20": "about 60 cards a day"
           }
         },
-        "flashcard_order": {
-          "label": "Card order",
-          "hint": "How cards are sorted in each session"
-        },
         "show_pronunciation": {
           "label": "Show pronunciation",
           "hint": "Display IPA pronunciation under the French word"
@@ -776,12 +759,6 @@
           "label": "Correct my messages in chat",
           "hint": "The assistant marks the mistakes in what you write, and they join your practice."
         }
-      },
-      "order": {
-        "due_first": "Due first",
-        "random": "Random",
-        "hardest_first": "Hardest first",
-        "newest_first": "Newest first"
       },
       "difficulty": {
         "easy": "Easy",

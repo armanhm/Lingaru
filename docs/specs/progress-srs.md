@@ -245,7 +245,7 @@ The days are the learner's session days. `day_plan(user, now=None, extra=0)` ret
 - The learner's number is `preferences.srs_new_per_day`: 0, 5, 10 or 20 (`PATCH /api/users/me/` refuses anything else; `null` goes back to 5).
 - Three queries for the counts and up to three for the cards, however many cards there are.
 
-It is read by `srs/due/`, `rhythm.srs_due` of `/api/core/home/`, `srs.due` of the trend report and the bot's `/daily`.
+It is read by `srs/due/`, `rhythm.flashcards` of `/api/core/home/` (the counts alone), `srs.due` of the trend report and the bot's `/daily`.
 
 ### The flashcards page (`pages/SRSReview.jsx`, `/practice/srs`)
 
@@ -257,7 +257,7 @@ It is read by `srs/due/`, `rhythm.srs_due` of `/api/core/home/`, `srs.due` of th
 - **Learners of English** see the English word first and its French meaning after; a word saved with itself as its meaning is not shown twice.
 - The chat's flashcards (`FlashcardsInline.jsx`) use the same cards, ratings and outbox.
 
-The setting "New words a day" (Settings, Learning) is `preferences.srs_new_per_day`, with the cards a day to expect beside each choice: about 30 for 5 new words, 50 for 10 and 60, the most a day holds, for 20 (a simulation of SM-2 with nine answers in ten known, after a month or two). The older `flashcard_count` is ignored and no longer saved.
+The setting "New words a day" (Settings, Learning) is `preferences.srs_new_per_day`, with the cards a day to expect beside each choice: about 30 for 5 new words, 50 for 10 and 60, the most a day holds, for 20 (a simulation of SM-2 with nine answers in ten known, after a month or two). The older `flashcard_count` and `flashcard_order` are ignored and no longer saved.
 
 ### SM-2 (`sm2_update` in `apps/core/sm2.py`, applied by `schedule` in `apps/progress/services.py`)
 

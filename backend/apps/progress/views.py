@@ -79,11 +79,8 @@ class SRSDueCardsView(APIView):
                 "cards": SRSCardSerializer(cards, many=True).data,
                 "count": len(cards),
                 "plan": {
-                    "reviews": plan.reviews,
-                    "new": plan.new,
-                    "done": plan.done,
+                    **plan.counts,
                     "waiting": plan.waiting,
-                    "finished": plan.finished,
                     # Read only once the day is done, for its last screen.
                     "next_day": plan.next_day if plan.finished else None,
                     "more": plan.finished and plan.more,

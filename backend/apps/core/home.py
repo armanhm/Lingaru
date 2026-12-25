@@ -362,7 +362,7 @@ def build_home(user, now: datetime | None = None) -> dict:
         pick["saved_to_srs"] = _is_saved_to_srs(user, pick)
 
     stats = get_or_create_stats(user)
-    srs_due = day_plan(user, now).total
+    flashcards = day_plan(user, now).counts
     core_review = review.due_summary(user, now)
     failed: set[str] = set()
     # Every active day so far: the path and the days read it.
@@ -381,7 +381,7 @@ def build_home(user, now: datetime | None = None) -> dict:
     return {
         "date": local_date.isoformat(),
         "daily_goal": daily_goal,
-        "rhythm": {"srs_due": srs_due, "core_review": core_review},
+        "rhythm": {"flashcards": flashcards, "core_review": core_review},
         "daily_pick": pick,
         "readiness": build_readiness(user, now),
         "quick_ask": build_quick_ask(user, session),

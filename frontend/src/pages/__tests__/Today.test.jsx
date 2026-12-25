@@ -9,7 +9,7 @@ vi.mock("../../contexts/AuthContext", () => ({ useAuth: () => authValue }));
 const skyValue = { phase: "morning", livePhase: "morning", weather: "clear", dark: false };
 vi.mock("../../contexts/SkyContext", () => ({ useSky: () => skyValue }));
 vi.mock("../../api/gamification", () => ({ getStats: vi.fn() }));
-vi.mock("../../api/progress", () => ({ getSRSDueCards: vi.fn(), saveWordToFlashcards: vi.fn() }));
+vi.mock("../../api/progress", () => ({ getFlashcardPlan: vi.fn(), saveWordToFlashcards: vi.fn() }));
 vi.mock("../../api/content", async (importOriginal) => ({
   ...(await importOriginal()),
   getRandomVocabulary: vi.fn(),
@@ -45,7 +45,7 @@ import {
   startReview,
 } from "../../api/core";
 import { getStats } from "../../api/gamification";
-import { getSRSDueCards, saveWordToFlashcards } from "../../api/progress";
+import { getFlashcardPlan, saveWordToFlashcards } from "../../api/progress";
 import { getRandomVocabulary } from "../../api/content";
 import { homeData, homeReply, reply, session } from "../../test/todayData";
 import { dropDrafts, keepDraft, readDraft } from "../../lib/sessionDrafts";
@@ -76,6 +76,10 @@ function renderToday(path = "/today") {
   );
 }
 
+const planReply = (reviews, fresh = 0, done = 0) => ({
+  data: { cards: [], count: 0, plan: { reviews, new: fresh, done, finished: reviews + fresh === 0 } },
+});
+
 beforeEach(async () => {
   getToday.mockReset();
   getHome.mockReset();
@@ -99,8 +103,8 @@ beforeEach(async () => {
   skyValue.livePhase = "morning";
   getStats.mockReset();
   getStats.mockResolvedValue({ data: { current_streak: 5 } });
-  getSRSDueCards.mockReset();
-  getSRSDueCards.mockResolvedValue({ data: { cards: [], count: 6 } });
+  getFlashcardPlan.mockReset();
+  getFlashcardPlan.mockResolvedValue(planReply(4, 2));
   getRandomVocabulary.mockReset();
   getRandomVocabulary.mockResolvedValue({
     data: { french: "flâner", english: "to stroll", pronunciation: "flɑ.ne", example: "J'aime flâner le soir." },
@@ -219,15 +223,27 @@ describe("Today", () => {
     expect(screen.getByText("Here is your day.")).toBeInTheDocument();
     const streak = await screen.findByRole("region", { name: "Streak" });
     expect(streak).toHaveTextContent("5 days");
-    const cards = screen.getByRole("link", { name: /Flashcards due/ });
+    const cards = screen.getByRole("link", { name: /Flashcards today/ });
     expect(cards).toHaveAttribute("href", "/practice/srs");
-    expect(cards).toHaveTextContent("6");
+    expect(cards).toHaveTextContent(/6.*4 to review, 2 new/);
     const word = await screen.findByRole("region", { name: "Word of the day" });
     expect(within(word).getByText("to borrow")).toHaveAttribute("lang", "en");
     expect(within(word).getByText("emprunter")).toHaveAttribute("lang", "fr");
     expect(within(word).getByText("Can I borrow it?")).toHaveAttribute("lang", "en");
     expect(getToday).not.toHaveBeenCalled();
     expect(listFollowUps).not.toHaveBeenCalled();
+  });
+
+  it("an English learner's cards panel: done for today, or nothing at all without cards", async () => {
+    authValue.user.target_language = "en";
+    getFlashcardPlan.mockResolvedValue(planReply(0, 0, 17));
+    const first = renderToday();
+    expect(await screen.findByRole("link", { name: /Flashcards today/ })).toHaveTextContent(/Done for today$/);
+    first.unmount();
+    getFlashcardPlan.mockResolvedValue(planReply(0));
+    renderToday();
+    await screen.findByRole("region", { name: "Streak" });
+    expect(screen.queryByText("Flashcards today")).not.toBeInTheDocument();
   });
 
   it("English learners get the widget grid, no rail and no session card", async () => {
@@ -324,10 +340,18 @@ describe("Today", () => {
     expect(await screen.findByRole("region", { name: "Flashcards" })).toBeInTheDocument();
   });
 
+  it("a day without flashcards or practice points has no card about them", async () => {
+    const none = { reviews: 0, new: 0, done: 0, finished: true };
+    getHome.mockResolvedValue(homeReply({ rhythm: { ...homeReply().data.rhythm, flashcards: none } }));
+    renderToday();
+    expect(await screen.findByRole("region", { name: "Your path" })).toBeInTheDocument();
+    expect(document.querySelector('[data-slot="flashcards"]')).toBeNull();
+  });
+
   it("an English learner whose panels all fail still sees the greeting", async () => {
     authValue.user.target_language = "en";
     getStats.mockRejectedValue(new Error("down"));
-    getSRSDueCards.mockRejectedValue(new Error("down"));
+    getFlashcardPlan.mockRejectedValue(new Error("down"));
     getRandomVocabulary.mockRejectedValue(new Error("down"));
     renderToday();
     expect(await screen.findByText("Here is your day.")).toBeInTheDocument();
@@ -410,7 +434,7 @@ describe("Today", () => {
 
     getToday.mockResolvedValue(reply({ items: allAnswered(), practice: [writeSent] }));
     const third = renderToday();
-    expect(await screen.findByRole("link", { name: "Review 6 flashcards" })).toHaveAttribute("href", "/practice/srs");
+    expect(await screen.findByRole("link", { name: "Go through 6 flashcards" })).toHaveAttribute("href", "/practice/srs");
     expect((await title()).nextElementSibling).toHaveTextContent("You're done for today. Something extra?");
     third.unmount();
 

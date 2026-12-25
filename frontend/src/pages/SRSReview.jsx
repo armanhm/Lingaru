@@ -9,7 +9,7 @@ import { cx } from "../components/ui";
 import { useFlashcardOutbox } from "../hooks/useFlashcardOutbox";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { markActivity, clearActivity } from "../hooks/useResumeSession";
-import { answerCard, newRound, roundCounts, takeBack } from "../lib/flashcardRound";
+import { answerCard, cardsLeftText, newRound, roundCounts, takeBack } from "../lib/flashcardRound";
 import { PageState } from "../components/patterns";
 import {
   ExerciseBar,
@@ -206,14 +206,7 @@ export default function SRSReview() {
 
   // What is left of the day, never what is beyond it.
   let line = "";
-  if (item?.repeat) line = t("practice.srs.repeat");
-  else if (item && counts.reviews === 0) line = t("practice.srs.onlyNewLeft", { count: counts.fresh });
-  else if (item) {
-    line = [
-      t("practice.srs.reviewsLeft", { count: counts.reviews }),
-      counts.fresh > 0 && t("practice.srs.newLeft", { count: counts.fresh }),
-    ].filter(Boolean).join(", ");
-  }
+  if (item) line = item.repeat ? t("practice.srs.repeat") : cardsLeftText(t, counts);
 
   /* ── renders ────────────────────────────────── */
   // The bar stays in every state, so Leave is always there; the body changes.

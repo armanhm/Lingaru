@@ -128,7 +128,7 @@ The client persists no domain data. Server data is fetched per page.
 | Route | Endpoints used |
 |---|---|
 | `/login`, `/register` | `POST /users/login/`, `GET /users/me/`, `POST /users/register/` |
-| `/`, `/dashboard` | `GET /gamification/stats/`, `GET /gamification/trend/`, `GET /progress/srs/due/?limit=1`, `GET /content/vocabulary/random/?count=1` |
+| `/`, `/dashboard` | `GET /gamification/stats/`, `GET /gamification/trend/`, `GET /progress/srs/due/?limit=0` (learners of English; the others read the counts in `GET /core/home/`), `GET /content/vocabulary/random/?count=1` |
 | `/topics`, `/topics/:id`, `/lesson/:id` | `GET /content/topics/`, `GET /content/topics/:id/`, `GET /progress/topics/:id/`, `GET /content/lessons/:id/`, `POST /content/lessons/:id/video/` |
 | `/practice/quiz/random` | `GET /practice/quiz/random-lesson/` |
 | `/practice/quiz/:lessonId` | `POST /practice/quiz/start/`, `POST /practice/quiz/:sid/answer/`, `POST /practice/quiz/:sid/complete/`, `POST /progress/lessons/:id/complete/`, `POST /media/tts/` |
@@ -252,7 +252,7 @@ None in the client. Client-side polling:
 - **Notes autosave race.** In `MyNotesEdit`, a save queued while another is in flight re-sends the older payload, so the latest edits may not be persisted.
 - **Speed Round.** A game that ends by timeout submits a stale score of 0.
 - **Listening Challenge.** Score submission is rejected (400) because `listening_challenge` is missing from the backend `VALID_GAMES`.
-- **Dead preferences.** 9 Settings preferences have no consumer: `conjugation_questions`, `dictation_rounds`, `show_pronunciation`, `autoplay_audio`, `show_example_sentences`, `flashcard_order`, `quiz_difficulty`, `coaching_tips`, `daily_reminder`.
+- **Dead preferences.** 8 Settings preferences have no consumer: `conjugation_questions`, `dictation_rounds`, `show_pronunciation`, `autoplay_audio`, `show_example_sentences`, `quiz_difficulty`, `coaching_tips`, `daily_reminder`.
 - **Settings save.** "Save profile" does not refresh the user, so the header shows stale data until reload. Any `user` refresh resets unsaved form fields on other tabs.
 - **Recording on Safari.** Resolved (#109): `useVoiceRecorder` picks a format the browser records and stops the microphone on unmount. A check on a real Safari is still to be done.
 - **Sessions not resumable.** Exam and grammar drill pages cannot be reloaded in a new tab or shared, because they depend on `sessionStorage` hand-off.

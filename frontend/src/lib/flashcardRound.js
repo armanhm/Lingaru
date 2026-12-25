@@ -46,3 +46,10 @@ export function roundCounts({ items, pos }) {
     again: firsts.filter((item) => item.rating === "again").length,
   };
 }
+
+/** What is left, in words: "12 to review, 5 new", or "5 new words". */
+export function cardsLeftText(t, { reviews, fresh }) {
+  if (reviews === 0) return t("practice.srs.onlyNewLeft", { count: fresh });
+  const left = t("practice.srs.reviewsLeft", { count: reviews });
+  return fresh > 0 ? `${left}, ${t("practice.srs.newLeft", { count: fresh })}` : left;
+}

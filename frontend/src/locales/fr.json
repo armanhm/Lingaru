@@ -204,9 +204,8 @@
         "again": "Revoir la séance",
         "next": {
           "review": "Continuer ta révision",
-          "someFlashcards": "Réviser quelques cartes",
-          "flashcards_one": "Réviser {{count}} carte",
-          "flashcards_other": "Réviser {{count}} cartes",
+          "flashcards_one": "Faire {{count}} carte",
+          "flashcards_other": "Faire {{count}} cartes",
           "points_one": "Revoir {{count}} point",
           "points_other": "Revoir {{count}} points",
           "listening": "Faire une dictée",
@@ -280,14 +279,11 @@
       },
       "cards": {
         "title": "Cartes",
-        "due_one": "{{count}} à réviser",
-        "due_other": "{{count}} à réviser",
         "minutes_one": "Environ {{count}} minute",
         "minutes_other": "Environ {{count}} minutes",
-        "few": "Quelques-unes suffisent pour aujourd'hui.",
-        "none": "Rien à réviser",
-        "noneText": "Les mots que tu enregistres deviennent des cartes.",
-        "open": "Réviser les cartes",
+        "open": "Faire les cartes",
+        "pointsTitle": "Points à revoir",
+        "pointsOpen": "Revoir les points",
         "points_one": "{{count}} point à revoir",
         "points_other": "{{count}} points à revoir",
         "continue": "Continuer ta révision"
@@ -350,9 +346,7 @@
       "streak": "Ta série",
       "streakDays_one": "{{count}} jour",
       "streakDays_other": "{{count}} jours",
-      "cards": "Cartes à revoir",
-      "cardsReview": "Révise-les",
-      "cardsNone": "Rien à revoir",
+      "cards": "Cartes du jour",
       "word": "Le mot du jour"
     },
     "rail": {
@@ -466,13 +460,6 @@
         "assistant": "Demander à l'assistant"
       },
       "assistantPrompt": "Explique-moi « {{point}} » en français avec deux courts exemples."
-    },
-    "stats": {
-      "label": "Tes chiffres",
-      "streak_one": "jour de suite",
-      "streak_other": "jours de suite",
-      "exam_one": "jour avant l'examen TCF",
-      "exam_other": "jours avant l'examen TCF"
     },
     "title": "Aujourd'hui",
     "read": "Lire",
@@ -732,10 +719,6 @@
             "20": "environ 60 cartes par jour"
           }
         },
-        "flashcard_order": {
-          "label": "Ordre des cartes",
-          "hint": "Comment les cartes sont triées dans chaque séance"
-        },
         "show_pronunciation": {
           "label": "Afficher la prononciation",
           "hint": "Afficher la prononciation API sous le mot"
@@ -776,12 +759,6 @@
           "label": "Corriger mes messages dans le chat",
           "hint": "L'assistant relève les fautes dans ce que tu écris, et elles rejoignent ta pratique."
         }
-      },
-      "order": {
-        "due_first": "À réviser d'abord",
-        "random": "Au hasard",
-        "hardest_first": "Les plus difficiles d'abord",
-        "newest_first": "Les plus récentes d'abord"
       },
       "difficulty": {
         "easy": "Facile",

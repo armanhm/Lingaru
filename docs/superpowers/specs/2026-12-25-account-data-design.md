@@ -28,7 +28,7 @@ The code keeps this list too, in `backend/apps/users/data_map.py`. A test walks 
 | `documents.json` | `documents_document` | Title, type, dates, the file | Deleted |
 | none | `documents_chunk` (text pieces and their embeddings: the app's vector store) | No: a machine copy of the document, which is given | Deleted |
 | `discover.json` | `discover_user_history`, `discover_user_trivia_seen` | Which cards were seen, and when | Deleted |
-| none | `django_admin_log` | No: the notes of the staff | Entries made by the account go with it. Entries about the learner's rows stay as the staff's log, without the name or text they quoted |
+| none | `django_admin_log` | No: the notes of the staff | Entries made by the account go with it. Entries about the learner's rows stay as the staff's log, without the name or text they quoted. So do entries about any learner's row that was deleted before: nothing tells whose it was |
 | none | `django_session` | No | The account's sessions deleted |
 | none | links to groups and permissions | No | Deleted |
 
@@ -62,7 +62,7 @@ Tokens, the session storage, unsent flashcard answers, the word of the day and t
 
 ### Outside the app
 
-Texts already sent to an AI or voice provider, and messages in Telegram, cannot be taken back from here. The nightly database backups are deleted after 14 days by default (`docs/wiki/Deployment-and-Operations.md`), so the dialog says that backups may hold the data for a limited time.
+Texts already sent to an AI or voice provider, and messages in Telegram, cannot be taken back from here. The nightly database backups are deleted after 14 days by default (`docs/wiki/Deployment-and-Operations.md`), and those made before a deploy are kept by number. So the dialog says that backups may hold the data until newer ones replace them.
 
 ## The export
 
@@ -85,7 +85,7 @@ Texts already sent to an AI or voice provider, and messages in Telegram, cannot 
 
 1. Refused for staff and superusers (403). A wrong password is a 400 with a code, not a 401, so the browser does not take it for a lost session. 10 tries an hour per account.
 2. One transaction: lock the user row, write the names of the learner's files into `users_leftover_files`, clear the quotes in the staff's log, delete the rows. The lock makes any request that is adding a row at that moment wait, and then fail on its missing learner. If one slipped in before, the database refuses the commit and the deletion is tried again, up to three times.
-3. After the commit: delete the files, then their names from the list. What cannot be deleted stays on the list, is tried again every hour, and is reported in the log by number. `manage.py leftover_files` shows the list to the operator.
+3. After the commit: delete the files, then their names from the list. Every upload has a name of its own, so a new file is never taken for an old one. What cannot be deleted stays on the list, is tried again every hour, and is reported in the log by number. `manage.py leftover_files` shows the list to the operator.
 4. Tokens carry the user's id. Without the row no token is good, on any device, from the next request on. The refresh endpoint answers 401 for a deleted account (it answered 500).
 
 **Without a password.** An account made by the bot has none, and cannot sign in on the web. If such an account ever has a web session, it confirms by typing its user name.

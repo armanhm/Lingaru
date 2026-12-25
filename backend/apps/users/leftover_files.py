@@ -14,8 +14,7 @@ from itertools import batched
 
 from django.apps import apps
 from django.core.files.storage import default_storage
-from django.db import transaction
-from django.db.models import F
+from django.db import DatabaseError, transaction
 from django.utils import timezone
 
 from config import heartbeat
@@ -74,8 +73,7 @@ def orphans(folder: str = "") -> Iterable[str]:
 
 
 def _still_used(names: list[str]) -> set[str]:
-    """The names a row still points at. Uploads have names of their own, so there are
-    none unless something else went wrong; then the file is not ours to delete."""
+    """The names a row still points at: then the file is not ours to delete."""
     places = [(table.model, name) for table in FILE_TABLES for name in table.files]
     places += [tuple(path.rsplit(".", 1)) for path in SHARED_FILES]
     used: set[str] = set()
@@ -85,28 +83,40 @@ def _still_used(names: list[str]) -> set[str]:
     return used
 
 
+def _remove_one(pk: int) -> bool | None:
+    """Delete one listed file; None when someone else has it in hand or is done with it.
+
+    The row is locked from the check to the end: once the file is gone its name is
+    free for a new upload, which a second remover must not take for the old file.
+    """
+    with transaction.atomic():
+        row = LeftoverFile.objects.select_for_update(skip_locked=True).filter(pk=pk).first()
+        if row is None:
+            return None
+        try:
+            if not _still_used([row.name]):
+                default_storage.delete(row.name)  # a file that is not there is fine
+        except DatabaseError:
+            raise
+        except Exception as exc:
+            row.tries += 1
+            row.last_error = type(exc).__name__
+            row.save(update_fields=["tries", "last_error"])
+            return False
+        row.delete()
+        return True
+
+
 def remove(*, seconds: float | None = None) -> tuple[int, int]:
     """Try every listed file once; how many went, and how many could not be deleted."""
     started = time.monotonic()
-    gone = failed = last = 0
-    while seconds is None or time.monotonic() - started < seconds:
-        rows = list(LeftoverFile.objects.filter(pk__gt=last).order_by("pk")[:BATCH])
-        if not rows:
+    gone = failed = 0
+    for pk in LeftoverFile.objects.order_by("pk").values_list("pk", flat=True):
+        if seconds is not None and time.monotonic() - started >= seconds:
             break
-        last = rows[-1].pk
-        used = _still_used([row.name for row in rows])
-        done = []
-        for row in rows:
-            try:
-                if row.name not in used:
-                    default_storage.delete(row.name)  # a file that is not there is fine
-                done.append(row.pk)
-            except Exception as exc:
-                failed += 1
-                LeftoverFile.objects.filter(pk=row.pk).update(
-                    tries=F("tries") + 1, last_error=type(exc).__name__
-                )
-        gone += LeftoverFile.objects.filter(pk__in=done).delete()[0]
+        done = _remove_one(pk)
+        gone += done is True
+        failed += done is False
         heartbeat.beat()
     if failed:
         logger.error("%d leftover files could not be deleted; see manage.py leftover_files", failed)

@@ -348,9 +348,15 @@ docker compose exec django python manage.py leftover_files --orphans           #
 docker compose exec django python manage.py leftover_files --orphans --remove  # and delete them
 ```
 
-Run `--orphans` once after the update that brought it: older versions deleted a document's row and left its file.
+Run `--orphans` once after the update that brought it: older versions deleted a document's row and left its file, and the nightly prune of recordings ran in a container that could not reach them. Nothing links such a file to a learner any more, so an account deletion cannot find it. Look at the list before you add `--remove`.
 
-**After a restore**, accounts deleted since the backup are back. The log says which ones (`Account 12 deleted`, `docker compose logs django`): delete them again in the admin.
+**After a restore**, accounts deleted since the backup are back. Before you restore, while the old database still answers, write down who is there:
+
+```bash
+docker compose exec -T django python manage.py shell -c "from apps.users.models import User; print(*User.objects.order_by('pk').values_list('pk', flat=True))" > ~/backups/accounts-before-restore.txt
+```
+
+An account that is in the restored database, is older than the restore and is not in that file was deleted by its learner: delete it again in the admin. If the old database is lost, the log lines `Account 12 deleted` help (`docker compose logs django`), but a deploy starts a new log.
 
 ### Seeding content
 

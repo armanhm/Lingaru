@@ -162,6 +162,18 @@ describe("Settings: delete my account", () => {
     expect(accountDeleted).not.toHaveBeenCalled();
   });
 
+  it("when the answer was lost, the next try finds the account gone and says so", async () => {
+    post.mockRejectedValueOnce(new Error("network")).mockRejectedValueOnce({ response: { status: 401 } });
+    const user = userEvent.setup();
+    renderSecurity();
+    await toConfirm(user);
+    await user.type(password(), "x{Enter}");
+    expect(await screen.findByText(D.failed)).toBeInTheDocument();
+    expect(accountDeleted).not.toHaveBeenCalled();
+    await user.keyboard("{Enter}");
+    await waitFor(() => expect(accountDeleted).toHaveBeenCalledTimes(1));
+  });
+
   it("cannot be closed or sent twice while it runs", async () => {
     post.mockImplementation(() => new Promise(() => {}));
     const user = userEvent.setup();

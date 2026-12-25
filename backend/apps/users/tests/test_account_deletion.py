@@ -148,6 +148,17 @@ def test_the_staffs_log_keeps_the_entry_without_the_words(ada, ben, staff):
     assert LogEntry.objects.filter(user=staff, object_repr="ben").exists()
 
 
+def test_the_staffs_log_forgets_a_row_that_was_deleted_before_the_account(ada, ben, staff):
+    boss = Client()
+    boss.force_login(UserFactory(is_staff=True, is_superuser=True))
+    gone = Message.objects.filter(conversation__user=ada).first()
+    boss.post(f"/admin/assistant/message/{gone.pk}/delete/", {"post": "yes"})
+    assert LogEntry.objects.filter(object_repr__contains="hello from ada").exists()
+    delete_account(ada.pk)
+    assert not LogEntry.objects.filter(object_repr__contains="ada").exists()
+    assert LogEntry.objects.filter(user=staff, object_repr="ben").exists()
+
+
 def test_every_session_and_token_ends_at_once(ada, ben):
     here, elsewhere, other = signed_in(ada), signed_in(ada), signed_in(ben)
     browser = Client()
@@ -358,6 +369,33 @@ def test_the_operator_finds_files_no_row_points_at(ada):
     assert len(files_on_disk()) == 5
 
 
+def test_two_removers_never_take_a_new_file_for_the_old_one(ada, ben, monkeypatch):
+    """The second one read the list before the first was done and the name was used again."""
+    monkeypatch.setattr(leftover_files, "REQUEST_SECONDS", 0)
+    name = Document.objects.get(user=ada).file.name
+    delete_account(ada.pk)
+    pk = LeftoverFile.objects.get(name=name).pk
+    assert leftover_files._remove_one(pk) is True
+    assert default_storage.save(name, ContentFile(b"new")) == name  # its row is not there yet
+    assert leftover_files._remove_one(pk) is None
+    assert default_storage.exists(name)
+
+
+def test_an_upload_gets_a_name_of_its_own(ben):
+    rows = [
+        create_with_file(
+            Document, user=ben, title="t", file=ContentFile(b"x", name="cv.pdf"), file_type="pdf"
+        )
+        for _ in range(2)
+    ]
+    assert len({row.file.name for row in rows}) == 2
+    from apps.users.data_export import _path_in_zip
+
+    for row in rows:
+        assert row.file.name.endswith("-cv.pdf") and len(row.file.name) > 40
+        assert _path_in_zip("documents", 5, row.file.name) == "files/documents/5-cv.pdf"
+
+
 def test_deleting_a_document_takes_its_file_with_it(ada):
     document = Document.objects.get(user=ada)
     response = signed_in(ada).delete(f"/api/documents/{document.pk}/")
@@ -542,6 +580,27 @@ def test_the_admin_deletes_the_same_way(ada, ben):
     assert not User.objects.filter(pk=ben.pk).exists()
     assert list(files_on_disk().values()) == [b"shared sound"]
     assert AudioClip.objects.count() == 1
+
+
+@pytest.mark.skipif(connection.vendor != "postgresql", reason="needs deferred constraints")
+def test_the_admin_tries_again_too_when_a_row_slips_in(ada, monkeypatch):
+    chat = Conversation.objects.get(user=ada)
+    boss = Client()
+    boss.force_login(UserFactory(is_staff=True, is_superuser=True))
+    real, calls = User.delete, []
+
+    def slip(self, *args, **kwargs):
+        result = real(self, *args, **kwargs)
+        calls.append(1)
+        if len(calls) == 1:  # a row whose learner is gone, as a concurrent request leaves it
+            Message.objects.create(conversation_id=chat.pk, role="user", content="late")
+        return result
+
+    monkeypatch.setattr(User, "delete", slip)
+    page = f"/admin/users/user/{ada.pk}/delete/"
+    assert boss.post(page, {"post": "yes"}).status_code == 302
+    assert len(calls) == 2
+    assert set(rows_of(ada.pk).values()) == {0}
 
 
 def test_nothing_personal_is_logged(ada, caplog):

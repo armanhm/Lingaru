@@ -976,7 +976,7 @@
       "staysTitle": "What stays",
       "stays": {
         "audio": "Audio of texts that were read aloud. It is not linked to you, and goes when nobody has played it for a while.",
-        "backups": "Backups of the database can still hold your data for a limited time, until they are replaced."
+        "backups": "Backups of the database can still hold your data until newer ones replace them."
       },
       "copyFirst": "Do you want a copy? Download it now: afterwards it is too late.",
       "next": "Continue",
@@ -989,7 +989,7 @@
       "wrongUsername": "That is not your user name. Nothing was deleted.",
       "tooMany_one": "Too many tries. Nothing was deleted. Try again in a minute.",
       "tooMany_other": "Too many tries. Nothing was deleted. Try again in {{count}} minutes.",
-      "failed": "That did not work. Try again in a moment.",
+      "failed": "We got no clear answer, so we do not know if it worked. Try again: if your account is gone, this page will say so.",
       "staff": "This is a staff account. It cannot be deleted here."
     },
     "memory": {

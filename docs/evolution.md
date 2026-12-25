@@ -663,7 +663,7 @@ The Danger zone in Settings had a dead button: "Delete account (coming soon)". N
 
 - **Download my data.** One ZIP with everything Lingaru keeps about you: words, answers, exam texts with their marking, chats, notes, memory, and your own files. A README in your language says what is what.
 - **Delete my account.** First a list of what goes and what stays, with the download offered once more. Then your password. The account is gone, on every device at once.
-- **No promises that do not hold.** There is no way back, and the page says so. It also says what stays: shared audio, and backups for a limited time.
+- **No promises that do not hold.** There is no way back, and the page says so. It also says what stays: shared audio, and backups until newer ones replace them.
 
 | | |
 |---|---|

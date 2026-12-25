@@ -35,6 +35,8 @@ export function DeleteAccount({ download }) {
   const field = useRef(null);
   const next = useRef(null);
   const cameBack = useRef(false);
+  // A try whose answer never came may have worked.
+  const unsure = useRef(false);
 
   // The button that was pressed is gone after each step: the focus goes to
   // what comes next, never back to the page.
@@ -77,6 +79,13 @@ export function DeleteAccount({ download }) {
     try {
       await deleteMyAccount(withPassword ? { password: typed } : { username: typed });
     } catch (err) {
+      const status = err?.response?.status;
+      if (status === 401 && unsure.current) {
+        // The try before did work: nobody has this session any more.
+        accountDeleted();
+        return;
+      }
+      unsure.current ||= !status || status >= 500;
       setError(refusal(err));
       setBusy(false);
       field.current?.focus();

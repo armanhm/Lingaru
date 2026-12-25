@@ -976,7 +976,7 @@
       "staysTitle": "Ce qui reste",
       "stays": {
         "audio": "L'audio des textes lus à voix haute. Il n'est pas lié à toi, et il part quand personne ne l'a écouté depuis un moment.",
-        "backups": "Les sauvegardes de la base peuvent encore contenir tes données pendant un temps limité, jusqu'à leur remplacement."
+        "backups": "Les sauvegardes de la base peuvent encore contenir tes données jusqu'à ce que de plus récentes les remplacent."
       },
       "copyFirst": "Tu veux une copie ? Télécharge-la maintenant : après, il sera trop tard.",
       "next": "Continuer",
@@ -989,7 +989,7 @@
       "wrongUsername": "Ce n'est pas ton nom d'utilisateur. Rien n'a été supprimé.",
       "tooMany_one": "Trop d'essais. Rien n'a été supprimé. Réessaie dans une minute.",
       "tooMany_other": "Trop d'essais. Rien n'a été supprimé. Réessaie dans {{count}} minutes.",
-      "failed": "Ça n'a pas marché. Réessaie dans un instant.",
+      "failed": "Nous n'avons pas eu de réponse claire : nous ne savons pas si ça a marché. Réessaie : si ton compte n'existe plus, cette page te le dira.",
       "staff": "C'est un compte de l'équipe. Il ne peut pas être supprimé ici."
     },
     "memory": {

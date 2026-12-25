@@ -1,5 +1,8 @@
 """Saving a row together with the file a learner sent."""
 
+import uuid
+from pathlib import PurePath
+
 from django.db import transaction
 from django.db.models import FileField
 
@@ -9,7 +12,14 @@ def create_with_file(model, **values):
 
     Django writes the file before the row. A row can be refused when the account or
     the conversation is deleted while the learner's request is still running.
+
+    The file is stored under a name of its own, so a name is never used twice: a
+    file on its way out (users/leftover_files.py) is never mistaken for a new one.
     """
+    for field in model._meta.fields:
+        if isinstance(field, FileField) and values.get(field.name):
+            file = values[field.name]
+            file.name = f"{uuid.uuid4().hex}-{PurePath(file.name).name}"
     row = model(**values)
     try:
         with transaction.atomic():

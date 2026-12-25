@@ -85,6 +85,7 @@ def _json(value) -> bytes:
 def _path_in_zip(folder: str, pk: int, name: str) -> str:
     """The learner's file name behind the row's id: safe to unpack on any system."""
     last = PurePosixPath(name.replace("\\", "/")).name
+    last = re.sub(r"^[0-9a-f]{32}-", "", last)  # ours (core/uploads.py), not the learner's
     safe = re.sub(r"[^\w.\- ]", "_", last).strip(". ")[-120:] or "file"
     return f"files/{folder}/{pk}-{safe}"
 

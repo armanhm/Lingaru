@@ -15,6 +15,8 @@ import { defineConfig, devices } from "@playwright/test";
  */
 export default defineConfig({
   testDir: "./e2e",
+  // The flows in e2e/smoke have their own config (playwright.smoke.config.js).
+  testMatch: "visual.spec.js",
   // Snapshot files live alongside the tests in __screenshots__/.
   snapshotPathTemplate: "{testDir}/__screenshots__/{testFilePath}/{arg}{ext}",
 

@@ -149,6 +149,23 @@ Edit the bank and re-run its loader:
 
 Keep keys stable. Renaming a slug creates a new row and leaves the old one in place.
 
+**`seed_grammar_booster_fr --force` empties what the file leaves out.** It writes every lesson field from the file, so `exceptions` and `common_mistakes` added in the admin are emptied on a topic whose entry in the file has none. A plain run does not touch an existing lesson.
+
+**Before a grammar load on a database with learners,** list the drills the load will delete. The file owns the drills of every topic it lists with `drills`, and a drill is known by its prompt, so a drill added or reworded in the admin, or reworded in the file, is deleted and the answers to it lose their link. This prints each one with its number of answers and writes nothing:
+
+```bash
+python manage.py shell -c "
+from apps.grammar.management.commands.seed_grammar_booster_fr import load_categories
+from apps.grammar.models import GrammarDrillItem
+for topic in [t for c in load_categories() for t in c['topics'] if 'drills' in t]:
+    drills = GrammarDrillItem.objects.filter(topic__slug=topic['slug'], topic__language='fr')
+    for d in drills.exclude(prompt__in=[x['prompt'] for x in topic['drills']]):
+        print(topic['slug'], d.id, d.answers.count(), d.prompt)
+"
+```
+
+If one of them matters, add it to the file first.
+
 ### Add a new target language (for example `es`)
 
 1. Add the code to `LANGUAGE_CHOICES` in `backend/apps/users/constants.py`. Check every model whose `language` has `max_length=2`.

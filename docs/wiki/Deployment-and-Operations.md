@@ -351,7 +351,7 @@ Management commands (run with `docker compose exec django python manage.py <cmd>
 | gamification | `seed_badges` |
 | notes | `import_notes` |
 
-`seed_grammar_booster_fr` replaces the retired `seed_grammar`: it loads every grammar lesson and drill. On a database the old command filled, one plain run (no flag) brings the new drills and keeps every topic, drill and answer.
+`seed_grammar_booster_fr` replaces the retired `seed_grammar`: it loads every grammar lesson and drill. On a database the old command filled, one plain run (no flag) brings the new drills and keeps every topic and answer, and every drill whose prompt did not change. Run the check in [Content Data Pipeline](Content-Data-Pipeline.md#add-trivia-grammar-lessons-or-notes) first: it lists the drills the load will delete.
 
 JSON and CSV seed files live in `data/`, mounted at `/data` in the image.
 

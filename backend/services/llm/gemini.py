@@ -127,7 +127,7 @@ class GeminiProvider(BaseProvider):
         """One generate_content call, with SDK and network errors made typed."""
         config = types.GenerateContentConfig(
             system_instruction=system_prompt or None,
-            http_options=_http_options(timeout),
+            http_options=http_options(timeout),
             tools=tools,
             # The declarations carry no Python code: the caller runs the calls.
             automatic_function_calling=(
@@ -190,7 +190,7 @@ class GeminiProvider(BaseProvider):
         )
 
 
-def _http_options(timeout: float | None) -> types.HttpOptions | None:
+def http_options(timeout: float | None) -> types.HttpOptions | None:
     """We give up after `timeout` seconds; the server's own deadline may be later.
 
     From the timeout alone the SDK would also set the server's deadline

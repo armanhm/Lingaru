@@ -4,6 +4,8 @@ from django.conf import settings
 from google import genai
 from google.genai import types
 
+from services.llm.gemini import http_options
+
 logger = logging.getLogger(__name__)
 
 
@@ -39,10 +41,13 @@ class GeminiEmbedder:
         return list(embedding)
 
     def embed_query(self, text: str) -> list[float]:
+        """A chat question; the answer waits for it, so it has a short limit."""
+        config = self._config("RETRIEVAL_QUERY")
+        config.http_options = http_options(settings.RAG_QUERY_TIMEOUT_SECONDS)
         result = self._client.models.embed_content(
             model=self.model,
             contents=text,
-            config=self._config("RETRIEVAL_QUERY"),
+            config=config,
         )
         return list(result.embeddings[0].values)
 

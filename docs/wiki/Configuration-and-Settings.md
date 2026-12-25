@@ -132,7 +132,7 @@ Every variable the backend reads, verified against `config/settings/*.py` and `d
 | `GROQ_MODEL` | `base.py` | `openai/gpt-oss-120b` | Model name of `groq-gpt-oss-120b`. |
 | `OPENROUTER_API_KEY` | `base.py` | empty | Key for an OpenRouter entry in the AI pool. |
 | `AI_POOL_MODELS_JSON` | `base.py` | unset | JSON list that replaces the pool's model list (ids, limits, providers). See [LLM Providers and Prompts](LLM-Providers-and-Prompts.md). |
-| `AI_POOL_JOBS_JSON` | `base.py` | unset | JSON object that replaces the model order per job (`light`, `writing`, `chat`, `vision`, `tools`, `memory`). |
+| `AI_POOL_JOBS_JSON` | `base.py` | unset | JSON object that replaces the model order per job (`light`, `writing`, `chat`, `vision`, `tools`, and `light_in_request` for when someone waits); a list left out is the built-in one. |
 | `LOG_LEVEL` | `base.py` -> `config/logging_setup.py` | `INFO` | Level for our code (`apps`, `services`, `config`) and Celery: `DEBUG`, `INFO`, `WARNING`, `ERROR` or `CRITICAL`. Other libraries stay at `WARNING`. Anything else stops startup with ImproperlyConfigured. |
 | `NUM_PROXIES` | `base.py` (`REST_FRAMEWORK`) | `1` | Proxies Django sees in front of it: nginx, which sends exactly one client address in `X-Forwarded-For`. DRF throttles (login 10/minute, transcribe 60/hour) count per that address. |
 | `TRUSTED_PROXY_CIDR` | `docker-compose.yml` (nginx, `nginx/templates/realip.conf.template`) | required (compose refuses to start without it) | The outer proxy's address or CIDR as nginx sees it. Only it may name the client in `X-Forwarded-For`. `127.0.0.1/32` when nginx is reached directly, and for local Docker. |

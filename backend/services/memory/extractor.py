@@ -6,10 +6,10 @@ Runs SYNCHRONOUSLY in the chat request. A message with no memory intent
 call, no query, no log row. Otherwise it adds one more AI call to the turn
 and writes a MemoryExtractionLog audit row. Never raises.
 
-Routing: the AI pool's memory job (fast models only) at background priority,
-so this thin classification call never takes a learner's room on a model. It
-holds back a finished chat answer, so all its sends together get
-AI_POOL_MEMORY_DEADLINE_SECONDS; out of time, the note is skipped.
+Routing: the AI pool's light job at background priority, so this thin
+classification call never takes a learner's room on a model. It holds back a
+finished chat answer (in_request=True: fast models), so all its sends together
+get AI_POOL_MEMORY_DEADLINE_SECONDS; out of time, the note is skipped.
 """
 
 from __future__ import annotations
@@ -77,7 +77,7 @@ def maybe_extract_note(
     raw_output = ""
     try:
         router = create_llm_router(
-            "memory",
+            "light",
             "background",
             check=is_json_reply,
             in_request=True,

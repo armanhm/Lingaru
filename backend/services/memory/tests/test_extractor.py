@@ -66,7 +66,7 @@ def test_extractor_uses_the_background_share_and_a_short_deadline(user, settings
             user=user, user_message="Souviens-toi de mon examen", assistant_response="Promis !"
         )
 
-    assert factory.call_args.args == ("memory", "background")
+    assert factory.call_args.args == ("light", "background")
     assert factory.call_args.kwargs["in_request"] is True
     assert settings.AI_POOL_MEMORY_DEADLINE_SECONDS == 4
     assert factory.call_args.kwargs["deadline"] == 4
@@ -264,7 +264,7 @@ def test_extractor_uses_the_pool(user):
         )
 
     assert note is not None
-    assert factory.call_args.args == ("memory", "background")
+    assert factory.call_args.args == ("light", "background")
     check = factory.call_args.kwargs["check"]
     assert check('```json\n{"remember": false}\n```') is True
     assert check("this is not json") is False

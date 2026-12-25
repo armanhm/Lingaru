@@ -178,7 +178,7 @@ def test_takes_the_first_model_with_room():
 def test_skips_a_model_that_does_not_fit():
     fakes = Fakes()
     long_prompt = [{"role": "user", "content": "x" * 80000}]  # 20000 tokens
-    reply = make_pool(fakes, job="light").generate(long_prompt, "")
+    reply = make_pool(fakes, job="light", in_request=False).generate(long_prompt, "")
     assert reply.model == FLASH_LITE
     assert fakes.log == [FLASH_LITE]
     assert outcomes() == [(FLASH_LITE, "answered")]
@@ -276,7 +276,7 @@ def test_unreachable_is_released():
 
 def test_bad_output_moves_on_and_demotes(settings):
     fakes = Fakes(**{GEMMA_31: ["not json"], GEMMA_26: ["{}"]})
-    pool = make_pool(fakes, job="light", check=lambda text: text.startswith("{"))
+    pool = make_pool(fakes, job="light", in_request=False, check=lambda text: text.startswith("{"))
     for _ in range(3):
         assert pool.generate(USER, "Classify.").model == GEMMA_26
     assert fakes.log == [GEMMA_31, GEMMA_26] * 3
@@ -285,7 +285,7 @@ def test_bad_output_moves_on_and_demotes(settings):
 
     settings.AI_POOL_MAX_SENDS = 10
     fakes.log.clear()
-    failing = make_pool(fakes, job="light", check=lambda text: False)
+    failing = make_pool(fakes, job="light", in_request=False, check=lambda text: False)
     with pytest.raises(PoolExhausted):
         failing.generate(USER, "Classify.")
     assert fakes.log == [GEMMA_26, FLASH_LITE, FLASH_LITE_2, GROQ, GEMMA_31]
@@ -365,19 +365,27 @@ def test_live_not_in_request_gets_background_timeouts_and_no_deadline(settings):
 
 def test_background_in_request_gets_the_live_deadline():
     ticker = Ticker()
-    fakes = Fakes(**{GEMMA_31: [slow_timeout(ticker, 16)]})
+    fakes = Fakes(**{FLASH_LITE: [slow_timeout(ticker, 16)]})
     pool = make_pool(fakes, job="light", priority="background", ticker=ticker, in_request=True)
-    assert pool.generate(USER, "Classify.").model == GEMMA_26
-    assert fakes[GEMMA_31].calls[0]["timeout"] == 15
-    assert fakes[GEMMA_26].calls[0]["timeout"] == pytest.approx(4)
+    assert pool.generate(USER, "Classify.").model == FLASH_LITE_2
+    assert fakes[FLASH_LITE].calls[0]["timeout"] == 15
+    assert fakes[FLASH_LITE_2].calls[0]["timeout"] == pytest.approx(4)
     rows = AICall.objects.values_list("priority", flat=True)
     assert set(rows) == {"background"}
+
+
+def test_light_asks_fast_models_when_someone_waits_and_gemma_first_otherwise():
+    fakes = Fakes()
+    make_pool(fakes, "light", "live").generate(USER, "Explain.")
+    make_pool(fakes, "light", "background", in_request=True).generate(USER, "Classify.")
+    make_pool(fakes, "light", "background").generate(USER, "Classify.")
+    assert fakes.log == [FLASH_LITE, FLASH_LITE, GEMMA_31]
 
 
 def test_a_shorter_deadline_of_its_own_ends_the_walk_and_parks_nobody():
     ticker = Ticker()
     fakes = Fakes(**{FLASH_LITE: [slow_timeout(ticker, 4)]})
-    pool = make_pool(fakes, "memory", "background", ticker=ticker, in_request=True, deadline=4)
+    pool = make_pool(fakes, "light", "background", ticker=ticker, in_request=True, deadline=4)
     with pytest.raises(PoolExhausted):
         pool.generate(USER, "Classify.")
     assert fakes.log == [FLASH_LITE]
@@ -394,7 +402,7 @@ def test_a_quick_failure_leaves_the_rest_of_a_short_deadline_to_the_next_model()
         return ProviderFailed("503")
 
     fakes = Fakes(**{FLASH_LITE: [busy]})
-    pool = make_pool(fakes, "memory", "background", ticker=ticker, in_request=True, deadline=4)
+    pool = make_pool(fakes, "light", "background", ticker=ticker, in_request=True, deadline=4)
     assert pool.generate(USER, "Classify.").model == FLASH_LITE_2
     assert fakes[FLASH_LITE_2].calls[0]["timeout"] == pytest.approx(3.5)
 
@@ -446,7 +454,7 @@ def test_background_uses_60s_timeout():
 
 def test_system_prompt_folding_for_gemma():
     fakes = Fakes()
-    pool = make_pool(fakes, job="light")
+    pool = make_pool(fakes, job="light", in_request=False)
     system = "Classify.\n\n" + EM_DASH_RULE
     messages = [
         {"role": "assistant", "content": "Salut"},
@@ -504,7 +512,7 @@ def test_cleaned_json_reply_still_parses():
         return isinstance(json.loads(text), dict)
 
     fakes = Fakes(**{GEMMA_31: ['{"q": "Merci ' + DASH + ' de rien"}']})
-    reply = make_pool(fakes, job="light", check=check).generate(USER, "Quiz.")
+    reply = make_pool(fakes, job="light", in_request=False, check=check).generate(USER, "Quiz.")
     assert json.loads(reply.content) == {"q": "Merci, de rien"}
     assert seen == [reply.content]
     assert DASH not in seen[0]
@@ -512,7 +520,9 @@ def test_cleaned_json_reply_still_parses():
 
 def test_a_check_that_raises_counts_as_bad_output():
     fakes = Fakes(**{GEMMA_31: ["not json"], GEMMA_26: ['{"ok": 1}']})
-    reply = make_pool(fakes, job="light", check=json.loads).generate(USER, "Quiz.")
+    reply = make_pool(fakes, job="light", in_request=False, check=json.loads).generate(
+        USER, "Quiz."
+    )
     assert reply.model == GEMMA_26
     assert outcomes() == [(GEMMA_31, "bad_output"), (GEMMA_26, "answered")]
 

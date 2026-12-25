@@ -80,13 +80,13 @@ Callers include:
 - `apps/my_notes/views.py`
 - `apps/dictionary/views.py` and its seed command
 - `apps/bot/handlers/{chat,agents}.py`
-- `services/memory/extractor.py` (job `memory`, background, `in_request=True`, `deadline` 4)
+- `services/memory/extractor.py` (job `light`, background, `in_request=True`, `deadline` 4)
 - `apps/core/followups/loop.py` (job `tools`, live, `in_request=True`)
 
 ## 5. Business rules & invariants
 
-- Each job has its own ordered model list. Vision uses only Gemini models. The `tools` job lists `gemini-3.1-flash-lite`, `gemini-3.5-flash-lite` and `groq-gpt-oss-120b`, the models marked `tools` in the catalog; the Gemma models and the Flash models are not.
-- The memory extractor uses the `memory` job (fast models only) at background priority, but inside the chat request (`in_request=True`): it holds back a finished answer, so all its sends together get `AI_POOL_MEMORY_DEADLINE_SECONDS` (4). Out of time, no note is saved.
+- Each job has its own ordered model list. A second list, `<job>_in_request`, is used when someone waits on the request; only `light` has one, without the slow Gemma models. If it has no usable model, the first list is used. A list missing from `AI_POOL_JOBS_JSON` is the built-in one, with a warning. Vision uses only Gemini models. The `tools` job lists `gemini-3.1-flash-lite`, `gemini-3.5-flash-lite` and `groq-gpt-oss-120b`, the models marked `tools` in the catalog; the Gemma models and the Flash models are not.
+- The memory extractor uses the `light` job at background priority, but inside the chat request (`in_request=True`): it holds back a finished answer, so all its sends together get `AI_POOL_MEMORY_DEADLINE_SECONDS` (4). Out of time, no note is saved.
 - Exam grading uses the `writing` job at live priority, but it is a polled Celery task (`in_request=False`), so it gets full-length sends and no deadline.
 - Each caller keeps its own fallback when the pool raises: most views return 503, the dictionary returns 502, and background callers (tasks, the bot, the memory extractor) fall back in their own way. The pool never returns an error object.
 - No call sets temperature, max output tokens or a response format. Provider defaults apply.

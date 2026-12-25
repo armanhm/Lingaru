@@ -60,7 +60,8 @@ def create_llm_router(
     """The AI pool for one job. No job means chat, live (what callers did before).
 
     priority picks the share of each model's daily quota; in_request says
-    whether someone waits on the HTTP request (live deadline, short sends).
+    whether someone waits on the HTTP request (live deadline, short
+    sends, the job's in-request list).
     None means True for live and False for background. deadline: seconds for
     the whole call inside a request, when the live deadline is too long.
 

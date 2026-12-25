@@ -193,10 +193,39 @@ def test_tools_job_defaults():
 
 
 @override_settings(**KEYS)
-def test_memory_asks_fast_models_and_light_keeps_its_order():
+def test_a_job_can_have_a_second_list_for_when_someone_waits():
     fast = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "groq-gpt-oss-120b"]
-    assert [s.id for s in catalog.job_models("memory")] == fast
+    assert [s.id for s in catalog.job_models("light", in_request=True)] == fast
     assert [s.id for s in catalog.job_models("light")] == ["gemma-4-31b", "gemma-4-26b", *fast]
+    # Without a second list, a job has one order.
+    assert catalog.job_models("chat", in_request=True) == catalog.job_models("chat")
+
+
+@override_settings(**KEYS)
+@pytest.mark.parametrize("waiting", [[], ["not-in-the-model-list"], 5])
+def test_a_second_list_without_a_usable_model_means_the_first(waiting):
+    jobs = {"light": ["gemma-4-31b"], "light_in_request": waiting}
+    with override_settings(AI_POOL_JOBS=jobs):
+        assert [s.id for s in catalog.job_models("light", in_request=True)] == ["gemma-4-31b"]
+
+
+def test_an_older_job_override_gets_the_built_in_lists_it_lacks(monkeypatch, caplog):
+    from config.settings import base
+
+    built_in = base._AI_POOL_JOBS_DEFAULT
+    monkeypatch.setenv("AI_POOL_JOBS_JSON", '{"light": ["gemma-4-26b"], "vision": []}')
+    with caplog.at_level("WARNING"):
+        jobs = base._job_lists()
+    assert jobs == {**built_in, "light": ["gemma-4-26b"], "vision": []}
+    assert "light_in_request" in caplog.text and "tools" in caplog.text
+    assert "vision" not in caplog.text
+
+    caplog.clear()
+    monkeypatch.delenv("AI_POOL_JOBS_JSON")
+    monkeypatch.setattr(base, "config", lambda name, default="": default)
+    with caplog.at_level("WARNING"):
+        assert base._job_lists() == built_in
+    assert caplog.text == ""
 
 
 @override_settings(**KEYS)

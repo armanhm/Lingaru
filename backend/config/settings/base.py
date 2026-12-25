@@ -254,6 +254,8 @@ _AI_POOL_MODELS_DEFAULT = [
         "key_setting": "GROQ_API_KEY",
     },
 ]
+# A job's models in the order they are asked. A second list, "<job>_in_request",
+# is used when someone waits on the HTTP request.
 _AI_POOL_JOBS_DEFAULT = {
     "writing": [
         "gemini-3.8-flash",
@@ -270,6 +272,8 @@ _AI_POOL_JOBS_DEFAULT = {
         "gemini-3.5-flash-lite",
         "groq-gpt-oss-120b",
     ],
+    # No Gemma: it needs longer than a request has.
+    "light_in_request": ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "groq-gpt-oss-120b"],
     "chat": [
         "gemini-3.1-flash-lite",
         "gemini-3.5-flash-lite",
@@ -278,8 +282,6 @@ _AI_POOL_JOBS_DEFAULT = {
     ],
     "vision": ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite"],
     "tools": ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "groq-gpt-oss-120b"],
-    # Asked while a chat answer waits: only fast models, never Gemma.
-    "memory": ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "groq-gpt-oss-120b"],
 }
 
 
@@ -306,8 +308,19 @@ def _json_setting(env_name, default):
     return value
 
 
+def _job_lists():
+    """The job lists; one an override leaves out is the built-in one."""
+    jobs = _json_setting("AI_POOL_JOBS_JSON", _AI_POOL_JOBS_DEFAULT)
+    missing = [name for name in _AI_POOL_JOBS_DEFAULT if name not in jobs]
+    if missing:
+        logging.getLogger(__name__).warning(
+            "AI_POOL_JOBS_JSON has no list for %s; using the built-in ones", ", ".join(missing)
+        )
+    return {**_AI_POOL_JOBS_DEFAULT, **jobs}
+
+
 AI_POOL_MODELS = _json_setting("AI_POOL_MODELS_JSON", _AI_POOL_MODELS_DEFAULT)
-AI_POOL_JOBS = _json_setting("AI_POOL_JOBS_JSON", _AI_POOL_JOBS_DEFAULT)
+AI_POOL_JOBS = _job_lists()
 AI_POOL_BACKGROUND_RESERVE = 0.3
 AI_POOL_MAX_SENDS = 3
 AI_POOL_LIVE_DEADLINE_SECONDS = 20
@@ -410,6 +423,9 @@ RAG_CHUNK_SIZE = 2000
 RAG_CHUNK_OVERLAP = 200
 RAG_TOP_K = 5
 RAG_MIN_SIMILARITY = 0.3
+# A chat answer waits for its question to be embedded, before the AI pool's own
+# deadline starts. Out of time, it is an answer without documents.
+RAG_QUERY_TIMEOUT_SECONDS = 5
 
 # What one chat turn may carry (#79), in approximate tokens (characters / 4).
 # The history sent to the model (the rolling summary included); the newest

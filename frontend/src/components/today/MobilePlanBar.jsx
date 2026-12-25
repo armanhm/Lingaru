@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { CheckIcon } from "../icons";
 import { ProgressBar } from "../ui";
-import { buildPlanRows, jumpToSection } from "./PlanPanel";
+import { buildPlanRows, jumpToSection } from "./planRows";
 
 /*
  * Compact session strip shown only below `lg`, directly above the session so

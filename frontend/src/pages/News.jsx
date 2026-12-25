@@ -6,7 +6,8 @@ import { useAuth } from "../contexts/AuthContext";
 import { useToast } from "../contexts/ToastContext";
 import { PageState } from "../components/patterns";
 import { LIBRARY_PAGE, LibraryHeader } from "../components/patterns/library";
-import { FrontPage, NEWS_TOPICS } from "../components/news/FrontPage";
+import { FrontPage } from "../components/news/FrontPage";
+import { NEWS_TOPICS } from "../components/news/topics";
 
 // The topic chips keep the paper's own French words, whatever the interface
 // language.

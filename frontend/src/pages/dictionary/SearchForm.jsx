@@ -2,12 +2,7 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { READING_FOCUS } from "../../components/patterns/reading";
 import { Button, Input, cx } from "../../components/ui";
-
-// A plain left click: the only one a link handles itself. Ctrl, Cmd, Shift,
-// Alt and middle clicks are left to the browser (a new tab or window).
-export function isPlainClick(e) {
-  return e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
-}
+import { isPlainClick } from "./isPlainClick";
 
 /* The search field and its button. A search happens on submit only. */
 export function SearchForm({ value, onChange, onSubmit, loading, label, placeholder, inputRef }) {

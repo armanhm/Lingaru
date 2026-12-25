@@ -27,6 +27,7 @@ export function ModeProvider({ children }) {
   return <ModeContext.Provider value={{ mode }}>{children}</ModeContext.Provider>;
 }
 
+// eslint-disable-next-line react-refresh/only-export-components -- the hook lives beside its provider; an edit here only reloads the page in dev
 export function useMode() {
   const ctx = useContext(ModeContext);
   return ctx || { mode: "general" };

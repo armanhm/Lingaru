@@ -4,7 +4,7 @@ import AudioPlayButton from "../../components/AudioPlayButton";
 import { READING_FOCUS } from "../../components/patterns/reading";
 import { Example, MarginNote, cx, SheetSection } from "../../components/ui";
 import { EntryTitle } from "./EntryTitle";
-import { isPlainClick } from "./SearchForm";
+import { isPlainClick } from "./isPlainClick";
 
 /*
  * A dictionary entry, on the reading sheet. The language being learned

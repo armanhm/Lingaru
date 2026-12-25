@@ -99,6 +99,39 @@ async function nextRound({ answer, fetch, data, clean }) {
   expect(fetch).toHaveBeenCalledTimes(2);
 }
 
+describe("chat widgets: the names of their fields", () => {
+  it("missing letter and listening: what to type", async () => {
+    api.getRandomVocabulary.mockResolvedValue({ data: [WORDS[1]] });
+    const { unmount } = draw(<MissingLetterInline />);
+    expect(await screen.findByRole("textbox", { name: "La lettre qui manque" })).toBeTruthy();
+    unmount();
+    draw(<ListeningChallengeInline />);
+    expect(await screen.findByRole("textbox", { name: "Le mot que tu entends" })).toBeTruthy();
+  });
+
+  it("word scramble: an empty place says so", async () => {
+    api.getRandomVocabulary.mockResolvedValue({ data: [{ ...WORDS[0], french: "ab" }] });
+    const user = userEvent.setup();
+    draw(<WordScrambleInline />);
+    expect(await screen.findByRole("button", { name: "Place 1, vide" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Place 2, vide" })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "B" }));
+    expect(screen.queryByRole("button", { name: "Place 1, vide" })).toBeNull();
+  });
+
+  it("dictation: what to type", async () => {
+    api.startDictation.mockResolvedValue({ data: { audio_clip: { id: 5, audio_url: "/media/d.mp3" } } });
+    draw(<DictationInline />);
+    expect(await screen.findByRole("textbox", { name: "Ce que tu entends" })).toBeTruthy();
+  });
+
+  it("conjugation: the verb, the tense and the person", async () => {
+    api.getConjugationVerbs.mockResolvedValue({ data: { verbs: ["finir"], tenses: ["présent"], subjects: ["nous"] } });
+    draw(<ConjugationInline />);
+    expect(await screen.findByRole("textbox", { name: /^finir, présent, / })).toBeTruthy();
+  });
+});
+
 describe("chat widgets: the next round", () => {
   it("word scramble: empty slots, unused letters", async () => {
     const data = { data: [{ ...WORDS[0], french: "gare" }] };

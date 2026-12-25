@@ -92,8 +92,8 @@ export default function QuizBlock({ data }) {
       <div className="not-prose my-3 rounded-2xl border border-surface-200 dark:border-surface-700 bg-surface-50/60 dark:bg-surface-900/60 overflow-hidden">
         <div className={`px-5 py-4 bg-linear-to-br ${toneClasses} text-white`}>
           <div className="flex items-baseline justify-between gap-3">
-            <p className="text-[10px] uppercase tracking-[0.14em] font-semibold opacity-90">Drill terminé</p>
-            <p className="text-[10px] font-mono uppercase tracking-[0.14em] opacity-80 num">{score}/{data.questions.length}</p>
+            <p className="text-[11px] uppercase tracking-[0.14em] font-semibold opacity-90">Drill terminé</p>
+            <p className="text-[11px] font-mono uppercase tracking-[0.14em] opacity-80 num">{score}/{data.questions.length}</p>
           </div>
           <div className="mt-1 flex items-baseline gap-2">
             <p className="text-[28px] font-extrabold leading-none num">{pct}%</p>
@@ -112,7 +112,7 @@ export default function QuizBlock({ data }) {
                     : "border-danger-200 dark:border-danger-800 bg-danger-50/50 dark:bg-danger-900/20"
                 }`}
               >
-                <span className={`shrink-0 w-5 h-5 rounded-full text-white flex items-center justify-center text-[10px] font-bold ${ok ? "bg-success-600" : "bg-danger-600"}`}>
+                <span className={`shrink-0 w-5 h-5 rounded-full text-white flex items-center justify-center text-[11px] font-bold ${ok ? "bg-success-600" : "bg-danger-600"}`}>
                   {ok ? <CheckIcon size={12} /> : <CloseIcon size={12} />}
                 </span>
                 <div className="min-w-0 flex-1">
@@ -157,10 +157,10 @@ export default function QuizBlock({ data }) {
       {/* Header */}
       <div className="px-5 py-3 border-b border-surface-100 dark:border-surface-800 bg-white/60 dark:bg-surface-800/60">
         <div className="flex items-baseline justify-between gap-3">
-          <p className="text-[10px] uppercase tracking-[0.14em] font-semibold text-primary-600 dark:text-primary-400">
+          <p className="text-[11px] uppercase tracking-[0.14em] font-semibold text-primary-600 dark:text-primary-400">
             {data.title || "Drill"}
           </p>
-          <p className="text-[10px] font-mono uppercase tracking-[0.14em] text-surface-500 dark:text-surface-400 num">
+          <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-surface-500 dark:text-surface-400 num">
             Question {idx + 1} / {total}
           </p>
         </div>
@@ -276,7 +276,7 @@ export default function QuizBlock({ data }) {
           Précédent
         </button>
 
-        <p className="text-[11px] text-surface-400 dark:text-surface-500 font-mono num">
+        <p className="text-[11px] text-surface-500 dark:text-surface-400 font-mono num">
           Score · {score}/{answeredCount || 0}
         </p>
 
@@ -286,7 +286,7 @@ export default function QuizBlock({ data }) {
           className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-[12px] font-bold transition-all ${
             answered
               ? "bg-linear-to-br from-primary-600 to-purple-700 text-white shadow-xs hover:shadow-glow-primary active:scale-95 focus-ring"
-              : "bg-surface-100 dark:bg-surface-800 text-surface-400 dark:text-surface-500 cursor-not-allowed"
+              : "bg-surface-100 dark:bg-surface-800 text-surface-500 dark:text-surface-400 cursor-not-allowed"
           }`}
         >
           {idx + 1 >= total ? "Voir le score" : "Question suivante"}

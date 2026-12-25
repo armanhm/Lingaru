@@ -31,6 +31,11 @@ describe("the matching question of a chat quiz", () => {
     }
   });
 
+  it("names each list by what it is matched with", () => {
+    show({ pairs: PAIRS, order: [2, 0, 1] });
+    for (const { left } of PAIRS) expect(screen.getByRole("combobox", { name: left })).toBeInTheDocument();
+  });
+
   it("is right when each row has its own pair's answer", () => {
     show({ pairs: PAIRS, order: [2, 0, 1] });
     answer("the cat", "the dog", "the cow");

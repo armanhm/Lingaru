@@ -94,7 +94,7 @@ test("match_pairs strips the Translate prefix and quotes from translate question
 });
 
 test("video questions are never turned into pairs or odd-one-out", () => {
-  const qs = STANDARD.map((q) => ({ ...q, prompt: `[VIDEO] ${q.prompt}` }));
+  const qs = STANDARD.map((q) => ({ ...q, source: "video" }));
   for (let run = 0; run < 100; run++) {
     const types = enhanceQuestions(qs).filter(isEnhanced).map((q) => q.type);
     assert.ok(!types.includes("match_pairs"));

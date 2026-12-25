@@ -292,6 +292,7 @@ class NoteGenerateQuizView(APIView):
                     explanation=_text(item.get("explanation")),
                     difficulty=1,
                     language="en",
+                    source="llm",
                 )
 
         return Response(

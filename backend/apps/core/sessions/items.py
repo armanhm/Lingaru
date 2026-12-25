@@ -307,15 +307,19 @@ def word_forms(targets) -> dict[str, MapPoint]:
     return words
 
 
+def bank_questions():
+    """The French course questions a session or a review may ask. Not those made from a
+    lesson's video: they ask about what is said there, and only the lesson shows it."""
+    return Question.objects.filter(language="fr", type__in=["mcq", "fill_blank"]).exclude(
+        source="video"
+    )
+
+
 def _target_word_items(targets):
     words = word_forms(targets)
     if not words:
         return
-    rows = (
-        Question.objects.filter(language="fr", type__in=["mcq", "fill_blank"])
-        .order_by("id")
-        .values_list("id", "correct_answer")[:QUESTION_SCAN_LIMIT]
-    )
+    rows = bank_questions().order_by("id").values_list("id", "correct_answer")[:QUESTION_SCAN_LIMIT]
     matched = {}
     for pk, answer in rows:
         point = words.get(normalize_lemma(answer))
@@ -348,7 +352,7 @@ def _vocabulary_items(article):
 
 def _random_items(level, need):
     target = LEVEL_DIFFICULTY.get(level, 3)
-    base = Question.objects.filter(language="fr", type__in=["mcq", "fill_blank"])
+    base = bank_questions()
     for queryset in (
         base.filter(difficulty__gte=target - 1, difficulty__lte=target + 1),
         base,

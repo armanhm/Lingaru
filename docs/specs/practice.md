@@ -13,7 +13,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 | ID | Requirement |
 |----|-------------|
 | FR-1 | An authenticated user can start a quiz for any existing lesson that has at least one question; the session records how many questions the lesson had. |
-| FR-2 | Starting a quiz returns all of the lesson's questions. MCQ questions with distractors include shuffled `options`; other types return an empty `options` list. |
+| FR-2 | Starting a quiz returns all of the lesson's questions, those made from its video included (the lesson page counts the same ones). MCQ questions with distractors include shuffled `options`; other types return an empty `options` list. |
 | FR-3 | A user can answer each question of their own open session once. A second answer to the same question in the same session is rejected with `400`. |
 | FR-4 | Answers are graded with `answers_match(..., strictness=Strictness.LENIENT)` (case, leading French article, accents and one-character typos tolerated, see section 5). |
 | FR-5 | The answer response reveals correctness, the correct answer, the explanation and the submitted answer. |
@@ -59,7 +59,7 @@ Base path `/api/practice/`. All endpoints require an authenticated user.
 | | |
 |---|---|
 | Request | `{lesson_id: int}` |
-| 201 | `{session_id: int, questions: [question]}`; question objects per `QuizQuestionSerializer` in `apps/practice/serializers.py`: `id`, `type`, `prompt`, `difficulty`, `options` (shuffled list for MCQ, else `[]`) and the fields the client quiz UI needs. |
+| 201 | `{session_id: int, questions: [question]}`; question objects per `QuizQuestionSerializer` in `apps/practice/serializers.py`: `id`, `type`, `prompt`, `difficulty`, `source`, `options` (shuffled list for MCQ, else `[]`) and the fields the client quiz UI needs. |
 | 400 | `{"lesson_id": ["Lesson not found."]}` or `{"detail": "This lesson has no questions available."}` |
 
 Language scoping: only lessons in the learner's `target_language` (see D-2).

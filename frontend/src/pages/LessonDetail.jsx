@@ -145,13 +145,15 @@ function Reading({ texts, learnsEnglish, items, actions, t }) {
   );
 }
 
+// The quiz gives every question of the lesson, those from its video too, so
+// this counts them all.
 function Practice({ questions, lessonId, t }) {
-  const regular = (questions || []).filter((q) => !q.prompt.startsWith("[VIDEO]"));
-  if (regular.length === 0) return null;
+  const count = questions?.length || 0;
+  if (count === 0) return null;
   return (
     <SheetSection id="lesson-practice" title={t("lesson.practice")}>
       <SheetLine>
-        <p className="m-0 mb-4 text-fg-2">{t("lesson.questions", { count: regular.length })}</p>
+        <p className="m-0 mb-4 text-fg-2">{t("lesson.questions", { count })}</p>
       </SheetLine>
       <Button asChild>
         <Link to={`/practice/quiz/${lessonId}`}>{t("lesson.startQuiz")}</Link>
@@ -235,7 +237,7 @@ function LessonSheet({ id }) {
   }
 
   const isStaff = user?.is_staff || false;
-  const videoQuestions = (lesson.questions || []).filter((q) => q.prompt.startsWith("[VIDEO]"));
+  const videoQuestions = (lesson.questions || []).filter((q) => q.source === "video");
   const lang = learnsEnglish ? "en" : "fr";
   const topic = lesson.topic;
   const back = topic ? { to: `/topics/${topic.id}`, label: <span lang="fr">{topic.name_fr}</span> } : allTopics;

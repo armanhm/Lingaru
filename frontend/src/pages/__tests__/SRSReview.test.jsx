@@ -445,8 +445,11 @@ describe("Flashcards", () => {
       await word("la bibliothèque");
       await user.keyboard(" 3");
       await done();
+      // Found first: the button comes with the end's own request, which would
+      // else take the reply queued here.
+      const more = await screen.findByRole("button", { name: srs.more });
       getFlashcards.mockResolvedValueOnce({ data: { cards: [CARDS[1]], count: 1, plan: { ...PLAN, reviews: 1, done: 1 } } });
-      await user.click(await screen.findByRole("button", { name: srs.more }));
+      await user.click(more);
       await word("le marché");
       await user.click(undoButton());
       await word("la bibliothèque");

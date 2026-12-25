@@ -14,8 +14,8 @@ only topics still filed under an old category get the new lesson, drills are
 matched by their old English prompt, and missing rows are skipped. Reverse is a
 no-op: the English content is not restored.
 
-The content is frozen here on purpose; seed_grammar holds the same lessons for
-fresh installs.
+The content is frozen here on purpose; data/grammar_booster_fr.json holds the same
+lessons for fresh installs.
 """
 
 from django.db import migrations

@@ -343,13 +343,15 @@ Management commands (run with `docker compose exec django python manage.py <cmd>
 | App | Commands |
 |---|---|
 | content | `seed_topics_fr`, `seed_content`, `seed_content_en`, `seed_extended_content`, `seed_questions_en`, `seed_demo_data` |
-| grammar | `seed_grammar`, `seed_grammar_booster_fr` |
+| grammar | `seed_grammar_booster_fr` |
 | discover | `seed_discover_trivia_fr`, `seed_news`, `fetch_news`, `generate_feed` |
 | exam_prep | `seed_exam_exercises`, `seed_exam_all_levels` |
 | dictionary | `seed_dictionary_fr`, `seed_conjugations_fr` |
 | agents | `seed_agents`, `seed_agents_en` |
 | gamification | `seed_badges` |
 | notes | `import_notes` |
+
+`seed_grammar_booster_fr` replaces the retired `seed_grammar`: it loads every grammar lesson and drill. On a database the old command filled, one plain run (no flag) brings the new drills and keeps every topic and answer, and every drill whose prompt did not change. Run the check in [Content Data Pipeline](Content-Data-Pipeline.md#add-trivia-grammar-lessons-or-notes) first: it lists the drills the load will delete.
 
 JSON and CSV seed files live in `data/`, mounted at `/data` in the image.
 

@@ -58,11 +58,12 @@ Each topic produces up to 3 lessons, ordered 10, 20, 30:
 {
   _meta: {language, title, note},
   categories: [{slug*, name*, icon, order, topics*: [{title*, slug*, cefr_level*, explanation* (markdown), summary, formula, examples[{fr, en}],
+    exceptions[], common_mistakes[{wrong, right, note}], order,
     drills[{type*, prompt*, correct_answer*, explanation*, difficulty, options}]}]}]
 }
 ```
 
-- Topic `order` is `index × 10` within its category.
+- Topic `order` is a whole number, 0 or more. Without it the loader uses the topic's position in its category × 10; every topic in the file states it.
 - `drills` is optional. Each drill is a `GrammarDrillItem`: `type` is `fill_blank`, `mcq`, `transform`, `error_detect` or `reorder`; `difficulty` is 1 to 5; `options` belong to `mcq` only, with exactly one equal to `correct_answer`; a `fill_blank` prompt holds `_____`; prompts are unique per topic; no en or em dash. The full rules are in [grammar-booster.md 5a](grammar-booster.md).
 - Drills are keyed by prompt inside their topic: a reload updates a changed drill in place (keeping its id and answer history), creates new ones and deletes the ones no longer listed. A topic without `drills` keeps the drills it has; on a topic with `drills`, admin-added or admin-edited drills are replaced, and `"drills": []` removes them all. Unknown drill keys are an error.
 
@@ -124,7 +125,7 @@ Each topic produces up to 3 lessons, ordered 10, 20, 30:
 | Command | Flags | Effect |
 |---|---|---|
 | `seed_topics_fr` | `--level {a1,a2,b1,b2,c1c2,all}` (default all), `--force`, `--reset`, `--dry-run`, `--path` | Upserts topics. New topics get lessons. `--force` deletes and recreates an existing topic's FR lessons. `--reset` wipes the lessons of the file's topics up front. A missing level file is skipped with a warning. |
-| `seed_grammar_booster_fr` | `--path`, `--force`, `--reset`, `--dry-run` | Upserts categories and topics in one transaction. Existing topic slugs are skipped unless `--force`. `--reset` keeps the starter topics and any topic with learner history, rewriting them in place. Each topic's `drills` are validated, then synced by prompt even for a skipped topic. |
+| `seed_grammar_booster_fr` | `--path`, `--force`, `--reset`, `--dry-run` | Upserts categories and topics in one transaction. Existing topic slugs are skipped unless `--force`. `--reset` keeps any topic with learner history (mastery, sessions or answers), rewriting it in place. Each topic's `drills` are validated, then synced by prompt even for a skipped topic. |
 | `seed_discover_trivia_fr` | `--path`, `--force`, `--dry-run` | Upserts templates. Existing slugs are skipped unless `--force`. Not wrapped in a transaction. |
 | `seed_dictionary_fr` | `--path`, `--limit N`, `--dry-run`, `--retry-failed`, `--sleep S` | One LLM call per uncached lemma |
 | `seed_conjugations_fr` | `--path`, `--force`, `--dry-run` | Caches the conjugation tables of `data/conjugations_fr.json`. Cached keys are skipped unless `--force`. No LLM call. |
@@ -135,7 +136,6 @@ Each topic produces up to 3 lessons, ordered 10, 20, 30:
 | `seed_content_en` | none | EN topics, lessons and vocabulary. No-op if any EN `Topic` exists. |
 | `seed_questions_en` | none | One MCQ per EN vocabulary item, skipping lessons that already have questions |
 | `seed_conjugations` | none | "Conjugaison" topic, lesson and questions (`get_or_create`) |
-| `seed_grammar` | `--path` | The 11 drilled starter topics, filed in the French categories of `grammar_booster_fr.json`; drills synced by prompt, so reseeding keeps their ids |
 | `seed_exam_exercises`, `seed_exam_all_levels` | none | `get_or_create(section, cefr_level, title)`. `seed_exam_all_levels` then runs `load_exam_tcf_ee`. |
 | `load_exam_tcf_ee` | `--path`, `--dry-run` | Loads `data/exam_tcf_ee_fr.json` only when the whole file passes `validate_bank` (otherwise prints each problem and exits non-zero). Updates existing rows in place, one transaction, no LLM call. A missing file loads nothing. |
 | `seed_agents` / `seed_agents_en` | `--clear` / `--force` | Agent gallery |
@@ -146,7 +146,7 @@ Each topic produces up to 3 lessons, ordered 10, 20, 30:
 ## 5. Business rules & invariants
 
 - **Stable keys are the identity of authored content.** Renaming a key in a bank creates a new row, and the old row stays.
-- **Removals are not propagated.** Dropping an entry from a bank does not delete or deactivate its database row.
+- **Removals are not propagated.** Dropping an entry from a bank does not delete or deactivate its database row. The drills of a grammar topic are the exception: they follow the file.
 - **Order constraints for a fresh database:**
   - `seed_content` must run before any other topic-creating command.
   - `seed_content_en` must run before any EN topic exists, including the "Our Notes" topic created at runtime.
@@ -171,9 +171,9 @@ Each topic produces up to 3 lessons, ordered 10, 20, 30:
 
 | # | Deviation |
 |---|---|
-| D-1 | About 9000 lines of authored content remain as Python literals in `seed_content`, `seed_demo_data`, `seed_extended_content`, `seed_content_en`, `seed_grammar`, `seed_exam_*` and `seed_conjugations`. This contradicts the "JSON bank + loader" pattern. Helper functions are duplicated across `seed_demo_data` and `seed_extended_content`. |
+| D-1 | About 8400 lines of authored content remain as Python literals in `seed_content`, `seed_demo_data`, `seed_extended_content`, `seed_content_en`, `seed_exam_*` and `seed_conjugations`. This contradicts the "JSON bank + loader" pattern. Helper functions are duplicated across `seed_demo_data` and `seed_extended_content`. |
 | D-2 | `seed_exam_exercises` and `seed_exam_all_levels` duplicate their loader logic and use `get_or_create`, so content edits never apply. |
-| D-3 | Partly resolved (#100): `grammar_booster_fr.json` carries drills for 8 topics. The 11 starter topics of `seed_grammar` still keep theirs as Python literals until that seed is retired. |
+| D-3 | Resolved (#100): the starter grammar topics and their drills moved from the Python literals of `seed_grammar` (retired) to `grammar_booster_fr.json`, which carries drills for 27 of its 59 topics. |
 | D-4 | JSON loaders hard-code `language="fr"` and ignore `_meta.language`. There are no EN banks yet. |
 | D-5 | `seed_discover_trivia_fr` is not transactional. A mid-run failure leaves a partial load. |
 | D-6 | `seed_content` and `seed_content_en` use global "any topic exists" guards instead of per-topic keys. |

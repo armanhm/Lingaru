@@ -59,13 +59,12 @@ def test_a_shared_slug_opens_the_learners_topic(learner, other):
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("command", ["seed_grammar", "seed_grammar_booster_fr"])
-def test_french_seeds_leave_an_english_row_with_the_same_slug_alone(command):
-    # The starter set and the booster both seed "futur-simple" in "temps-modes-verbaux".
+def test_the_french_seed_leaves_an_english_row_with_the_same_slug_alone():
+    # The booster seeds "futur-simple" in "temps-modes-verbaux".
     en_category = _category("en", slug="temps-modes-verbaux")
     en_topic = _topic(en_category, slug="futur-simple")
 
-    call_command(command, stdout=io.StringIO())
+    call_command("seed_grammar_booster_fr", stdout=io.StringIO())
 
     en_category.refresh_from_db()
     en_topic.refresh_from_db()

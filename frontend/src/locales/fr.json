@@ -705,18 +705,28 @@
       "rows": {
         "srs_new_per_day": {
           "label": "Nouveaux mots par jour",
-          "hint": "Les cartes à revoir passent d'abord, puis tes nouveaux mots, avec 60 cartes par jour au plus. À côté de chaque choix : le nombre de cartes par jour à prévoir après un mois ou deux.",
+          "hint": "Les cartes à revoir passent d'abord, puis tes nouveaux mots, avec 60 cartes par jour au plus. À côté de chaque choix, ici et plus bas : le nombre de cartes par jour à prévoir après un mois ou deux.",
           "options": {
             "0": "Aucun",
             "5": "5 mots",
             "10": "10 mots",
             "20": "20 mots"
           },
-          "work": {
-            "0": "seulement les révisions",
-            "5": "environ 30 cartes par jour",
-            "10": "environ 50 cartes par jour",
-            "20": "environ 60 cartes par jour"
+          "cards": "environ {{count}} cartes",
+          "none": "seulement les révisions"
+        },
+        "srs_target": {
+          "label": "À quel point veux-tu être sûr·e ?",
+          "hint": "Quand un mot revient, tu le sais encore environ 17 fois sur 20 (moins de cartes), 18 fois (équilibré) ou 19 fois (au plus sûr). Plus tu veux être sûr·e, plus les mots reviennent tôt, et moins il reste de place pour les nouveaux quand la journée est pleine. C'est un but, pas une promesse, et il compte à partir de tes prochaines réponses.",
+          "options": {
+            "85": "Moins de cartes",
+            "90": "Équilibré",
+            "95": "Au plus sûr"
+          },
+          "reviews": {
+            "85": "le moins de révisions",
+            "90": "plus de révisions",
+            "95": "le plus de révisions"
           }
         },
         "show_pronunciation": {

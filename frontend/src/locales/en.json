@@ -705,18 +705,28 @@
       "rows": {
         "srs_new_per_day": {
           "label": "New words a day",
-          "hint": "Cards due for review come first, then your new words, at most 60 cards a day. Beside each choice: about how many cards a day to expect after a month or two.",
+          "hint": "Cards due for review come first, then your new words, at most 60 cards a day. Beside each choice, here and below: about how many cards a day to expect after a month or two.",
           "options": {
             "0": "None",
             "5": "5 words",
             "10": "10 words",
             "20": "20 words"
           },
-          "work": {
-            "0": "only the reviews",
-            "5": "about 30 cards a day",
-            "10": "about 50 cards a day",
-            "20": "about 60 cards a day"
+          "cards": "about {{count}} cards a day",
+          "none": "only the reviews"
+        },
+        "srs_target": {
+          "label": "How sure do you want to be?",
+          "hint": "When a word comes back, you still know it about 17 times in 20 (fewer cards), 18 times (balanced) or 19 times (very sure). Surer means that words come back sooner, and that fewer new ones fit in a full day. It is an aim, not a promise, and it counts from your next answers.",
+          "options": {
+            "85": "Fewer cards",
+            "90": "Balanced",
+            "95": "Very sure"
+          },
+          "reviews": {
+            "85": "fewest reviews",
+            "90": "more reviews",
+            "95": "most reviews"
           }
         },
         "show_pronunciation": {

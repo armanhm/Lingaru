@@ -34,7 +34,10 @@ This is the story of Lingaru, a French and English learning app, from its first 
 14. [Side quests: paying down the debt](#14-side-quests-paying-down-the-debt)
 15. [v3.0.0: the third release](#15-v300-the-third-release)
 16. [After v3.0.0: a day of review-driven fixes](#16-after-v300-a-day-of-review-driven-fixes)
-17. [Where things stand](#where-things-stand)
+17. [Exam mode, an interactive Today, and the majors](#17-exam-mode-an-interactive-today-and-the-majors)
+18. [The first page becomes a dashboard](#18-the-first-page-becomes-a-dashboard)
+19. [A review schedule that adapts](#19-a-review-schedule-that-adapts)
+20. [Where things stand](#where-things-stand)
 
 ---
 
@@ -523,6 +526,36 @@ The owner found the first page boring: "too many of the inputs, just, this is a 
 - **Measure what only shows while loading.** The finished pictures were right and the page still jumped as its data came. Room is now kept for each part, and the shift is measured.
 - **A link is a promise.** A skill on the compass first led to exam practice, which the compass does not count. It now leads only where the value can grow.
 - **Look with the real typeface.** The first pictures were taken with the web font blocked, and the labels were judged on the wrong widths.
+
+---
+
+## 19. A review schedule that adapts
+
+The owner asked whether the app learns how a learner learns. It did not: fixed rules, and for flashcards a formula from the 1980s (SM-2). A look at the real data changed the order of the work. Both accounts had 1,839 flashcards, all "due", and not one review. No algorithm repairs that, so the pile went first (#321) and the memory model came second.
+
+**For a learner.**
+
+- **A day that ends.** The reviews whose time has come, then five new words (0, 10 or 20 if you prefer), at most 60 cards, and "Done for today".
+- **Again, Hard, I knew it.** A word you did not know comes back at the end of the round and the next day. The last answer can be taken back.
+- **Without a connection** answers are kept and sent later, for the day they were given.
+- **Each word at its own pace.** A model of memory (FSRS) guesses how likely you are to still know a word, and shows it when that chance falls to the level you chose in "How sure do you want to be?". After a break, the day starts with the words you probably still know.
+
+| | |
+|---|---|
+| Today's cards, reviews first ![A flashcard](evolution/2026-12/flashcards-day.png) | A day that ends ![Done for today](evolution/2026-12/flashcards-done.png) |
+| Both choices, each with the work it means ![Settings](evolution/2026-12/flashcards-settings.png) | |
+
+**For a developer.**
+
+- `daily.py` decides the cards of a day for every place that shows or counts them. `scheduling.py` decides when a card comes back and is the only code that calls the `fsrs` package.
+- Every answer is a row in `ReviewLog`, with a name of its own, so one sent twice counts once and an undo knows what it takes back. The row also keeps what the model predicted, for a later check and tuning.
+- Cards that SM-2 had scheduled keep their dates. Grammar topics and the points of the daily session stay with SM-2 for now.
+
+**Lessons learned**
+
+- **Look at the data before choosing the algorithm.** The clever half of the design would have changed nothing for a learner in front of 1,839 cards.
+- **Read a library, then switch off what does not fit.** Its steps in minutes and its random spread were wrong for whole days and for answers that arrive twice. Both are off, and the spread is now drawn from the card and the day.
+- **Simulate the work before promising it.** The first notes in Settings came from SM-2 and said 30 cards a day for five new words. With the new model it is about 35, and it depends on both choices, so each list now follows the other.
 
 ---
 

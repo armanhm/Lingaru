@@ -261,7 +261,15 @@ It is read by `srs/due/`, `rhythm.flashcards` of `/api/core/home/` (the counts a
 - **Learners of English** see the English word first and its French meaning after; a word saved with itself as its meaning is not shown twice.
 - The chat's flashcards (`FlashcardsInline.jsx`) use the same cards, ratings and outbox.
 
-The setting "New words a day" (Settings, Learning) is `preferences.srs_new_per_day`, with the cards a day to expect beside each choice: about 30 for 5 new words, 50 for 10 and 60, the most a day holds, for 20 (a simulation of SM-2 with nine answers in ten known, after a month or two). The older `flashcard_count` and `flashcard_order` are ignored and no longer saved.
+Settings, Learning has two choices: "New words a day" (`preferences.srs_new_per_day`) and "How sure do you want to be?" (`preferences.srs_target`), said as words still known in 20 and as an aim, not a promise. Beside each choice stand the cards a day to expect, and each list follows the other's choice (`lib/flashcardWork.js`):
+
+| | 5 new words | 10 | 20 |
+|---|---|---|---|
+| Fewer cards (85) | 30 | 55 | 60 |
+| Balanced (90) | 35 | 60 | 60 |
+| Very sure (95) | 50 | 60 | 60 |
+
+They come from a simulation with `scheduling.py` and the rules of the day (60 cards, reviews first): the mean of days 31 to 90, new words included, rounded to five. The made-up learner remembers each word with the chance the model gives it, presses Hard for 15% of the words known, and starts new words with Again (50%), Hard (15%) or I knew it (35%). They are a guide, not a forecast: a learner who knows more of the words at the start has about 5 to 10 cards fewer at 5 new words, one who knows none 5 to 10 more, and the number keeps growing for months (about 55 after half a year at the balanced choice). When the day is full, a surer choice leaves less room for new words. Without new words the work depends on the words met so far, so the choices are only compared. The older `flashcard_count` and `flashcard_order` are ignored and no longer saved.
 
 ### The memory model (`apps/progress/scheduling.py`)
 

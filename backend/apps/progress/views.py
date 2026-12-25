@@ -5,6 +5,7 @@ from rest_framework.views import APIView
 
 from apps.content.models import Vocabulary
 from apps.core.attempts import new_ref, safe_record_attempt
+from apps.core.grading import MAX_ANSWER_LENGTH
 from apps.core.params import count_param
 from apps.core.sm2 import PASS_QUALITY
 from apps.core.tagging import points_for_question, points_for_text, points_for_vocabulary
@@ -392,16 +393,18 @@ class ConjugationCheckView(APIView):
     permission_classes = (permissions.IsAuthenticated,)
 
     def post(self, request):
-        verb = request.data.get("verb", "").strip()
-        tense = request.data.get("tense", "").strip()
-        subject = request.data.get("subject", "").strip()
-        answer = request.data.get("answer", "").strip()
-
-        if not all([verb, tense, subject, answer]):
+        given = [request.data.get(name, "") for name in ("verb", "tense", "subject", "answer")]
+        if not all(isinstance(text, str) and text.strip() for text in given):
             return Response(
                 {"detail": "verb, tense, subject, and answer are all required."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+        if max(map(len, given)) > MAX_ANSWER_LENGTH:
+            return Response(
+                {"detail": f"An answer has at most {MAX_ANSWER_LENGTH} characters."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        verb, tense, subject, answer = (text.strip() for text in given)
 
         question = conjugation.find_question(request.user.target_language, verb, tense, subject)
 

@@ -1,3 +1,5 @@
+import re
+
 import pytest
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
@@ -370,3 +372,18 @@ class TestConjugationElision:
         ):
             response = self._check(authenticated_client, verb, subject, "x", tense)
             assert response.status_code == 404, (verb, subject, tense)
+
+
+@pytest.mark.parametrize("answer", ["a" * 2001, 5, ["ai"], {"ai": 1}])
+def test_an_answer_that_is_no_short_text_is_refused(
+    authenticated_client, conjugation_questions, answer
+):
+    question = Question.objects.filter(type="conjugation").first()
+    verb, tense, subject = re.match(r"Conjugate (.+) \((.+), (.+)\)$", question.prompt).groups()
+    response = authenticated_client.post(
+        "/api/progress/conjugation/check/",
+        {"verb": verb, "tense": tense, "subject": subject, "answer": answer},
+        format="json",
+    )
+    assert response.status_code == 400
+    assert not MistakeEntry.objects.exists()

@@ -33,6 +33,7 @@ describe("AuthContext and the menu's place on the root", () => {
     localStorage.setItem("refresh_token", "r");
     localStorage.setItem("lingaru-tz-detected", "1");
     root.setAttribute("data-menu", "left");
+    root.setAttribute("data-menu-side", "open");
   });
 
   it("clears it when the server refuses the session (an expired token)", async () => {
@@ -40,6 +41,7 @@ describe("AuthContext and the menu's place on the root", () => {
     boot();
     await screen.findByText("signed out");
     expect(root).not.toHaveAttribute("data-menu");
+    expect(root).not.toHaveAttribute("data-menu-side");
   });
 
   it("clears it when the session cannot be loaded at all", async () => {

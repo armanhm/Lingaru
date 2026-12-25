@@ -38,6 +38,7 @@ This is the story of Lingaru, a French and English learning app, from its first 
 18. [The first page becomes a dashboard](#18-the-first-page-becomes-a-dashboard)
 19. [A review schedule that adapts](#19-a-review-schedule-that-adapts)
 20. [Seven more themes](#20-seven-more-themes)
+21. [The left side becomes the menu](#21-the-left-side-becomes-the-menu)
 21. [Where things stand](#where-things-stand)
 
 ---
@@ -586,6 +587,33 @@ The app had one light look and one dark blue one. The owner asked for more: dark
 - **"Dark" had meant "dark blue".** The mockups changed four colours. In the app the blue was also in the solid cards used without blur, the newsprint, the lines, the older components and the inside of the marks on the path. A dark theme now names all of them, and a test fails if one is missing.
 - **A gate on text does not see everything.** In Black the glass and the sheet have the same colour, so the chosen chat in the list passed every check and could not be seen. The pictures showed it.
 - **The first frame is drawn before the app.** A reload showed cream paper for a moment before any sky, in Day as well. The page now has the colour of its sky from the start.
+
+---
+
+## 21. The left side becomes the menu
+
+On a wide screen the owner keeps the menu on the left. It was a small rail in the middle of a tall empty side. Three ideas were drawn on the real first page, and the owner chose the one that uses the whole side. The design is in [`specs/2026-12-24-left-menu-design.md`](superpowers/specs/2026-12-24-left-menu-design.md).
+
+**For a learner.**
+
+- **Left is now a full panel of glass:** the wordmark, the five places with their pages under them, and the dictionary at the bottom. Every page of the app is one click away.
+- **It closes to a strip of icons,** and the page takes the room. The device remembers which one it was.
+- **On a smaller laptop window the menu opens over the page** and closes after a choice. Bottom, Top and the phone are as before.
+
+| | |
+|---|---|
+| Open ![The first page with the open menu on the left](evolution/2026-12/left-menu-open.png) | Closed, at night ![The first page with the strip of icons](evolution/2026-12/left-menu-closed-night.png) |
+
+**For a developer.**
+
+- `SideMenu.jsx` draws one tree for both states, `useSideMenu.js` holds the state, and the pages under a place come from the list the hub pages already use.
+- The page reads one variable, `--menu-clearance-left`, as before. No page was changed.
+- The panel's width and the page's padding move on one clock. Measured on eight pages, also with the processor slowed four times: frames of 16 to 18 ms, with a single one of up to 29 ms at the start.
+
+**Lessons learned**
+
+- **Put a mark inside the thing it marks.** The light of the chosen place was measured and placed from outside. With lists that open above it, that would mean measuring in every frame. Inside the row it is always right, and only the slide between two places is calculated.
+- **Look at the low window too.** Bringing the current page into sight pushed the icons of the closed strip half out of it, because the hidden names count as width. No test saw it; the picture at 620 px did.
 
 ---
 

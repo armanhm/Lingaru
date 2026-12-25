@@ -173,7 +173,7 @@ def test_generate_quiz_creates_lesson_and_questions(authed_client, en_note):
     lesson = Lesson.objects.get(pk=body["lesson_id"])
     assert lesson.language == "en"
     assert lesson.type == "vocab"
-    assert Question.objects.filter(lesson=lesson).count() == 2
+    assert Question.objects.filter(lesson=lesson, source="llm").count() == 2
 
 
 @pytest.mark.django_db

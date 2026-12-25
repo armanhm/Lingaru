@@ -177,7 +177,8 @@ describe("ExamMode", () => {
     i18n.changeLanguage("en");
     vi.useRealTimers();
     vi.restoreAllMocks();
-    vi.clearAllMocks();
+    // Reset, not clear: a reply queued with Once and not used would reach the next test.
+    vi.resetAllMocks();
   });
 
   it("sits on the sky in focus at its route, through ExamSessionPage", () => {
@@ -436,6 +437,8 @@ describe("ExamMode", () => {
       .mockResolvedValueOnce({ data: { position: 6 } });
     renderAt();
     const heading = await screen.findByRole("heading", { name: "Question 5" });
+    // The heading is in the page a moment before the effect that focuses it.
+    await waitFor(() => expect(heading).toHaveFocus());
     expect(focus).toHaveBeenLastCalledWith({ preventScroll: true });
     expect(focus.mock.contexts.at(-1)).toBe(heading);
 

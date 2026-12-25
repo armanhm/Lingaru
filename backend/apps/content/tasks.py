@@ -334,13 +334,13 @@ def _save_content(video, extracted: dict, language: str) -> None:
             Question(
                 lesson=video.lesson,
                 type=q_type if q_type in valid_types else "mcq",
-                # Prefixed so they can be told apart from hand-written ones.
-                prompt=f"[VIDEO] {item.get('prompt', '')}",
+                prompt=str(item.get("prompt", "")),
                 correct_answer=str(item.get("correct_answer", "")),
                 wrong_answers=wrong if isinstance(wrong, list) else [],
                 explanation=str(item.get("explanation", "")),
                 difficulty=2,
                 language=language,
+                source="video",
             )
         )
 
@@ -349,7 +349,7 @@ def _save_content(video, extracted: dict, language: str) -> None:
         VideoLesson.objects.select_for_update().get(pk=video.pk)
         VideoVocabulary.objects.filter(video_lesson=video).delete()
         VideoExpression.objects.filter(video_lesson=video).delete()
-        Question.objects.filter(lesson=video.lesson, prompt__startswith="[VIDEO]").delete()
+        Question.objects.filter(lesson=video.lesson, source="video").delete()
         VideoVocabulary.objects.bulk_create(vocabulary)
         VideoExpression.objects.bulk_create(expressions)
         Question.objects.bulk_create(questions)

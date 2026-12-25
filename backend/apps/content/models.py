@@ -221,6 +221,13 @@ class Question(models.Model):
         ("cloze", "Cloze"),
         ("conjugation", "Conjugation"),
     ]
+    # Where the question comes from. Processing a video again replaces its lesson's
+    # `video` questions and no others.
+    SOURCE_CHOICES = [
+        ("seed", "Course"),
+        ("video", "Lesson video"),
+        ("llm", "AI"),
+    ]
 
     lesson = models.ForeignKey(Lesson, on_delete=models.CASCADE, related_name="questions")
     type = models.CharField(max_length=15, choices=TYPE_CHOICES)
@@ -234,6 +241,9 @@ class Question(models.Model):
         choices=LANGUAGE_CHOICES,
         default="fr",
         db_index=True,
+    )
+    source = models.CharField(
+        max_length=10, choices=SOURCE_CHOICES, default="seed", db_default="seed"
     )
 
     class Meta:

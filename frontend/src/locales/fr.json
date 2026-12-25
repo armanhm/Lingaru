@@ -2150,6 +2150,7 @@
       "check": "Vérifier",
       "checking": "Je vérifie…",
       "checkError": "Impossible de vérifier ta phrase.",
+      "gone": "Cette phrase a changé. Passe à la suivante.",
       "accuracy": "Précision",
       "next": "Phrase suivante",
       "xpSession": "XP de la séance : {{xp}}",

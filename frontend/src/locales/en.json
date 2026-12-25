@@ -2150,6 +2150,7 @@
       "check": "Check",
       "checking": "Checking…",
       "checkError": "Could not check your sentence.",
+      "gone": "This sentence has changed. Go on to the next one.",
       "accuracy": "Accuracy",
       "next": "Next sentence",
       "xpSession": "XP this session: {{xp}}",

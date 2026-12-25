@@ -13,7 +13,7 @@ from django.contrib.auth import get_user_model
 from rest_framework.test import APIClient
 
 from apps.bot.handlers.quiz import record_answer
-from apps.content.models import Lesson, Question, Topic
+from apps.content.models import Lesson, Question, Topic, Vocabulary
 from apps.core.sessions.today import check_answer
 from apps.exam_prep.models import ExamExercise, ExamSession
 from apps.media.models import AudioClip
@@ -155,8 +155,11 @@ def test_today_items(given, expected, _p, _c, _e, _b, today):
     "given,right",
     [("Je reçois.", True), ("je  reçois", True), ("je recois", False), ("je re\u00e7ois !", True)],
 )
-def test_dictation(client, given, right):
+def test_dictation(client, lesson, given, right):
     """Dictation compares word by word, and accents count."""
+    Vocabulary.objects.create(
+        lesson=lesson, french="recevoir", english="to receive", example_sentence="Je reçois"
+    )
     clip = AudioClip.objects.create(text_content="Je reçois", audio_file="x.mp3")
     response = client.post(
         "/api/media/dictation/check/", {"audio_clip_id": clip.id, "user_text": given}, format="json"

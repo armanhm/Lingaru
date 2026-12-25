@@ -1,13 +1,13 @@
 from django.core.cache import cache
 from django.db import transaction
 from rest_framework import generics, permissions, status
-from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.content.models import Question, Vocabulary
 from apps.core.attempts import new_ref, safe_record_attempt
 from apps.core.grading import Strictness, answers_match
+from apps.core.params import count_param
 from apps.core.sm2 import PASS_QUALITY
 from apps.core.tagging import points_for_question, points_for_text, points_for_vocabulary
 from apps.gamification.services import award_xp, safe_check_streak, safe_mark_day
@@ -49,20 +49,6 @@ SAVED_WORD_MAX_LENGTH = 300
 SRS_MORE_MAX = 50
 
 
-def _count_param(request, name: str, default: int) -> int:
-    """A query parameter that counts something: a whole number from 0, or a 400."""
-    raw = request.query_params.get(name)
-    if raw is None:
-        return default
-    try:
-        value = int(raw)
-    except ValueError:
-        value = -1
-    if value < 0:
-        raise ValidationError({name: ["Send a whole number from 0."]})
-    return value
-
-
 class SRSDueCardsView(APIView):
     """GET /api/progress/srs/due/, the cards left today: reviews, then new words.
 
@@ -72,9 +58,9 @@ class SRSDueCardsView(APIView):
     permission_classes = (permissions.IsAuthenticated,)
 
     def get(self, request):
-        more = min(_count_param(request, "more", 0), SRS_MORE_MAX)
+        more = min(count_param(request, "more", 0), SRS_MORE_MAX)
         plan = day_plan(request.user, extra=more)
-        limit = _count_param(request, "limit", plan.total)
+        limit = count_param(request, "limit", plan.total)
         # A page that only counts (`limit=0`) loads no card.
         cards = plan.cards[:limit] if limit else []
         return Response(

@@ -144,6 +144,20 @@ class TestPronunciationCheckView:
         assert response.status_code == 200
         assert 0.0 < response.data["accuracy_score"] < 1.0
 
+    @patch("apps.media.views.GroqWhisperProvider")
+    def test_a_failing_speech_service_gets_the_apps_own_error(
+        self, MockSTT, authenticated_client, caplog
+    ):
+        MockSTT.return_value.transcribe.side_effect = RuntimeError("PROVIDER-TEXT org_123")
+
+        response = _post_pronunciation(authenticated_client, "Une phrase privée")
+
+        assert response.status_code == 503
+        assert response.json() == {"detail": "Speech recognition failed. Please try again."}
+        assert "PROVIDER-TEXT" in caplog.text
+        assert "Une phrase privée" not in caplog.text
+        assert not PronunciationAttempt.objects.exists()
+
     def test_pronunciation_missing_audio_returns_400(self, authenticated_client):
         response = authenticated_client.post(
             "/api/media/pronunciation/check/",
@@ -214,20 +228,25 @@ class TestDictationStartView:
         assert response.status_code == 401
 
 
+@pytest.fixture
+def course_clip(sample_vocab_with_sentence):
+    """A clip of a course sentence, as a dictation gives it."""
+    Vocabulary.objects.update(example_sentence="Bonjour le monde")
+    return AudioClip.objects.create(
+        text_content="Bonjour le monde", audio_file="audio/test.mp3", language="fr"
+    )
+
+
 @pytest.mark.django_db
 class TestDictationCheckView:
     @patch("apps.media.views.award_xp")
     @patch("apps.media.views.safe_check_streak")
-    def test_check_dictation_correct(self, mock_streak, mock_xp, authenticated_client):
-        clip = AudioClip.objects.create(
-            text_content="Bonjour le monde",
-            audio_file="audio/test.mp3",
-            language="fr",
-        )
-
+    def test_check_dictation_correct(
+        self, mock_streak, mock_xp, authenticated_client, course_clip
+    ):
         response = authenticated_client.post(
             "/api/media/dictation/check/",
-            {"audio_clip_id": clip.id, "user_text": "Bonjour le monde"},
+            {"audio_clip_id": course_clip.id, "user_text": "Bonjour le monde"},
             format="json",
         )
 
@@ -239,16 +258,12 @@ class TestDictationCheckView:
 
     @patch("apps.media.views.award_xp")
     @patch("apps.media.views.safe_check_streak")
-    def test_check_dictation_incorrect(self, mock_streak, mock_xp, authenticated_client):
-        clip = AudioClip.objects.create(
-            text_content="Bonjour le monde",
-            audio_file="audio/test.mp3",
-            language="fr",
-        )
-
+    def test_check_dictation_incorrect(
+        self, mock_streak, mock_xp, authenticated_client, course_clip
+    ):
         response = authenticated_client.post(
             "/api/media/dictation/check/",
-            {"audio_clip_id": clip.id, "user_text": "Au revoir"},
+            {"audio_clip_id": course_clip.id, "user_text": "Au revoir"},
             format="json",
         )
 
@@ -324,10 +339,10 @@ class TestMediaXPIdempotency:
             _post_pronunciation(authenticated_client, "Bonjour")
         assert XPTransaction.objects.filter(user=user, activity_type="pronunciation").count() == 2
 
-    def test_repeat_dictation_of_same_clip_awards_once_per_day(self, authenticated_client, user):
-        clip = AudioClip.objects.create(
-            text_content="Bonjour le monde", audio_file="audio/test.mp3", language="fr",
-        )
+    def test_repeat_dictation_of_same_clip_awards_once_per_day(
+        self, authenticated_client, user, course_clip
+    ):
+        clip = course_clip
         body = {"audio_clip_id": clip.id, "user_text": "Bonjour le monde"}
         with patch("django.utils.timezone.localdate", return_value=date(2026, 11, 10)):
             for _ in range(3):

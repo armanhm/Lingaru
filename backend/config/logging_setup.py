@@ -143,7 +143,7 @@ def without_text(exc: BaseException | None) -> str:
     "ValueError (core/attempts.py:52 record_attempt > traps/spotting.py:31 spot_traps)"
 
     An error raised from another one names that one's type too: "ProviderFailed from
-    ConnectError". Of a long chain of calls only the last ones are kept.
+    ConnectError". Of a long chain of calls the middle is left out.
     """
     name = type(exc).__name__
     if exc is None:
@@ -151,10 +151,12 @@ def without_text(exc: BaseException | None) -> str:
     if exc.__cause__ is not None:
         name = f"{name} from {type(exc.__cause__).__name__}"
     frames = traceback.extract_tb(exc.__traceback__)
-    calls = " > ".join(
+    places = [
         f"{'/'.join(Path(frame.filename).parts[-2:])}:{frame.lineno} {frame.name}"
-        for frame in frames[-MAX_CALLS:]
-    )
-    if len(frames) > MAX_CALLS:
-        calls = f"... > {calls}"
+        for frame in frames
+    ]
+    if len(places) > MAX_CALLS:
+        half = MAX_CALLS // 2
+        places = [*places[:half], "...", *places[-half:]]
+    calls = " > ".join(places)
     return f"{name} ({calls})" if calls else name

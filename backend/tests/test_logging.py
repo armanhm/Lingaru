@@ -219,5 +219,6 @@ def test_without_text_stays_short_after_an_endless_recursion():
         again()
     except RecursionError as exc:
         line = without_text(exc)
-    assert line.startswith("RecursionError (... > ")
+    assert line.startswith("RecursionError (tests/test_logging.py:")
     assert line.count(" > ") == 20
+    assert line.split(" > ")[10] == "..."

@@ -1,4 +1,4 @@
-"""Random picks from a queryset without ORDER BY RANDOM().
+"""Random picks from a queryset without ORDER BY RANDOM(), and mixed options.
 
 order_by("?") makes the database draw a random number for every matching
 row and sort them all, reading whole rows. These helpers read only a count
@@ -45,3 +45,14 @@ def random_rows(queryset, k):
         if len(found) == len(picked):
             return found
     return found
+
+
+def mixed(options) -> list:
+    """The options of a multiple choice question in a random order, as a new list.
+
+    Authored questions tend to list the right option first, so a session mixes them once,
+    when it is made, and keeps that order. Answers are checked by text, never by place.
+    """
+    options = list(options or [])
+    random.shuffle(options)
+    return options

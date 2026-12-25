@@ -463,6 +463,7 @@ function TodaySession() {
                 expected: data.expected,
                 explanation: data.explanation,
                 helped: Boolean(data.helped),
+                ...(data.spelling ? { spelling: data.spelling } : {}),
                 ...(data.trap_title ? { trap_title: data.trap_title } : {}),
               },
             }

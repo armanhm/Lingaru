@@ -96,7 +96,7 @@ def test_ai_items_are_validated_and_tagged(user):
     assert len(items) == 7
     assert [i["id"] for i in items] == [f"q{n}" for n in range(1, 8)]
     assert items[0]["skill"] == "reading" and items[1]["skill"] == "structures"
-    assert items[0]["kind"] == "mcq" and items[0]["options"] == ["a", "b", "c"]
+    assert items[0]["kind"] == "mcq" and sorted(items[0]["options"]) == ["a", "b", "c"]
     assert items[0]["correct"] == "b" and items[0]["points"] == ["grammar:a"]
     assert items[1]["points"] == []
     assert items[2]["correct"] is True and "options" not in items[2]
@@ -191,9 +191,8 @@ def test_fallback_prefers_grammar_drills_then_questions_then_vocabulary(user, le
     prompts = [i["prompt"] for i in items]
     assert prompts[:4] == ["Choisis", "Il ___", "Quel animal ?", "Un ___ noir"]
     first = items[0]
-    assert (
-        first["kind"] == "mcq" and first["options"] == ["va", "vais"] and first["correct"] == "va"
-    )
+    assert first["kind"] == "mcq" and first["correct"] == "va"
+    assert set(first["options"]) == {"va", "vais"}
     assert first["points"] == ["grammar:g"]
     assert items[1]["kind"] == "short" and items[1]["correct"] == "est"
     assert items[1]["accept"] == ["est"]

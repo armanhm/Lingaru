@@ -1321,6 +1321,9 @@
       "check": "Vérifier",
       "next": "Suivant",
       "seeResults": "Voir le résultat",
+      "answerError": "Nous n’avons pas pu vérifier ta réponse.",
+      "checking": "Vérification de ta réponse…",
+      "refused": "Cette question ne peut pas être vérifiée. Tu peux continuer l’exercice.",
       "finishing": "Enregistrement de ton exercice…",
       "completeError": "Nous n’avons pas pu enregistrer ton exercice.",
       "starting": "Lancement d’un nouvel exercice…",
@@ -2164,7 +2167,8 @@
       "mostly": "Presque juste",
       "accent_one": "Attention à l'accent : <w>{{letters}}</w>. Tu as écrit <w>{{given}}</w>.",
       "accent_other": "Attention aux accents : <w>{{letters}}</w>. Tu as écrit <w>{{given}}</w>.",
-      "accentAny": "Attention aux accents. Tu as écrit <w>{{given}}</w>."
+      "accentAny": "Attention aux accents. Tu as écrit <w>{{given}}</w>.",
+      "spelling": "Bien. Avec les accents : <w>{{spelling}}</w>."
     },
     "end": {
       "title": "Séance terminée",

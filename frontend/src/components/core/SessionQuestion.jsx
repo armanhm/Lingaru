@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CheckIcon } from "../icons";
+import { Spelling } from "../patterns/Spelling";
 import { Button, Input, SheetLine, cx } from "../ui";
 import FeedbackToggle from "./FeedbackToggle";
 
@@ -9,7 +10,9 @@ import FeedbackToggle from "./FeedbackToggle";
  * (buttons for an mcq and for true or false, an input and a Check button for
  * a short answer). Answered: what the learner gave (a tick when right; struck
  * through in `err` with the right answer beside it in `ok` when wrong) and
- * the explanation beneath (under the trap's title for a trap question).
+ * the explanation beneath (under the trap's title for a trap question). A
+ * right grammar answer that missed its accents (`answer.spelling`) also shows
+ * the right spelling in one calm line.
  * `onAnswer(item, value)` returns a promise; an answered question also offers
  * "Not useful" (`onNotUseful(item, value)`, flag in `notUseful`); a true
  * or false answer is a boolean, and a blank short answer is never sent.
@@ -59,7 +62,7 @@ function Tick({ draw }) {
 function Answered({ item, ref, notUseful, onNotUseful, promptId, justAnswered }) {
   const { t } = useTranslation();
   const shown = useShown();
-  const { given, correct, expected, explanation, trap_title: trapTitle } = item.answer;
+  const { given, correct, expected, explanation, spelling, trap_title: trapTitle } = item.answer;
   // An mcq's choices are in the language the item names (French for drills,
   // traps and word questions; unnamed when they may be English). A true or
   // false label follows the interface, and a short answer may be English.
@@ -80,6 +83,12 @@ function Answered({ item, ref, notUseful, onNotUseful, promptId, justAnswered })
           <span lang={lang} className="text-ok">{shown(item, expected)}</span>
         </p>
       )}
+      {correct && spelling ? (
+        // Only a question on a French grammar point has one.
+        <p className="m-0 mt-1 max-w-[70ch] text-small leading-[1.5] text-fg-2">
+          <Spelling spelling={spelling} lang="fr" />
+        </p>
+      ) : null}
       {trapTitle || explanation ? (
         <div
           className={cx("mt-1 max-w-[70ch]", justAnswered && "motion-unfold")}

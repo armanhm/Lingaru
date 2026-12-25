@@ -236,6 +236,7 @@ class TodayAnswerView(APIView):
                 "correct": result["correct"],
                 "expected": result["expected"],
                 "explanation": result["explanation"],
+                **({"spelling": result["spelling"]} if result.get("spelling") else {}),
                 **({"trap_title": result["trap_title"]} if result.get("trap_title") else {}),
                 **flat_summary(session),
                 "helped": bool(result.get("helped")),

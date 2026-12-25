@@ -9,7 +9,7 @@ from rest_framework.views import APIView
 
 from apps.core.models import DailySession
 from apps.core.sessions.builder import session_date
-from apps.gamification.services import award_xp
+from apps.gamification.services import award_xp, check_streak
 
 from .cards import generate_learner_cards
 from .models import DiscoverCard, UserDiscoverHistory
@@ -129,6 +129,7 @@ class InteractView(APIView):
             xp_amount=3,
             source_id=str(card.pk),
         )
+        check_streak(request.user)
 
         return Response(
             {

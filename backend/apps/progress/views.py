@@ -362,7 +362,7 @@ class ConjugationCheckView(APIView):
                 xp_amount=10,
                 source_id=f"conjugation_{question.id}",
             )
-            check_streak(request.user)
+        check_streak(request.user)
 
         safe_record_attempt(
             request.user,

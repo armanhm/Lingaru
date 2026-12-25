@@ -17,7 +17,7 @@ from apps.progress.models import LessonCompletion, MistakeEntry, SRSCard
 from apps.progress.services import cards_in_language, mistakes_in_language
 
 from .models import XPTransaction
-from .services import get_or_create_stats
+from .services import get_or_create_stats, live_streak
 
 WINDOW_DAYS = 7
 STRONG_WEEK_XP = 200
@@ -190,6 +190,8 @@ def _xp_summary(user, now, week_ago) -> tuple[int, list[dict], list[dict]]:
 
 def weekly_report(user, now=None) -> dict:
     """The coach panel payload for the learner's last 7 days."""
+    from apps.core.sessions.builder import session_date
+
     now = now or timezone.now()
     week_ago = week_start(now, learner_zone(user))
     language = user.target_language
@@ -226,10 +228,12 @@ def weekly_report(user, now=None) -> dict:
     )
 
     stats = get_or_create_stats(user)
+    # The session day (from 03:00), not the calendar day of the XP chart.
+    streak = live_streak(stats, session_date(user, now.astimezone(learner_zone(user))))
 
     insights = build_insights(
         total_xp=total_xp,
-        streak=stats.current_streak,
+        streak=streak,
         mistakes=mistakes_count,
         top_mistake_type=mistake_types[0]["mistake_type"] if mistake_types else None,
         srs_due=srs["due"],
@@ -246,7 +250,7 @@ def weekly_report(user, now=None) -> dict:
             "daily_xp": daily_xp,
         },
         "srs": srs,
-        "streak": stats.current_streak,
+        "streak": streak,
         "level": stats.level,
         "top_activities": top_activities[:4],
         "top_mistake_types": mistake_types[:3],

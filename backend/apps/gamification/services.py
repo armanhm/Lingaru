@@ -1,6 +1,7 @@
 """Gamification service, XP, streaks, badges, levels."""
 
-from datetime import date
+from collections.abc import Iterable
+from datetime import date, timedelta
 from typing import Optional
 
 from django.contrib.auth import get_user_model
@@ -28,6 +29,7 @@ def get_level(total_xp: int) -> tuple[str, int]:
 def get_or_create_stats(user) -> UserStats:
     """Return the UserStats row for the user, creating one if needed."""
     stats, _ = UserStats.objects.get_or_create(user=user)
+    stats.user = user  # reading it back (their time zone) costs no query
     return stats
 
 
@@ -92,55 +94,98 @@ _STREAK_FIELDS = ["current_streak", "longest_streak", "last_active_date"]
 
 @transaction.atomic
 def check_streak(user, today: Optional[date] = None) -> UserStats:
-    """Update the user's streak based on last_active_date.
+    """Mark a day of practice: the learner's session day (03:00 to 02:59 in their time zone).
 
-    Call this whenever the user performs any practice activity.
-    If today is the day after last_active_date, increment streak.
-    If today == last_active_date, do nothing.
-    If there is a gap of 2+ days, reset streak to 1.
+    Call this whenever the learner practises, after the save and in its transaction. The day
+    after the last active day adds one to the streak, a later day starts again at 1, and the
+    same day changes nothing. Neither does an earlier day than the last one: it is stored
+    ahead when it was written with the server's date.
 
-    Only the streak fields are written, so a concurrent award_xp is never undone.
+    Never awards XP, and only the streak fields are written, so a concurrent award_xp is
+    never undone. A day that moves the streak also grants the streak badges it reaches.
     """
     if today is None:
-        today = date.today()
+        today = _session_date(user)
 
     stats = _locked_stats(user)
-
-    if stats.last_active_date is None:
-        # First ever activity
-        stats.current_streak = 1
-        stats.longest_streak = 1
-        stats.last_active_date = today
-        stats.save(update_fields=_STREAK_FIELDS)
+    last = stats.last_active_date
+    if last is not None and last >= today:
         return stats
 
-    if stats.last_active_date == today:
-        # Already active today, no change
-        return stats
-
-    delta = (today - stats.last_active_date).days
-
-    if delta == 1:
-        # Consecutive day
-        stats.current_streak += 1
-    else:
-        # Streak broken
-        stats.current_streak = 1
-
+    follows = last is not None and last == today - timedelta(days=1)
+    stats.current_streak = stats.current_streak + 1 if follows else 1
     stats.longest_streak = max(stats.longest_streak, stats.current_streak)
     stats.last_active_date = today
     stats.save(update_fields=_STREAK_FIELDS)
+    check_badges(user, criteria_types=("streak_days",))
     return stats
 
 
-def check_badges(user) -> list[UserBadge]:
-    """Evaluate all badge criteria and award any newly earned badges.
+def _session_date(user) -> date:
+    from apps.core.sessions.builder import session_date
+
+    return session_date(user)
+
+
+def live_streak(stats: UserStats, today: date) -> int:
+    """The current streak to show on the learner's session day `today`: the stored one, or 0
+    when the last active day is before yesterday."""
+    last = stats.last_active_date
+    if last is not None and last < today - timedelta(days=1):
+        return 0
+    return stats.current_streak
+
+
+@transaction.atomic
+def recount_streak(user, today: Optional[date] = None, *, save: bool = True):
+    """Rebuild the learner's streak from what they did; (before, after), each a tuple of
+    current, longest and last active day.
+
+    The longest run never goes down. A streak still going that is longer than the rows can
+    explain is kept: some practice left no row (a repeated drill of a learner of English).
+    A learner with no practice gets no row.
+    """
+    from apps.core import activity
+
+    today = today or _session_date(user)
+    # Locked before the rows are read, so an answer saved meanwhile marks its day after.
+    stats = UserStats.objects.select_for_update().filter(user=user).first() or UserStats(user=user)
+    before = tuple(getattr(stats, field) for field in _STREAK_FIELDS)
+    days = set(activity.day_counts(user, activity.BEGINNING, today))
+    found = activity.runs(days, today)
+    last = stats.last_active_date
+    if last is not None and live_streak(stats, today) > found.current:
+        run = (last - timedelta(days=n) for n in range(stats.current_streak))
+        with_run = days | {day for day in run if day <= today}
+        kept = activity.runs(with_run, today)
+        if kept.current > found.current:
+            days, found = with_run, kept
+    after = (
+        found.current,
+        max(stats.longest_streak, found.best),
+        max(days) if days else last,
+    )
+    if save and after != before:
+        if stats.pk is None:
+            # Nothing was locked: make the row and read again under its lock.
+            _locked_stats(user)
+            return recount_streak(user, today)
+        for field, value in zip(_STREAK_FIELDS, after, strict=True):
+            setattr(stats, field, value)
+        stats.save(update_fields=_STREAK_FIELDS)
+    return before, after
+
+
+def check_badges(user, criteria_types: Optional[Iterable[str]] = None) -> list[UserBadge]:
+    """Evaluate the badge criteria (all, or only these types) and award the newly earned.
 
     Returns a list of newly created UserBadge instances.
     """
     stats = get_or_create_stats(user)
     already_earned = set(UserBadge.objects.filter(user=user).values_list("badge_id", flat=True))
     all_badges = Badge.objects.exclude(id__in=already_earned)
+    if criteria_types is not None:
+        all_badges = all_badges.filter(criteria_type__in=criteria_types)
 
     new_badges = []
     cache: dict[str, int] = {}
@@ -185,7 +230,7 @@ def _compute_current_value(ct: str, stats: UserStats, user) -> int:
         return stats.total_xp
 
     if ct == "streak_days":
-        return stats.current_streak
+        return live_streak(stats, _session_date(user))
 
     if ct == "quizzes_completed":
         from apps.practice.models import QuizSession
@@ -230,6 +275,9 @@ def _evaluate_badge(
     """Check whether a single badge's criteria are met."""
     if badge.criteria_type not in _KNOWN_CRITERIA:
         return False
+    if badge.criteria_type == "streak_days":
+        # A run is earned once done: the best one counts, not only the one going on.
+        return max(stats.longest_streak, stats.current_streak) >= badge.criteria_value
     return badge_current_value(badge, stats, user, cache) >= badge.criteria_value
 
 

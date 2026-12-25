@@ -518,6 +518,7 @@ class SessionRespondView(APIView):
                 user_answer=user_answer,
                 expected_answer=correct_answer,
             )
+            check_streak(request.user)
 
             result = ResponseResultSerializer(response).data
             result["correct_answer"] = correct_answer
@@ -569,6 +570,7 @@ class SessionRespondView(APIView):
                 prompt=exercise.content.get("prompt_fr", exercise.content.get("prompt_en", "")),
                 user_answer=user_answer,
             )
+            check_streak(request.user)
 
             transaction.on_commit(
                 lambda response_id=response.id, task_id=task_id: grade_task.apply_async(
@@ -634,6 +636,7 @@ class SessionRespondView(APIView):
             session.position = max(session.position, index + 1)
             session.last_activity_at = now
             session.save(update_fields=["position", "last_activity_at"])
+            check_streak(session.user)
         return Response({"position": session.position})
 
 

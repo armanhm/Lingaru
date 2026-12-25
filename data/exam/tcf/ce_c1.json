@@ -1,0 +1,243 @@
+{
+  "section": "CE",
+  "cefr_level": "C1",
+  "items": [
+    {
+      "bank_id": "tcf-ce-c1-001",
+      "checked": false,
+      "title": "L'éloge ambigu de la résilience",
+      "text_fr": "Il est des mots qui, à force de consoler, finissent par dispenser d'agir. « Résilience » est de ceux-là. Emprunté à la physique, où il désigne la capacité d'un matériau à absorber un choc, le terme a gagné la psychologie, puis l'entreprise, l'urbanisme et enfin le discours politique. On loue désormais la résilience des hôpitaux débordés, des agriculteurs ruinés par la sécheresse, des quartiers inondés pour la troisième fois.\nNul ne songerait à nier le courage de ceux qui se relèvent. Mais à y regarder de près, le compliment a quelque chose d'embarrassant. Féliciter une infirmière de tenir malgré tout, c'est déjà considérer ce « tout » comme une donnée météorologique, contre laquelle il n'y aurait rien à faire. L'attention se déplace subrepticement : on n'examine plus la violence du choc, on évalue la qualité de celui qui le reçoit. Et malheur à qui plie, puisque d'autres, dans la même tempête, ont tenu.\nOn m'objectera que ce vocabulaire a permis de sortir d'une vision où les victimes étaient condamnées à le rester. C'est exact, et les cliniciens qui l'ont introduit n'ont jamais prétendu qu'il suffisait de vouloir pour guérir ; ils insistaient au contraire sur l'entourage, sur les liens, sur le temps. C'est en voyageant hors des cabinets que la notion s'est allégée de ses conditions. Il ne s'agit donc pas de bannir le mot, mais de lui adjoindre systématiquement une question : résilient, soit, mais face à quoi, et par la faute de qui ?",
+      "questions": [
+        {
+          "prompt": "Que reproche l'auteur à l'usage actuel du mot « résilience » ?",
+          "options": [
+            "Il détourne l'attention des causes du malheur.",
+            "Il décourage les victimes de se relever.",
+            "Il exagère la violence des épreuves traversées.",
+            "Il reste réservé aux spécialistes de la psychologie."
+          ],
+          "correct_answer": "Il détourne l'attention des causes du malheur.",
+          "explanation": "Quand on loue celui qui résiste, « on n'examine plus la violence du choc ». Le mot n'est pas réservé aux psychologues : il est justement sorti de leurs cabinets."
+        },
+        {
+          "prompt": "Comment l'auteur juge-t-il les cliniciens qui ont introduit cette notion ?",
+          "options": [
+            "Il leur reproche d'avoir tout attribué à la volonté.",
+            "Il les rend responsables des abus qu'il dénonce.",
+            "Il les accuse d'avoir trahi le sens physique du terme.",
+            "Il reconnaît qu'ils en avaient précisé les limites."
+          ],
+          "correct_answer": "Il reconnaît qu'ils en avaient précisé les limites.",
+          "explanation": "Selon l'auteur, les cliniciens n'ont jamais dit qu'il suffisait de vouloir : ils parlaient des liens et du temps. C'est en dehors de leur métier que la notion s'est simplifiée."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-ce-c1-002",
+      "checked": false,
+      "title": "Restaurer ou trahir",
+      "text_fr": "En 2019, l'atelier de restauration de la ville imaginaire de Sarrebourg-les-Eaux reçut un tableau dont le ciel, d'un brun maussade, avait nourri des générations de commentaires. On y lisait le tourment du peintre, voire le pressentiment d'une guerre. Le nettoyage révéla un bleu presque joyeux : le brun n'était que du vernis vieilli.\nL'anecdote, inventée par une conservatrice pour ses étudiants, a le mérite de poser le problème dans toute sa cruauté. Que devait-on préserver ? L'œuvre telle que l'artiste l'avait achevée, ou celle que deux siècles de regards avaient fini par constituer ? Les partisans du nettoyage invoquent la fidélité à l'auteur. Encore faut-il admettre que les pigments ont eux-mêmes évolué, que certaines couleurs ont pâli tandis que d'autres viraient, et que l'on ne revient jamais à l'état premier, mais à un troisième état, inédit, que nul n'a contemplé avant nous.\nFaut-il pour autant laisser les toiles s'éteindre sous la crasse au nom du respect du temps ? Ce serait confondre l'histoire avec la négligence. La déontologie contemporaine a tranché avec modestie : intervenir le moins possible, documenter chaque geste, et n'employer que des matériaux que d'autres, plus savants ou plus scrupuleux, pourront retirer. Le restaurateur accepte ainsi une condition singulière parmi les gens de métier : travailler de telle sorte que l'on puisse, demain, effacer son travail.",
+      "questions": [
+        {
+          "prompt": "À quoi sert l'histoire du tableau au ciel brun ?",
+          "options": [
+            "À rappeler que les peintres annonçaient souvent les guerres.",
+            "À prouver que les anciens vernis étaient de mauvaise qualité.",
+            "À montrer qu'on peut interpréter comme voulu un effet du temps.",
+            "À dénoncer une erreur commise par des restaurateurs maladroits."
+          ],
+          "correct_answer": "À montrer qu'on peut interpréter comme voulu un effet du temps.",
+          "explanation": "On voyait dans le ciel brun le tourment du peintre, alors que ce brun venait d'un vernis vieilli. L'histoire est inventée pour poser un problème, non pour accuser quelqu'un."
+        },
+        {
+          "prompt": "Quel principe guide aujourd'hui les restaurateurs, d'après le texte ?",
+          "options": [
+            "Conserver toutes les traces laissées par le temps.",
+            "Rendre leurs interventions réversibles.",
+            "Laisser une marque visible de leur passage.",
+            "Retrouver exactement l'état d'origine de l'œuvre."
+          ],
+          "correct_answer": "Rendre leurs interventions réversibles.",
+          "explanation": "Ils utilisent des matériaux que d'autres pourront retirer. L'état d'origine, lui, ne peut jamais être retrouvé tout à fait, selon le texte."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-ce-c1-003",
+      "checked": false,
+      "title": "Les données ne parlent pas",
+      "text_fr": "« Les chiffres parlent d'eux-mêmes. » J'ai entendu cette phrase dans tant de réunions que j'ai pris l'habitude de demander, le plus poliment du monde, quelle langue ils utilisaient. Statisticienne depuis vingt-cinq ans, je n'ai jamais rencontré un chiffre bavard. J'ai rencontré, en revanche, beaucoup de gens qui parlaient à leur place.\nPrenons un cas banal. Une commune constate que les accidents de vélo ont doublé en cinq ans et conclut que ses pistes cyclables sont dangereuses. Il suffit d'apprendre que, dans le même temps, le nombre de cyclistes a quadruplé pour que la conclusion s'inverse : rapporté aux trajets, le risque a été divisé par deux. Le premier chiffre n'était pas faux. Il était seul, et un chiffre seul ressemble à un témoin unique : il peut dire la vérité et vous égarer.\nJe me garderai pourtant de rejoindre ceux qui, par lassitude, proclament qu'on fait dire n'importe quoi aux statistiques. Cette formule passe pour de la lucidité ; elle n'est qu'une paresse symétrique de la première. Entre la dévotion et le mépris, il existe une attitude moins spectaculaire, qui consiste à s'enquérir de la manière dont on a compté, de ce qu'on a laissé de côté et de l'intérêt qu'avait le compteur. Elle prend un peu de temps. C'est sans doute pourquoi on la pratique si peu en réunion.",
+      "questions": [
+        {
+          "prompt": "Que veut démontrer l'auteure avec l'exemple des cyclistes ?",
+          "options": [
+            "Un chiffre exact peut mener à une conclusion erronée.",
+            "Les pistes cyclables sont plus dangereuses qu'on ne le dit.",
+            "La commune a volontairement publié des chiffres inexacts.",
+            "Les accidents sont trop rares pour être bien mesurés."
+          ],
+          "correct_answer": "Un chiffre exact peut mener à une conclusion erronée.",
+          "explanation": "Le nombre d'accidents a bien doublé, mais le risque par trajet a diminué de moitié. L'auteure précise que « le premier chiffre n'était pas faux »."
+        },
+        {
+          "prompt": "Que pense-t-elle des personnes qui rejettent toutes les statistiques ?",
+          "options": [
+            "Elles sont trop rares dans les réunions.",
+            "Elles évitent, elles aussi, l'effort de réfléchir.",
+            "Elles comprennent mal les calculs compliqués.",
+            "Elles font preuve d'une sage méfiance."
+          ],
+          "correct_answer": "Elles évitent, elles aussi, l'effort de réfléchir.",
+          "explanation": "Pour elle, dire qu'on fait dire n'importe quoi aux statistiques est une paresse, comme la confiance aveugle. Cette formule « passe pour de la lucidité », mais elle n'en est pas."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-ce-c1-004",
+      "checked": false,
+      "title": "La fenêtre d'en face",
+      "text_fr": "Pendant onze ans, Mme Kestner et l'homme de la fenêtre d'en face s'étaient salués sans jamais se parler. Cela avait commencé par un hasard, un arrosoir levé au même instant, et s'était installé avec la régularité d'une marée : elle ouvrait ses volets à sept heures, il inclinait la tête, elle inclinait la sienne. Elle ignorait son nom, son métier, le son de sa voix. Elle savait en revanche qu'il changeait de chemise le jeudi, qu'il avait eu de la peine l'hiver où la lampe était restée allumée trois nuits, et qu'il n'aimait pas les tulipes, puisqu'un bouquet offert avait fini sur le rebord, côté rue.\nLorsqu'elle le croisa enfin à la pharmacie, un matin de verglas, ils restèrent l'un et l'autre interdits. Il était plus petit qu'elle ne l'avait décidé. Il ouvrit la bouche, et elle comprit avec effroi qu'il allait dire quelque chose d'ordinaire, sur le froid peut-être ou sur l'attente ; que onze années allaient tenir dans une phrase sur le froid. Alors, devant la pharmacienne étonnée, elle inclina la tête. Il hésita une seconde, referma la bouche, et l'inclina à son tour, avec une gratitude dont elle ne se crut pas dupe.\nLe lendemain, à sept heures, les volets s'ouvrirent des deux côtés de la rue.",
+      "questions": [
+        {
+          "prompt": "Pourquoi Mme Kestner incline-t-elle la tête à la pharmacie ?",
+          "options": [
+            "Elle veut lui montrer qu'il l'a déçue par sa taille.",
+            "Elle est gênée par la présence de la pharmacienne.",
+            "Elle cherche à préserver la nature de leur relation.",
+            "Elle n'est pas certaine de reconnaître son voisin."
+          ],
+          "correct_answer": "Elle cherche à préserver la nature de leur relation.",
+          "explanation": "Elle a peur que onze années se réduisent à « une phrase sur le froid ». Elle le trouve plus petit que prévu, mais ce n'est pas la raison de son geste."
+        },
+        {
+          "prompt": "Que suggère la réaction de l'homme ?",
+          "options": [
+            "Il regrette de ne pas avoir pu lui parler.",
+            "Il ne comprend pas ce qu'elle attend de lui.",
+            "Il se sent humilié par ce refus de discuter.",
+            "Il est soulagé et partage son sentiment."
+          ],
+          "correct_answer": "Il est soulagé et partage son sentiment.",
+          "explanation": "Il referme la bouche et salue « avec une gratitude » : il la remercie en silence. Le lendemain, leur habitude reprend, ce qui exclut la honte ou la colère."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-ce-c1-005",
+      "checked": false,
+      "title": "Pour une politique de l'ombre",
+      "text_fr": "Nos villes ont été pensées pour la lumière. Au nom de l'hygiène, on a élargi les rues, dégagé les façades, abattu ce qui faisait écran ; l'ensoleillement est devenu un argument de vente et l'orientation au sud, une évidence. Voilà que les étés se dérèglent et que ce capital se change en dette : la place minérale, si photogénique en avril, devient infranchissable en juillet.\nL'ombre, dès lors, cesse d'être un agrément pour devenir un service, au même titre que l'eau ou l'éclairage. Or elle est distribuée avec une remarquable inégalité. Dans la plupart des agglomérations étudiées par l'équipe de la géographe Oumou Dembélé, la carte des arbres recoupe celle des revenus : les allées de platanes bordent les quartiers aisés, tandis que les arrêts d'autobus des périphéries, où l'on attend le plus longtemps, sont aussi ceux où l'on cuit.\nLa tentation est grande de répondre par des annonces de plantations massives. Dembélé y voit un effet de vitrine : un arbre planté aujourd'hui ne rafraîchira vraiment la rue que dans une vingtaine d'années, à supposer qu'on l'arrose d'ici là. Elle préconise d'abord de protéger les sujets adultes, trop souvent sacrifiés à un parking, et de recourir sans complexe à des solutions modestes, toiles tendues, auvents, arcades, que les villes du pourtour méditerranéen n'ont jamais cessé d'employer. L'innovation, parfois, consiste à se souvenir.",
+      "questions": [
+        {
+          "prompt": "Quelle inégalité le texte met-il en lumière ?",
+          "options": [
+            "Les périphéries sont moins bien éclairées la nuit.",
+            "Les quartiers modestes sont moins protégés du soleil.",
+            "Les quartiers aisés reçoivent davantage de bus.",
+            "Les villes du sud disposent de moins d'arbres."
+          ],
+          "correct_answer": "Les quartiers modestes sont moins protégés du soleil.",
+          "explanation": "La carte des arbres correspond à celle des revenus : les platanes sont dans les quartiers aisés. Les arrêts de bus servent d'exemple de lieux sans ombre."
+        },
+        {
+          "prompt": "Pourquoi Oumou Dembélé se méfie-t-elle des plantations massives ?",
+          "options": [
+            "Elles impressionnent, mais n'agissent qu'à long terme.",
+            "Elles remplacent des solutions plus modernes.",
+            "Elles coûtent trop cher aux petites communes.",
+            "Elles suppriment des places de parking utiles."
+          ],
+          "correct_answer": "Elles impressionnent, mais n'agissent qu'à long terme.",
+          "explanation": "Elle parle d'un « effet de vitrine » : un jeune arbre ne rafraîchit la rue qu'au bout de vingt ans environ. Les solutions qu'elle préfère sont au contraire anciennes."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-ce-c1-006",
+      "checked": false,
+      "title": "Lettre ouverte d'un relecteur",
+      "text_fr": "Chers auteurs,\nVoilà trente ans que je traque vos coquilles, vos répétitions et vos personnages aux yeux verts qui, trois chapitres plus loin, les ont bruns. Vous me remerciez en fin de volume, entre votre banquier et votre chat, et cela me suffit amplement. Si je prends aujourd'hui la plume, c'est que l'on m'annonce, avec des mines de faire-part, qu'un logiciel me remplacera d'ici peu.\nJe l'ai essayé. Il est redoutable. Il ne se fatigue pas, ne boit pas de café et connaît l'accord du participe mieux que votre serviteur. Il a repéré en douze secondes quatre fautes que j'avais laissées passer. Puis il a corrigé la grand-mère. Dans votre roman, chère Solveig, la vieille dame dit : « J'ai mal à mes souvenirs. » Il a proposé : « J'ai de mauvais souvenirs. » La phrase était impeccable. La grand-mère était morte.\nJe ne demande pas que l'on brûle la machine ; je lui abandonne volontiers les virgules et les doubles consonnes. Je demande seulement que quelqu'un reste assis à côté d'elle pour reconnaître, parmi les fautes, celles qui sont des trouvailles. Car toute la difficulté de mon métier, je m'en aperçois en le perdant, n'a jamais consisté à savoir ce qu'il fallait corriger, mais ce à quoi il ne fallait pas toucher.\nVotre dévoué relecteur",
+      "questions": [
+        {
+          "prompt": "Que signifie la phrase « La grand-mère était morte » ?",
+          "options": [
+            "L'auteure a décidé de supprimer ce personnage.",
+            "Le logiciel a mal compris la fin de l'histoire.",
+            "La correction a fait perdre sa voix au personnage.",
+            "Le relecteur a oublié un événement du roman."
+          ],
+          "correct_answer": "La correction a fait perdre sa voix au personnage.",
+          "explanation": "La nouvelle phrase est correcte, mais elle efface la façon de parler si particulière de la vieille dame. C'est une image : le personnage ne meurt pas dans l'histoire."
+        },
+        {
+          "prompt": "Quelle place le relecteur accorde-t-il au logiciel ?",
+          "options": [
+            "Il refuse absolument de travailler avec lui.",
+            "Il le juge moins fiable que lui en grammaire.",
+            "Il souhaite lui confier les choix de style.",
+            "Il l'accepte pour les tâches mécaniques, sous surveillance."
+          ],
+          "correct_answer": "Il l'accepte pour les tâches mécaniques, sous surveillance.",
+          "explanation": "Il lui laisse les virgules et les doubles consonnes, mais veut qu'une personne reste à côté. Il admet que la machine connaît mieux que lui les accords."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-ce-c1-007",
+      "checked": false,
+      "title": "L'ennui, ce luxe",
+      "text_fr": "Les parents d'aujourd'hui redoutent l'ennui de leurs enfants comme leurs aïeux redoutaient la rougeole. À peine le mot est-il prononcé, d'une voix traînante, sur la banquette arrière, qu'on accourt avec un remède : un jeu, un atelier, un écran. J'ai longtemps administré ces potions avec zèle. Un été sans réseau, dans une maison du Jura où il plut dix-neuf jours sur vingt et un, m'a guéri de ma sollicitude.\nLes premiers jours furent éprouvants, j'en conviens. Puis, vers le cinquième, mes fils cessèrent de réclamer. Ils avaient entrepris de dresser l'inventaire des bruits de la maison, qu'ils notaient dans un carnet avec des noms de leur invention : le « grondin » de la chaudière, la « tipette » de la gouttière. Rien d'éducatif là-dedans, rien que l'on puisse mentionner dans un dossier scolaire. Simplement, personne ne leur ayant fourni d'occupation, ils avaient dû s'en fabriquer une.\nJe n'en tire aucune doctrine. L'ennui de l'enfant qui dispose d'une maison, de livres et d'un frère n'a rien de commun avec celui de l'enfant qu'on laisse seul faute de pouvoir faire autrement, et il serait indécent de vanter à ce dernier les bienfaits du vide. Mais aux parents qui, comme moi, remplissent l'agenda par crainte d'être en faute, je voudrais dire ceci : on peut aussi manquer à ses enfants en étant toujours là.",
+      "questions": [
+        {
+          "prompt": "Que veut dire la dernière phrase du texte ?",
+          "options": [
+            "Une présence trop attentive peut priver l'enfant de quelque chose.",
+            "Les enfants devraient passer leurs vacances loin de leur famille.",
+            "Les parents doivent organiser davantage d'activités en commun.",
+            "Les parents absents ont souvent des enfants plus créatifs."
+          ],
+          "correct_answer": "Une présence trop attentive peut priver l'enfant de quelque chose.",
+          "explanation": "En remplissant sans cesse l'agenda, on empêche l'enfant d'inventer lui-même ses occupations. L'auteur ne fait pas pour autant l'éloge de l'absence des parents."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-ce-c1-008",
+      "checked": false,
+      "title": "Le retour discret du troc savant",
+      "text_fr": "Au laboratoire de botanique de Yaoundé, une enveloppe est arrivée la semaine dernière sans facture ni contrat : douze graines, une note manuscrite, le nom d'une collègue de Neuchâtel. Le geste perpétue un usage vieux de plusieurs siècles. Bien avant les publications en ligne, les jardins botaniques imprimaient chaque année le catalogue de leurs semences et se les expédiaient gratuitement, à charge de revanche.\nCette économie du don n'a jamais été tout à fait innocente. Derrière la courtoisie des échanges, des plantes ont quitté des territoires sans que les populations qui les connaissaient et les cultivaient soient consultées, encore moins associées aux profits qui en furent tirés. Des accords internationaux encadrent désormais ces circulations : il faut une autorisation, une trace écrite, un partage des avantages.\nPersonne, parmi les chercheurs que j'ai rencontrés, ne conteste la légitimité de ces règles. Beaucoup s'inquiètent en revanche de leurs effets secondaires. Les grandes institutions disposent de juristes pour remplir les formulaires ; les petites équipes, notamment dans les pays que l'on entendait protéger, y consacrent des mois ou renoncent. « Nous avons raison de fermer la porte aux pillards », résume le botaniste Étienne Mbarga, « mais nous avons oublié que nos voisins entraient par la même porte. » Il ne réclame pas moins de contrôle : il plaide pour une procédure allégée entre laboratoires publics, assortie d'un registre ouvert à tous.",
+      "questions": [
+        {
+          "prompt": "Quel paradoxe Étienne Mbarga souligne-t-il ?",
+          "options": [
+            "Les chercheurs réclament des règles qu'ils refusent d'appliquer.",
+            "Les règles pénalisent en partie ceux qu'elles devaient défendre.",
+            "Les règles protègent surtout les jardins botaniques européens.",
+            "Les échanges gratuits rapportent plus que les ventes de graines."
+          ],
+          "correct_answer": "Les règles pénalisent en partie ceux qu'elles devaient défendre.",
+          "explanation": "Les petites équipes des pays que l'on voulait protéger ont du mal à suivre la procédure. Avec l'image de la porte, Mbarga dit que l'on gêne les voisins en même temps que les pillards."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-ce-c1-009",
+      "checked": false,
+      "title": "Le faux calme des sondages de satisfaction",
+      "text_fr": "Un message vous parvient, à peine la porte du cabinet refermée : « Comment s'est passée votre consultation ? » Quatre visages s'offrent à vous, du vert épanoui au rouge courroucé. Vous choisissez le vert, par gentillesse ou pour en finir, et l'établissement pourra se prévaloir, en fin d'année, d'un taux de satisfaction de 94 %.\nL'hôpital de Sainte-Avoye a voulu savoir ce que recouvrait ce triomphe. Une équipe a rappelé trois cents patients qui avaient coché le visage vert et les a écoutés, sans questionnaire, pendant une demi-heure. Près de la moitié ont rapporté une difficulté sérieuse : une ordonnance incomprise, une douleur minimisée, un résultat jamais communiqué. Pourquoi, dans ce cas, avoir coché le vert ? Les réponses se ressemblent. « Le docteur avait l'air tellement fatigué. » « On m'a quand même soigné. » « Je dois y retourner. »\nOn aurait tort d'en déduire que les patients mentent. Ils répondent, avec exactitude, à une autre question que celle qu'on leur pose : ils disent leur reconnaissance, leur indulgence ou leur dépendance. L'enquête n'a pas conduit l'établissement à supprimer les petits visages, qui rassurent les tutelles, mais à cesser de les commenter. À la place, chaque service rappelle désormais dix patients par mois. Le taux de satisfaction affiché n'a pas bougé. Les ordonnances, elles, sont devenues lisibles.",
+      "questions": [
+        {
+          "prompt": "Comment l'auteur explique-t-il les réponses positives des patients ?",
+          "options": [
+            "Elles viennent de personnes qui veulent tromper l'hôpital.",
+            "Elles sont faussées par des questions trop compliquées.",
+            "Elles traduisent autre chose que la qualité des soins reçus.",
+            "Elles sont données par des patients qui n'ont rien à signaler."
+          ],
+          "correct_answer": "Elles traduisent autre chose que la qualité des soins reçus.",
+          "explanation": "Les patients expriment leur reconnaissance, leur indulgence ou leur dépendance. L'auteur écrit qu'on aurait tort de croire qu'ils mentent, et près de la moitié avaient eu une vraie difficulté."
+        }
+      ]
+    }
+  ]
+}

@@ -281,6 +281,18 @@ describe("chat widgets: the next round", () => {
     expect(api.checkConjugation).toHaveBeenCalledWith("avoir", "imparfait", "j'", "a");
   });
 
+  it("conjugation: a verb with its accents", async () => {
+    api.getConjugationVerbs.mockResolvedValue({ data: {
+      verbs: ["etre"], tenses: ["present"], labels: { etre: "être" }, conjugations: { etre: { present: ["vous"] } },
+    } });
+    api.checkConjugation.mockResolvedValue({ data: { is_correct: true, correct_answer: "êtes" } });
+    const user = userEvent.setup();
+    draw(<ConjugationInline />);
+    expect(await screen.findByText("être")).toBeTruthy();
+    await user.type(screen.getByRole("textbox", { name: "être, present, vous" }), "êtes{Enter}");
+    expect(api.checkConjugation).toHaveBeenCalledWith("etre", "present", "vous", "êtes");
+  });
+
   it("conjugation: a check that fails is no wrong answer, and there is a way on", async () => {
     api.getConjugationVerbs.mockResolvedValue({ data: { verbs: ["aller"], tenses: ["present"], conjugations: { aller: { present: ["je"] } } } });
     api.checkConjugation.mockRejectedValueOnce({ response: { status: 404, data: { detail: "No data." } } });

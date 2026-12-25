@@ -1,4 +1,3 @@
-from django.core.cache import cache
 from django.db import transaction
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
@@ -455,8 +454,8 @@ class ConjugationCheckView(APIView):
         return Response(
             {
                 "is_correct": is_correct,
-                "correct_answer": question.correct_answer,
-                "explanation": conjugation.explanation(question),
+                "correct_answer": conjugation.written_form(question),
+                "explanation": question.explanation,
             }
         )
 
@@ -464,24 +463,11 @@ class ConjugationCheckView(APIView):
 class ConjugationListView(APIView):
     """GET /api/progress/conjugation/verbs/, the forms the drill can ask.
 
-    `conjugations` is verb, tense, pronouns; `verbs` and `tenses` are for older pages.
+    `conjugations` is verb, tense, pronouns, and `labels` a verb with its accents;
+    `verbs` and `tenses` are for older pages.
     """
 
     permission_classes = (permissions.IsAuthenticated,)
 
     def get(self, request):
-        language = request.user.target_language
-        cache_key = f"conjugation_forms:{language}"
-        cached = cache.get(cache_key)
-        if cached is not None:
-            return Response(cached)
-
-        conjugations = conjugation.forms_to_ask(language)
-        data = {
-            "verbs": list(conjugations),
-            "tenses": sorted({tense for tenses in conjugations.values() for tense in tenses}),
-            "conjugations": conjugations,
-        }
-        # Seed data is static, so a long TTL is safe.
-        cache.set(cache_key, data, 60 * 60)
-        return Response(data)
+        return Response(conjugation.drill_list(request.user.target_language))

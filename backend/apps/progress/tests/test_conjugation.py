@@ -230,14 +230,13 @@ class TestConjugationListCached:
         assert response.data["verbs"] == []
 
 
-def _ask(lesson, prompt, answer, language="fr", explanation=""):
+def _ask(lesson, prompt, answer, language="fr"):
     return Question.objects.create(
         lesson=lesson,
         type="conjugation",
         prompt=prompt,
         correct_answer=answer,
         wrong_answers=[],
-        explanation=explanation,
         difficulty=2,
         language=language,
     )
@@ -249,7 +248,7 @@ def elided_questions(conjugation_questions):
     lesson = conjugation_questions[0].lesson
     _ask(lesson, "Conjugate avoir (present, ils/elles)", "ont")
     _ask(lesson, "Conjugate avoir (present, tu)", "as")
-    _ask(lesson, "Conjugate avoir (present, j')", "ai", explanation="j' ai (avoir, present)")
+    _ask(lesson, "Conjugate avoir (present, j')", "ai")
     _ask(lesson, "Conjugate avoir (imparfait, il/elle)", "avait")
     return lesson
 
@@ -276,6 +275,7 @@ class TestConjugationForms:
                 },
                 "manger": {"present": ["je"]},
             },
+            "labels": {},
         }
 
     def test_an_answer_cached_before_the_forms_is_not_used(
@@ -341,14 +341,6 @@ class TestConjugationElision:
             assert response.status_code == 200, (verb, subject)
             assert response.data["is_correct"] is True, (verb, subject)
         assert not MistakeEntry.objects.filter(user=user).exists()
-
-    def test_the_explanation_is_spelt_as_french_writes_it(
-        self, authenticated_client, elided_questions
-    ):
-        response = self._check(authenticated_client, "avoir", "je", "as")
-        assert response.data["is_correct"] is False
-        assert response.data["correct_answer"] == "ai"
-        assert response.data["explanation"] == "j'ai (avoir, present)"
 
     def test_the_pronoun_typed_with_its_form_is_right_too(
         self, authenticated_client, elided_questions, user

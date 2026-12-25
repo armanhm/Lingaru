@@ -1,17 +1,53 @@
-"""The conjugation questions of the bank: what they ask, and how a form is written.
+"""The conjugation questions: what they ask, and which answers are right.
 
-A question is one form: "Conjugate avoir (present, j')", answered "ai".
+A question is one form: "Conjugate avoir (present, j')", answered "ai". The forms come from
+the hand-checked tables in data/conjugations_fr.json (seed_conjugations). A question keeps
+one plain form ("suis allé"); the tables also write the agreement ("suis allé(e)").
 """
 
+import json
 import re
+from functools import lru_cache
+from pathlib import Path
+
+from django.conf import settings
+from django.core.cache import cache
 
 from apps.content.models import Question
-from apps.core.grading import Strictness, answers_match
+from apps.core.grading import Strictness, answers_match, strip_accents
+
+TABLES_PATH = Path(settings.BASE_DIR).parent / "data" / "conjugations_fr.json"
+# The tenses that are asked, and their names in the tables.
+TENSES = {
+    "present": "Présent",
+    "imparfait": "Imparfait",
+    "passe_compose": "Passé composé",
+    "futur_simple": "Futur simple",
+    "conditionnel": "Conditionnel présent",
+}
 
 _PROMPT = re.compile(r"Conjugate (.+) \((.+), (.+)\)")
 _USUAL_ORDER = ("j'", "je", "tu", "il/elle", "nous", "vous", "ils/elles")
 # One pronoun, written two ways: "j'" before a vowel.
 _OTHER_SPELLING = {"je": "j'", "j'": "je"}
+# The agreement of a pronoun typed with its form; the others allow both.
+_ENDINGS = {"il": ("",), "ils": ("",), "elle": ("e",), "elles": ("e",)}
+
+
+@lru_cache(maxsize=1)
+def tables() -> dict[str, dict]:
+    """The checked tables by the verb as a prompt names it, without accents ("etre")."""
+    verbs = json.loads(TABLES_PATH.read_text(encoding="utf-8"))["verbs"]
+    return {strip_accents(entry["verb"]): entry for entry in verbs}
+
+
+def prompt_for(verb: str, tense: str, pronoun: str) -> str:
+    return f"Conjugate {verb} ({tense}, {pronoun})"
+
+
+def plain_form(form: str) -> str:
+    """The one form a question keeps: "êtes allé(e)(s)" is "êtes allés"."""
+    return form.replace("(e)", "").replace("(s)", "s")
 
 
 def _questions(language):
@@ -22,7 +58,7 @@ def _place(pronoun: str) -> int:
     return _USUAL_ORDER.index(pronoun) if pronoun in _USUAL_ORDER else len(_USUAL_ORDER)
 
 
-def forms_to_ask(language: str) -> dict[str, dict[str, list[str]]]:
+def _forms_to_ask(language: str) -> dict[str, dict[str, list[str]]]:
     """Each verb, its tenses, and the pronouns that have a question, as the bank writes
     them. A prompt of another shape cannot be checked, so it is left out. One query."""
     found: dict[str, dict[str, list[str]]] = {}
@@ -40,37 +76,81 @@ def forms_to_ask(language: str) -> dict[str, dict[str, list[str]]]:
     }
 
 
+def _list_key(language: str) -> str:
+    return f"conjugation_forms:{language}"
+
+
+def drill_list(language: str) -> dict:
+    """What the drill offers. `labels` has the verbs whose key lacks their accents."""
+    data = cache.get(_list_key(language))
+    if data is None:
+        forms = _forms_to_ask(language)
+        names = {verb: tables()[verb]["verb"] for verb in forms if verb in tables()}
+        data = {
+            "verbs": list(forms),
+            "tenses": sorted({tense for tenses in forms.values() for tense in tenses}),
+            "conjugations": forms,
+            "labels": {verb: name for verb, name in names.items() if name != verb},
+        }
+        # Only the seed changes the questions, and it calls forget_list().
+        cache.set(_list_key(language), data, 60 * 60)
+    return data
+
+
+def forget_list(language: str) -> None:
+    cache.delete(_list_key(language))
+
+
 def find_question(language: str, verb: str, tense: str, pronoun: str) -> Question | None:
     """The question for this form; "je" finds "j'" and the other way round."""
     for spelling in (pronoun, _OTHER_SPELLING.get(pronoun)):
         if spelling is None:
             continue
         # The whole prompt: a part of it made "voir" find avoir, pouvoir and more.
-        prompt = f"Conjugate {verb} ({tense}, {spelling})"
+        prompt = prompt_for(verb, tense, spelling)
         question = _questions(language).filter(prompt=prompt).first()
         if question is not None:
             return question
     return None
 
 
-def _without_pronoun(answer: str, pronoun: str) -> str:
+def written_form(question: Question) -> str:
+    """The answer as the tables write it, with its agreement: "suis allé(e)"."""
+    match = _PROMPT.fullmatch(question.prompt)
+    if match:
+        verb, tense, pronoun = match.groups()
+        tenses = tables().get(verb, {}).get("tenses", {})
+        form = tenses.get(TENSES.get(tense), {}).get(pronoun)
+        if form and plain_form(form) == question.correct_answer:
+            return form
+    return question.correct_answer
+
+
+def _without_pronoun(answer: str, question: Question) -> tuple[str | None, str]:
+    """The pronoun of the question the learner typed too, if any, and the form alone."""
+    match = _PROMPT.fullmatch(question.prompt)
     text = answer.strip()
-    for one in pronoun.split("/"):
+    for one in match[3].split("/") if match else ():
         start = one if one.endswith("'") else f"{one} "
         if text[: len(start)].replace("’", "'").lower() == start.lower():
-            return text[len(start) :]
-    return answer
+            return one, text[len(start) :]
+    return None, answer
+
+
+def _accepted(question: Question, pronoun: str | None) -> set[str]:
+    form = written_form(question)
+    return {
+        form.replace("(e)", e).replace("(s)", s)
+        for e in _ENDINGS.get(pronoun, ("", "e"))
+        for s in ("", "s")
+    }
 
 
 def is_right(question: Question, answer: str) -> bool:
-    """The form alone, or with its pronoun before it: "ai" or "j'ai"."""
-    match = _PROMPT.fullmatch(question.prompt)
-    given = [answer, _without_pronoun(answer, match[3])] if match else [answer]
+    """The form alone, or with its pronoun before it ("ai" or "j'ai"), in each agreement."""
+    given = {(None, answer), _without_pronoun(answer, question)}
     return any(
-        answers_match(text, question.correct_answer, strictness=Strictness.EXACT) for text in given
+        answers_match(text, form, strictness=Strictness.EXACT)
+        for pronoun, text in given
+        for form in _accepted(question, pronoun)
     )
-
-
-def explanation(question: Question) -> str:
-    """The stored line; the seed writes "j' ai" where French writes "j'ai"."""
-    return question.explanation.replace("j' ", "j'")

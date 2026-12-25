@@ -105,7 +105,7 @@ All `language` fields are indexed. Deleting a lesson cascades to everything unde
 | `seed_extended_content` | FR topics 9-20 | Python literals | Skips topics whose `name_fr` exists |
 | `seed_content_en` | 5 EN topics, 25 lessons, about 300 words | Python literals | Skips if any EN topic exists |
 | `seed_questions_en` | One MCQ per EN vocab item (distractors from the same lesson) | Derived | Skips lessons that already have questions |
-| `seed_conjugations` (progress app) | "Conjugaison" topic with conjugation questions | Python dict | `get_or_create` per question |
+| `seed_conjugations` (progress app) | "Conjugaison" topic with conjugation questions | `data/conjugations_fr.json` | Corrects the questions that exist in place, creates missing ones |
 
 A fresh FR database typically needs `seed_topics_fr` (and optionally the demo/extended seeds); EN needs `seed_content_en` then `seed_questions_en`. Inside Docker, `data/` is copied to `/data`, which is where `seed_topics_fr` looks (`BASE_DIR.parent / "data"`).
 

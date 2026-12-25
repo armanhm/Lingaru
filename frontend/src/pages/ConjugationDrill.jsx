@@ -81,6 +81,7 @@ function Drill() {
   const [searchParams] = useSearchParams();
   const cardId = useId();
   const [forms, setForms] = useState({});   // { verb: { tense: [pronouns] } }
+  const [labels, setLabels] = useState({});  // the accents a verb's key lacks: { etre: "être" }
   const [selectedVerb, setSelectedVerb] = useState("");
   const [selectedTense, setSelectedTense] = useState("");
   const [loading, setLoading] = useState(true);
@@ -128,6 +129,7 @@ function Drill() {
         const verb = known ? paramVerb : (Object.keys(loaded)[0] ?? "");
         const tense = Object.keys(loaded[verb] ?? {})[0] ?? "";
         setForms(loaded);
+        setLabels(res.data.labels ?? {});
         setSelectedVerb(verb);
         setSelectedTense(tense);
         if (known && tense) startDrill();
@@ -152,6 +154,7 @@ function Drill() {
     focusCard();
   }, [startDrill, focusCard]);
 
+  const verbName = labels[selectedVerb] ?? selectedVerb;
   const tenses = Object.keys(forms[selectedVerb] ?? {});
   const subjects = forms[selectedVerb]?.[selectedTense] ?? [];
   const subject = subjects[currentSubjectIndex];
@@ -248,7 +251,7 @@ function Drill() {
         >
           <div className="text-left">
             <p lang="fr" className="m-0 text-small font-medium text-fg-2">
-              {selectedVerb} · {selectedTense}
+              {verbName} · {selectedTense}
             </p>
             <ul aria-label={t("practice.conjugation.results")} className="m-0 mt-3 flex list-none flex-col gap-2 p-0">
               {results.map((r) => (
@@ -291,7 +294,7 @@ function Drill() {
             <Field label={t("practice.conjugation.verb")}>
               <Select lang="fr" value={selectedVerb} onChange={(e) => chooseVerb(e.target.value)}>
                 {Object.keys(forms).map((v) => (
-                  <option key={v} value={v}>{v}</option>
+                  <option key={v} value={v}>{labels[v] ?? v}</option>
                 ))}
               </Select>
             </Field>
@@ -328,7 +331,7 @@ function Drill() {
           <span aria-hidden="true" className="text-fg-2">______</span>
         </p>
         <p lang="fr" className="m-0 mt-2 text-small text-fg-2">
-          {selectedVerb} · {selectedTense}
+          {verbName} · {selectedTense}
         </p>
 
         {!feedback ? (

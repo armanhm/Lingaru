@@ -21,6 +21,7 @@ export default function ConjugationInline() {
   const { t } = useTranslation();
 
   const [forms, setForms] = useState({});   // { verb: { tense: [pronouns] } }
+  const [labels, setLabels] = useState({});  // the accents a verb's key lacks: { etre: "être" }
   const [verb, setVerb] = useState(null);
   const [tense, setTense] = useState(null);
   const [subject, setSubject] = useState(null);
@@ -53,6 +54,7 @@ export default function ConjugationInline() {
         if (!alive) return;
         const loaded = formsToAsk(res.data);
         setForms(loaded);
+        setLabels(res.data.labels ?? {});
         pickRound(loaded);
       })
       .catch(() => alive && setError("Impossible de charger la liste des verbes."))
@@ -61,6 +63,7 @@ export default function ConjugationInline() {
   }, [pickRound]);
 
   const newRound = () => pickRound(forms);
+  const verbName = labels[verb] ?? verb;
 
   // EN target users see "coming soon" -- the API would return 400 anyway.
   if (user?.target_language === "en") {
@@ -109,7 +112,7 @@ export default function ConjugationInline() {
             Conjugue le verbe
           </p>
           <p className="text-center text-[15px] text-surface-900 dark:text-surface-50">
-            <span className="font-bold">{verb}</span>
+            <span className="font-bold">{verbName}</span>
             <span className="text-surface-500 dark:text-surface-400"> au </span>
             <span className="font-bold">{tense}</span>
           </p>
@@ -124,7 +127,7 @@ export default function ConjugationInline() {
               onKeyDown={(e) => e.key === "Enter" && submit()}
               disabled={!!feedback}
               placeholder="…"
-              aria-label={`${verb}, ${tense}, ${subject}`}
+              aria-label={`${verbName}, ${tense}, ${subject}`}
               className={`px-3 py-1.5 rounded-lg border-2 text-[16px] font-semibold text-center w-40 outline-hidden transition-all ${
                 feedback?.is_correct
                   ? "border-success-500 bg-success-50 dark:bg-success-900/30 text-success-700 dark:text-success-300"

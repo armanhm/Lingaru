@@ -18,13 +18,14 @@ flowchart LR
     end
     subgraph py [Python-literal seeds]
       L1[seed_content / seed_demo_data / seed_extended_content / seed_content_en]
-      L2[seed_exam_* / seed_conjugations / seed_agents / seed_badges]
+      L2[seed_exam_* / seed_agents / seed_badges]
     end
     T -- seed_topics_fr --> C[(content: Topic, Lesson, Vocabulary, ReadingText)]
     GB -- seed_grammar_booster_fr --> G[(grammar: Category, Topic, DrillItem)]
     TR -- seed_discover_trivia_fr --> D[(discover: TriviaTemplate)]
     DC -- seed_dictionary_fr + LLM --> X[(dictionary: DictionaryCache)]
     CJ -- seed_conjugations_fr --> X
+    CJ -- seed_conjugations --> C
     SN -- import_notes --> N[(notes: Note, NoteWord)]
     L1 --> C
     L2 --> O[(exam exercises, questions, agents, badges)]
@@ -57,7 +58,7 @@ The JSON is reviewed in git, re-seeding costs nothing, and no LLM runs at seed t
 | `topics_fr_a1.json` … `topics_fr_c1c2.json` | 58 topics (12/11/13/12/10) | `{_meta{language, cefr_level, ...}, topics[{name_fr, name_en, icon, order, difficulty_level, description, vocabulary[], phrases[], reading{}, cultural_note}]}` | `seed_topics_fr` | `(name_fr, "fr")` | `content` Topic + Lessons (vocab, text, phrases) + Vocabulary + ReadingText |
 | `grammar_booster_fr.json` | 8 categories, 59 topics | `{_meta, categories[{slug, name, icon, order, topics[{title, slug, cefr_level, summary, formula, explanation, examples, exceptions, common_mistakes, order, drills}]}]}` | `seed_grammar_booster_fr` | category slug, topic slug; drill prompt inside its topic | `grammar` Category + Topic, and DrillItem for the 27 topics with `drills` |
 | `discover_trivia_fr.json` | 100 entries | `{_meta, entries[{slug, category, level, title, summary, fact_fr, fact_en, is_active?}]}` | `seed_discover_trivia_fr` | `(slug, "fr")` | `discover.TriviaTemplate` |
-| `conjugations_fr.json` | 36 verbs | `{_meta, verbs[{verb, auxiliary, past_participle, present_participle, tenses{<tense>{<person>: form}}}]}` | `seed_conjugations_fr` (no LLM call) | `("conjugation", "fr", infinitive)` | `dictionary.DictionaryCache` |
+| `conjugations_fr.json` | 36 verbs | `{_meta, verbs[{verb, auxiliary, past_participle, present_participle, tenses{<tense>{<person>: form}}}]}` | `seed_conjugations_fr` (no LLM call) and `seed_conjugations` (the drill) | `("conjugation", "fr", infinitive)`; the drill: lesson and prompt | `dictionary.DictionaryCache`, `content.Question` |
 | `dictionary_seed_fr.csv` | 3000 rows | `rank,lemma,part_of_speech` | `seed_dictionary_fr` (one LLM call per new lemma) | `("lookup", lemma)` | `dictionary.DictionaryCache` |
 | `exam/tcf/<ce\|co>_<level>.json` | 12 files, 234 questions | `{section, cefr_level, items[{bank_id, checked, checked_hash once checked, title, text_fr or passage_fr, questions[{prompt, options, correct_answer, explanation}]}]}` | `load_exam_tcf_bank` (see [The TCF question bank](#the-tcf-question-bank)) | `bank_id` | `exam_prep.ExamExercise` (exam only) |
 | `structured_notes.json` | 80 notes, 1275 words | `{notes[{note_number, date, title, words[{word, definition, example}]}]}` | `import_notes` | `("en", note_number)` | `notes.Note` + `NoteWord` |
@@ -77,7 +78,7 @@ The JSON is reviewed in git, re-seeding costs nothing, and no LLM runs at seed t
 | `seed_extended_content` | content | FR topics 9-20 | Skips topics whose `name_fr` exists |
 | `seed_content_en` | content | 5 EN topics, 25 lessons | Skips entirely if **any** EN `Topic` exists |
 | `seed_questions_en` | content | One MCQ per EN vocab item | Skips lessons that already have questions |
-| `seed_conjugations` | progress | "Conjugaison" topic plus conjugation questions | `get_or_create` per question |
+| `seed_conjugations` | progress | "Conjugaison" topic plus 1080 conjugation questions, from `data/conjugations_fr.json` | Corrects in place: a question that exists keeps its id and takes the answer and explanation of the tables, a missing one is created, others are left alone. The learners' mistakes and attempts with a corrected answer follow |
 | `seed_exam_exercises`, `seed_exam_all_levels` | exam_prep | CE/CO/EE/EO exercises A1-C2; the second one also loads the TCF banks | `get_or_create(section, level, title)`; edits are not applied (the banks update in place) |
 | `seed_agents` (`--clear`), `seed_agents_en` (`--force`) | agents | Agent gallery and its EN fields | `update_or_create` by slug / fills empty `_en` fields |
 | `seed_badges` | gamification | Badge definitions | `get_or_create` |
@@ -97,7 +98,7 @@ Run each command with `python manage.py <cmd>`, or `docker compose exec django p
 | 5 | *(optional)* `seed_content` | Must run **before** any other topic exists, or it skips |
 | 6 | `seed_topics_fr --level all` | Canonical FR topics A1-C2 |
 | 7 | *(optional)* `seed_demo_data`, `seed_extended_content` | Extra FR topics 3-20 (legacy) |
-| 8 | `seed_conjugations` | Conjugation questions for practice |
+| 8 | `seed_conjugations` | Conjugation questions for practice. Run it again after a change of `conjugations_fr.json`: it corrects in place |
 | 9 | `seed_content_en` then `seed_questions_en` | EN content. Run before anyone uses Our Notes add-to-srs or quiz, because those create an EN "Our Notes" topic and `seed_content_en` would then skip. |
 | 10 | `seed_grammar_booster_fr` | Grammar lessons and drills, all from the JSON |
 | 11 | `seed_exam_exercises` then `seed_exam_all_levels` | Exam content |
@@ -238,7 +239,7 @@ Every JSON loader supports `--dry-run`. It parses the file, validates the requir
 
 ## Known gaps
 
-- About 8400 lines of content are still Python literals: `seed_content`, `seed_demo_data`, `seed_extended_content`, `seed_content_en`, `seed_exam_*` and `seed_conjugations`. `_topic_exists`, `_bulk_vocab` and `_bulk_questions` are copy-pasted between `seed_demo_data` and `seed_extended_content`.
+- About 7000 lines of content are still Python literals: `seed_content`, `seed_demo_data`, `seed_extended_content`, `seed_content_en` and `seed_exam_*`. `_topic_exists`, `_bulk_vocab` and `_bulk_questions` are copy-pasted between `seed_demo_data` and `seed_extended_content`.
 - `seed_exam_exercises` and `seed_exam_all_levels` have identical loader logic, and edits never update existing rows.
 - `seed_content` and `seed_content_en` skip globally if any (EN) topic exists, so the order matters.
 - JSON loaders ignore `_meta.language` and hard-code `fr`. There are no EN banks.

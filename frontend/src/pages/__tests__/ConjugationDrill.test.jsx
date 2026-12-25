@@ -237,6 +237,26 @@ describe("Conjugation drill", () => {
       expect(await screen.findByText("falloir · present")).toBeInTheDocument();
     });
 
+    it("shows a verb with its accents, and asks the server by its key", async () => {
+      const user = userEvent.setup();
+      getConjugationVerbs.mockResolvedValue({ data: {
+        verbs: ["etre", "parler"], tenses: ["present"], labels: { etre: "être" },
+        conjugations: { etre: { present: ["vous"] }, parler: { present: ["vous"] } },
+      } });
+      checkConjugation.mockResolvedValue({ data: { is_correct: true, correct_answer: "êtes" } });
+      open();
+      const verb = await screen.findByLabelText(en.practice.conjugation.verb);
+      expect(within(verb).getAllByRole("option").map((o) => o.textContent)).toEqual(["être", "parler"]);
+      await start(user);
+      expect(screen.getByText("être · present")).toBeInTheDocument();
+      await answer(user, "êtes");
+      expect(checkConjugation).toHaveBeenCalledWith("etre", "present", "vous", "êtes");
+      await screen.findByText(en.exercise.feedback.right);
+      await next(user, true);
+      await screen.findByText("1 of 1 right");
+      expect(screen.getByText("être · present")).toBeInTheDocument();
+    });
+
     it("asks only the pronouns that have a question", async () => {
       const user = userEvent.setup();
       checkConjugation.mockResolvedValue({ data: { is_correct: true, correct_answer: "faut" } });

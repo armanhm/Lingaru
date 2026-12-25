@@ -2,7 +2,7 @@
   "_meta": {
     "language": "fr",
     "title": "Lingaru: conjugation tables (FR)",
-    "description": "Hand-checked tables for the 36 verbs of seed_conjugations, in the shape the conjugator caches (see CONJUGATE_SYSTEM_PROMPT). Loaded into DictionaryCache by seed_conjugations_fr. Pouvoir has no imperative."
+    "description": "Hand-checked tables for 36 verbs, in the shape the conjugator caches (see CONJUGATE_SYSTEM_PROMPT). Loaded into DictionaryCache by seed_conjugations_fr, and asked by the conjugation drill (seed_conjugations). Pouvoir has no imperative."
   },
   "verbs": [
     {

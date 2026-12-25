@@ -22,6 +22,7 @@ vi.mock("../../api/examPrep", async (importOriginal) => {
     completeExamSession: vi.fn(),
     startExamSession: vi.fn(),
     startExamTraining: vi.fn(),
+    getExamPracticeSession: vi.fn(),
   };
 });
 vi.mock("../../api/media", () => ({ generateTTS: vi.fn(), transcribeAudio: vi.fn() }));
@@ -49,6 +50,7 @@ vi.mock("../../hooks/useVoiceRecorder", async () => {
 import {
   ExamGradingPollError,
   completeExamSession,
+  getExamPracticeSession,
   pollExamGrading,
   startExamSession,
   startExamTraining,
@@ -200,6 +202,7 @@ function deferred() {
   return { promise, resolve, reject };
 }
 
+const refused = (status, data) => Object.assign(new Error("refused"), { response: { status, data } });
 const right = (option) => ({ data: { is_correct: true, score: 1, max_score: 1, correct_answer: option, explanation: "" } });
 
 // Answers the three CE questions: the first two right, the last wrong.
@@ -232,6 +235,7 @@ beforeEach(async () => {
   completeExamSession.mockResolvedValue({ data: { percentage: 75, cefr_estimate: "B1", xp_earned: 20 } });
   startExamSession.mockResolvedValue({ data: structuredClone(NEXT_SESSION) });
   generateTTS.mockResolvedValue({ data: { audio_url: "/media/tts/passage.mp3" } });
+  getExamPracticeSession.mockRejectedValue(refused(404, { code: "session_not_found" }));
   transcribeAudio.mockResolvedValue({ data: { transcription: "Mon quartier est calme." } });
   voice.start.mockResolvedValue(undefined);
   voice.stop.mockResolvedValue(new Blob(["voice"]));
@@ -634,10 +638,10 @@ describe("ExamExercise", () => {
     expect(completeExamSession).toHaveBeenCalledTimes(2);
   });
 
-  it("with no stored session, says so and leads back to the section", () => {
+  it("a session that is nowhere says so and leads back to the section", async () => {
     sessionStorage.clear();
     open();
-    expect(screen.getByText(X.expired)).toBeInTheDocument();
+    expect(await screen.findByText(X.expired)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: X.backToSection })).toHaveAttribute("href", "/exam-prep/CE");
     expect(screen.getByRole("link", { name: en.exercise.leave })).toHaveAttribute("href", "/exam-prep/CE");
     expect(submitExamResponse).not.toHaveBeenCalled();
@@ -712,6 +716,212 @@ describe("ExamExercise", () => {
       await screen.findByRole("region", { name: NEXT_SESSION.exercises[0].content.questions[0].prompt });
       expect(startExamTraining).toHaveBeenCalledWith("CE", { level: "B1" });
       expect(startExamSession).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("opened again, with nothing in this tab", () => {
+    // As GET sessions/<id>/ sends it: each question with its answer, or null.
+    const reopened = (session, answers, extra) => ({
+      data: {
+        ...session,
+        completed: false,
+        kind: "practice",
+        position: answers.includes(null) ? answers.indexOf(null) : null,
+        exercises: session.exercises.map((ex, e) => {
+          if (!ex.content.questions) return { ...ex, answer: answers[e] };
+          const before = session.exercises.slice(0, e).reduce((n, x) => n + x.content.questions.length, 0);
+          const questions = ex.content.questions.map((q, i) => ({ ...q, answer: answers[before + i] }));
+          return { ...ex, content: { ...ex.content, questions } };
+        }),
+        ...extra,
+      },
+    });
+    const answer = (option, correct = true) => ({
+      answer: option,
+      is_correct: correct,
+      correct_answer: option,
+      explanation: "",
+    });
+    const finished = (extra) => ({
+      data: {
+        completed: true,
+        session_id: 41,
+        section: "CE",
+        cefr_level: "B1",
+        mode: "practice",
+        kind: "practice",
+        result: { score: 2, max_score: 3, percentage: 66.7, cefr_estimate: "B1" },
+        ...extra,
+      },
+    });
+
+    beforeEach(() => sessionStorage.clear());
+
+    it("says it is loading, then goes on at the first question without an answer", async () => {
+      const user = userEvent.setup();
+      getExamPracticeSession.mockResolvedValue(
+        reopened(CE_SESSION, [answer(Q1.options[0]), answer(Q2.options[1], false), null]),
+      );
+      open();
+      expect(screen.getByRole("status")).toHaveTextContent(X.loading);
+      expect(await screen.findByRole("region", { name: Q3.prompt })).toBeInTheDocument();
+      expect(getExamPracticeSession).toHaveBeenCalledWith("41");
+      expect(screen.getByText("2 of 3")).toBeInTheDocument();
+      submitExamResponse.mockResolvedValue(right(Q3.options[0]));
+      await user.keyboard("1");
+      await user.click(await screen.findByRole("button", { name: X.seeResults }));
+      const end = await screen.findByRole("region", { name: en.exercise.end.title });
+      // One right before, one right now.
+      expect(within(end).getByText(fill(X.questionsRight_other, { count: 2, total: 3 }))).toBeInTheDocument();
+    });
+
+    it("listening plays the recording and never asks for the passage's voice", async () => {
+      const [exercise] = CO_SESSION.exercises;
+      const { passage_fr: _, ...content } = exercise.content;
+      getExamPracticeSession.mockResolvedValue(
+        reopened({ ...CO_SESSION, exercises: [{ ...exercise, content }] }, [null]),
+      );
+      open("CO");
+      await userEvent.click(await screen.findByRole("button", { name: X.listen }));
+      expect(sounds).toHaveLength(1);
+      expect(generateTTS).not.toHaveBeenCalled();
+    });
+
+    it("a finished session shows its result, and nothing to answer", async () => {
+      getExamPracticeSession.mockResolvedValue(finished());
+      open();
+      const end = await screen.findByRole("region", { name: en.exercise.end.title });
+      expect(within(end).getByText(fill(X.percent, { percent: 67 }))).toBeInTheDocument();
+      expect(within(end).getByText(fill(X.questionsRight_other, { count: 2, total: 3 }))).toBeInTheDocument();
+      expect(within(end).getByRole("link", { name: X.backToSection })).toHaveAttribute("href", "/exam-prep/CE?level=B1");
+      expect(screen.queryByRole("group", { name: X.choices })).toBeNull();
+      expect(completeExamSession).not.toHaveBeenCalled();
+      expect(showToast).not.toHaveBeenCalled();
+    });
+
+    it("a finished training says it does not count", async () => {
+      getExamPracticeSession.mockResolvedValue(finished({ kind: "training" }));
+      open();
+      expect(await screen.findByText(en.examTraining.notCounted)).toBeInTheDocument();
+    });
+
+    it("with everything answered, only the end is left, and it is asked for", async () => {
+      const user = userEvent.setup();
+      const all = [Q1, Q2, Q3].map((q) => answer(q.options[0]));
+      getExamPracticeSession.mockResolvedValue(reopened(CE_SESSION, all));
+      open();
+      expect(await screen.findByText(X.allAnswered)).toBeInTheDocument();
+      expect(completeExamSession).not.toHaveBeenCalled();
+      await user.click(screen.getByRole("button", { name: X.seeResults }));
+      expect(await screen.findByRole("region", { name: en.exercise.end.title })).toBeInTheDocument();
+    });
+
+    it("a load that fails offers Retry, and focus stays on the card", async () => {
+      const user = userEvent.setup();
+      getExamPracticeSession
+        .mockRejectedValueOnce(new Error("offline"))
+        .mockResolvedValue(reopened(CE_SESSION, [null, null, null]));
+      open();
+      expect(await screen.findByRole("alert")).toHaveTextContent(X.loadError);
+      await user.click(screen.getByRole("button", { name: en.common.retry }));
+      expect(await screen.findByRole("region", { name: Q1.prompt })).toHaveFocus();
+    });
+
+    it("a session the server can no longer show offers a new start of its kind", async () => {
+      const user = userEvent.setup();
+      getExamPracticeSession.mockRejectedValue(
+        refused(410, { code: "not_resumable", section: "CE", cefr_level: "B1", mode: "practice", kind: "training" }),
+      );
+      startExamTraining.mockResolvedValue({ data: NEXT_SESSION });
+      open();
+      expect(await screen.findByText(X.old)).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: X.startNew }));
+      expect(startExamTraining).toHaveBeenCalledWith("CE", { level: "B1" });
+      await waitFor(() => expect(probe()).toBe("/exam-prep/CE/42"));
+    });
+
+    it("a session of another section, or of exam mode, is not shown", async () => {
+      getExamPracticeSession.mockResolvedValue(reopened(CO_SESSION, [null]));
+      const { unmount } = open("CE");
+      expect(await screen.findByText(X.expired)).toBeInTheDocument();
+      unmount();
+      getExamPracticeSession.mockRejectedValue(refused(400, { code: "not_practice" }));
+      open("CE");
+      expect(await screen.findByText(X.expired)).toBeInTheDocument();
+    });
+
+    it("a session finished in another tab shows its result, when answering and when ending", async () => {
+      const user = userEvent.setup();
+      seed(CE_SESSION);
+      submitExamResponse.mockRejectedValue(refused(400, { code: "session_over" }));
+      getExamPracticeSession.mockResolvedValue(finished());
+      const { unmount } = open();
+      await user.keyboard("1");
+      expect(await screen.findByRole("region", { name: en.exercise.end.title })).toHaveFocus();
+      unmount();
+
+      submitExamResponse.mockReset();
+      seed(CE_SESSION);
+      completeExamSession.mockRejectedValue(refused(400, { code: "session_over" }));
+      open();
+      await playThroughCE(user);
+      expect(await screen.findByRole("region", { name: en.exercise.end.title })).toBeInTheDocument();
+      expect(getExamPracticeSession).toHaveBeenCalledTimes(2);
+    });
+
+    const text = (grading_status, extra) => ({
+      answer: "Salut Malik",
+      response_id: 77,
+      grading_status,
+      grading: null,
+      ...extra,
+    });
+
+    it("writing: a text being marked is awaited, not sent again", async () => {
+      const poll = deferred();
+      pollExamGrading.mockReturnValue(poll.promise);
+      getExamPracticeSession.mockResolvedValue(reopened(EE_SESSION, [text("pending"), null], { position: 0 }));
+      open("EE");
+      const field = await screen.findByRole("textbox");
+      expect(field).toHaveValue("Salut Malik");
+      expect(field).toHaveAttribute("readonly");
+      expect(screen.getByText(X.grading)).toBeInTheDocument();
+      expect(pollExamGrading.mock.calls[0][0]).toBe(77);
+      await act(async () => poll.resolve(structuredClone(DONE)));
+      expect(await screen.findByText(DONE.grading.feedback_en)).toBeInTheDocument();
+      expect(submitExamResponse).not.toHaveBeenCalled();
+      await userEvent.click(screen.getByRole("button", { name: X.nextExercise }));
+      expect(screen.getByRole("textbox")).toHaveValue("");
+    });
+
+    it("writing: a text whose marking failed is there to send again", async () => {
+      const user = userEvent.setup();
+      submitExamResponse.mockResolvedValue({ data: { response_id: 77 } });
+      const done = text("done", { grading: DONE.grading });
+      getExamPracticeSession.mockResolvedValue(reopened(EE_SESSION, [done, text("failed")], { position: 1 }));
+      open("EE");
+      expect(await screen.findByRole("alert")).toHaveTextContent(X.gradeErrors.failed);
+      expect(screen.getByText("1 of 2")).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: X.submit }));
+      expect(submitExamResponse).toHaveBeenCalledWith("41", 502, 0, "Salut Malik");
+      expect(await screen.findByRole("button", { name: X.seeResults })).toBeInTheDocument();
+    });
+
+    it("speaking: the transcript is marked on, or sent again when its marking failed", async () => {
+      const user = userEvent.setup();
+      getExamPracticeSession.mockResolvedValue(reopened(EO_SESSION, [text("pending")], { position: 0 }));
+      const { unmount } = open("EO");
+      expect(await screen.findByText(DONE.grading.feedback_en)).toBeInTheDocument();
+      expect(submitExamResponse).not.toHaveBeenCalled();
+      unmount();
+
+      submitExamResponse.mockResolvedValue({ data: { response_id: 77 } });
+      getExamPracticeSession.mockResolvedValue(reopened(EO_SESSION, [text("failed")], { position: 0 }));
+      open("EO");
+      await user.click(await screen.findByRole("button", { name: en.common.retry }));
+      expect(await screen.findByText(DONE.grading.feedback_en)).toBeInTheDocument();
+      expect(submitExamResponse).toHaveBeenCalledWith("41", 601, 0, "Salut Malik");
+      expect(transcribeAudio).not.toHaveBeenCalled();
     });
   });
 });

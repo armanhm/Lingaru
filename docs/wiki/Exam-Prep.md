@@ -55,6 +55,8 @@ sequenceDiagram
 5. **Time limit:** only in `mock` mode.
 6. Create the `ExamSession` and return the exercises. The choices of CO and CE questions are mixed: the order comes from the session and the question, so it is the same on every read of that session. Numbers, dates and true or false keep their order.
 
+**Reopening.** A practice session keeps its questions in `drawn`, as exam mode does. `GET sessions/<id>/` (`practice.py`) gives them back in the same order with the results so far, never the answer, explanation or transcript of a question still open. A text being marked is awaited, and one whose marking failed can be sent again. A finished session gives its result. Exam mode and writing training have `resume/` instead.
+
 ### Answering
 
 **CO and CE (synchronous):**

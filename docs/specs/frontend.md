@@ -96,8 +96,8 @@ The client persists no domain data. Server data is fetched per page.
 | `myNotes:splitPct` | local | number from 25 to 75 |
 | `lingaru:last-activity` | session | `{label, url, ts}`, expires after 10 min |
 | `lingaru:flashcard-answers:<user id>` | local | Flashcard answers and undos the server has not confirmed: `[{ref, cardId, rating, at, tried?, undo?}]`, ids and ratings only, no words. Removed once sent. |
-| `exam_session_<sessionId>` | session | Payload from `POST /exam-prep/sessions/start/` |
-| `grammar_session_<sessionId>` | session | Payload from `POST /grammar/sessions/start/` |
+| `exam_session_<sessionId>` | session | Payload from `POST /exam-prep/sessions/start/`, until the session is finished (`lib/heldSession.js`) |
+| `grammar_session_<sessionId>` | session | Payload from `POST /grammar/sessions/start/`, until the session is finished |
 | `celebrated-streak-<n>` | session | `"1"` |
 
 ## 4. API contract
@@ -147,8 +147,8 @@ The client persists no domain data. Server data is fetched per page.
 | `/our-notes/**` | `GET /notes/`, `GET /notes/:id/`, `POST /notes/:id/ask/`, `POST /notes/:id/add-to-srs/`, `POST /notes/:id/generate-quiz/` |
 | `/my-notes/**` | `GET/POST /my-notes/`, `GET/PATCH/DELETE /my-notes/:id/`, `GET /my-notes/public/:id/`, `POST /my-notes/:id/ai-action/` |
 | `/mini-games/*` | `GET /content/vocabulary/random/?count=&single_word=&gendered=`, `POST /gamification/mini-game/score/`, `POST /media/tts/` |
-| `/exam-prep/**` | `GET /exam-prep/hub/`, `GET /exam-prep/exercises/`, `POST /exam-prep/sessions/start/`, `POST /exam-prep/sessions/:id/respond/` (may return 202 for async grading), `GET /exam-prep/responses/:id/grading/`, `POST /exam-prep/sessions/:id/complete/` |
-| `/grammar/**` | `GET /grammar/hub/`, `GET /grammar/topics/`, `GET /grammar/topics/:slug/`, `POST /grammar/sessions/start/`, `POST /grammar/sessions/:id/answer/`, `POST /grammar/sessions/:id/complete/` |
+| `/exam-prep/**` | `GET /exam-prep/hub/`, `GET /exam-prep/exercises/`, `POST /exam-prep/sessions/start/`, `GET /exam-prep/sessions/:id/`, `POST /exam-prep/sessions/:id/respond/` (may return 202 for async grading), `GET /exam-prep/responses/:id/grading/`, `POST /exam-prep/sessions/:id/complete/` |
+| `/grammar/**` | `GET /grammar/hub/`, `GET /grammar/topics/`, `GET /grammar/topics/:slug/`, `POST /grammar/sessions/start/`, `GET /grammar/sessions/:id/`, `POST /grammar/sessions/:id/answer/`, `POST /grammar/sessions/:id/complete/` |
 | `/settings` | `PATCH /users/me/`, `PUT /users/change-password/`, `GET/POST/PATCH/DELETE /memory/notes/` |
 | Onboarding | `PATCH /users/me/` `{target_language, mode, proficiency_level}` |
 
@@ -255,7 +255,6 @@ None in the client. Client-side polling:
 - **Dead preferences.** 8 Settings preferences have no consumer: `conjugation_questions`, `dictation_rounds`, `show_pronunciation`, `autoplay_audio`, `show_example_sentences`, `quiz_difficulty`, `coaching_tips`, `daily_reminder`.
 - **Settings save.** "Save profile" does not refresh the user, so the header shows stale data until reload. Any `user` refresh resets unsaved form fields on other tabs.
 - **Recording on Safari.** Resolved (#109): `useVoiceRecorder` picks a format the browser records and stops the microphone on unmount. A check on a real Safari is still to be done.
-- **Sessions not resumable.** Exam and grammar drill pages cannot be reloaded in a new tab or shared, because they depend on `sessionStorage` hand-off.
 - **Return URL lost.** `ProtectedRoute` does not preserve the requested URL, so users always land on `/` after login.
 - **Full reloads.** "Play again" in games and the memory popover's "Manage" link (`<a href>`) trigger full page reloads.
 - **i18n.** 30 of 44 pages have no i18n (see [Internationalization](../wiki/Internationalization.md)).

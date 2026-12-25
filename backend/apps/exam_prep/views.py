@@ -696,16 +696,15 @@ class SessionRespondView(APIView):
 
     def _respond_practice(self, session, exercise_id, question_index, user_answer):
         user = self.request.user
-        try:
-            # The session's language, not the learner's of today: they may have changed
-            # it since the start.
-            exercise = ExamExercise.objects.get(
-                pk=exercise_id, language=session.language, bank_id__isnull=True
-            )
-        except ExamExercise.DoesNotExist:
+        exercises = ExamExercise.objects.filter(pk=exercise_id, bank_id__isnull=True)
+        if not session.drawn:
+            exercises = exercises.filter(language=user.target_language)
+        exercise = exercises.first()
+        if exercise is None:
             return Response({"detail": "Exercise not found."}, status=status.HTTP_404_NOT_FOUND)
 
-        # A session that keeps its questions knows its exercises, whatever their level now.
+        # A session that keeps its questions knows its exercises, whatever their level or
+        # the learner's language now.
         if session.drawn:
             belongs = any(d["exercise_id"] == exercise_id for d in session.drawn)
         else:

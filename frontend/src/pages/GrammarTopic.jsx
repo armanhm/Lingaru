@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useRetryFocus } from "../hooks/useRetryFocus";
 import { getGrammarTopic, startGrammarSession } from "../api/grammar";
+import { holdSession } from "../lib/heldSession";
 import { useAuth } from "../contexts/AuthContext";
 import { Button, Example, ReadingMarkdown, Formula, SheetSection } from "../components/ui";
 import { PageState } from "../components/patterns";
@@ -86,7 +87,7 @@ function TopicSheet({ slug }) {
     try {
       const res = await startGrammarSession({ topicId: topic.id, mode: "drill" });
       if (!mounted.current) return;
-      sessionStorage.setItem(`grammar_session_${res.data.session_id}`, JSON.stringify(res.data));
+      holdSession("grammar", res.data);
       navigate(`/grammar/drill/${res.data.session_id}`);
     } catch {
       if (!mounted.current) return;

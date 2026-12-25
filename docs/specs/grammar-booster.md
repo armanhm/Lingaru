@@ -90,6 +90,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 | | `score`, `total` | PositiveInt | |
 | | `mastery_before`, `mastery_after` | Float null | |
 | | `started_at`, `completed_at` | DateTime | ordering `-started_at` |
+| | `items` | JSON null | `[{id, options}]`: the questions in order, with their choices as shown; null for a session begun before they were kept |
 | `GrammarAnswer` (`grammar_answers`) | `session` | FK | cascade |
 | | `drill_item` | FK | SET_NULL |
 | | `user_answer` | Text | |
@@ -109,7 +110,8 @@ Base path `/api/grammar/`. Every endpoint requires `IsAuthenticated`. None are p
 | GET | `topics/?category=<slug>&level=<A1..C2>` | n/a | 200 `TopicList[]` |
 | GET | `topics/<slug>/` | n/a | 200 `TopicDetail`; 404 `{"detail": "Topic not found."}` |
 | POST | `sessions/start/` | `{topic_id?: int \| null, mode?: "drill" \| "diagnostic"}` | 201 `{session_id, mode, topic: TopicList \| null, items: DrillItem[]}`; 400 (missing topic_id, no drills); 404 (topic) |
-| POST | `sessions/<session_id>/answer/` | `{drill_item_id: int, user_answer: str (blank ok, at most 2000 characters)}` | 200 `{ok: true, correct, spelling, running_score}` (`spelling`: the right spelling when the answer only missed accents, else null); 400 `code: session_over` when completed; 404 `code: session_not_found` or `item_gone` |
+| GET | `sessions/<session_id>/` | n/a | A session opened again. Open: 200 `{completed: false, session_id, mode, topic, position, score, items: [{id, type, prompt, options, difficulty, answer}]}`, in the order of the start; `answer` is null, or `{user_answer, correct, correct_answer, explanation}`; `position` is the first item without one, null when all have one. Finished: 200 `{completed: true, session_id, mode, topic, result}` (`result` as `complete/`, without `xp_earned`). `topic` is `{id, title, slug, cefr_level}` or null. 404 `session_not_found` when unknown or not the owner's; 410 `{code: "not_resumable", mode, topic}` when its questions were not kept or none is left |
+| POST | `sessions/<session_id>/answer/` | `{drill_item_id: int, user_answer: str (blank ok, at most 2000 characters)}` | 200 `{ok: true, correct, spelling, running_score, correct_answer, explanation}` (`spelling`: the right spelling when the answer only missed accents, else null); 400 `code: session_over` when completed; 404 `code: session_not_found` or `item_gone` (also an item the session does not hold) |
 | POST | `sessions/<session_id>/complete/` | n/a | 200 `{id, mode, score, total, accuracy, mastery_before, mastery_after, mastery_delta, new_status, completed_at, xp_earned?}` (`xp_earned` only on the first completion); 404 |
 
 Shapes:

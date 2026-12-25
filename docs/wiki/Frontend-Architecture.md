@@ -162,8 +162,8 @@ Client-side storage keys, excluding session credentials:
 | `lingaru-ui-language` | local | i18next detector cache |
 | `myNotes:splitPct` | local | Editor/preview split (25-75) |
 | `lingaru:flashcard-answers:<user id>` | local | Flashcard answers still to send (`lib/flashcardOutbox.js`) |
-| `exam_session_<id>` | session | Exam session payload, from `ExamSection` to `ExamExercise` |
-| `grammar_session_<id>` | session | Grammar drill payload, from `GrammarTopic` to `GrammarDrill` |
+| `exam_session_<id>` | session | Exam session payload, from `ExamSection` to `ExamExercise`; without it the page reads the session from the server |
+| `grammar_session_<id>` | session | Grammar drill payload, from `GrammarTopic` to `GrammarDrill`; without it the page reads the session from the server |
 | `celebrated-streak-<n>` | session | Show the streak confetti once per session |
 
 ### API layer
@@ -239,7 +239,7 @@ npx playwright test   # visual snapshots of /login and /register (needs a build)
 
 - `Layout` re-renders on every navigation because it uses `useLocation`. Keep it light.
 - React StrictMode double-invokes effects and state updaters in dev, so updaters must be pure.
-- The exam and grammar drill pages depend on a `sessionStorage` payload written by the previous page. Opening them directly shows "session not found".
+- A grammar drill or exam practice page shows the session its tab holds in `sessionStorage`, or else reads it from the server (`hooks/useReopenedSession.js`). A reload in the tab that started it begins at the first question again; a new tab goes on at the first question without an answer. Either way an answer counts once.
 
 ## Known gaps
 

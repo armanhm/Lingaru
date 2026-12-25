@@ -1,8 +1,10 @@
 """find_cached_audio looks a clip up by its cache key and never synthesises."""
 
+from datetime import timedelta
 from unittest.mock import patch
 
 import pytest
+from django.utils import timezone
 
 from apps.media.models import AudioClip
 from services.tts.keys import clip_cache_key
@@ -43,10 +45,6 @@ def test_returns_none_without_a_clip_and_does_not_synthesise(synth):
 
 
 def test_marks_the_clip_used():
-    from datetime import timedelta
-
-    from django.utils import timezone
-
     clip = _clip("Bonjour")
     old = timezone.now() - timedelta(days=60)
     AudioClip.objects.filter(pk=clip.pk).update(last_used_at=old)
@@ -59,7 +57,7 @@ def test_marks_the_clip_used():
 def test_several_texts_are_looked_up_at_once(synth, django_assert_num_queries):
     first, second = _clip("Un"), _clip("Deux", provider="gemini_tts")
     _clip("Deux")
-    AudioClip.objects.update(last_used_at=None)
+    AudioClip.objects.update(last_used_at=timezone.now() - timedelta(days=60))
     with django_assert_num_queries(2):  # the clips, then their use
         found = find_cached_audios(["Un", "Deux", "Trois"], "fr")
     assert found == {"Un": first, "Deux": second}

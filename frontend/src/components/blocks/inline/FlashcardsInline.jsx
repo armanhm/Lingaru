@@ -28,23 +28,25 @@ export default function FlashcardsInline() {
   const [rating, setRating] = useState(false);
   const [error, setError] = useState(null);
 
-  const loadCard = useCallback(async () => {
+  const fetchCard = useCallback(() => getSRSDueCards(1)
+    .then(({ data }) => {
+      const list = Array.isArray(data) ? data : data?.results || [];
+      setCard(list[0] || null);
+    })
+    .catch(() => {
+      setCard(null);
+      setError("Impossible de charger les cartes.");
+    })
+    .finally(() => setLoading(false)), []);
+
+  useEffect(() => { fetchCard(); }, [fetchCard]);
+
+  const nextCard = () => {
     setLoading(true);
     setRevealed(false);
     setError(null);
-    try {
-      const { data } = await getSRSDueCards(1);
-      const list = Array.isArray(data) ? data : data?.results || [];
-      setCard(list[0] || null);
-    } catch {
-      setCard(null);
-      setError("Impossible de charger les cartes.");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => { loadCard(); }, [loadCard]);
+    fetchCard();
+  };
 
   const rate = async (quality) => {
     if (!card || rating) return;
@@ -55,7 +57,7 @@ export default function FlashcardsInline() {
       // Swallow; we still advance so the user isn't stuck on one card.
     } finally {
       setRating(false);
-      loadCard();
+      nextCard();
     }
   };
 

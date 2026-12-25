@@ -19,13 +19,8 @@ export default function ListeningChallengeInline() {
   const audioRef = useRef(null);
   const inputRef = useRef(null);
 
-  const loadRound = useCallback(async () => {
-    setLoading(true);
-    setResult(null);
-    setInput("");
-    setAudioUrl(null);
-    try {
-      const { data } = await getRandomVocabulary(1, { singleWord: true });
+  const fetchRound = useCallback(() => getRandomVocabulary(1, { singleWord: true })
+    .then(async ({ data }) => {
       const vocab = normalizeVocabResponse(data)[0];
       if (!vocab?.french) {
         setWord(null);
@@ -39,14 +34,19 @@ export default function ListeningChallengeInline() {
       } catch {
         /* TTS may fail in offline / no-key environments; user sees no replay */
       }
-    } catch {
-      setWord(null);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    })
+    .catch(() => setWord(null))
+    .finally(() => setLoading(false)), []);
 
-  useEffect(() => { loadRound(); }, [loadRound]);
+  useEffect(() => { fetchRound(); }, [fetchRound]);
+
+  const nextRound = () => {
+    setLoading(true);
+    setResult(null);
+    setInput("");
+    setAudioUrl(null);
+    fetchRound();
+  };
 
   // Auto-play once when the audio is first available
   useEffect(() => {
@@ -81,7 +81,7 @@ export default function ListeningChallengeInline() {
       emptyCtaTo="/topics"
       emptyCtaLabel="Voir les sujets →"
       score={result ? { correct: result === "correct" ? 1 : 0, total: 1 } : null}
-      onAgain={result ? loadRound : null}
+      onAgain={result ? nextRound : null}
       fullSessionTo="/mini-games/listening-challenge"
     >
       {word && (

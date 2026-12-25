@@ -21,26 +21,26 @@ export default function MatchPairsInline() {
   const pairsFound = cards.filter((c) => c.matched && c.lang === "fr").length;
   const done = cards.length > 0 && pairsFound === cards.length / 2;
 
-  const loadRound = useCallback(async () => {
-    setLoading(true);
-    setSelected([]);
-    setWrongFlash([]);
-    try {
-      const { data } = await getRandomVocabulary(PAIR_COUNT, { singleWord: true });
+  const fetchRound = useCallback(() => getRandomVocabulary(PAIR_COUNT, { singleWord: true })
+    .then(({ data }) => {
       const list = Array.isArray(data) ? data : data?.results || [];
       if (list.length < PAIR_COUNT) {
         setCards([]);
         return;
       }
       setCards(buildPairCards(list, PAIR_COUNT).map((c) => ({ ...c, matched: false })));
-    } catch {
-      setCards([]);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    })
+    .catch(() => setCards([]))
+    .finally(() => setLoading(false)), []);
 
-  useEffect(() => { loadRound(); }, [loadRound]);
+  useEffect(() => { fetchRound(); }, [fetchRound]);
+
+  const nextRound = () => {
+    setLoading(true);
+    setSelected([]);
+    setWrongFlash([]);
+    fetchRound();
+  };
 
   const onCardClick = (card) => {
     if (card.matched || selected.includes(card.id) || selected.length >= 2 || wrongFlash.length) return;
@@ -68,7 +68,7 @@ export default function MatchPairsInline() {
       empty={cards.length === 0 && !loading}
       emptyMessage="Pas assez de vocabulaire pour faire des paires."
       score={done ? { correct: PAIR_COUNT, total: PAIR_COUNT } : null}
-      onAgain={done ? loadRound : null}
+      onAgain={done ? nextRound : null}
       fullSessionTo="/mini-games/match-pairs"
     >
       {cards.length > 0 && (

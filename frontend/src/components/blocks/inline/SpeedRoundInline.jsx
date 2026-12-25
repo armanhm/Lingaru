@@ -18,11 +18,8 @@ export default function SpeedRoundInline() {
   const [picked, setPicked] = useState(null);       // 'yes' | 'no' | null
   const [loading, setLoading] = useState(true);
 
-  const loadRound = useCallback(async () => {
-    setLoading(true);
-    setPicked(null);
-    try {
-      const { data } = await getRandomVocabulary(4, { singleWord: true });
+  const fetchRound = useCallback(() => getRandomVocabulary(4, { singleWord: true })
+    .then(({ data }) => {
       const list = Array.isArray(data) ? data : data?.results || [];
       if (list.length < 2) {
         setQuestion(null);
@@ -35,14 +32,17 @@ export default function SpeedRoundInline() {
         isCorrect: q.isCorrect,
         real: q.english,
       });
-    } catch {
-      setQuestion(null);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    })
+    .catch(() => setQuestion(null))
+    .finally(() => setLoading(false)), []);
 
-  useEffect(() => { loadRound(); }, [loadRound]);
+  useEffect(() => { fetchRound(); }, [fetchRound]);
+
+  const nextRound = () => {
+    setLoading(true);
+    setPicked(null);
+    fetchRound();
+  };
 
   const pick = (choice) => {
     if (picked) return;
@@ -61,7 +61,7 @@ export default function SpeedRoundInline() {
       empty={!question && !loading}
       emptyMessage="Pas assez de vocabulaire pour générer une question."
       score={picked ? { correct: correct ? 1 : 0, total: 1 } : null}
-      onAgain={picked ? loadRound : null}
+      onAgain={picked ? nextRound : null}
       fullSessionTo="/mini-games/speed-round"
     >
       {question && (

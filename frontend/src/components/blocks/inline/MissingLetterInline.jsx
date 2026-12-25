@@ -25,12 +25,8 @@ export default function MissingLetterInline() {
   const [loading, setLoading] = useState(true);
   const inputRef = useRef(null);
 
-  const loadRound = useCallback(async () => {
-    setLoading(true);
-    setResult(null);
-    setGuess("");
-    try {
-      const { data } = await getRandomVocabulary(1, { singleWord: true });
+  const fetchRound = useCallback(() => getRandomVocabulary(1, { singleWord: true })
+    .then(({ data }) => {
       const vocab = normalizeVocabResponse(data)[0] || null;
       if (!vocab || !vocab.french) {
         setWord(null);
@@ -40,14 +36,18 @@ export default function MissingLetterInline() {
         setTarget(cleaned);
         setBlankIdx(pickBlankIndex(cleaned));
       }
-    } catch {
-      setWord(null);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    })
+    .catch(() => setWord(null))
+    .finally(() => setLoading(false)), []);
 
-  useEffect(() => { loadRound(); }, [loadRound]);
+  useEffect(() => { fetchRound(); }, [fetchRound]);
+
+  const nextRound = () => {
+    setLoading(true);
+    setResult(null);
+    setGuess("");
+    fetchRound();
+  };
 
   useEffect(() => {
     if (!loading && word && !result) {
@@ -73,7 +73,7 @@ export default function MissingLetterInline() {
       emptyCtaTo="/topics"
       emptyCtaLabel="Voir les sujets →"
       score={result ? { correct: result === "correct" ? 1 : 0, total: 1 } : null}
-      onAgain={result ? loadRound : null}
+      onAgain={result ? nextRound : null}
       fullSessionTo="/mini-games/missing-letter"
     >
       {word && target && (

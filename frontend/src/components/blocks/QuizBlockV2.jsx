@@ -260,7 +260,7 @@ function OptionButton({ letter, label, selected, disabled, onClick, tone, checkb
 // ── Main ────────────────────────────────────────────────────────
 export default function QuizBlockV2({ block }) {
   // Hooks first (rules of hooks). Early-out below uses `questions.length`.
-  const questions = block.questions || [];
+  const questions = useMemo(() => block.questions || [], [block.questions]);
   const [idx, setIdx] = useState(0);
   const [answers, setAnswers] = useState(() => questions.map((q) => defaultAnswer(q.kind)));
   const [locked, setLocked] = useState(() => questions.map(() => false));

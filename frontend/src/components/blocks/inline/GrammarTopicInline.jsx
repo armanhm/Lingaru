@@ -13,20 +13,18 @@ import InlineRoundWidget from "../InlineRoundWidget";
 export default function GrammarTopicInline({ config = {} }) {
   const slug = config.slug || null;
   const [topic, setTopic] = useState(null);
-  const [loading, setLoading] = useState(!!slug);
+  // The slug whose request has answered: until then the card is loading.
+  const [settled, setSettled] = useState(null);
   const [error, setError] = useState(null);
+  const loading = !!slug && settled !== slug;
 
   useEffect(() => {
-    if (!slug) {
-      setLoading(false);
-      return;
-    }
+    if (!slug) return undefined;
     let alive = true;
-    setLoading(true);
     getGrammarTopic(slug)
       .then((res) => alive && setTopic(res.data))
       .catch(() => alive && setError("Sujet introuvable."))
-      .finally(() => alive && setLoading(false));
+      .finally(() => alive && setSettled(slug));
     return () => { alive = false; };
   }, [slug]);
 

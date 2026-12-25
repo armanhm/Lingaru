@@ -19,11 +19,8 @@ export default function GenderSnapInline() {
   const [picked, setPicked] = useState(null);     // 'm' | 'f' | null
   const correct = picked && word ? picked === word.gender : null;
 
-  const loadRound = useCallback(async () => {
-    setLoading(true);
-    setPicked(null);
-    try {
-      const { data } = await getRandomVocabulary(1, { singleWord: true, gendered: true });
+  const fetchRound = useCallback(() => getRandomVocabulary(1, { singleWord: true, gendered: true })
+    .then(({ data }) => {
       const vocab = normalizeVocabResponse(data)[0] || null;
       if (!vocab || !vocab.french || !vocab.gender) {
         setWord(null);
@@ -33,14 +30,17 @@ export default function GenderSnapInline() {
           displayText: stripArticle(vocab.french),
         });
       }
-    } catch {
-      setWord(null);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    })
+    .catch(() => setWord(null))
+    .finally(() => setLoading(false)), []);
 
-  useEffect(() => { loadRound(); }, [loadRound]);
+  useEffect(() => { fetchRound(); }, [fetchRound]);
+
+  const nextRound = () => {
+    setLoading(true);
+    setPicked(null);
+    fetchRound();
+  };
 
   // EN target users see "coming soon" -- gender snap doesn't apply to English.
   if (user?.target_language === "en") {
@@ -64,7 +64,7 @@ export default function GenderSnapInline() {
       emptyCtaTo="/topics"
       emptyCtaLabel="Voir les sujets →"
       score={picked ? { correct: correct ? 1 : 0, total: 1 } : null}
-      onAgain={picked ? loadRound : null}
+      onAgain={picked ? nextRound : null}
       fullSessionTo="/mini-games/gender-snap"
     >
       {word && (

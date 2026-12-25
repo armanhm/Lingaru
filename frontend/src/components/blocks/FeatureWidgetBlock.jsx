@@ -80,12 +80,14 @@ function NewsWidget({ config, title }) {
   // narrows by topic. The agent sets this when the user says "show me
   // news about politics", it's a hint, not a hard filter.
   const [article, setArticle] = useState(null);
-  const [loading, setLoading] = useState(true);
+  // The topic whose request has answered: until then the card is loading.
+  const [settled, setSettled] = useState(null);
+  const topic = config.topic || "";
+  const loading = settled !== topic;
 
   useEffect(() => {
-    setLoading(true);
     client
-      .get("/news/", { params: { topic: config.topic || undefined, page: 1 } })
+      .get("/news/", { params: { topic: topic || undefined, page: 1 } })
       .then((res) => {
         // /api/news/ ships the list inside a paginator wrapper:
         //   { count, next, previous, results: { articles: [...], topics: [...] } }
@@ -99,8 +101,8 @@ function NewsWidget({ config, title }) {
         setArticle(Array.isArray(list) ? list[0] || null : null);
       })
       .catch(() => setArticle(null))
-      .finally(() => setLoading(false));
-  }, [config.topic]);
+      .finally(() => setSettled(topic));
+  }, [topic]);
 
   return (
     <WidgetCard

@@ -9,7 +9,7 @@
 ## Part 1. The panel beside the menu (menu on the left)
 
 - **Opening.** A click on Practice, Read, Ask or You opens its pages in a second glass panel beside the menu: its name, how many pages, and each page with its icon and a few words. Today has no pages and opens at once. This replaces the lists that fold open inside the menu.
-- **The place's own page** stays one click away, as the last row of the panel ("Open Practice").
+- **The place's own page** stays one click away, as the last row of the panel ("Overview", which reads well for every place and in French).
 - **The page behind** goes softly out of focus while the panel is open.
 - **Closing.** Choosing a page, Escape, a click beside the panel, or the same place again. The focus goes back to the place. Nothing on the page is pressed by that click.
 - **The strip** (menu closed) opens the same panel from its icons.

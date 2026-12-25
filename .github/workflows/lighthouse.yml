@@ -48,18 +48,14 @@ jobs:
 
       # e2e/support/server.mjs serves the built bundle with a made-up API, so
       # /today opens signed in (see lighthouserc.json).
+      # Chrome or Lighthouse itself may crash on a runner: one more try, then red.
       - name: Run Lighthouse on built bundle
-        run: lhci collect
+        run: lhci collect || { echo "::warning::Lighthouse stopped, trying once more"; lhci collect; }
 
-      # A page that fell back to the sign-in form would pass every budget.
-      - name: Every page was audited at its own address
-        run: |
-          for f in .lighthouseci/lhr-*.json; do
-            jq -e '.requestedUrl == .finalDisplayedUrl' "$f" > /dev/null || {
-              echo "::error::$(jq -r '"\(.requestedUrl) ended at \(.finalDisplayedUrl)"' "$f")"
-              exit 1
-            }
-          done
+      # A page that fell back to the sign-in form, or that shows an error, loads
+      # less script and would pass every budget.
+      - name: Every page was audited as it should be
+        run: npm run check:lighthouse
 
       # The levels are in lighthouserc.json: an "error" (accessibility, the
       # script size) fails the pull request, a "warn" is only shown.

@@ -198,7 +198,7 @@ def test_rebuild_commits_each_learner_on_its_own(fr_user, point):
     _rec(fr_user, point, "a", True)
     _rec(second, point, "b", True)
     LearnerPointState.objects.update(attempts=99)  # stale rows the rebuild will replace
-    real = rebuild_learner_state.__globals__["update_state"]
+    real = rebuild_learner_state.__globals__["_replayed"]
 
     def fail_for_second(user, *args, **kwargs):
         if user.pk == second.pk:
@@ -206,9 +206,21 @@ def test_rebuild_commits_each_learner_on_its_own(fr_user, point):
         return real(user, *args, **kwargs)
 
     with (
-        patch("apps.core.learner.state.update_state", side_effect=fail_for_second),
+        patch("apps.core.learner.state._replayed", side_effect=fail_for_second),
         pytest.raises(RuntimeError),
     ):
         rebuild_learner_state()
     assert LearnerPointState.objects.get(user=fr_user).attempts == 1
     assert LearnerPointState.objects.get(user=second).attempts == 99
+
+
+@pytest.mark.django_db
+def test_many_right_answers_in_a_row_keep_counting(fr_user, point):
+    """SM-2 has no limit of its own: the dates would pass the year 9999."""
+    t0 = timezone.now() - timedelta(days=60)
+    for n in range(40):
+        _rec(fr_user, point, f"a{n}", True, t0 + timedelta(days=n))
+    live = _rows(fr_user)
+    assert live[point.pk]["attempts"] == 40
+    rebuild_learner_state(fr_user)
+    assert _rows(fr_user) == live

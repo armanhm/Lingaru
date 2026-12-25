@@ -242,6 +242,7 @@ Not language-scoped.
 The days are the learner's session days. `day_plan(user, now=None, extra=0)` returns a `DayPlan` with `reviews`, `new`, `done`, `waiting`, `total` (`reviews + new`, the one number to show), `finished` and `cards`.
 
 - A review is due on the session day of its `next_review_at`, from 03:00 on, whatever its hour. A card counted today is never due today.
+- A word answered wrong in the daily session makes its flashcard due today, inside the same limit, or the next day when today's cards are finished (see [core.md](core.md)).
 - At most `MAX_PER_DAY` (60) cards a day, those already done included. Reviews fill the day first; new words take what is left, up to the learner's number minus the new words first reviewed today.
 - Reviews start with the words whose last counted answer is "again", however long ago. Then the words most likely still known: by the chance the memory model gives them today (`recall`), then by stability. So a day after a break starts with success.
 - New words: those the learner saved, the oldest first. Then, for French, the words of topics at the learner's level (`effective_level`; C2 takes the highest topics), the most frequent first (`Vocabulary.frequency_rank`, copied from the map by `build_map`; words without a rank after them). Then the order of topics and lessons. Learners of English get the saved words, then the order of the lessons.
@@ -291,7 +292,7 @@ FSRS, from the [`fsrs`](https://github.com/open-spaced-repetition/py-fsrs) packa
 - **Mastered** (trend report) is a stability of 21 days or more, so it does not depend on the target.
 - **For a later tuning** the log keeps each answer with its day, whether it counted, the state before it and the prediction.
 
-SM-2 (`apps/core/sm2.py`) still schedules the learner state of the core ([core.md](core.md)) and the grammar topics.
+The words and traps that a session, a review or a follow-up asks about use the same functions, with a fixed target of 90% ([core.md](core.md), "The learner state"). A word answered wrong there makes its flashcard due (`ask_again` in `daily.py`). SM-2 (`apps/core/sm2.py`) still schedules the other points of the learner state and the grammar topics.
 
 ### Saving a word (`save_word` and `saved_words` in `apps/progress/services.py`)
 

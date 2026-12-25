@@ -1,5 +1,6 @@
 """Aggregated Today home data: daily goal estimate, rhythm and frozen daily pick."""
 
+import logging
 import random
 import re
 from datetime import date, datetime, time, timedelta
@@ -20,11 +21,16 @@ from apps.progress.words import fold_word
 from apps.users.models import is_tcf_learner
 
 from . import activity
+from .dashboard.compass import load_compass
+from .dashboard.days import build_days
+from .dashboard.path import load_path
 from .learner.difficulty import effective_level
 from .map_builder import LEVELS as DIFFICULTY_TO_CEFR
 from .models import Attempt, DailySession, LearnerPointState, PracticeAnswer, Trap
 from .report.build import build_report
 from .sessions import review
+
+logger = logging.getLogger(__name__)
 
 # Fixed per-activity weights (minutes) named in the Phase 2 spec.
 READING_ARTICLE_MINUTES = 2.0
@@ -349,6 +355,16 @@ def build_quick_ask(user, session: DailySession | None) -> dict:
     return {"suggestions": suggestions[:2], "agents": agents}
 
 
+def _part(name: str, build):
+    """One part of the page, or None when it fails: it never hides the others. The error's
+    type only is logged, for a database message may hold the learner's text."""
+    try:
+        return build()
+    except Exception as exc:
+        logger.error("Home part %s failed: %s", name, type(exc).__name__)
+        return None
+
+
 def build_home(user, now: datetime | None = None) -> dict:
     """Build the GET /api/core/home/ payload for a French learner without opening Today.
 
@@ -378,11 +394,17 @@ def build_home(user, now: datetime | None = None) -> dict:
     core_review = review.due_summary(user, now)
     # The last seven session days, today's included.
     week = [local_date - timedelta(days=n) for n in range(WINDOW_DAYS - 1, -1, -1)]
-    done = activity.day_counts(user, week[0], local_date)
+    # Every active day so far: the week, the path and the days read it.
+    history = _part("history", lambda: activity.day_counts(user, activity.BEGINNING, local_date))
     xp = activity.xp_by_day(user, week[0], local_date)
+    done = xp if history is None else history
     week_days = [
         {"date": day.isoformat(), "active": day in done, "xp": xp.get(day, 0)} for day in week
     ]
+    path = days = None
+    if history is not None:
+        path = _part("path", lambda: load_path(user, now, local_date, history))
+        days = _part("days", lambda: build_days(history, local_date, stats.longest_streak))
 
     return {
         "date": local_date.isoformat(),
@@ -398,4 +420,7 @@ def build_home(user, now: datetime | None = None) -> dict:
         "daily_pick": pick,
         "readiness": build_readiness(user, now),
         "quick_ask": build_quick_ask(user, session),
+        "path": path,
+        "compass": _part("compass", lambda: load_compass(user, local_date)),
+        "days": days,
     }

@@ -40,19 +40,23 @@ def day_of(user, moment: datetime) -> date:
     return session_date(user, local_now(user, moment))
 
 
+def day_start(user, day: date) -> datetime:
+    """The moment this session day opens: 03:00 in the learner's time zone."""
+    return datetime.combine(day, time(DAY_START_HOUR), tzinfo=local_now(user).tzinfo)
+
+
 def _per_day(rows, user, since: date, until: date, field: str, value) -> dict[date, int]:
     """`value` aggregated over each session day from `since` to `until`, in one query.
 
     Grouped by local date and hour, so the 03:00 start holds when the clocks change too.
     """
     zone = local_now(user).tzinfo
-    opens = time(DAY_START_HOUR)
     grouped = (
         rows.order_by()
         .filter(
             **{
-                f"{field}__gte": datetime.combine(since, opens, tzinfo=zone),
-                f"{field}__lt": datetime.combine(until + timedelta(days=1), opens, tzinfo=zone),
+                f"{field}__gte": day_start(user, since),
+                f"{field}__lt": day_start(user, until + timedelta(days=1)),
             }
         )
         .annotate(

@@ -4,6 +4,8 @@ from zoneinfo import ZoneInfo
 
 import pytest
 from django.contrib.auth import get_user_model
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from rest_framework.test import APIClient
 
@@ -23,6 +25,8 @@ from apps.discover.models import DiscoverCard
 from apps.gamification.models import UserStats, XPTransaction
 from apps.progress.models import SRSCard
 from apps.progress.services import save_word
+
+from .dashboard_histories import NOW, ago, answers, exam, five_months, quiet_year, three_days
 
 User = get_user_model()
 URL = "/api/core/home/"
@@ -406,7 +410,7 @@ def test_home_query_count_without_session_is_bounded(db, django_assert_num_queri
     camille = _user("camille")
     client = _client(camille)
     client.get(URL)
-    with django_assert_num_queries(16):
+    with django_assert_num_queries(17):
         res = client.get(URL)
     assert res.status_code == 200
     assert res.data["daily_pick"] is None
@@ -434,11 +438,33 @@ def test_home_query_count_is_bounded(db, django_assert_num_queries):
     )
     client = _client(camille)
     # Prime LearnerProfile and UserStats so steady-state request takes fixed queries.
+    # A learner who has practised costs two more, for the path's exam tests.
     client.get(URL)
 
-    with django_assert_num_queries(19):
+    with django_assert_num_queries(20):
         res = client.get(URL)
     assert res.status_code == 200
+
+
+def test_home_costs_the_same_for_a_short_and_a_long_history(db):
+    def queries(make):
+        client = _client(make())
+        with patch("django.utils.timezone.now", return_value=NOW):
+            client.get(URL)
+            with CaptureQueriesContext(connection) as ctx:
+                data = client.get(URL).data
+        assert data["path"] and data["compass"] and data["days"]
+        return len(ctx)
+
+    def grown():
+        user = five_months()
+        for n in range(200):
+            answers(user, ago(n), 10, right=6)
+            exam(user, ago(n), "CO", "B1")
+        return user
+
+    assert queries(five_months) == queries(grown)
+    assert queries(three_days) == queries(quiet_year)
 
 
 def test_home_readiness_matches_report_for_tcf_learner(db):
@@ -637,7 +663,7 @@ def test_home_query_count_for_a_tcf_learner_is_pinned(db, django_assert_num_quer
     # Prime LearnerProfile and UserStats so the steady-state request takes fixed queries.
     client.get(URL)
 
-    with django_assert_num_queries(20):
+    with django_assert_num_queries(21):
         res = client.get(URL)
     assert res.status_code == 200
     assert res.data["readiness"]["kind"] == "tcf"

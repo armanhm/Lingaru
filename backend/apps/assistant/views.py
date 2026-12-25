@@ -160,7 +160,7 @@ class ChatView(APIView):
         from apps.assistant.blocks import extract_blocks, mix_quizzes
 
         prose, blocks = extract_blocks(llm_response.content)
-        blocks = mix_quizzes(blocks)
+        blocks = mix_quizzes(blocks, prose)
 
         # Save assistant response (with blocks attached for the frontend)
         assistant_message = Message.objects.create(
@@ -415,7 +415,7 @@ class VoiceChatView(APIView):
         from apps.assistant.blocks import extract_blocks, mix_quizzes
 
         prose, blocks = extract_blocks(llm_response.content)
-        blocks = mix_quizzes(blocks)
+        blocks = mix_quizzes(blocks, prose)
 
         # Save assistant message
         Message.objects.create(

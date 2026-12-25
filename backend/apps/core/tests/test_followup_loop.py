@@ -344,6 +344,17 @@ def test_more_mixes_the_options_it_stores(user, daily):
     assert places == {0, 1, 2}
 
 
+def test_more_keeps_the_order_its_answer_talks_about(user, daily):
+    for _ in range(8):
+        fu = followup(user, daily, kind="more", question="")
+        reply = quiz_reply([mcq(f"Nous ___ {n}.", ["allons", "allez", "vont"]) for n in range(3)])
+        run(
+            fu, FakePool([text(reply.content.replace("Here you go.", "The second one is a trap."))])
+        )
+        assert fu.answer == "The second one is a trap."
+        assert [p["options"] for p in fu.practice] == [["allons", "allez", "vont"]] * 3
+
+
 def test_ask_keeps_blocks_but_not_quizzes(user, daily):
     fu = followup(user, daily)
     blocks = [

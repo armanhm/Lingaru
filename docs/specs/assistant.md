@@ -201,10 +201,12 @@ See FR-6. Invariants:
 | `mcq` | `options`: 2-6 strings | int index, or the option string (resolved to an index) |
 | `multi` | `options`: 2-6 strings | non-empty list of indices or option strings; stored as sorted unique indices |
 | `true_false` | | boolean |
-| `matching` | `pairs`: 2-8 `{left ≤ 80, right ≤ 80}`, at least 2 valid | n/a |
+| `matching` | `pairs`: 2-8 `{left ≤ 80, right ≤ 80}`, at least 2 valid; `order`, added when saved | n/a |
 | `short` | `accept`: non-empty list of strings (first 8 kept) | n/a |
 
-**Option order.** `mix_quizzes` mixes the options of `mcq` and `multi` questions once, before the message is saved, and moves `correct` with them, so the saved order is the shown one. A question keeps the AI's order when its options have a natural order (`sampling.has_natural_order`) or when its prompt or explanation names an option by letter or place ("la réponse B").
+**Option order.** `mix_quizzes` mixes the options of `mcq` and `multi` questions once, before the message is saved, and moves `correct` with them, so the saved order is the shown one. A question keeps the AI's order when its options have a natural order (`sampling.has_natural_order`), or when its prompt, its explanation or the reply's prose may name an option: a letter A to F standing alone, any ordinal ("la première", "the 2nd"), "option 2". The check is cautious on purpose (a quiz left as written does no harm, a wrong pointer does), so a mention of "la troisième personne" also leaves a quiz unmixed. A French "a" or "à" and an English article "A" do not count.
+
+A `matching` question that may be mixed gets `order`, the indices of its pairs in the order the card lists their right sides; `pairs` stays as written. Without it (older messages) the card lists them as written. Two pairs with the same right side are both right answers for each other.
 
 **`ALLOWED_ACTION_ROUTES`**: `/dashboard`, `/topics`, `/discover`, `/news`, `/practice/dictation`, `/practice/pronunciation`, `/practice/conjugation`, `/practice/srs`, `/mini-games`, `/grammar`, `/exam-prep`, `/assistant`, `/agents`, `/dictionary`, `/progress`, `/settings`, `/documents`.
 

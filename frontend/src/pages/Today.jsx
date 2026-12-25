@@ -64,9 +64,10 @@ function EnglishToday() {
  * the day yet). A quiet reading that fails keeps what is on screen.
  *
  * `opening` is true for the first board of the day, which draws itself once.
+ * `settled` counts the readings that ended, well or not.
  */
 function useHome(session) {
-  const [board, setBoard] = useState({ home: null, failed: false, opening: false });
+  const [board, setBoard] = useState({ home: null, failed: false, opening: false, settled: 0 });
   const [attempt, setAttempt] = useState(0);
   const reading = useRef(null);
   const seen = useRef(null);
@@ -77,11 +78,11 @@ function useHome(session) {
       ({ data }) => {
         if (reading.current !== mine) return null;
         first.current ??= playOnce("dashboard", data.date);
-        setBoard({ home: data, failed: false, opening: first.current });
+        setBoard((b) => ({ home: data, failed: false, opening: first.current, settled: b.settled + 1 }));
         return data;
       },
       () => {
-        if (reading.current === mine) setBoard((b) => (b.home ? b : { ...b, failed: true }));
+        if (reading.current === mine) setBoard((b) => ({ ...b, failed: !b.home, settled: b.settled + 1 }));
         return null;
       },
     );
@@ -120,7 +121,7 @@ function FrenchToday() {
   const { t } = useTranslation();
   const { user } = useAuth();
   const { session, failed, retry } = useTodaySession();
-  const { home, failed: homeFailed, opening, retry: retryHome } = useHome(session);
+  const { home, failed: homeFailed, opening, settled, retry: retryHome } = useHome(session);
   const [customizeOpen, setCustomizeOpen] = useState(false);
   const titleRef = useRef(null);
   const [openedOn] = useState(() => sessionDay(Date.now(), user?.timezone));
@@ -154,6 +155,7 @@ function FrenchToday() {
         user={user}
         home={home}
         homeFailed={homeFailed}
+        homeSettled={settled}
         onHomeRetry={retryHome}
         titleRef={titleRef}
         today={today}

@@ -25,7 +25,8 @@ import { TcfCard } from "./TcfCard";
  * are left out. A part that failed on its own (`home.failed`) says so in its
  * card and is never shown as a first day; the path has no card, so the message
  * speaks for it. After a Retry that works, focus goes to `titleRef`, the page's
- * title. `session`, `sessionFailed` and `onSessionRetry` are the session card's.
+ * title; `homeSettled` changes with each answer of home, so a Retry that fails
+ * again is said again. `session`, `sessionFailed` and `onSessionRetry` are the session card's.
  */
 const GAP = "1rem";
 
@@ -41,7 +42,7 @@ function goalOf(user, today) {
   };
 }
 
-export function Board({ ids, user, home, homeFailed, onHomeRetry, titleRef, today, opening, session, sessionFailed, onSessionRetry }) {
+export function Board({ ids, user, home, homeFailed, homeSettled, onHomeRetry, titleRef, today, opening, session, sessionFailed, onSessionRetry }) {
   const { t } = useTranslation();
   const box = useRef(null);
   const width = useWidth(box, 1104);
@@ -49,13 +50,18 @@ export function Board({ ids, user, home, homeFailed, onHomeRetry, titleRef, toda
   const broken = (part) => home?.failed?.includes(part);
   const failure = homeFailed ? "home" : ids.includes("path") && broken("path") ? "path" : null;
   const messageRef = useRef(null);
-  const markRetry = useRetryFocus({ failed: Boolean(failure), ready: Boolean(home) && !failure, titleRef, messageRef });
+  const markRetry = useRetryFocus({ failed: Boolean(failure), ready: Boolean(home) && !failure, titleRef, messageRef, settled: homeSettled });
+  const part = (name) => ({ failed: Boolean(broken(name)), ready: Boolean(home) && !broken(name), settled: homeSettled, retry: onHomeRetry });
+  const compass = usePartRetry(part("compass"));
+  const daysPart = usePartRetry(part("days"));
   const pick = home?.daily_pick?.headword ? home.daily_pick : null;
   // The word is chosen with the session, so it may still be on its way.
   const pickComing = !homeFailed && !sessionFailed && (!home || !session);
 
   const waiting = <Skeleton className="h-full min-h-40 w-full rounded-panel" />;
-  const missing = (part) => <Missing title={t(`today.dash.${part}.title`)} card={part} onRetry={onHomeRetry} />;
+  const missing = (name, { messageRef, onRetry }) => (
+    <Missing title={t(`today.dash.${name}.title`)} card={name} messageRef={messageRef} onRetry={onRetry} />
+  );
   const cards = {
     // While it loads, the room it will take.
     path: () =>
@@ -67,8 +73,8 @@ export function Board({ ids, user, home, homeFailed, onHomeRetry, titleRef, toda
     session: () => (
       <SessionCard session={session} failed={sessionFailed} onRetry={onSessionRetry} home={home} homeFailed={homeFailed} opening={opening} />
     ),
-    compass: () => (broken("compass") ? missing("compass") : home ? home.compass && <Compass skills={home.compass} session={session} opening={opening} /> : homeFailed ? null : waiting),
-    days: () => (broken("days") ? missing("days") : home ? <Days days={home.days} today={home.date ?? today} /> : homeFailed ? null : waiting),
+    compass: () => (broken("compass") ? missing("compass", compass) : home ? home.compass && <Compass skills={home.compass} session={session} titleRef={compass.titleRef} opening={opening} /> : homeFailed ? null : waiting),
+    days: () => (broken("days") ? missing("days", daysPart) : home ? <Days days={home.days} today={home.date ?? today} titleRef={daysPart.titleRef} /> : homeFailed ? null : waiting),
     word_of_day: () =>
       // By word too: on a page open past 03:00 the next day's word starts afresh.
       pick ? <DailyPickWidget key={pick.point_key ?? pick.headword} pick={pick} /> : pickComing ? waiting : null,
@@ -124,13 +130,26 @@ export function Board({ ids, user, home, homeFailed, onHomeRetry, titleRef, toda
   );
 }
 
-function Missing({ title, card, onRetry }) {
+// Retry in the card of one part keeps the focus in that card: on its title once
+// the part is there, on the message when it failed again.
+function usePartRetry({ failed, ready, settled, retry }) {
+  const titleRef = useRef(null);
+  const messageRef = useRef(null);
+  const markRetry = useRetryFocus({ failed, ready, settled, titleRef, messageRef });
+  const onRetry = () => {
+    markRetry();
+    retry();
+  };
+  return { titleRef, messageRef, onRetry };
+}
+
+function Missing({ title, card, messageRef, onRetry }) {
   const { t } = useTranslation();
   const titleId = useId();
   return (
     <Card labelledBy={titleId} card={card}>
       <h2 id={titleId} className="m-0 text-h4 text-fg">{title}</h2>
-      <p className="m-0 mb-4 mt-1 text-body text-fg-2">{t("today.dash.missing")}</p>
+      <p ref={messageRef} tabIndex={-1} className="m-0 mb-4 mt-1 text-body text-fg-2 focus:outline-hidden">{t("today.dash.missing")}</p>
       <div>
         <Button variant="secondary" onClick={onRetry}>{t("common.retry")}</Button>
       </div>

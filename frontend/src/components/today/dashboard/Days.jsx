@@ -23,7 +23,7 @@ const step = (count) => (count === 0 ? 0 : 1 + STEPS.filter((from) => count >= f
 
 const MOVES = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
 
-export function Days({ days, today }) {
+export function Days({ days, today, titleRef }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.resolvedLanguage || i18n.language;
   const titleId = useId();
@@ -63,7 +63,7 @@ export function Days({ days, today }) {
   return (
     <Card labelledBy={titleId} card="days">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-        <h2 id={titleId} className="m-0 text-h4 text-fg">{t("today.dash.days.title")}</h2>
+        <h2 id={titleId} ref={titleRef} tabIndex={-1} className="m-0 text-h4 text-fg focus:outline-hidden">{t("today.dash.days.title")}</h2>
         {days && <span className="text-small text-fg-2">{t("today.dash.days.weeks", { count: weeks })}</span>}
       </div>
       {calendar && (

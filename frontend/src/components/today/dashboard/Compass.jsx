@@ -74,7 +74,7 @@ function labelPlace(spoke, { radius, beside, cx: centre, cy }, width) {
 
 const css = (place) => Object.fromEntries(Object.entries(place).map(([k, v]) => [k, typeof v === "number" ? rem(v) : v]));
 
-export function Compass({ skills, session = null, opening = false }) {
+export function Compass({ skills, session = null, titleRef, opening = false }) {
   const { t } = useTranslation();
   const titleId = useId();
   const box = useRef(null);
@@ -96,7 +96,7 @@ export function Compass({ skills, session = null, opening = false }) {
 
   return (
     <Card labelledBy={titleId} card="compass">
-      <h2 id={titleId} className="m-0 text-h4 text-fg">{t("today.dash.compass.title")}</h2>
+      <h2 id={titleId} ref={titleRef} tabIndex={-1} className="m-0 text-h4 text-fg focus:outline-hidden">{t("today.dash.compass.title")}</h2>
       <p className="m-0 mt-0.5 text-small text-fg-2">{t(`today.dash.compass.${known ? "note" : "empty"}`)}</p>
       <div ref={box} className="relative mx-auto mt-4 w-full max-w-[30rem]" style={place.stacked ? { paddingTop: rem(place.height) } : { height: rem(place.height) }}>
         {width > 0 && (

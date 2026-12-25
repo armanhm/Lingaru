@@ -77,7 +77,8 @@
       "count_one": "{{count}} point à revoir",
       "count_other": "{{count}} points à revoir",
       "continue": "Continuer ta révision",
-      "weakestLine": "Une courte révision de ce que tu manques le plus."
+      "weakestLine": "Une courte révision de ce que tu manques le plus.",
+      "newLine": "Ce que tu pratiques revient ici au bon moment."
     },
     "places": {
       "today": "Aujourd'hui",

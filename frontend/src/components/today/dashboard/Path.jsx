@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useTween } from "../../../hooks/useTween";
@@ -65,7 +65,7 @@ function goalWords(t, lang, goal, today, given) {
       : t("today.dash.path.goal");
   // The learner says they are there already: the exam tests are to confirm it.
   const confirm = !goal.reached && Boolean(given) && rank(given) >= rank(goal.level);
-  const link = goal.reached ? "newGoal" : dated || confirm ? "change" : goal.date_passed ? "nextDate" : "addDate";
+  const link = goal.reached ? "newGoal" : dated ? "change" : goal.date_passed ? "nextDate" : confirm ? "change" : "addDate";
   return {
     title: confirm && !dated ? t("today.dash.path.confirmGoal", { level: goal.level }) : title,
     dated: Boolean(dated) && !goal.reached,
@@ -84,29 +84,8 @@ function momentWords(t, moment) {
     : t("today.dash.path.firstWriting");
 }
 
-const pathHeight = (width) => (width < NARROW_BELOW ? HEIGHT.narrow : HEIGHT.wide);
-
-/** The room the path takes in a column of `width`, kept while its data loads. */
-export function PathRoom({ width }) {
-  return (
-    <div>
-      <div style={{ height: rem(pathHeight(width)) }} />
-      {width < NARROW_BELOW && <div className="mt-1 text-small">{"\u00a0"}<br /><span className="inline-block py-1">{"\u00a0"}</span></div>}
-    </div>
-  );
-}
-
-export function Path({ path, today, goal: givenGoal, opening = false }) {
-  const { t, i18n } = useTranslation();
-  const lang = i18n.resolvedLanguage || i18n.language;
-  const titleId = useId();
-  const clipId = useId();
-  const box = useRef(null);
-  const width = useWidth(box, FALLBACK_WIDTH);
-  const narrow = width < NARROW_BELOW;
-  const bare = width < BARE_BELOW;
-  const goal = path?.goal ?? givenGoal;
-  const day = path?.today ?? today;
+// What the page writes at each mark (`linesOf`), and the words around the line.
+function labelsOf(t, lang, { path, goal, day, narrow }) {
   const words = goalWords(t, lang, goal, day, path?.start.level);
   const now = standing(t, path);
 
@@ -136,6 +115,33 @@ export function Path({ path, today, goal: givenGoal, opening = false }) {
           : [plain(momentWords(t, mark), { strong: true }), plain(date(mark.date))];
     }
   };
+  return { words, now, date, linesOf };
+}
+
+const pathHeight = (width) => (width < NARROW_BELOW ? HEIGHT.narrow : HEIGHT.wide);
+
+/** The room the path takes in a column of `width`, kept while its data loads. */
+export function PathRoom({ width }) {
+  return (
+    <div>
+      <div style={{ height: rem(pathHeight(width)) }} />
+      {width < NARROW_BELOW && <div className="mt-1 text-small">{"\u00a0"}<br /><span className="inline-block py-1">{"\u00a0"}</span></div>}
+    </div>
+  );
+}
+
+export function Path({ path, today, goal: givenGoal, opening = false }) {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.resolvedLanguage || i18n.language;
+  const titleId = useId();
+  const clipId = useId();
+  const box = useRef(null);
+  const width = useWidth(box, FALLBACK_WIDTH);
+  const narrow = width < NARROW_BELOW;
+  const bare = width < BARE_BELOW;
+  const goal = path?.goal ?? givenGoal;
+  const day = path?.today ?? today;
+  const { words, now, date, linesOf } = useMemo(() => labelsOf(t, lang, { path, goal, day, narrow }), [t, lang, path, goal, day, narrow]);
 
   // The line is drawn piece by piece: once a day from its start, else from the
   // piece this tab showed last, so today's session adds its own.
@@ -144,7 +150,11 @@ export function Path({ path, today, goal: givenGoal, opening = false }) {
   const [drawn] = useTween([count], { from, duration: DRAW_MS });
   useEffect(() => remember("path", [count]), [count]);
 
-  const layout = width > 0 ? pathLayout(path, { width, narrow, bare, today: day, goal, textOf: linesOf }) : null;
+  // Kept while the line is drawn: a frame moves the drawing, never the places.
+  const layout = useMemo(
+    () => (width > 0 ? pathLayout(path, { width, narrow, bare, today: day, goal, textOf: linesOf }) : null),
+    [path, width, narrow, bare, day, goal, linesOf],
+  );
   const height = layout?.height ?? pathHeight(width);
 
   return (

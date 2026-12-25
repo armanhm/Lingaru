@@ -303,6 +303,18 @@ describe("Today", () => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveFocus();
   });
 
+  it.each([["compass", "Your compass"], ["days", "Your days"]])("Retry in the %s card keeps the focus in the card", async (part, name) => {
+    getHome.mockResolvedValue(homeReply({ [part]: null, failed: [part] }));
+    renderToday();
+    const card = await screen.findByRole("region", { name });
+    await userEvent.click(within(card).getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(screen.getByText("Not available right now.")).toHaveFocus());
+    getHome.mockResolvedValue(homeReply());
+    await userEvent.click(within(card).getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(screen.getByRole("heading", { name })).toHaveFocus());
+    expect(screen.queryByText("Not available right now.")).not.toBeInTheDocument();
+  });
+
   it("a part that failed on its own is never shown as a first day", async () => {
     getHome.mockResolvedValue(homeReply({ path: null, compass: null, days: null, failed: ["path", "compass", "days"] }));
     renderToday();
@@ -555,6 +567,29 @@ describe("Today after the session", () => {
     expect(getToday).toHaveBeenCalledTimes(calls + 1);
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(await sessionCard()).toBeInTheDocument();
+  });
+
+  it("a path that fails again after Retry is said again, and a later quiet success leaves the focus alone", async () => {
+    at(23, 30);
+    getHome.mockImplementation(async () => homeReply({ path: null, failed: ["path"] }));
+    renderToday();
+    await sessionCard();
+    const retry = () => userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await screen.findByRole("alert");
+    await retry();
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveFocus());
+    // The request itself fails: the page keeps what it shows and says so again.
+    getHome.mockRejectedValueOnce(new Error("down"));
+    await retry();
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveFocus());
+
+    const customize = screen.getByRole("button", { name: "Customize" });
+    customize.focus();
+    getHome.mockImplementation(async () => homeReply());
+    at(8, 0, 2);
+    fireEvent(document, new Event("visibilitychange"));
+    expect(await screen.findByRole("region", { name: "Your path" })).toBeInTheDocument();
+    expect(customize).toHaveFocus();
   });
 
   it("reads again when the page is left open past 03:00, and not before", async () => {

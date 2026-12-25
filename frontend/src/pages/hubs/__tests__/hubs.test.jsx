@@ -67,6 +67,15 @@ describe("hub pages", () => {
     view.unmount();
   });
 
+  it("a new learner is not offered what they miss most", async () => {
+    summary({ has_practised: false });
+    renderHub(PracticeHub);
+    const tile = await screen.findByRole("button", { name: /Review your practice points.*What you practise comes back here/ });
+    expect(screen.queryByText(/weakest|miss most|missed/)).not.toBeInTheDocument();
+    await userEvent.click(tile);
+    expect(startReview).toHaveBeenCalledWith("due");
+  });
+
   it("the review tile stays when the count cannot be read, and says when there is nothing to review", async () => {
     getReviewSummary.mockRejectedValue(new Error("down"));
     startReview.mockRejectedValue({ response: { status: 409 } });

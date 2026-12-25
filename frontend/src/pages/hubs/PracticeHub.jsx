@@ -9,7 +9,8 @@ import { useStartReview } from "../../hooks/useStartReview";
 /**
  * The Practice place: what it holds, as glass tiles. For a learner of French
  * one of them is always the review of the practice points: the one left open,
- * the points due with their count, or the weakest ones when nothing is due.
+ * the points due with their count, or the weakest ones when nothing is due. A
+ * learner who has not practised yet is told what will come there instead.
  * Until the count is known, or when it cannot be, the tile still starts a
  * review; when there is none to start, its line says so.
  */
@@ -34,12 +35,16 @@ export default function PracticeHub() {
 
   const openId = review?.open_review_id;
   const due = review?.due ?? 0;
-  const weakest = Boolean(review) && !openId && due === 0;
+  const weakest = Boolean(review?.has_practised) && !openId && due === 0;
+  const isNew = review?.has_practised === false && due === 0;
   const words = openId
     ? { label: t("shell.review.continue"), line: t("shell.review.line") }
     : weakest
       ? { label: t("today.extra.weakest"), line: t("shell.review.weakestLine") }
-      : { label: t("shell.review.due"), line: due > 0 ? t("shell.review.count", { count: due }) : t("shell.review.line") };
+      : {
+          label: t("shell.review.due"),
+          line: due > 0 ? t("shell.review.count", { count: due }) : t(`shell.review.${isNew ? "newLine" : "line"}`),
+        };
 
   return (
     <>

@@ -77,7 +77,8 @@
       "count_one": "{{count}} point due for review",
       "count_other": "{{count}} points due for review",
       "continue": "Continue your review",
-      "weakestLine": "A short review of what you miss most."
+      "weakestLine": "A short review of what you miss most.",
+      "newLine": "What you practise comes back here at the right time."
     },
     "places": {
       "today": "Today",

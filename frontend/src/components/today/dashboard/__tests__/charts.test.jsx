@@ -116,6 +116,10 @@ describe("Path", () => {
     expect(screen.getByText("Your TCF, 14 March")).toBeInTheDocument();
     expect(screen.getByText("NCLC 5, to confirm")).toBeInTheDocument();
     dated.unmount();
+    const passed = path(same({ date: "2026-12-10", date_passed: true }));
+    expect(screen.getByText("Your goal: confirm B1")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Add your next exam date" })).toBeInTheDocument();
+    passed.unmount();
     const reached = path(same({ reached: true }));
     expect(screen.queryByText(/confirm B1/)).not.toBeInTheDocument();
     reached.unmount();

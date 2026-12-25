@@ -221,11 +221,11 @@
           "prompt": "Pourquoi les pêcheurs rapportent-ils maintenant le plastique à terre ?",
           "options": [
             "Leurs enfants leur ont demandé de le faire.",
-            "Une coopérative leur en donne un peu d'argent.",
+            "Une coopérative les paie un peu pour cela.",
             "Ils touchent plus d'argent que pour le poisson.",
             "Une nouvelle règle du port les y oblige."
           ],
-          "correct_answer": "Une coopérative leur en donne un peu d'argent.",
+          "correct_answer": "Une coopérative les paie un peu pour cela.",
           "explanation": "La coopérative achète le plastique au kilo, mais cela « paie à peine le carburant » : on ne s'enrichit pas ainsi. Rien ne dit qu'une règle les y oblige."
         }
       ]

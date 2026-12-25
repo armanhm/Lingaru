@@ -91,8 +91,8 @@ CHANGED = "changed since it was checked, read it again and run check_exam_tcf_ba
 
 
 def content_hash(section: str, item: dict) -> str:
-    """A short fingerprint of everything a person reads before checking an item."""
-    content = [item.get(key) for key in ("title", TEXT_KEYS[section], "questions")]
+    """A short fingerprint of the id and everything a person reads before checking an item."""
+    content = [item.get(key) for key in ("bank_id", "title", TEXT_KEYS[section], "questions")]
     text = json.dumps(content, ensure_ascii=False, sort_keys=True)
     return hashlib.sha256(text.encode()).hexdigest()[:16]
 

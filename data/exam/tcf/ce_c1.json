@@ -144,11 +144,11 @@
           "options": [
             "Des solutions anciennes peuvent répondre à un problème nouveau.",
             "Les erreurs du passé devraient nous servir d'avertissement.",
-            "Les villes devraient retrouver leur aspect d'autrefois.",
+            "Il faut garder la mémoire des étés les plus chauds.",
             "Les chercheurs négligent les travaux de leurs prédécesseurs."
           ],
           "correct_answer": "Des solutions anciennes peuvent répondre à un problème nouveau.",
-          "explanation": "Toiles tendues, auvents et arcades existent depuis longtemps autour de la Méditerranée : on peut les employer contre les étés d'aujourd'hui. Il ne s'agit pas de rendre aux villes leur aspect ancien."
+          "explanation": "Toiles tendues, auvents et arcades existent depuis longtemps autour de la Méditerranée : on peut les employer contre les étés d'aujourd'hui. Il s'agit de se souvenir de ces solutions, pas des étés passés."
         }
       ]
     },

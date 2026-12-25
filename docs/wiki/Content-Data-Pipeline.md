@@ -184,11 +184,11 @@ python manage.py load_exam_tcf_bank              # load; safe to run again
 
 - **The checks are code** (`apps/exam_prep/question_bank.py`): four different choices, one right; lengths per level; a right answer that is not the only one copied from the text and does not stand out by its length; no two texts or questions that are nearly the same; French typography, no English. One problem anywhere and nothing is loaded.
 - **`checked` is false until a person has read the item.** Read with `--read` (`--section`, `--level` and `--unchecked` narrow it), run `check_exam_tcf_bank` with the ids or files you read, commit the JSON and load again. No exam draws an unchecked item, and `warm_exam_audio` makes no clip for it.
-- **A check belongs to one content.** `check_exam_tcf_bank` stores a hash of the title, text and questions in `checked_hash`. If any of them changes later, the bank is refused and the message names the item: read it again and check it again, or run the command with `--uncheck`. Do not set `checked` by hand.
+- **A check belongs to one content.** `check_exam_tcf_bank` stores a hash of the id, title, text and questions in `checked_hash`. If any of them changes later, the bank is refused and the message names the item: read it again and check it again, or run the command with `--uncheck`. Checking a whole file also approves its changed items; the command names them, so read those again. Do not set `checked` by hand.
 - **The JSON decides about the text and about `checked`.** Every load writes them again, so a change made to them in the admin is lost. Only `is_active` is left as it is: switch it off in the admin to hold an item back at once.
 - **A listening text is at most 1000 characters** (`TTS_MAX_CHARS`) and is read by one voice, so it must be clear without hearing who speaks.
 - **Bank rows never show in practice mode or in the short test.** The full test that will draw them is not switched on yet.
-- **Never reuse a `bank_id`.** To retire an item, set it to unchecked (`check_exam_tcf_bank <bank_id> --uncheck`) and load. Never delete its row in the admin: that also deletes the answers learners gave to it. An item removed from its file keeps its row, and the next load sets the row to unchecked and prints how many there were.
+- **Never reuse a `bank_id`.** To retire an item, set it to unchecked (`check_exam_tcf_bank <bank_id> --uncheck`) and load. Never delete its row in the admin: that also deletes the answers learners gave to it. An item removed from its file keeps its row, and the next load sets the row to unchecked and prints how many there were. Never delete a whole file: a load only looks at the levels it has a file for, so the rows of a deleted file would stay checked.
 
 ### Load a lesson video
 

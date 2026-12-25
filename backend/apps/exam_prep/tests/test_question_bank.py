@@ -286,6 +286,10 @@ def test_any_change_after_the_check_is_refused(change):
     assert any("changed" in p for p in validate_bank([_file({**_checked(), **change})]))
 
 
+def test_a_check_does_not_move_with_the_item_to_another_id():
+    assert content_hash("CE", _item(number=1)) != content_hash("CE", _item(number=2))
+
+
 # ---------------------------------------------------------------- how many tests it makes
 
 
@@ -501,8 +505,9 @@ def test_a_changed_item_is_checked_again_and_the_file_keeps_its_layout(bank):
     data = json.loads(path.read_text(encoding="utf-8"))
     data["items"][0]["title"] = "Un été à la mer"
     path.write_text(json.dumps(data), encoding="utf-8")
-    _check(bank, "tcf-ce-a1-001")
-    assert _checked_ids(bank) == ["ce-a1-001"]
+    assert "Changed since the last check: tcf-ce-a1-001" in _check(bank, "ce_a1")
+    assert "Changed since" not in _check(bank, "ce_a1")
+    assert _checked_ids(bank) == ["ce-a1-001", "ce-a1-002", "ce-a1-003"]
     written = path.read_text(encoding="utf-8")
     assert "été" in written
     assert written == json.dumps(json.loads(written), ensure_ascii=False, indent=2) + "\n"
@@ -512,6 +517,18 @@ def test_a_changed_item_is_checked_again_and_the_file_keeps_its_layout(bank):
 def test_an_unknown_id_or_file_checks_nothing(bank, target):
     with pytest.raises(CommandError):
         _check(bank, "tcf-ce-a1-002", target)
+    assert _checked_ids(bank) == ["ce-a1-001"]
+
+
+@pytest.mark.parametrize(
+    "data",
+    [[], {"section": "CE"}, {"section": "XX", "items": []}, {"section": "CE", "items": [{}]}],
+)
+def test_a_malformed_file_is_named_and_nothing_is_checked(bank, data):
+    (bank / "ce_a2.json").write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(CommandError, match="ce_a2.json"):
+        _check(bank, "tcf-ce-a1-002")
+    (bank / "ce_a2.json").unlink()
     assert _checked_ids(bank) == ["ce-a1-001"]
 
 

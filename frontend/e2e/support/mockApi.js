@@ -6,7 +6,9 @@
  *
  * It is strict: a call it does not know answers 501 and is kept in `unknown`,
  * which fails the test. Add the route here when a page starts to ask for more.
- * The shapes follow the backend's own answers; the learner is invented.
+ * It refuses what the backend refuses. backend/tests/test_smoke_mock.py sends the
+ * same calls to both and compares the statuses and the fields: add the new route
+ * there too. The learner is invented.
  */
 
 export const LEARNER = { username: "camille", password: "a-made-up-password" };
@@ -33,20 +35,33 @@ const USER = {
   timezone: "UTC",
   tcf_target_nclc: null,
   tcf_exam_date: null,
+  correct_chat_messages: true,
   telegram_id: null,
   date_joined: "2026-01-05T14:00:00Z",
   is_staff: false,
   has_password: true,
 };
 
-const WORDS = [
-  { id: 1, french: "maison", english: "house", part_of_speech: "noun", gender: "f", pronunciation: "", example: "" },
-  { id: 2, french: "livre", english: "book", part_of_speech: "noun", gender: "m", pronunciation: "", example: "" },
-  { id: 3, french: "jardin", english: "garden", part_of_speech: "noun", gender: "m", pronunciation: "", example: "" },
-];
+const word = (id, french, english, gender) => ({
+  id,
+  french,
+  english,
+  pronunciation: "",
+  example_sentence: "",
+  gender,
+  part_of_speech: "noun",
+  audio_url: null,
+});
+const WORDS = [word(1, "maison", "house", "f"), word(2, "livre", "book", "m"), word(3, "jardin", "garden", "m")];
 
-// "parler" in the present, by the subject the drill asks for.
+const GAMES = ["word_scramble", "match_pairs", "gender_snap", "speed_round", "missing_letter", "listening_challenge"];
+
+// The one verb and tense the drill has, by subject.
 const PARLER = { je: "parle", tu: "parles", "il/elle": "parle", nous: "parlons", vous: "parlez", "ils/elles": "parlent" };
+
+const CHAT_MODE = /^(conversation|grammar_correction|grammar_explanation|roleplay_\w+)$/;
+// The one mistake the made-up check finds.
+const MISTAKE = { original: "Je achète", corrected: "J'achète", reason: "Je devient j' devant une voyelle." };
 
 const REVIEW = { due: 6, next_due_at: null, has_practised: true, open_review_id: null };
 
@@ -134,6 +149,12 @@ const homeBoard = (now) => ({
 
 const ok = (body, status = 200) => ({ status, body });
 const refuse = (status, detail) => ({ status, body: { detail } });
+const invalid = (field, message) => ({ status: 400, body: { [field]: [message] } });
+const blank = (value) => typeof value !== "string" || !value.trim();
+const pick = (from, keys) => Object.fromEntries(keys.map((key) => [key, from[key]]));
+
+const NOTE_LIST = ["id", "title", "kind", "tags", "language", "is_favorite", "is_public", "updated_at"];
+const CHAT = ["id", "title", "context", "created_at"];
 const PUBLIC = new Set(["/users/login/", "/users/token/refresh/"]);
 
 /** `now` is the date the made-up days are counted from. */
@@ -156,9 +177,32 @@ export function createMockApi({ now = new Date() } = {}) {
   };
   newSession();
 
-  const chatPage = (chat) => ({ ...chat, message_count: chat.messages.length, has_more: false, next_before: null });
+  const at = now.toISOString();
+  const addMessage = (chat, role, content, more) => {
+    const message = {
+      id: (messageId += 1),
+      role,
+      content,
+      blocks: [],
+      provider: "",
+      tokens_used: 0,
+      corrections: [],
+      correction_status: "",
+      created_at: at,
+      ...more,
+    };
+    chat.messages.push(message);
+    return message;
+  };
   const noteById = (id) => notes.find((note) => String(note.id) === id);
-  const saveNote = (note, body) => Object.assign(note, body, { updated_at: now.toISOString() });
+  // A title is needed and never blank; a PATCH may leave it out.
+  const saveNote = (note, body, status) => {
+    if (body.title === undefined && status === 201) return invalid("title", "This field is required.");
+    if (body.title !== undefined && blank(body.title)) return invalid("title", "This field may not be blank.");
+    Object.assign(note, body, { title: (body.title ?? note.title).trim(), updated_at: at });
+    if (status === 201) notes.push(note);
+    return ok(note, status);
+  };
 
   // [method, path, answer({ body, params })]; the groups of a RegExp are `params`.
   const routes = [
@@ -178,55 +222,84 @@ export function createMockApi({ now = new Date() } = {}) {
 
     ["GET", "/memory/notes/", () => ok([])],
     ["GET", "/assistant/conversations/", () =>
-      ok({ count: chats.length, results: chats.map(({ id, title, context, messages }) => ({ id, title, context, message_count: messages.length })) })],
+      ok({
+        count: chats.length,
+        next: null,
+        previous: null,
+        results: chats.map((chat) => ({ ...pick(chat, CHAT), message_count: chat.messages.length })),
+      })],
     ["GET", /^\/assistant\/conversations\/(\d+)\/$/, ({ params: [id] }) => {
       const chat = chats.find((c) => String(c.id) === id);
-      return chat ? ok(chatPage(chat)) : refuse(404, "Not found.");
+      return chat ? ok({ ...chat, has_more: false, next_before: null }) : refuse(404, "Not found.");
     }],
     ["POST", "/assistant/chat/", ({ body }) => {
+      if (blank(body.message)) return invalid("message", "This field may not be blank.");
+      if (!CHAT_MODE.test(body.mode ?? "conversation")) return invalid("mode", `"${body.mode}" is not a valid choice.`);
       let chat = chats.find((c) => c.id === body.conversation_id);
+      if (!chat && body.conversation_id) return refuse(404, "Conversation not found.");
       if (!chat) {
-        chat = { id: chats.length + 1, title: body.message.slice(0, 40), context: body.mode, messages: [] };
+        chat = { id: chats.length + 1, title: body.message.slice(0, 50), context: null, created_at: at, messages: [] };
         chats.unshift(chat);
       }
-      const reply = `Tu as écrit : « ${body.message} » Très bien !`;
-      const mine = { id: (messageId += 1), role: "user", content: body.message, correction_status: "", corrections: [] };
-      chat.messages.push(mine, { id: (messageId += 1), role: "assistant", content: reply });
+      // Three words or more are checked in the background.
+      const checked = body.check_mistakes !== false && body.message.trim().split(/\s+/).length >= 3;
+      const mine = addMessage(chat, "user", body.message, { correction_status: checked ? "pending" : "" });
+      const reply = addMessage(chat, "assistant", `Tu as écrit : « ${body.message} » Très bien !`, { provider: "mock", tokens_used: 25 });
       return ok({
-        reply,
-        blocks: [],
-        provider: "mock",
-        rag_used: false,
-        memory_saved: null,
+        reply: reply.content,
+        blocks: reply.blocks,
         conversation_id: chat.id,
+        provider: reply.provider,
+        tokens_used: reply.tokens_used,
+        rag_used: false,
         user_message_id: mine.id,
-        corrections_pending: false,
+        corrections_pending: checked,
       });
     }],
+    // The check is done by the time the page asks.
+    ["GET", /^\/assistant\/messages\/(\d+)\/corrections\/$/, ({ params: [id] }) => {
+      const mine = chats.flatMap((chat) => chat.messages).find((m) => m.role === "user" && String(m.id) === id);
+      if (!mine) return refuse(404, "Not found.");
+      if (mine.correction_status === "pending") {
+        mine.correction_status = "done";
+        if (mine.content.includes(MISTAKE.original)) mine.corrections = [{ id: `c${id}`, ...MISTAKE }];
+      }
+      return ok({ status: mine.correction_status, corrections: mine.corrections });
+    }],
 
-    ["GET", "/my-notes/", () => ok(notes.map(({ body_markdown, ...note }) => ({ ...note, body_preview: body_markdown.slice(0, 140) })))],
+    ["GET", "/my-notes/", () =>
+      ok(notes.map((note) => ({ ...pick(note, NOTE_LIST), body_preview: note.body_markdown.slice(0, 140) })))],
     ["POST", "/my-notes/", ({ body }) => {
-      const note = saveNote({ id: notes.length + 1, created_at: now.toISOString() }, body);
-      notes.push(note);
-      return ok(note, 201);
+      const empty = { kind: "freeform", body_markdown: "", tags: [], language: "fr", is_favorite: false, is_public: false };
+      return saveNote({ id: notes.length + 1, title: "", ...empty, created_at: at }, body, 201);
     }],
     ["GET", /^\/my-notes\/(\d+)\/$/, ({ params: [id] }) => (noteById(id) ? ok(noteById(id)) : refuse(404, "Not found."))],
     ["PATCH", /^\/my-notes\/(\d+)\/$/, ({ params: [id], body }) =>
-      noteById(id) ? ok(saveNote(noteById(id), body)) : refuse(404, "Not found.")],
+      noteById(id) ? saveNote(noteById(id), body, 200) : refuse(404, "Not found.")],
 
     ["GET", "/agents/", () => ok([])],
     ["GET", "/content/vocabulary/random/", () => ok(WORDS)],
     ["GET", "/gamification/mini-game/results/", () => ok({ results: gameResults })],
-    ["POST", "/gamification/mini-game/score/", ({ body: { game, score, total } }) => {
-      gameResults[game] = { score, total, moves: null, played_at: now.toISOString() };
-      return ok({ xp_earned: score * 2, total_xp: 100 + score * 2 });
+    ["POST", "/gamification/mini-game/score/", ({ body: { game, score, total, moves = null } }) => {
+      if (!GAMES.includes(game)) return refuse(400, "Invalid game.");
+      if (!Number.isInteger(score) || !Number.isInteger(total) || score < 0 || total < 1) return refuse(400, "Invalid score.");
+      gameResults[game] = { score: Math.min(score, total), total, moves, played_at: at };
+      return ok(score > 0 ? { xp_earned: score * 2, total_xp: 100 + score * 2 } : { xp_earned: 0 });
     }],
-    ["POST", "/progress/mistakes/", ({ body }) => ok({ saved: body.mistakes.length }, 201)],
+    ["POST", "/progress/mistakes/", ({ body }) => {
+      if (!GAMES.includes(body.source)) return invalid("source", `"${body.source}" is not a valid choice.`);
+      if (!body.mistakes?.length) return invalid("mistakes", "This field is required.");
+      return ok({ saved: body.mistakes.length }, 201);
+    }],
 
-    ["GET", "/progress/conjugation/verbs/", () => ok({ verbs: ["parler"], tenses: ["présent"] })],
-    ["POST", "/progress/conjugation/check/", ({ body }) => {
-      const right = PARLER[body.subject];
-      return ok({ is_correct: body.answer === right, correct_answer: right, explanation: "" });
+    ["GET", "/progress/conjugation/verbs/", () => ok({ verbs: ["parler"], tenses: ["present"] })],
+    ["POST", "/progress/conjugation/check/", ({ body: { verb, tense, subject, answer: given } }) => {
+      if ([verb, tense, subject, given].some(blank)) {
+        return refuse(400, "verb, tense, subject, and answer are all required.");
+      }
+      const right = verb === "parler" && tense === "present" && PARLER[subject];
+      if (!right) return refuse(404, "No conjugation data found for this combination.");
+      return ok({ is_correct: given.trim() === right, correct_answer: right, explanation: "" });
     }],
   ];
 

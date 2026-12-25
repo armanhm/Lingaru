@@ -33,19 +33,23 @@ test.describe("signed out", () => {
   });
 });
 
-test("a chat message gets its reply, and both are there after a reload", async ({ page }) => {
+test("a chat message gets its reply and its correction, and all are there after a reload", async ({ page }) => {
   await page.goto("/ask");
   await page.getByRole("main").getByRole("link", { name: /^Assistant/ }).click();
-  await page.getByLabel("Your message").fill("Bonjour, je suis Camille.");
+  await page.getByLabel("Your message").fill("Je achète des pommes.");
   await page.getByRole("button", { name: "Send", exact: true }).click();
 
   const thread = page.getByRole("main");
-  const reply = thread.getByText("Tu as écrit : « Bonjour, je suis Camille. » Très bien !");
+  const reply = thread.getByText("Tu as écrit : « Je achète des pommes. » Très bien !");
+  const correction = thread.getByText("J'achète", { exact: true });
   await expect(reply).toBeVisible();
   await expect(page.getByLabel("Your message")).toHaveValue("");
+  // The page asks for the correction a little later.
+  await expect(correction).toBeVisible();
 
   await page.reload();
   await expect(reply).toBeVisible();
+  await expect(correction).toBeVisible();
 });
 
 test("a note saves itself and is there when it is opened again", async ({ page }) => {

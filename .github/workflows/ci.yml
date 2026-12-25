@@ -93,6 +93,9 @@ jobs:
               # the hashes in the nginx security headers.
               frontend/index.html)
                 frontend=true; backend=true ;;
+              # A backend test compares the smoke tests' made-up API with the real one.
+              frontend/e2e/support/mockApi.js)
+                frontend=true; backend=true ;;
               frontend/*)
                 frontend=true ;;
               nginx/*)

@@ -5,6 +5,8 @@ export { expect };
 
 // A fixed midday instant (the config's time zone is UTC), as in visual.spec.js.
 const NOW = new Date("2026-06-15T12:00:00Z");
+// A page that has asked for nothing this long has come to rest.
+const QUIET_MS = 500;
 const FONTS = new Set(["fonts.googleapis.com", "fonts.gstatic.com"]);
 
 /*
@@ -34,6 +36,10 @@ export const test = base.extend({
   page: async ({ page, api, baseURL }, provide) => {
     const elsewhere = [];
     const errors = [];
+    let lastRequest = Date.now();
+    page.on("request", () => {
+      lastRequest = Date.now();
+    });
     page.on("pageerror", (error) => errors.push(error.message));
     await page.route((url) => url.origin !== baseURL, (route) => {
       const url = new URL(route.request().url());
@@ -54,6 +60,8 @@ export const test = base.extend({
 
     await provide(page);
 
+    // What the last step set off still counts.
+    await expect.poll(() => Date.now() - lastRequest, { message: "the page comes to rest" }).toBeGreaterThan(QUIET_MS);
     expect(api.unknown, "calls without a mock in e2e/support/mockApi.js").toEqual([]);
     expect(elsewhere, "requests to other sites").toEqual([]);
     expect(errors, "uncaught errors in the page").toEqual([]);

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useLayoutEffect } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Trans, useTranslation } from "react-i18next";
 import ReactMarkdown from "react-markdown";
@@ -132,8 +132,10 @@ export default function AgentRun() {
     setConversationId(null);
   }
 
-  // Load agent + start a fresh conversation + load past runs
-  useEffect(() => {
+  // Load agent + start a fresh conversation + load past runs. A layout effect:
+  // the run counter moves in the same commit that empties the page, so a reply
+  // to the old agent cannot land in the new thread.
+  useLayoutEffect(() => {
     let cancelled = false;
     runRef.current += 1;
 

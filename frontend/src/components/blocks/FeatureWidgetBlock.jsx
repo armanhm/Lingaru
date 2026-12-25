@@ -86,9 +86,12 @@ function NewsWidget({ config, title }) {
   const loading = settled !== topic;
 
   useEffect(() => {
+    // An answer for a topic no longer shown changes nothing.
+    let alive = true;
     client
       .get("/news/", { params: { topic: topic || undefined, page: 1 } })
       .then((res) => {
+        if (!alive) return;
         // /api/news/ ships the list inside a paginator wrapper:
         //   { count, next, previous, results: { articles: [...], topics: [...] } }
         // Be defensive in case the wrapper changes, fall back to flat shapes.
@@ -100,8 +103,9 @@ function NewsWidget({ config, title }) {
           [];
         setArticle(Array.isArray(list) ? list[0] || null : null);
       })
-      .catch(() => setArticle(null))
-      .finally(() => setSettled(topic));
+      .catch(() => alive && setArticle(null))
+      .finally(() => alive && setSettled(topic));
+    return () => { alive = false; };
   }, [topic]);
 
   return (

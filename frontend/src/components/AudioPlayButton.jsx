@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback, useEffect } from "react";
+import { useState, useRef, useCallback, useLayoutEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { generateTTS } from "../api/media";
 import { splitForTts } from "../lib/splitForTts";
@@ -28,8 +28,9 @@ export default function AudioPlayButton({ text, lang, label: labelProp, size = "
     setState("idle");
   }
 
-  // Reset cache whenever the text or its language changes
-  useEffect(() => {
+  // Reset cache whenever the text or its language changes. A layout effect: the
+  // old run ends in the same commit, before its audio can land on the new text.
+  useLayoutEffect(() => {
     runRef.current += 1;
     if (audioRef.current) {
       audioRef.current.pause();

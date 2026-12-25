@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { useLayoutEffect, useState } from "react";
+import { createRoot } from "react-dom/client";
 import userEvent from "@testing-library/user-event";
 import { render, screen, waitFor } from "@testing-library/react";
 import AudioPlayButton from "../AudioPlayButton";
@@ -117,5 +119,48 @@ describe("AudioPlayButton", () => {
     await screen.findByRole("button", { name: "Stop audio" });
     rerender(<AudioPlayButton text="Un autre texte." label="Listen" />);
     expect(screen.getByRole("button", { name: "Listen" })).toBeInTheDocument();
+  });
+
+  // The old text's audio answers after the new text is on screen but before
+  // React's passive effects run. No act() here: it would run them at once.
+  it("does not stick on Stop audio when the old text's audio lands as the text changes", async () => {
+    let arrive;
+    generateTTS.mockImplementationOnce(() => new Promise((resolve) => (arrive = resolve)));
+    function Landing({ text }) {
+      useLayoutEffect(() => {
+        if (text === "Deux.") arrive({ data: { audio_url: "http://x/un.mp3" } });
+      }, [text]);
+      return null;
+    }
+    let change;
+    function Page() {
+      const [text, setText] = useState("Un.");
+      change = setText;
+      return (
+        <>
+          <AudioPlayButton text={text} label="Listen" />
+          <Landing text={text} />
+        </>
+      );
+    }
+    const host = document.body.appendChild(document.createElement("div"));
+    const wasActing = globalThis.IS_REACT_ACT_ENVIRONMENT;
+    globalThis.IS_REACT_ACT_ENVIRONMENT = false;
+    const root = createRoot(host);
+    try {
+      root.render(<Page />);
+      const settle = () => new Promise((resolve) => setTimeout(resolve, 30));
+      await settle();
+      host.querySelector("button").click();
+      await settle();
+      change("Deux.");
+      await settle();
+      expect(host.querySelector("button").getAttribute("aria-label")).toBe("Listen");
+      expect(played).toHaveLength(0);
+    } finally {
+      root.unmount();
+      host.remove();
+      globalThis.IS_REACT_ACT_ENVIRONMENT = wasActing;
+    }
   });
 });

@@ -285,4 +285,19 @@ describe("chat widgets: the next round", () => {
     next({ data: { results: { articles: [{ id: 2, title: "Au musée" }] } } });
     expect(await screen.findByText("Au musée")).toBeTruthy();
   });
+
+  it("news widget: a late answer for the old topic changes nothing", async () => {
+    const old = held(api.get);
+    const next = held(api.get);
+    const block = (topic) => <MemoryRouter><FeatureWidgetBlock block={{ widget: "news", config: { topic } }} /></MemoryRouter>;
+    const { rerender } = render(block("sports"));
+    rerender(block("culture"));
+    next({ data: { results: { articles: [{ id: 2, title: "Au musée" }] } } });
+    expect(await screen.findByText("Au musée")).toBeTruthy();
+    old({ data: { results: { articles: [{ id: 1, title: "Du sport" }] } } });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(screen.queryByText("Chargement…")).toBeNull();
+    expect(screen.getByText("Au musée")).toBeTruthy();
+    expect(screen.queryByText("Du sport")).toBeNull();
+  });
 });

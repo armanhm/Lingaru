@@ -1,6 +1,5 @@
 import logging
 
-from django.db import transaction
 from django.db.models import Count
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
@@ -85,10 +84,7 @@ class DocumentDeleteView(generics.DestroyAPIView):
         return Document.objects.filter(user=self.request.user)
 
     def perform_destroy(self, instance):
-        with transaction.atomic():
-            leftover_files.plan([instance.file.name])
-            instance.delete()
-            leftover_files.remove_after_commit()
+        leftover_files.delete_with_files(Document.objects.filter(pk=instance.pk))
 
 
 class DocumentChunkListView(generics.ListAPIView):

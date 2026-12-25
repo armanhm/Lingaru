@@ -1,5 +1,7 @@
 from django.contrib import admin
 
+from apps.users.admin_files import DeletesFiles
+
 from .models import Conversation, ImageQuery, Message
 
 
@@ -27,7 +29,7 @@ class MessageAdmin(admin.ModelAdmin):
 
 
 @admin.register(ImageQuery)
-class ImageQueryAdmin(admin.ModelAdmin):
+class ImageQueryAdmin(DeletesFiles, admin.ModelAdmin):
     list_display = ("id", "user", "question", "created_at")
     list_filter = ("created_at",)
     raw_id_fields = ("user", "conversation")

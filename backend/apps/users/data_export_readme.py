@@ -28,6 +28,11 @@ TEXT = {
             "values of the app. Recordings are kept for a limited time, so older ones are gone. "
             "A deleted recording has no file in practice.json."
         ),
+        "read_aloud": (
+            "Also not in it: the audio of texts that were read aloud, and the text that was read. "
+            "Lingaru keeps both without a link to you, so it cannot tell which were yours. They "
+            "stay when you delete your account, until nobody has played them for a while."
+        ),
         "private": "This file is private. Keep it in a safe place.",
         "areas": {
             "words": "your flashcards, when each comes back, and every answer you gave",
@@ -68,6 +73,12 @@ TEXT = {
             "techniques de l'application. Les enregistrements sont gardés un temps limité : les "
             "plus anciens ne sont plus là. Un enregistrement supprimé n'a pas de fichier dans "
             "practice.json."
+        ),
+        "read_aloud": (
+            "Il n'y a pas non plus l'audio des textes lus à voix haute, ni le texte qui a été lu. "
+            "Lingaru garde les deux sans lien avec toi et ne peut donc pas savoir lesquels "
+            "viennent de toi. Ils restent si tu supprimes ton compte, jusqu'à ce que personne ne "
+            "les ait écoutés depuis un moment."
         ),
         "private": "Ce fichier est privé. Garde-le en lieu sûr.",
         "areas": {
@@ -114,6 +125,6 @@ def readme(
     ]
     if missing:
         lines += [t["missing"], "", *(f"- {path}" for path in missing), ""]
-    lines += [t["not_in"], "", t["not_in_text"], "", t["private"], ""]
+    lines += [t["not_in"], "", t["not_in_text"], "", t["read_aloud"], "", t["private"], ""]
     # Windows line ends: Notepad on an old system shows one long line otherwise.
     return "\r\n".join(lines)

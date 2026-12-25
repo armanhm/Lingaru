@@ -126,6 +126,29 @@ def test_a_missing_file_is_named_in_the_readme_and_breaks_nothing(ada):
     assert any(name.startswith("files/pictures/") for name in files)
 
 
+def test_an_export_that_breaks_off_is_no_whole_zip_and_is_reported(ada, caplog, monkeypatch):
+    """The page looks for the end of the ZIP before it saves it (wholeZip.js)."""
+
+    def broken(*args):
+        raise RuntimeError("words of ada")
+
+    monkeypatch.setattr("apps.users.data_export._learner_files", broken)
+    sent = b""
+    with pytest.raises(RuntimeError):
+        for piece in ask(ada).streaming_content:
+            sent += piece
+    assert sent
+    assert not zipfile.is_zipfile(io.BytesIO(sent))
+    ours = [r.getMessage() for r in caplog.records if r.name == "apps.users.data_export"]
+    assert ours == [f"Export of account {ada.pk} broke off: RuntimeError"]
+
+
+def test_the_readme_says_that_read_aloud_text_stays(course):
+    for language, words in (("en", "the text that was read"), ("fr", "le texte qui a été lu")):
+        learner = full_learner(course, f"reader-{language}", ui_language=language)
+        assert words in unzip(ask(learner))["README.txt"].decode()
+
+
 def test_the_readme_is_in_the_learners_language(course):
     french = full_learner(course, "zoe", ui_language="fr")
     unset = full_learner(course, "max")

@@ -161,9 +161,15 @@ def _pieces(name: str) -> Iterator[bytes]:
 
 def export_zip(user, language: str, now: datetime) -> Iterator[bytes]:
     """The ZIP's bytes. The README comes last, when it is known what could not be read."""
-    for data in _zip(user.pk, language, now):
-        heartbeat.beat()
-        yield data
+    try:
+        for data in _zip(user.pk, language, now):
+            heartbeat.beat()
+            yield data
+    except Exception as exc:
+        # The answer has begun, so it cannot become an error any more: the page sees
+        # that the end of the ZIP is missing. The type only: a message can hold words.
+        logger.error("Export of account %d broke off: %s", user.pk, type(exc).__name__)
+        raise
     logger.info("Export of account %d finished", user.pk)
 
 

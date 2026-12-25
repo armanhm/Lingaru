@@ -15,6 +15,7 @@ from itertools import batched
 from django.apps import apps
 from django.core.files.storage import default_storage
 from django.db import DatabaseError, transaction
+from django.db.models import FileField, QuerySet
 from django.utils import timezone
 
 from config import heartbeat
@@ -40,6 +41,17 @@ def remove_after_commit() -> None:
     transaction.on_commit(_remove_calmly)
 
 
+def delete_with_files(rows: QuerySet) -> None:
+    """Delete the rows, and after the commit their files."""
+    model = rows.model
+    fields = [field.name for field in model._meta.fields if isinstance(field, FileField)]
+    with transaction.atomic():
+        found = list(rows.values_list("pk", *fields))
+        plan(name for _, *names in found for name in names)
+        model._base_manager.filter(pk__in=[pk for pk, *_ in found]).delete()
+        remove_after_commit()
+
+
 def _remove_calmly() -> None:
     """The rows are gone and that stands, whatever happens to the files now."""
     try:
@@ -48,28 +60,44 @@ def _remove_calmly() -> None:
         logger.error("Removing leftover files stopped: %s", type(exc).__name__)
 
 
-def orphans(folder: str = "") -> Iterable[str]:
-    """Files in the learners' folders that no row points at, a day old or more: left by a
-    version of the app that deleted rows only. A younger one may be on its way to its row."""
-    if not folder:
-        for table in FILE_TABLES:
-            for field in table.files:
-                yield from orphans(apps.get_model(table.model)._meta.get_field(field).upload_to)
-        return
-    folder = folder.strip("/")
+def orphans() -> tuple[list[str], list[str]]:
+    """Files in the learners' folders that no row points at, and the folders to doubt.
+
+    Such a file was left by a version of the app that deleted rows only. It is a day old
+    or more: a younger one may be on its way to its row. When the database knows not one
+    file of a folder it is probably not the database these files belong to.
+    """
+    found: list[str] = []
+    doubtful: list[str] = []
+    for table in FILE_TABLES:
+        for field in table.files:
+            folder = apps.get_model(table.model)._meta.get_field(field).upload_to.strip("/")
+            names, any_used = _orphans_in(folder)
+            found += names
+            if names and not any_used:
+                doubtful.append(folder)
+    return found, doubtful
+
+
+def _orphans_in(folder: str) -> tuple[list[str], bool]:
+    """The folder's files without a row, and whether any file in it has one."""
     old = timezone.now() - timedelta(days=1)
     try:
         there = default_storage.listdir(folder)[1]
     except FileNotFoundError:
-        return
+        return [], False
+    found: list[str] = []
+    any_used = False
     for some in batched(sorted(there), BATCH):
         names = [f"{folder}/{name}" for name in some]
         used = _still_used(names)
-        yield from (
+        any_used = any_used or bool(used)
+        found += [
             name
             for name in names
             if name not in used and default_storage.get_modified_time(name) < old
-        )
+        ]
+    return found, any_used
 
 
 def _still_used(names: list[str]) -> set[str]:

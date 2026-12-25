@@ -24,6 +24,7 @@ from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from apps.assistant.models import Conversation, Message
+from apps.core.sessions.builder import learner_ai_used, take_learner_ai_call
 from apps.core.uploads import create_with_file
 from apps.documents.models import Document, DocumentChunk
 from apps.documents.tasks import process_document_task
@@ -169,7 +170,11 @@ def test_every_session_and_token_ends_at_once(ada, ben):
     here.post(URL, {"password": DEFAULT_PASSWORD})
 
     for client in (here, elsewhere):
-        assert client.get("/api/users/me/").status_code == 401
+        refused = client.get("/api/users/me/")
+        # The app says "your account is deleted" on this code only (DeleteAccount.jsx).
+        assert (refused.status_code, refused.json()["code"]) == (401, "user_not_found")
+        late = client.post(URL, {"password": DEFAULT_PASSWORD})
+        assert (late.status_code, late.json()["code"]) == (401, "user_not_found")
         again = APIClient().post("/api/users/token/refresh/", {"refresh": client.refresh_token})
         assert again.status_code == 401
     login = APIClient().post("/api/users/login/", {"username": "ada", "password": DEFAULT_PASSWORD})
@@ -185,6 +190,27 @@ def test_cached_values_of_the_learner_go(ada, ben):
     delete_account(ada.pk)
     assert [cache.get(key) for key in context_cache_keys(ada.pk)] == [None] * 3
     assert [cache.get(key) for key in context_cache_keys(ben.pk)] == ["about them"] * 3
+
+
+def test_the_request_counts_and_the_days_ai_call_go(ada, ben):
+    """Left by the app itself, so a changed key name does not go unnoticed."""
+    today = timezone.now().date()
+    days = [today - timedelta(days=1), today]
+    for user in (ada, ben):
+        client = signed_in(user)
+        assert client.get("/api/users/me/export/").status_code == 200
+        assert client.post(URL, {"password": "no"}).status_code == 400
+        for day in days:
+            assert take_learner_ai_call(user, day)
+    scopes = ("account_export", "account_delete")
+    assert all(cache.get(f"throttle_{scope}_{ada.pk}") for scope in scopes)
+
+    assert signed_in(ada).post(URL, {"password": DEFAULT_PASSWORD}).status_code == 204
+
+    assert [cache.get(f"throttle_{scope}_{ada.pk}") for scope in scopes] == [None, None]
+    assert all(cache.get(f"throttle_{scope}_{ben.pk}") for scope in scopes)
+    assert [learner_ai_used(ada, day) for day in days] == [False, False]
+    assert [learner_ai_used(ben, day) for day in days] == [True, True]
 
 
 def test_a_cache_that_is_down_does_not_stop_it(ada, monkeypatch):

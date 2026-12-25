@@ -238,7 +238,9 @@ class SessionStartView(APIView):
                 "cefr_level": level,
                 "mode": mode,
                 "time_limit_seconds": total_time,
-                "exercises": ExerciseDetailSerializer(exercises, many=True).data,
+                "exercises": ExerciseDetailSerializer(
+                    exercises, many=True, context={"session_id": session.id}
+                ).data,
             },
             status=status.HTTP_201_CREATED,
         )
@@ -331,7 +333,7 @@ def _exam_body(session, exercises, audio_urls):
         "exercises": (
             writing_payload(exercises)
             if session.section == "EE"
-            else exam_payload(exercises, session.drawn, audio_urls)
+            else exam_payload(session.id, exercises, session.drawn, audio_urls)
         ),
     }
 

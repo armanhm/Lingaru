@@ -200,7 +200,7 @@ def test_complete_counts_unanswered_as_wrong_and_returns_review(client, session)
     assert review[0]["correct_answer"] == "a"
     assert review[0]["explanation"] == "because 0"
     assert review[0]["prompt"] == "Q0"
-    assert review[0]["options"] == ["a", "b", "c"]
+    assert sorted(review[0]["options"]) == ["a", "b", "c"]
     for row in review[2:]:
         assert row["user_answer"] == ""
         assert row["is_correct"] is False

@@ -2,7 +2,9 @@
  * The flashcards a day to expect in the second and third month, by how sure the
  * learner wants to be (`srs_target`) and the new words a day, rounded to five.
  * From a simulation with the server's own schedule and day rules, at most 60
- * cards a day (docs/specs/progress-srs.md, "The flashcards page"). Without new
+ * cards a day (docs/specs/progress-srs.md, "The flashcards page"). At 60 the day
+ * is full and brings fewer new words than chosen, which is why 10 and 20 can show
+ * the same number; the hint in Settings says so. Without new
  * words the work depends on the words met so far, so there is no number.
  */
 const CARDS_A_DAY = {

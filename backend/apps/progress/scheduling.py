@@ -2,7 +2,7 @@
 
 The model gives each word a stability (the days until the chance to remember it has fallen
 to 90%) and a difficulty (1 to 10). An answer moves both, and the next review is the day the
-chance falls to the learner's target. The weights are the library's own, trained on many
+chance falls to the learner's target; a forgotten word comes back the next day. The weights are the library's own, trained on many
 people's reviews; nothing here is tuned to one learner yet.
 
 Everything is counted in whole session days, so the library gets no steps in minutes and
@@ -58,7 +58,11 @@ def review(memory: Memory | None, rating: str, day: date, *, target: int, seed: 
         card = _card(memory)
         predicted = recall(memory, day)
     card, _ = _scheduler(target).review_card(card, _RATINGS[rating], _moment(day))
-    days = _spread_out((card.due - _moment(day)).days, f"{seed}:{day.isoformat()}")
+    if rating == "again":
+        # Ours, not the model's: it would leave a word known for a year for days more.
+        days = 1
+    else:
+        days = _spread_out((card.due - _moment(day)).days, f"{seed}:{day.isoformat()}")
     return Answered(
         memory=Memory(card.stability, card.difficulty, day),
         due_day=day + timedelta(days=days),

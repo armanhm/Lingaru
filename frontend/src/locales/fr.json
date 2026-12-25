@@ -705,7 +705,7 @@
       "rows": {
         "srs_new_per_day": {
           "label": "Nouveaux mots par jour",
-          "hint": "Les cartes à revoir passent d'abord, puis tes nouveaux mots, avec 60 cartes par jour au plus. À côté de chaque choix, ici et plus bas : le nombre de cartes par jour à prévoir après un mois ou deux.",
+          "hint": "Les cartes à revoir passent d'abord, puis tes nouveaux mots, avec 60 cartes par jour au plus. Une journée pleine peut donc apporter moins de nouveaux mots que le nombre choisi. À côté de chaque choix, ici et plus bas : le nombre de cartes par jour à prévoir après un mois ou deux.",
           "options": {
             "0": "Aucun",
             "5": "5 mots",
@@ -725,7 +725,7 @@
           },
           "reviews": {
             "85": "le moins de révisions",
-            "90": "plus de révisions",
+            "90": "davantage de révisions",
             "95": "le plus de révisions"
           }
         },

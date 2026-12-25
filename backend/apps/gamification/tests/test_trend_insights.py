@@ -64,7 +64,7 @@ def test_srs_insight_says_what_today_holds_without_a_warning():
 def test_srs_insight_celebrates_mastered_cards():
     one = srs_insight(due=0, mastered=1)
     assert one["type"] == "great"
-    assert "1 SRS card mastered" in one["text"]
+    assert "1 SRS card mastered (likely to be remembered for 3 weeks or more)" in one["text"]
     assert "2 SRS cards mastered" in srs_insight(due=0, mastered=2)["text"]
 
 

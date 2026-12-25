@@ -48,7 +48,7 @@ def test_every_answer_is_the_librarys(run, target):
 
         assert answer.memory == Memory(card.stability, card.difficulty, day)
         assert answer.predicted == expected
-        interval = (card.due - _moment(day)).days
+        interval = 1 if rating == "again" else (card.due - _moment(day)).days
         assert abs(_days(answer, day) - interval) <= spread(interval)
         assert 1 <= _days(answer, day) <= MAX_INTERVAL_DAYS
         memory, day = answer.memory, answer.due_day
@@ -60,10 +60,25 @@ def test_the_first_answers_of_a_word():
     assert first == {"again": 1, "hard": 1, "good": 2}
 
 
-def test_a_lapse_comes_back_soon_and_a_known_word_goes_far():
+def test_a_known_word_goes_far():
     memory = Memory(stability=60.0, difficulty=5.0, day=DAY - timedelta(days=60))
     days = {r: _days(review(memory, r, DAY, target=90, seed="7"), DAY) for r in RATINGS}
-    assert days["again"] < 10 < 60 < days["hard"] < days["good"]
+    assert days["again"] == 1 and 60 < days["hard"] < days["good"]
+
+
+@pytest.mark.parametrize("target", [85, 90, 95])
+@pytest.mark.parametrize("known", [10, 21, 60, 365])
+def test_a_forgotten_word_comes_back_the_next_day_however_long_it_was_known(known, target):
+    memory = Memory(stability=float(known), difficulty=5.0, day=DAY - timedelta(days=known))
+    answers = [review(memory, "again", DAY, target=target, seed=str(card)) for card in range(50)]
+    assert {a.due_day for a in answers} == {DAY + timedelta(days=1)}
+
+    # What is left of the word stays in its memory, so once known again it soon goes further.
+    lapsed, _ = _library(target).review_card(_card(memory), Rating.Again, _moment(DAY))
+    assert answers[0].memory == Memory(lapsed.stability, lapsed.difficulty, DAY)
+    back = answers[0].due_day
+    again = review(answers[0].memory, "good", back, target=target, seed="7")
+    assert again.memory.stability > lapsed.stability
 
 
 def test_surer_means_sooner():

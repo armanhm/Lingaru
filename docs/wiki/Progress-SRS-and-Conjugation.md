@@ -45,8 +45,8 @@ A model of memory, FSRS, from the `fsrs` package with its default weights. Each 
 |------|------|
 | Rating | Again, hard or good. An old page's `quality`: 0 to 2 again, 3 hard, 4 and 5 good. |
 | Memory | The model moves stability and difficulty, counting whole session days since the last counted answer. |
-| Next review | The day the chance falls to the learner's target (`srs_target`: 85, 90 or 95%), 1 to 365 days later, moved by up to 5% so that words learned together spread out. The same answer always gives the same date. |
-| Again | Back the next day, or a few days later for a word that was known for months. |
+| Next review | After hard or good: the day the chance falls to the learner's target (`srs_target`: 85, 90 or 95%), 1 to 365 days later, moved by up to 5% so that words learned together spread out. The same answer always gives the same date. |
+| Again | Back the next session day, however long the word was known. |
 
 Only the first answer to a card on a session day counts. See the [spec](../specs/progress-srs.md), section 5, for undo, late answers and the cards SM-2 scheduled before.
 

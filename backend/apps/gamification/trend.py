@@ -96,7 +96,7 @@ def srs_insight(due: int, mastered: int) -> dict | None:
         return {
             "type": "great",
             "text": (
-                f"{mastered} SRS card{plural} mastered (remembered for 3 weeks or more). "
+                f"{mastered} SRS card{plural} mastered (likely to be remembered for 3 weeks or more). "
                 "Great long-term retention!"
             ),
         }

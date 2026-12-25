@@ -705,7 +705,7 @@
       "rows": {
         "srs_new_per_day": {
           "label": "New words a day",
-          "hint": "Cards due for review come first, then your new words, at most 60 cards a day. Beside each choice, here and below: about how many cards a day to expect after a month or two.",
+          "hint": "Cards due for review come first, then your new words, at most 60 cards a day. So a full day may bring fewer new words than you chose. Beside each choice, here and below: about how many cards a day to expect after a month or two.",
           "options": {
             "0": "None",
             "5": "5 words",

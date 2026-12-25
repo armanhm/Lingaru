@@ -3,8 +3,14 @@
 One file per section and level: {"section", "cefr_level", "items"}. An item is one
 document or recording with its question (two at most on a reading text from B2 up)
 and becomes one ExamExercise with a `bank_id`, which keeps it out of practice mode.
+
+The files decide about the text and about `checked`: every load writes both again.
+`checked_hash` ties a check to the exact content that was read. Only `is_active`
+belongs to the admin.
 """
 
+import hashlib
+import json
 import re
 import unicodedata
 from itertools import combinations
@@ -68,10 +74,11 @@ _BAD_TYPOGRAPHY = (
     (re.compile("[\u00a0\u202f\t]|  | \\n|\\n "), "an odd space"),
     (re.compile("[\u2190-\u2bff\ufe0f\U0001f000-\U0001ffff]"), "a symbol or emoji"),
 )
-# English words that are no French word.
+# English words that are no French word ("un are" and "un about" are; "for" is one only
+# in "for intérieur").
 _ENGLISH = re.compile(
-    r"\b(the|and|with|you|your|of|is|are|was|were|this|that|from|have|has|they|for|not|what|which"
-    r"|will|would|about|because|he|she|his|her)\b",
+    r"\b(the|and|with|you|your|of|is|was|were|this|that|from|have|has|they|for(?!\s+intérieur)|not"
+    r"|what|which|will|would|because|he|she|his|her)\b",
     re.IGNORECASE,
 )
 _NAMES_A_CHOICE = re.compile(
@@ -79,6 +86,20 @@ _NAMES_A_CHOICE = re.compile(
     r"|\b(?i:première?|deuxième|seconde?|troisième|quatrième|dernière?)\s+"
     r"(?i:option|réponse|choix|proposition)\b"
 )
+
+CHANGED = "changed since it was checked, read it again and run check_exam_tcf_bank"
+
+
+def content_hash(section: str, item: dict) -> str:
+    """A short fingerprint of everything a person reads before checking an item."""
+    content = [item.get(key) for key in ("title", TEXT_KEYS[section], "questions")]
+    text = json.dumps(content, ensure_ascii=False, sort_keys=True)
+    return hashlib.sha256(text.encode()).hexdigest()[:16]
+
+
+def is_checked(section: str, item: dict) -> bool:
+    """Checked, and not changed since."""
+    return item["checked"] and item.get("checked_hash") == content_hash(section, item)
 
 
 def validate_bank(files: list[dict]) -> list[str]:
@@ -121,6 +142,8 @@ def _item_problems(section: str, level: str, item: dict) -> list[str]:
     problems = []
     if not isinstance(item.get("checked"), bool):
         problems.append("checked must be true or false")
+    elif item["checked"] and not is_checked(section, item):
+        problems.append(CHANGED)
     if not 0 < len(_text(item.get("title"))) <= TITLE_MAX_CHARS:
         problems.append(f"title must be 1 to {TITLE_MAX_CHARS} characters")
     text = _text(item.get(TEXT_KEYS[section]))
@@ -249,16 +272,21 @@ def full_tests(counts: dict[str, int]) -> int:
 
 
 @transaction.atomic
-def load_bank(files: list[dict]) -> tuple[int, int]:
-    """Create or update in place one exercise per item. Returns (created, updated).
+def load_bank(files: list[dict]) -> tuple[int, int, int]:
+    """Create or update in place one exercise per item. Returns (created, updated, gone).
 
+    `gone` counts the checked rows of these sections and levels that are no longer in
+    the files: they stay, for the answers given to them, but no longer count as checked.
     The data must have passed validate_bank.
     """
     created = updated = 0
+    prefixes, bank_ids = set(), []
     for data in files:
         section = data["section"]
         key = TEXT_KEYS[section]
+        prefixes.add(f"tcf-{section}-{data['cefr_level']}-".lower())
         for order, item in enumerate(data["items"], 1):
+            bank_ids.append(item["bank_id"])
             _, was_created = ExamExercise.objects.update_or_create(
                 bank_id=item["bank_id"],
                 defaults={
@@ -271,11 +299,14 @@ def load_bank(files: list[dict]) -> tuple[int, int]:
                     "content": {key: item[key], "questions": item["questions"]},
                     "time_limit_seconds": 0,
                     "order": order,
-                    "is_active": True,
                 },
             )
             if was_created:
                 created += 1
             else:
                 updated += 1
-    return created, updated
+    gone = 0
+    for prefix in prefixes:
+        rows = ExamExercise.objects.filter(bank_id__startswith=prefix, checked=True)
+        gone += rows.exclude(bank_id__in=bank_ids).update(checked=False)
+    return created, updated, gone

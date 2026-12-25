@@ -196,7 +196,7 @@ def assemble_user_context(user) -> str:
             if identity:
                 sections.append(identity)
         except Exception as exc:
-            logger.warning("memory.context._fetch_identity failed: %s", exc)
+            logger.warning("memory.context._fetch_identity failed: %s", type(exc).__name__)
 
         sections.extend(_cached_database_sections(user))
 
@@ -206,7 +206,11 @@ def assemble_user_context(user) -> str:
         # Profile first, then goals, mistakes, topics, activity, other notes.
         return "## LEARNER CONTEXT\n\n" + "\n\n".join(sections) + "\n"
     except Exception as exc:
-        logger.error("assemble_user_context failed for user=%s: %s", getattr(user, "id", None), exc)
+        logger.error(
+            "assemble_user_context failed for user=%s: %s",
+            getattr(user, "id", None),
+            type(exc).__name__,
+        )
         return ""
 
 

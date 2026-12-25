@@ -151,7 +151,7 @@ class ChatView(APIView):
             try:
                 learner_context = assemble_user_context(request.user)
             except Exception as exc:
-                logger.warning("assemble_user_context unexpectedly raised: %s", exc)
+                logger.warning("assemble_user_context unexpectedly raised: %s", type(exc).__name__)
 
         # One composer for every path, so no part can be dropped (#78).
         system_prompt = compose_system_prompt(
@@ -172,7 +172,7 @@ class ChatView(APIView):
                 system_prompt=system_prompt,
             )
         except Exception as exc:
-            logger.error("LLM call failed: %s", exc)
+            logger.error("LLM call failed: %s", type(exc).__name__)
             return Response(
                 {"detail": "AI service is temporarily unavailable. Please try again."},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -226,7 +226,7 @@ class ChatView(APIView):
                     message=assistant_message,
                 )
             except Exception as exc:
-                logger.warning("maybe_extract_note unexpectedly raised: %s", exc)
+                logger.warning("maybe_extract_note unexpectedly raised: %s", type(exc).__name__)
                 note = None
             if note is not None:
                 memory_saved = {
@@ -304,7 +304,7 @@ class ImageQueryView(APIView):
                 system_prompt=get_system_prompt(request.user.target_language, "image_query"),
             )
         except Exception as exc:
-            logger.error("Vision LLM call failed: %s", exc)
+            logger.error("Vision LLM call failed: %s", type(exc).__name__)
             return Response(
                 {"detail": "AI vision service is temporarily unavailable. Please try again."},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -388,7 +388,7 @@ class VoiceChatView(APIView):
             stt = GroqWhisperProvider()
             stt_result = stt.transcribe(audio_file=audio_file, language=language)
         except Exception as exc:
-            logger.error("STT failed in voice chat: %s", exc)
+            logger.error("STT failed in voice chat: %s", type(exc).__name__)
             return Response(
                 {"detail": "Speech recognition is temporarily unavailable."},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -433,7 +433,7 @@ class VoiceChatView(APIView):
                 system_prompt=system_prompt,
             )
         except Exception as exc:
-            logger.error("LLM call failed in voice chat: %s", exc)
+            logger.error("LLM call failed in voice chat: %s", type(exc).__name__)
             # What was heard goes back to the learner, who can send it again as text.
             return Response(
                 {

@@ -16,7 +16,11 @@ def _list(name: str) -> str:
 
 
 def _values(name: str) -> tuple[str, ...]:
-    return tuple(re.findall(r"^    value: \"(\w+)\"", _list(name), flags=re.M))
+    source = _list(name)
+    values = tuple(re.findall(r"^    value: \"(\w+)\"", source, flags=re.M))
+    # An entry written in another way must not be skipped in silence.
+    assert len(values) == len(re.findall(r"\bvalue:", source)), f"{name}: an entry was not read"
+    return values
 
 
 def page_modes(language: str) -> tuple[str, ...]:

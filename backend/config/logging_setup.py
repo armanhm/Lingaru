@@ -133,14 +133,28 @@ def fingerprint(value: str) -> str:
     return salted_hmac(FINGERPRINT_SALT, value or "", algorithm="sha256").hexdigest()[:12]
 
 
-def without_text(exc: BaseException) -> str:
+# The calls without_text() names at most; an endless recursion has a thousand.
+MAX_CALLS = 20
+
+
+def without_text(exc: BaseException | None) -> str:
     """An error for the log without its message: its type, and the calls that led to it.
 
     "ValueError (core/attempts.py:52 record_attempt > traps/spotting.py:31 spot_traps)"
+
+    An error raised from another one names that one's type too: "ProviderFailed from
+    ConnectError". Of a long chain of calls only the last ones are kept.
     """
+    name = type(exc).__name__
+    if exc is None:
+        return name
+    if exc.__cause__ is not None:
+        name = f"{name} from {type(exc.__cause__).__name__}"
+    frames = traceback.extract_tb(exc.__traceback__)
     calls = " > ".join(
         f"{'/'.join(Path(frame.filename).parts[-2:])}:{frame.lineno} {frame.name}"
-        for frame in traceback.extract_tb(exc.__traceback__)
+        for frame in frames[-MAX_CALLS:]
     )
-    name = type(exc).__name__
+    if len(frames) > MAX_CALLS:
+        calls = f"... > {calls}"
     return f"{name} ({calls})" if calls else name

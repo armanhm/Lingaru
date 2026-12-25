@@ -196,3 +196,28 @@ def test_without_text_keeps_the_type_and_the_place():
     )
     # Never raised, so no place to name.
     assert without_text(ValueError("Bertrand")) == "ValueError"
+    assert without_text(None) == "NoneType"
+
+
+def test_without_text_names_the_type_of_the_cause_only():
+    try:
+        try:
+            raise TimeoutError("Mon voisin Bertrand")
+        except TimeoutError as cause:
+            raise RuntimeError("bad reply: Bertrand") from cause
+    except RuntimeError as exc:
+        line = without_text(exc)
+    assert line.startswith("RuntimeError from TimeoutError (")
+    assert "Bertrand" not in line
+
+
+def test_without_text_stays_short_after_an_endless_recursion():
+    def again():
+        return again()
+
+    try:
+        again()
+    except RecursionError as exc:
+        line = without_text(exc)
+    assert line.startswith("RecursionError (... > ")
+    assert line.count(" > ") == 20

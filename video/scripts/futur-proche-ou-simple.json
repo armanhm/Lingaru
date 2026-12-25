@@ -1,0 +1,65 @@
+{
+  "slug": "futur-proche-ou-simple",
+  "title": "« Je vais partir » ou « je partirai » ?",
+  "level": "A2",
+  "lesson": "futur-simple",
+  "ideas": [
+    { "id": "simple", "label": "futur simple", "sign": "later" },
+    { "id": "proche", "label": "futur proche", "sign": "soon" }
+  ],
+  "scenes": [
+    {
+      "type": "hook",
+      "lines": ["Je vais partir, ou je partirai ?"],
+      "options": ["Je [vais partir|proche]", "Je [partirai|simple]"]
+    },
+    {
+      "type": "rule",
+      "idea": "proche",
+      "lines": ["Le futur proche : aller au présent, puis l'infinitif.", "Souvent pour bientôt."]
+    },
+    {
+      "type": "example",
+      "idea": "proche",
+      "lines": ["Regarde ces nuages, il va pleuvoir."],
+      "show": "Regarde ces nuages, il [va pleuvoir].",
+      "translation": "Look at those clouds, it’s going to rain."
+    },
+    {
+      "type": "rule",
+      "idea": "simple",
+      "lines": ["Le futur simple : un seul verbe.", "Souvent pour plus tard, ou une promesse."]
+    },
+    {
+      "type": "example",
+      "idea": "simple",
+      "lines": ["Un jour, nous habiterons à Lyon."],
+      "show": "Un jour, nous [habiterons] à Lyon.",
+      "translation": "One day, we will live in Lyon."
+    },
+    {
+      "type": "both",
+      "lines": [
+        "Vite, le train va partir !",
+        "Le prochain partira demain.",
+        "À l'oral, le futur proche est fréquent."
+      ],
+      "show": "Vite, le train [va partir|proche] ! Le prochain [partira|simple] demain.",
+      "note": "À l'oral, le futur proche est fréquent."
+    },
+    {
+      "type": "question",
+      "lines": ["À toi. Attention, ton verre !", "Il va tomber, ou il tombera ?"],
+      "context": "Attention, ton verre !",
+      "options": ["Il va tomber", "Il tombera"],
+      "answer": 0,
+      "answerIdea": "proche",
+      "think": 3,
+      "answerLines": ["Il va tomber : c'est tout de suite."]
+    },
+    {
+      "type": "outro",
+      "lines": ["Retrouve la leçon et les exercices sur Lingaru."]
+    }
+  ]
+}

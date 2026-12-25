@@ -42,7 +42,8 @@ This is the story of Lingaru, a French and English learning app, from its first 
 22. [Our own lesson videos](#22-our-own-lesson-videos)
 23. [Exam training, with help](#23-exam-training-with-help)
 24. [Your data is yours](#24-your-data-is-yours)
-25. [Where things stand](#where-things-stand)
+25. [Painted backgrounds](#25-painted-backgrounds)
+26. [Where things stand](#where-things-stand)
 
 ---
 
@@ -722,6 +723,38 @@ The Danger zone in Settings had a dead button: "Delete account (coming soon)". N
 
 ---
 
+## 25. Painted backgrounds
+
+The owner showed a menu they love: frosted glass over a real landscape. Lingaru's glass had only a smooth sky behind it. Two new themes now stand on a painted picture: Mountains, and a Japanese garden with cherry blossom. The design is in [`specs/2026-12-25-glass-menu-and-scenes-design.md`](superpowers/specs/2026-12-25-glass-menu-and-scenes-design.md).
+
+**For a learner.**
+
+- **Two pictures each,** by day and by night. They follow the learner's day, or stay on the one the learner chooses.
+- **Calm where one reads.** In an exercise or an exam only a soft, blurred version is behind the page.
+- **Light on the connection.** Only the picture on the screen is loaded, at most 350 KB. Until it is there, its soft version is.
+
+| | |
+|---|---|
+| Mountains by day, with the left menu ![Today on the mountains](evolution/2026-12/scene-mountains-day.jpg) | The Japanese garden by night ![Practice in the garden by night](evolution/2026-12/scene-garden-night.jpg) |
+| The garden on a phone ![Today in the garden on a phone](evolution/2026-12/scene-garden-phone.jpg) | |
+
+**For a developer.**
+
+- The pictures are painted by a script in the repository (`npm run scenes`), so there are no rights to ask for and they can be made again in any size.
+- The script measures what it has painted, and the contrast tests read the measured spots: 183 backgrounds now, 72 of them from the pictures.
+- A new one takes two pictures, two names, its colours and its id in the first-paint script. The [design system](specs/design-system.md#the-themes) has the steps, and the tests name what is missing.
+
+**Lessons learned**
+
+- **Make the picture readable, not the page.** A veil over a picture dulls all of it for the sake of its worst spot. Here the range of light is a rule for the painter, and no veil is needed.
+- **Passing is not the same as calm.** The words on the blossom passed the contrast tests and were still the busiest place of the page to read. A soft halo helped, and the tests do not count it.
+- **Glass that makes a sky glow makes a meadow shout.** The menu strengthened the colours behind it to 220 %. Over the grass it turned lime. On the pictures by day it is 130 %.
+- **What changes together must change at the same speed.** At sunset the words changed at once and the picture took three seconds, so for a moment light words stood on a light picture. Only a screenshot in the middle of the change showed it.
+
+**Pull request:** #341.
+
+---
+
 ## Where things stand
 
 **19 December 2026, at v3.1.0.** About 880 commits since v2.0.0 and 132 merged pull requests since then, counting this release's notes (31 of them dependency updates). The front end, which had no unit tests in November, runs 1,466; the backend suite runs 2,723. The release notes are in [`releases/v3.1.0.md`](releases/v3.1.0.md); the earlier ones are in [`releases/v3.0.0.md`](releases/v3.0.0.md).
@@ -732,11 +765,10 @@ The Danger zone in Settings had a dead button: "Delete account (coming soon)". N
 
 **25 December 2026, at v3.4.0.** The dashboard as the first page (#320), a memory model for flashcards and the daily session (#321 to #323), seven themes (#324), the left menu (#326), exam mode phase 2 with the writing test, the level engine and training (#303, #308, #310, #331), 96 new drills (#307, #311), lesson videos of our own (#314, #319, #328, #330, #332), account data (#334) and a dependable Ask (#336). Notes in [`releases/v3.4.0.md`](releases/v3.4.0.md).
 
-**After v3.4.0.** The pages of a place open in a second glass panel beside the left menu, with the whole page behind out of focus, and a Clear glass switch lets more of the background through ([design](superpowers/specs/2026-12-25-glass-menu-and-scenes-design.md)).
+**After v3.4.0.** The pages of a place open in a second glass panel beside the left menu, with the whole page behind out of focus, and a Clear glass switch lets more of the background through ([design](superpowers/specs/2026-12-25-glass-menu-and-scenes-design.md)). Two painted themes, Mountains and a Japanese garden, by day and by night (chapter 25).
 
 **Next**
 
-- **Painted backgrounds:** Mountains and a Japanese garden, by day and by night ([design](superpowers/specs/2026-12-25-glass-menu-and-scenes-design.md)).
 - **Exam mode, next phases:** speaking in exam mode and in training, the full 39-question test, and a person's reading of the question bank before learners see it.
 - **More lesson videos:** fourteen are written and wait for their voices.
 - **The assistant:** one shared chat engine for Ask, the agents and Telegram (#84, #106), then a tutor that adapts to the learner's level (#127).

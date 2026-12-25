@@ -2,10 +2,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { contrastRatio, composite, luminance } from './contrast.mjs';
-import { mixHex, skyColours, themeColours, lookOf } from './build.mjs';
+import { mixHex, sceneColours, skyColours, themeColours, lookOf } from './build.mjs';
 
 const tokens = JSON.parse(
   readFileSync(new URL('../../src/design/tokens.json', import.meta.url), 'utf8'),
+);
+// The painted pictures, measured by scripts/scenes/paint.mjs.
+const pictures = JSON.parse(
+  readFileSync(new URL('../../src/design/scenes.data.json', import.meta.url), 'utf8'),
 );
 
 test('contrastRatio black on white is 21', () => {
@@ -21,20 +25,23 @@ test('has the full set of contrast pairs', () => {
 });
 
 // Every set of colours the app can wear: the two modes the living sky switches
-// between, and each theme, which is one of the two with colours of its own.
+// between, and each theme and each painted scene by day and by night, which is
+// one of the two with colours of its own.
 const LOOKS = [
   { name: 'light', ...lookOf(tokens, 'light') },
   { name: 'dark', ...lookOf(tokens, 'dark') },
   ...themeColours(tokens).map(({ theme }) => ({ name: theme, ...lookOf(tokens, theme) })),
+  ...sceneColours(tokens).map(({ id }) => ({ name: id, ...lookOf(tokens, id) })),
 ];
 
-test('the gates cover the seven themes', () => {
+test('the gates cover the seven themes and every painted scene, by day and by night', () => {
   assert.deepEqual(
     LOOKS.map((l) => `${l.name} ${l.mode}`),
     [
       'light light', 'dark dark',
       'afternoon light', 'garden light', 'lilac light', 'mist light',
       'charcoal dark', 'black dark', 'forest dark',
+      ...Object.keys(pictures).flatMap((id) => [`${id}-day light`, `${id}-night dark`]),
     ],
   );
 });
@@ -103,8 +110,16 @@ test('composite blends per channel', () => {
 });
 
 // Every background as shipped, each with the look that lies on it: the living
-// sky's phases and weathers, then the themes. For each the field, the ground
-// and the glow as drawn (the glow colour at its opacity over the field).
+// sky's phases and weathers, then the themes, then the painted scenes. For each
+// the field, the ground and the glow as drawn (the glow colour at its opacity
+// over the field); for a scene also every measured spot of its pictures: the
+// wide one, the tall one and the soft one, which is drawn before the picture has
+// loaded and in exercises.
+const spotsOf = (id, time) => {
+  const { softSpots, wide, tall } = pictures[id][time];
+  return Object.entries({ soft: softSpots, wide: wide.spots, tall: tall.spots })
+    .flatMap(([picture, spots]) => spots.map(({ name, hex }) => ({ label: `${picture}/${name}`, hex })));
+};
 function skyBackgrounds() {
   const three = (label, c, look) => [
     { label: `${label}/field`, look, hex: c.field },
@@ -114,11 +129,25 @@ function skyBackgrounds() {
   return [
     ...skyColours(tokens).flatMap((c) => three(`${c.phase}/${c.weather}`, c, lookOf(tokens, c.mode))),
     ...themeColours(tokens).flatMap((c) => three(c.theme, c, lookOf(tokens, c.theme))),
+    ...sceneColours(tokens).flatMap((c) => {
+      const look = lookOf(tokens, c.id);
+      return [
+        ...three(c.id, c, look),
+        ...spotsOf(c.scene, c.time).map(({ label, hex }) => ({ label: `${c.id}/${label}`, look, hex })),
+      ];
+    }),
   ];
 }
 
-test('the sky gate covers 90 sky backgrounds and 21 of the themes, with night dark and the rest light', () => {
-  assert.equal(skyBackgrounds().length, 90 + 21);
+test('the sky gate covers every phase and weather, every theme and every spot of every picture, with night dark and the rest light', () => {
+  const { phases, weather, themes } = tokens.sky;
+  const skies = Object.keys(phases).length * (1 + Object.keys(weather).length) + Object.keys(themes).length;
+  const painted = Object.values(pictures).flatMap((scene) => Object.values(scene));
+  const spots = painted.flatMap((p) => [...p.softSpots, ...p.wide.spots, ...p.tall.spots]);
+  assert.ok(painted.length > 0 && spots.length >= painted.length * 3);
+  const all = skyBackgrounds();
+  assert.equal(all.length, 3 * (skies + painted.length) + spots.length);
+  assert.equal(new Set(all.map((b) => b.label)).size, all.length);
   for (const c of skyColours(tokens)) {
     assert.equal(c.mode, c.phase === 'night' ? 'dark' : 'light');
   }
@@ -177,6 +206,29 @@ test('text straight on the sky passes over every sky', () => {
   assert.deepEqual(failures, []);
 });
 
+// The accent straight on the sky is a mark, 3:1: the line and the marks of the
+// first page's path (index.css, .path-solid, .path-now) and the focus ring of
+// the links there.
+test('the accent as a mark passes straight on every sky and every picture', () => {
+  const failures = [];
+  for (const sky of skyBackgrounds()) {
+    const ratio = contrastRatio(sky.look.semantic.accent, sky.hex);
+    if (ratio < 3) failures.push(`${sky.label}: ${ratio.toFixed(2)} < 3`);
+  }
+  assert.deepEqual(failures, []);
+});
+
+// A primary button (bg-accent) turns accent-strong under the pointer: the step
+// must be seen, in every look about as clearly as on the living sky.
+test('accent-strong is a visible step from the accent in every look', () => {
+  const failures = [];
+  for (const { name, semantic } of LOOKS) {
+    const step = contrastRatio(semantic.accent, semantic['accent-strong']);
+    if (step < 1.25) failures.push(`${name}: ${step.toFixed(2)} < 1.25`);
+  }
+  assert.deepEqual(failures, []);
+});
+
 // The learner's chat bubble (patterns/chat/Bubble.jsx): the accent tint laid
 // straight over the sky, clearly tinted, with fg on it over every phase and
 // weather. A correction inside it sits on a sheet-filled inset (Correction),
@@ -214,9 +266,19 @@ test("text on the learner's bubble passes over every sky", () => {
   assert.deepEqual(failures, []);
 });
 
-test('glass stays see-through', () => {
-  assert.ok(tokens.sky.glass.light.alpha <= 0.65);
-  assert.ok(tokens.sky.glass.dark.alpha <= 0.65);
+test('glass stays see-through in every look', () => {
+  for (const { name, glass } of LOOKS) assert.ok(glass.alpha <= 0.65, `${name}: ${glass.alpha}`);
+});
+
+// A picture has more in it than a sky of one colour, so what one reads on it is
+// a little more solid.
+test('glass and sheets are more solid on a picture than on the sky, sheets the most', () => {
+  for (const { id, mode } of sceneColours(tokens)) {
+    const { glass, sheet } = lookOf(tokens, id);
+    assert.ok(glass.alpha > tokens.sky.glass[mode].alpha, `${id} glass`);
+    assert.ok(sheet.alpha > tokens.sky.sheet[mode].alpha, `${id} sheet`);
+    assert.ok(sheet.alpha > glass.alpha, id);
+  }
 });
 
 // The glass menu (shell/GlassMenu.jsx) takes sky.menu[mode], the mode being
@@ -371,6 +433,13 @@ const under = ({ hex, look: { glass } }) => {
   return { panel, control: control(hex), tile: control(panel) };
 };
 const darkSkies = () => skyBackgrounds().filter((sky) => sky.look.mode === 'dark');
+// How many skies (field, ground, glow) the themes with a fill of their own have:
+// each dark theme brings one.
+const ownExtra = (name) => {
+  const themes = Object.values(tokens.sky.themes).filter((theme) => theme.mode === 'dark');
+  for (const { extras } of themes) assert.ok(extras[name], name);
+  return 3 * themes.length;
+};
 
 // The chosen item of a list on glass and the chosen tile of a quiz
 // (--item-chosen): the sheet's fill in the light looks. In the dark ones the
@@ -381,7 +450,7 @@ test('a chosen item is readable and visible in every dark look', () => {
   const failures = [];
   assert.equal(css.match(/\n:root \{\n {2}--item-chosen: ([^;]+);/)?.[1], 'var(--sheet-fill)');
   assert.ok(nightChosen, 'the night has a tint of its own');
-  assert.equal(darkSkies().filter((sky) => sky.look.extras['item-chosen']).length, 9);
+  assert.equal(darkSkies().filter((sky) => sky.look.extras['item-chosen']).length, ownExtra('item-chosen'));
   for (const sky of darkSkies()) {
     const { hex, alpha } = rgba(sky.look.extras['item-chosen'] ?? nightChosen);
     const { panel, tile } = under(sky);
@@ -403,7 +472,7 @@ test('a hovered button is readable and visible in the dark themes', () => {
   const failures = [];
   assert.match(css, /\n:root \{[^}]*\n {2}--control-hover: var\(--sheet-fill\);/);
   const own = skyBackgrounds().filter((sky) => sky.look.extras['control-hover']);
-  assert.equal(own.length, 9);
+  assert.equal(own.length, ownExtra('control-hover'));
   for (const sky of own) {
     const { hex, alpha } = rgba(sky.look.extras['control-hover']);
     const { panel, control, tile } = under(sky);

@@ -5,6 +5,7 @@ import { AuthProvider } from "../contexts/AuthContext";
 import { SkyProvider } from "../contexts/SkyContext";
 import { ToastProvider } from "../contexts/ToastContext";
 import SkyBackdrop from "../components/sky/SkyBackdrop";
+import Surface from "../components/shell/Surface";
 import ControlBar from "./ControlBar";
 import { Frame } from "./Frame";
 import { DEFAULT_STATE, PATTERN_SCREENS, PLACE_SCREENS, SCREENS, SIZES } from "./kitState";
@@ -101,25 +102,27 @@ export default function KitBoard() {
         <SkyProvider override={sky}>
           <ToastProvider>
             <SkyBackdrop />
-            <div data-ui-kit="" className="mx-auto max-w-[1600px] px-6 pb-24 pt-3">
-              <ControlBar state={state} onChange={setState} />
-              <header className="mt-8">
-                <h1 className="m-0 text-h1 text-fg">{t("kit.title")}</h1>
-                <p className="m-0 mt-1 max-w-[70ch] text-body text-fg-2">{t("kit.intro")}</p>
-              </header>
-              <Section id="kit-tokens" title={t("kit.sections.tokens")} intro={t("kit.sections.tokensIntro")}>
-                <TokensSection />
-              </Section>
-              <Section id="kit-components" title={t("kit.sections.components")} intro={t("kit.sections.componentsIntro")}>
-                <ComponentsSection />
-              </Section>
-              <Section id="kit-pieces" title={t("kit.sections.pieces")} intro={t("kit.sections.piecesIntro")}>
-                <PatternPiecesSection />
-              </Section>
-              <Section id="kit-screens" title={t("kit.sections.screens")} intro={t("kit.sections.screensIntro")}>
-                <Screens state={state} />
-              </Section>
-            </div>
+            <Surface sky>
+              <div data-ui-kit="" className="mx-auto max-w-[1600px] px-6 pb-24 pt-3">
+                <ControlBar state={state} onChange={setState} />
+                <header className="mt-8">
+                  <h1 className="m-0 text-h1 text-fg">{t("kit.title")}</h1>
+                  <p className="m-0 mt-1 max-w-[70ch] text-body text-fg-2">{t("kit.intro")}</p>
+                </header>
+                <Section id="kit-tokens" title={t("kit.sections.tokens")} intro={t("kit.sections.tokensIntro")}>
+                  <TokensSection />
+                </Section>
+                <Section id="kit-components" title={t("kit.sections.components")} intro={t("kit.sections.componentsIntro")}>
+                  <ComponentsSection />
+                </Section>
+                <Section id="kit-pieces" title={t("kit.sections.pieces")} intro={t("kit.sections.piecesIntro")}>
+                  <PatternPiecesSection />
+                </Section>
+                <Section id="kit-screens" title={t("kit.sections.screens")} intro={t("kit.sections.screensIntro")}>
+                  <Screens state={state} />
+                </Section>
+              </div>
+            </Surface>
           </ToastProvider>
         </SkyProvider>
       </AuthProvider>

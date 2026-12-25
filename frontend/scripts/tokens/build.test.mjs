@@ -1,12 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { buildCss, buildArtifactTokens, buildThemes, lookOf, mixHex, themeColours } from './build.mjs';
+import {
+  buildCss, buildArtifactTokens, buildThemes, lookOf, mixHex, sceneColours, themeColours,
+} from './build.mjs';
 
 const tokens = JSON.parse(
   readFileSync(new URL('../../src/design/tokens.json', import.meta.url), 'utf8'),
 );
-const css = buildCss(tokens);
+const pictures = JSON.parse(
+  readFileSync(new URL('../../src/design/scenes.data.json', import.meta.url), 'utf8'),
+);
+const css = buildCss(tokens, pictures);
 
 test('emits ramp steps', () => {
   assert.ok(css.includes('--color-surface-50: #F6F3EC'));
@@ -259,7 +264,7 @@ test("a dark theme keeps none of the night's blue surfaces, solid ones included"
   }
 });
 
-test('the list of themes is generated: the living sky, then light, then dark', async () => {
+test('the list of themes is generated: the living sky, then light, then dark, then painted', async () => {
   const text = buildThemes(tokens);
   assert.equal(text, readFileSync(new URL('../../src/design/themes.js', import.meta.url), 'utf8'));
   const { THEMES } = await import('../../src/design/themes.js');
@@ -268,12 +273,22 @@ test('the list of themes is generated: the living sky, then light, then dark', a
     [
       'sky null', 'day light', 'afternoon light', 'garden light', 'lilac light', 'mist light',
       'night dark', 'charcoal dark', 'black dark', 'forest dark',
+      ...Object.keys(tokens.sky.scenes).map((id) => `${id} null`),
     ],
   );
-  // `fixed` marks a sky of one colour; Day and Night keep the weather.
+  // `fixed` marks a sky of one colour or a picture; Day and Night keep the weather.
   assert.deepEqual(THEMES.filter((t) => !t.fixed).map((t) => t.id), ['sky', 'day', 'night']);
-  // What a preview draws: Follow the sky shows four hours of its day.
-  assert.deepEqual(THEMES.map((t) => t.skies.length), [4, 1, 1, 1, 1, 1, 1, 1, 1, 1]);
+  // Only a painted theme is marked as one: without the mark, no mode is the living sky.
+  assert.deepEqual(THEMES.filter((t) => 'scene' in t).map((t) => [t.id, t.scene]),
+    Object.keys(tokens.sky.scenes).map((id) => [id, true]));
+  // What a preview draws: Follow the sky shows four hours of its day, a painted
+  // theme its day and its night.
+  const plain = THEMES.filter((t) => !t.scene);
+  assert.deepEqual(plain.map((t) => t.skies.length), [4, 1, 1, 1, 1, 1, 1, 1, 1, 1]);
+  for (const { id, skies } of THEMES.filter((t) => t.scene)) {
+    const { day, night } = tokens.sky.scenes[id];
+    assert.deepEqual(skies.map((s) => s.field), [day.field, night.field], id);
+  }
   assert.equal(THEMES[3].skies[0].field, tokens.sky.themes.garden.field);
   assert.ok(!text.includes(String.fromCodePoint(0x2014)));
 });
@@ -333,4 +348,124 @@ test('a dark theme keeps its own colour in clear glass, a light one takes the da
       id,
     );
   }
+});
+
+// The painted themes (tokens.json sky.scenes): a picture by day and one by night,
+// each on one of the two modes, naming only the colours that differ from it.
+test('the painted themes are the painted pictures, each light by day and dark by night', () => {
+  assert.ok(Object.keys(tokens.sky.scenes).length > 0);
+  assert.deepEqual(Object.keys(tokens.sky.scenes).sort(), Object.keys(pictures).sort());
+  assert.deepEqual(
+    sceneColours(tokens).map((c) => [c.id, c.scene, c.time, c.mode]),
+    Object.keys(tokens.sky.scenes).flatMap((id) => [
+      [`${id}-day`, id, 'day', 'light'],
+      [`${id}-night`, id, 'night', 'dark'],
+    ]),
+  );
+  // No id stands for two things.
+  const ids = [
+    'light', 'dark', ...Object.keys(tokens.sky.phases), ...Object.keys(tokens.sky.themes),
+    ...Object.keys(tokens.sky.scenes), ...sceneColours(tokens).map((c) => c.id),
+  ];
+  assert.equal(new Set(ids).size, ids.length);
+});
+
+test('a scene has one block for the day and one for the night: its sky, its soft picture and what it names', () => {
+  for (const c of sceneColours(tokens)) {
+    const own = tokens.sky.scenes[c.scene][c.time];
+    const look = lookOf(tokens, c.id);
+    const fill = ({ fill: hex, alpha }) =>
+      `rgba(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')}, ${alpha})`;
+    assert.deepEqual(themeBlock(c.id).split('\n').slice(1).filter(Boolean), [
+      `  --sky-field: ${c.field};`,
+      `  --sky-glow: ${c.glow};`,
+      `  --sky-ground: ${c.ground};`,
+      `  --sky-glow-opacity: ${c.glowOpacity};`,
+      `  --scene-soft: var(--scene-soft-${c.id});`,
+      ...Object.entries(own.semantic ?? {}).map(([name, hex]) => `  --pp-${name}: ${hex};`),
+      ...(own.glassAlpha ? [`  --glass-fill: ${fill(look.glass)};`] : []),
+      ...(own.sheetAlpha ? [`  --sheet-fill: ${fill(look.sheet)};`] : []),
+      ...(own.menuLabel ? [`  --menu-label: ${own.menuLabel};`] : []),
+      ...(own.menuSaturate ? [`  --menu-saturate: ${own.menuSaturate};`, `  --control-saturate: ${own.menuSaturate};`] : []),
+      `  --scene-halo: ${tokens.sky.sceneHalo[c.mode]};`,
+    ]);
+    assert.equal(css.split(`:root[data-sky-phase="${c.id}"]`).length, 2, `${c.id} has one block`);
+  }
+  // The soft pictures are the scenes' alone.
+  assert.equal(css.match(/--scene-soft:/g).length, sceneColours(tokens).length);
+});
+
+// Settings shows the scenes whatever the theme, so each soft picture has a name on
+// the root; it is in the CSS once, and never in the JavaScript.
+test('every soft picture is in the CSS once, by the name the previews use', () => {
+  const themes = buildThemes(tokens);
+  for (const c of sceneColours(tokens)) {
+    const { soft } = pictures[c.scene][c.time];
+    assert.equal(css.split(soft).length, 2, c.id);
+    assert.ok(css.includes(`\n  --scene-soft-${c.id}: url(${soft});\n`), c.id);
+    assert.ok(themes.includes(`"picture": "${c.id}"`), c.id);
+  }
+  assert.doesNotMatch(themes, /data:/);
+});
+
+test('a scene wears its mode, but for the colours it names', () => {
+  for (const c of sceneColours(tokens)) {
+    const { semantic, glassAlpha, sheetAlpha, menuLabel, menuSaturate } = tokens.sky.scenes[c.scene][c.time];
+    const mode = lookOf(tokens, c.mode);
+    assert.deepEqual(lookOf(tokens, c.id), {
+      ...mode,
+      semantic: { ...mode.semantic, ...semantic },
+      glass: { ...mode.glass, alpha: glassAlpha ?? mode.glass.alpha },
+      sheet: { ...mode.sheet, alpha: sheetAlpha ?? mode.sheet.alpha },
+      menu: { ...mode.menu, label: menuLabel ?? mode.menu.label, saturate: menuSaturate ?? mode.menu.saturate },
+    });
+    for (const [role, hex] of Object.entries(semantic ?? {})) assert.notEqual(hex, mode.semantic[role], `${c.id} ${role}`);
+  }
+});
+
+// Clear glass on a picture is that of its mode: its block sets no fill and no blur
+// of the menu, so the day's and the night's reach it.
+test('clear glass on a scene has the fills of its mode', () => {
+  for (const c of sceneColours(tokens)) {
+    assert.doesNotMatch(themeBlock(c.id), /--menu-(fill|blur)/, c.id);
+    assert.ok(!css.includes(`:root[data-sky-phase="${c.id}"][data-menu-glass`), c.id);
+    const [own, mode] = [lookOf(tokens, c.id).menu, lookOf(tokens, c.mode).menu];
+    assert.deepEqual([own.fill, own.clear], [mode.fill, mode.clear], c.id);
+  }
+});
+
+// What a scene names beside its picture is little, and a name the build does not
+// know would be lost without a word: the page would keep the colour of the mode.
+test('a scene with a name the build does not know stops the build', () => {
+  const [id] = Object.keys(tokens.sky.scenes);
+  const withDay = (change) => {
+    const copy = structuredClone(tokens);
+    change(copy.sky.scenes[id].day, copy.sky.scenes[id]);
+    return () => buildCss(copy, pictures);
+  };
+  assert.doesNotThrow(withDay(() => {}));
+  assert.throws(withDay((day) => { day.glasAlpha = 0.6; }), new RegExp(`${id}.*day.*glasAlpha`));
+  assert.throws(withDay((day) => { day.menu = '#FFFFFF'; }), /menu/);
+  assert.throws(withDay((day) => { day.semantic = { 'link-skyy': '#0C1A5A' }; }), /link-skyy/);
+  assert.throws(withDay((day) => { delete day.ground; }), /ground/);
+  assert.throws(withDay((day, scene) => { scene.dusk = day; }), /dusk/);
+  assert.throws(withDay((day, scene) => { delete scene.night; }), /night/);
+});
+
+// Over a picture the glass of the menu would turn its colour loud: by day a scene
+// has a calmer one. The buttons on the sky (glass-control) take the same.
+test('by day the glass of the menu is calmer on a picture than on the sky', () => {
+  for (const c of sceneColours(tokens).filter(({ mode }) => mode === 'light')) {
+    const [own, mode] = [lookOf(tokens, c.id), lookOf(tokens, c.mode)].map((look) => parseInt(look.menu.saturate, 10));
+    assert.ok(own < mode && own >= 100, `${c.id}: ${own} of ${mode}`);
+  }
+  const index = readFileSync(new URL('../../src/index.css', import.meta.url), 'utf8');
+  const control = index.slice(index.indexOf('@utility glass-control {'));
+  assert.equal(control.slice(0, control.indexOf('}')).match(/saturate\(var\(--control-saturate, 160%\)\)/g)?.length, 2);
+});
+
+// Words straight on a picture have a halo in the colour of its mode; a sky has none.
+test('the halo is the scenes\' alone', () => {
+  assert.equal(css.match(/--scene-halo:/g).length, sceneColours(tokens).length);
+  assert.notEqual(tokens.sky.sceneHalo.light, tokens.sky.sceneHalo.dark);
 });

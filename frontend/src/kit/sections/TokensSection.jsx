@@ -1,10 +1,12 @@
 import { useTranslation } from "react-i18next";
 import tokens from "../../design/tokens.json";
-import { skyColours, themeColours } from "../../../scripts/tokens/sky-colours.mjs";
+import { scenePicture } from "../../design/scenePictures";
+import { sceneColours, skyColours, themeColours } from "../../../scripts/tokens/sky-colours.mjs";
 import { PHASES, WEATHERS } from "../kitState";
 
 const SKIES = skyColours(tokens);
 const THEME_SKIES = themeColours(tokens);
+const SCENES = sceneColours(tokens);
 const ROLES = Object.keys(tokens.semantic);
 // Written out, so Tailwind sees every class.
 const TYPE = [
@@ -50,7 +52,20 @@ function SkySwatch({ sky, label }) {
   );
 }
 
-/** The tokens: every sky, the themes of one colour, the colour roles, the type scale in Onest, the radii. */
+// A painted picture as the app shows it: whole beside its soft version.
+function SceneSwatch({ scene, label }) {
+  return (
+    <figure data-scene-swatch={scene.id} className="m-0 flex flex-col gap-1">
+      <div className="flex h-32 overflow-hidden rounded-lg ring-1 ring-line" style={{ background: scene.field }}>
+        <img src={scenePicture(scene.id).wide} alt="" loading="lazy" decoding="async" className="h-full min-w-0 flex-2 object-cover object-bottom" />
+        <div className="flex-1 bg-cover bg-bottom" style={{ backgroundImage: `var(--scene-soft-${scene.id})` }} />
+      </div>
+      <figcaption className="text-caption text-fg-2">{label}</figcaption>
+    </figure>
+  );
+}
+
+/** The tokens: every sky, the themes of one colour, the painted themes, the colour roles, the type scale in Onest, the radii. */
 export function TokensSection() {
   const { t } = useTranslation();
   return (
@@ -78,6 +93,21 @@ export function TokensSection() {
         <div className="col-start-2 grid grid-cols-7 gap-2">
           {THEME_SKIES.map((sky) => (
             <SkySwatch key={sky.theme} sky={sky} label={t(`settings.sky.themes.${sky.theme}`)} />
+          ))}
+        </div>
+      </div>
+
+      <Subhead>{t("kit.tokens.scenes")}</Subhead>
+      <div className="grid grid-cols-[6rem_1fr] gap-3">
+        <div className="col-start-2 grid grid-cols-2 gap-2 xl:grid-cols-4">
+          {SCENES.map((scene) => (
+            <SceneSwatch
+              key={scene.id}
+              scene={scene}
+              label={t(scene.time === "night" ? "kit.tokens.sceneNight" : "kit.tokens.sceneDay", {
+                name: t(`settings.sky.themes.${scene.scene}`),
+              })}
+            />
           ))}
         </div>
       </div>

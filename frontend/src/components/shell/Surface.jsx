@@ -7,7 +7,8 @@ import { ChromeContext, SurfaceContext } from "./surfaceContext";
  *   <Surface>             on the page sheet (a page not yet redesigned)
  *   <Surface sky>         on the sky, no sheet; the page sets its own width
  *   <Surface sky focus>   on the sky, and the header, the glass menu and both
- *                         scroll fades step aside (an exercise)
+ *                         scroll fades step aside, and a painted theme shows
+ *                         only its soft picture (an exercise)
  *   <Surface sky fill>    on the sky, filling the scroll area's height (a chat)
  * `fill` without `sky` keeps a sheet that fills the height.
  *
@@ -33,6 +34,14 @@ export default function Surface({ sky = false, focus = false, fill = false, chil
     onChrome({ focus, fill });
     return () => onChrome({ focus: false, fill: false });
   }, [onChrome, focus, fill]);
+
+  // For the sky, which is drawn outside the shell: it shows a painted picture once a
+  // page has said that it is not in focus (index.css). Signing in is in focus too, but
+  // has no shell, and keeps the picture. The word stays until the next page has its own.
+  const calm = focus && Boolean(onChrome);
+  useLayoutEffect(() => {
+    document.documentElement.setAttribute("data-page-focus", String(calm));
+  }, [calm]);
 
   let page = children;
   if (!sky) {

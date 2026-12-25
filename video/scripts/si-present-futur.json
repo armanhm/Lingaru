@@ -4,8 +4,8 @@
   "level": "A2",
   "lesson": "si-present-futur",
   "ideas": [
-    { "id": "present", "label": "présent", "sign": "earlier" },
-    { "id": "futur", "label": "futur", "sign": "next" }
+    { "id": "present", "label": "présent", "sign": "soon" },
+    { "id": "futur", "label": "futur", "sign": "later" }
   ],
   "scenes": [
     {

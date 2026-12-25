@@ -10,7 +10,7 @@
   "scenes": [
     {
       "type": "hook",
-      "lines": ["Un ancien hôtel, et un hôtel ancien.", "Quelle différence ?"],
+      "lines": ["Un ancien hôtel, et un hôtel ancien.", "Quelques adjectifs changent de sens."],
       "options": ["Un [ancien|avant] hôtel", "Un hôtel [ancien|apres]"]
     },
     {
@@ -54,6 +54,7 @@
       "options": ["Une école ancienne", "Une ancienne école"],
       "answer": 1,
       "answerIdea": "avant",
+      "mark": "ancienne",
       "think": 3,
       "answerLines": ["Une ancienne école : ce n'est plus une école."]
     },

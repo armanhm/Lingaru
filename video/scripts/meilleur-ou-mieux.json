@@ -24,9 +24,9 @@
     {
       "type": "example",
       "idea": "meilleur",
-      "lines": ["Ta soupe est meilleure que la mienne."],
-      "show": "Ta soupe est [meilleure] que la mienne.",
-      "translation": "Your soup is better than mine."
+      "lines": ["Claire est meilleure que moi en maths."],
+      "show": "Claire est [meilleure] que moi en maths.",
+      "translation": "Claire is better than me at maths."
     },
     {
       "type": "rule",
@@ -47,8 +47,8 @@
     },
     {
       "type": "question",
-      "lines": ["À toi. Avec ce lit, je dors meilleur, ou je dors mieux ?"],
-      "context": "Avec ce lit…",
+      "lines": ["À toi. Dans ce lit, je dors meilleur, ou je dors mieux ?"],
+      "context": "Dans ce lit…",
       "options": ["Je dors meilleur", "Je dors mieux"],
       "answer": 1,
       "answerIdea": "mieux",

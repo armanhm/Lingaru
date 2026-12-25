@@ -49,6 +49,7 @@
       "options": ["Ne raconte-la-moi pas", "Ne me la raconte pas"],
       "answer": 1,
       "answerIdea": "avant",
+      "mark": "me la",
       "think": 3,
       "answerLines": ["Ne me la raconte pas : avant le verbe."]
     },

@@ -11,7 +11,7 @@
     {
       "type": "hook",
       "lines": ["J'ai vu Paul en sortant, ou Paul sortant du café ?", "Qui sort ?"],
-      "options": ["Paul [en sortant|gerondif]", "Paul [sortant|participe] du café"]
+      "options": ["J'ai vu Paul [en sortant|gerondif]", "Paul [sortant|participe] du café"]
     },
     {
       "type": "rule",
@@ -28,7 +28,7 @@
     {
       "type": "rule",
       "idea": "participe",
-      "lines": ["Sans en, le participe présent décrit le nom.", "Ici, Paul sort. C'est surtout écrit."]
+      "lines": ["Sans en, souvent à l'écrit : le participe présent décrit le nom.", "Ici, Paul sort."]
     },
     {
       "type": "example",

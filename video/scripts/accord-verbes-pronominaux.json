@@ -4,19 +4,19 @@
   "level": "B1",
   "lesson": "verbes-pronominaux-accord",
   "ideas": [
-    { "id": "avant", "label": "COD avant", "sign": "before" },
-    { "id": "apres", "label": "COD après", "sign": "after" }
+    { "id": "avant", "label": "objet avant", "sign": "before" },
+    { "id": "apres", "label": "objet après", "sign": "after" }
   ],
   "scenes": [
     {
       "type": "hook",
-      "lines": ["Elle s'est lavée, et elle s'est lavé les mains.", "Pourquoi ?"],
+      "lines": ["Elle s'est lavée, et elle s'est lavé les mains.", "À l'écrit, comment choisir ?"],
       "options": ["Elle s'est [lavée|avant]", "Elle s'est [lavé|apres] les mains"]
     },
     {
       "type": "rule",
       "idea": "avant",
-      "lines": ["Elle a lavé qui ? Elle-même : c'est le pronom se.", "COD avant le verbe : on accorde."]
+      "lines": ["Elle a lavé qui ? Elle-même : c'est le pronom se.", "Objet avant le verbe : on accorde."]
     },
     {
       "type": "example",
@@ -28,7 +28,7 @@
     {
       "type": "rule",
       "idea": "apres",
-      "lines": ["Elle a lavé quoi ? Les mains.", "COD après le verbe : pas d'accord."]
+      "lines": ["Elle a lavé quoi ? Les mains.", "Objet après le verbe : pas d'accord."]
     },
     {
       "type": "example",
@@ -44,13 +44,13 @@
     },
     {
       "type": "question",
-      "lines": ["À toi. Il fait froid.", "Elle s'est mis des gants, ou elle s'est mise des gants ?"],
+      "lines": ["À toi. Il fait froid.", "Elle s'est fait du thé, ou elle s'est faite du thé ?"],
       "context": "Il fait froid.",
-      "options": ["Elle s'est mis des gants", "Elle s'est mise des gants"],
+      "options": ["Elle s'est fait du thé", "Elle s'est faite du thé"],
       "answer": 0,
       "answerIdea": "apres",
       "think": 3,
-      "answerLines": ["Elle s'est mis des gants : le COD est après."]
+      "answerLines": ["Elle s'est fait du thé : l'objet est après."]
     },
     {
       "type": "outro",

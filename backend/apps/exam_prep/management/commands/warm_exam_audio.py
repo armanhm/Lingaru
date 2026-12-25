@@ -2,9 +2,11 @@
 
 An exam never synthesises audio while a learner waits (it answers 409
 audio_not_ready for a missing clip), so run this after loading new CO content.
+Bank items nobody has read yet (`checked` false) are left out: no exam draws them.
 """
 
 from django.core.management.base import BaseCommand
+from django.db.models import Q
 
 from apps.exam_prep.models import ExamExercise
 from services.tts.service import find_cached_audio, get_or_create_audio
@@ -21,7 +23,9 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         dry_run = options["dry_run"]
         checked = cached = created = failed = 0
-        exercises = ExamExercise.objects.filter(section="CO", is_active=True).order_by("id")
+        exercises = ExamExercise.objects.filter(
+            Q(bank_id__isnull=True) | Q(checked=True), section="CO", is_active=True
+        ).order_by("id")
         for ex in exercises:
             passage = (ex.content or {}).get("passage_fr", "")
             if not passage:

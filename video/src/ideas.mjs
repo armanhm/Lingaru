@@ -8,6 +8,37 @@ import { IDEA_COLOURS } from "./theme.mjs";
 // Radius of the ring that stands for a place.
 export const PLACE = 78;
 const APART = 110;
+// A path is no longer than this, however wide the panel.
+const LONGEST = 900;
+export const endOf = ({ left, right }, scale = 1) => Math.min(right, left + LONGEST * scale);
+// Where a point lands, as a part of the width of the panel.
+export const MOMENT = 0.68;
+
+// Both roads start as one, up to the fork.
+export const START = 20;
+const ROAD_END = 42;
+const FORK = 0.36;
+export const roadOf = (l, r, k = 1) => ({
+  from: l + START * k,
+  fork: l + FORK * (r - l),
+  end: r - ROAD_END * k,
+  disc: ROAD_END * k,
+});
+
+// Where the label of a path starts: under its sign, away from the sentence, and clear of the
+// ring something comes out of.
+export const labelAt = (sign, left, scale = 1) => (sign === "out" ? left + 2 * PLACE * scale + 24 : left);
+// How far it may go: up to the ring something goes into; over an imagined road, as long as
+// the road is still low.
+const LOW = 0.3;
+export function labelEnd(sign, place, isAbove) {
+  if (sign === "in") return endOf(place) - 2 * PLACE;
+  if (!isAbove) return Infinity;
+  const { fork, end } = roadOf(place.left, endOf(place));
+  return fork + LOW * (end - fork);
+}
+// When both roads are drawn, the imagined one has its label above.
+export const isLabelAbove = (sign) => sign === "imagined";
 
 const shared = (box) => [box, box];
 const halves = ({ left, right }) => {

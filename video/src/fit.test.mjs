@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { countLines, fitText } from "./fit.mjs";
+import { countLines, fitText, labelWidth } from "./fit.mjs";
 import { MIN_TEXT } from "./theme.mjs";
 
 test("big text is as big as its room allows", () => {
@@ -43,4 +43,12 @@ test("a line fewer is worth a slightly smaller size", () => {
   assert.equal(one, fitText("Léa\u00a0dormait", { width: 672, height: 400, max: 140 }));
   // Not when the text would become much smaller.
   assert.equal(fitText("Le téléphone sonnait", { width: 700, height: 400, max: 100 }), 100);
+});
+
+test("a label is never wider than it is measured, and not much narrower", () => {
+  // Measured in the browser, at 60 px.
+  for (const [text, width] of [["passé composé", 441], ["si + imparfait", 365], ["plus-que-parfait", 466], ["avoir", 140]]) {
+    const measured = labelWidth(text, 60);
+    assert.ok(measured >= width && measured < 1.15 * width, `${text}: ${measured}`);
+  }
 });

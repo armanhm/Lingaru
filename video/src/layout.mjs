@@ -1,7 +1,8 @@
 // Where things go inside the panel and how much room each text has. The scenes draw with
 // these numbers and the check measures with them, so the two cannot disagree.
-import { countLines, fitText } from "./fit.mjs";
-import { markDifference, plainText, unbrokenText } from "./script/marks.mjs";
+import { countLines, fitText, labelWidth } from "./fit.mjs";
+import { arrange, isLabelAbove, labelAt, labelEnd, MOMENT } from "./ideas.mjs";
+import { markDifference, parseMarks, plainText, unbrokenText } from "./script/marks.mjs";
 import { OWN_CAPTION, SHAPES } from "./theme.mjs";
 
 // Room to keep free above the line of time for a point and its label.
@@ -14,6 +15,10 @@ export const panelHeight = (type, { top, bottom, bottomTall }) => (isTall(type) 
 export function lookOf(type, { strip, ...shape }) {
   return { ...shape, stripBottom: isTall(type) ? strip.tall : strip.short };
 }
+
+// The width of the panel, and the part of it that signs may take.
+export const widthOf = ({ panel }) => panel.right - panel.left;
+export const boxOf = (look) => ({ left: look.panel.padding, right: widthOf(look) - look.panel.padding });
 
 // The room for text: inside the padding and above the line of time.
 export const roomOf = (type, { panel, stripBottom }) => ({
@@ -182,3 +187,30 @@ export const bigSize = (scene, look, ideas) =>
   Math.min(...bigTexts(scene, look, ideas).map(({ text, ...room }) => fitText(text, room)));
 
 export const looksOf = (type) => Object.values(SHAPES).map((shape) => lookOf(type, shape));
+
+// The names beside the signs of a scene, and whether each has room for its one line.
+export const LABEL = 60;
+const LABEL_GAP = 24;
+const NAMED = ["example", "swap", "question"];
+
+export function labelsOf(scene, look, ideas) {
+  const box = boxOf(look);
+  const isBoth = scene.type === "both";
+  if (!isBoth && !NAMED.includes(scene.type)) return [];
+  const ids = isBoth
+    ? [...new Set(parseMarks(scene.show).flatMap(({ idea }) => idea ?? []))]
+    : [scene.idea ?? scene.answerIdea];
+  const shown = ids.map((id) => ideas[id]);
+  const places = isBoth ? arrange(shown.map(({ sign }) => sign), box) : [box];
+  const labels = shown.map(({ label, sign }, i) => {
+    const width = labelWidth(label, LABEL);
+    const isAbove = isBoth && isLabelAbove(sign);
+    const from = sign === "point" ? MOMENT * widthOf(look) - width / 2 : labelAt(sign, places[i].left);
+    return { text: label, isAbove, from, to: from + width, end: Math.min(box.right, labelEnd(sign, places[i], isAbove)) };
+  });
+  return labels.map(({ text, isAbove, from, to, end }) => {
+    const next = labels.find((other) => other.isAbove === isAbove && other.from > from);
+    const most = Math.min(end, next ? next.from - LABEL_GAP : Infinity);
+    return { text, fits: from >= box.left && to <= most };
+  });
+}

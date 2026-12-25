@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { countLines, fits } from "../fit.mjs";
 import { ideasOf, PAIRS, pairOf } from "../ideas.mjs";
-import { bigTexts, contextFits, joinerOf, looksOf } from "../layout.mjs";
+import { bigTexts, contextFits, joinerOf, labelsOf, looksOf } from "../layout.mjs";
 import { MIN_TEXT, OWN_CAPTION, SHAPES } from "../theme.mjs";
 import { parseMarks, plainText } from "./marks.mjs";
 
@@ -65,8 +65,8 @@ function fieldErrors(object, fields) {
     if (value === undefined) {
       if (!optional) errors.push(`"${field}" is missing`);
     } else if (!isRight(value)) errors.push(`"${field}" must be ${expected}`);
-    else if (field !== "scenes" && field !== "ideas") {
-      const text = [value].flat().join(" ");
+    else if (field !== "scenes") {
+      const text = [value].flat().map((part) => part.label ?? part).join("\n");
       if (DASH.test(text)) errors.push(`"${field}" has a dash: use a comma, a colon or two sentences`);
       if (EMOJI.test(text)) errors.push(`"${field}" has an emoji`);
       if (/ines$/.test(field) && /[[\]|]/.test(text)) errors.push(`"${field}" has a bracket: marks go in "show"`);
@@ -116,9 +116,30 @@ const PICTURES = {
       if (sentence && sentence.marks.length !== 1) errors.push(`"${field}" must mark one group of words`);
       return sentence?.said;
     });
-    return errors.length === 0 ? sentences : undefined;
+    if (errors.length > 0) return undefined;
+    const other = sentences.findIndex((said, i) => said !== scene.lines[i]);
+    if (other !== -1) {
+      errors.push(`"${["from", "to"][other]}" reads "${sentences[other]}" but the voice says "${scene.lines[other]}"`);
+    } else if (!isSameAround(scene.from, scene.to, scene.idea)) {
+      errors.push('"from" and "to" must be the same outside their marks');
+    }
+    return undefined;
   },
 };
+
+// Whether two sentences have the same words around their marks. "j'" counts as "je", "n'" as
+// "ne": what comes after them has changed.
+function isSameAround(from, to, idea) {
+  const [a, b] = [from, to].map((show) =>
+    parseMarks(show, idea)
+      .map((piece) => (piece.idea ? " " : piece.text))
+      .join("")
+      .toLowerCase()
+      .match(/[\p{L}\p{N}]+'?|[^\s\p{L}\p{N}]/gu) ?? [],
+  );
+  const isElided = (short, full) => short.endsWith("'") && ["e", "a", "i"].some((end) => short.slice(0, -1) + end === full);
+  return a.length === b.length && a.every((word, i) => word === b[i] || isElided(word, b[i]) || isElided(b[i], word));
+}
 
 // The wrong sentence is only ever said after "On ne dit pas", and has no mark to admire.
 function mistakeErrors(errors, scene, read) {
@@ -127,8 +148,11 @@ function mistakeErrors(errors, scene, read) {
   if (!right || errors.length > 0) return;
   if (right.marks.length === 0) errors.push(`"right" ${NOT_MARKED}`);
   if (right.said === scene.wrong) errors.push('"wrong" and "right" are the same');
-  const said = `On ne dit pas : ${scene.wrong}. On dit : ${right.said}.`;
-  if (scene.lines.join(" ") !== said) errors.push(`the voice must say "${said}"`);
+  // Line by line, because the second line brings the tick.
+  const lines = [`On ne dit pas : ${scene.wrong}.`, `On dit : ${right.said}.`];
+  if (scene.lines.length !== 2 || lines.some((line, i) => line !== scene.lines[i])) {
+    errors.push(`"lines" must be "${lines[0]}" and "${lines[1]}"`);
+  }
 }
 
 // These words in a text, whole: "Il mange" is not in "Il mangeait".
@@ -164,6 +188,14 @@ function sceneErrors(scene, ideas) {
   }
   if (errors.length > 0) return errors;
   if (type === "mistake") mistakeErrors(errors, scene, read);
+  if (type === "rule") {
+    const { label } = ideas[scene.idea];
+    // Its words, without a sign such as "+".
+    const words = label.split(" ").filter((word) => /\p{L}/u.test(word));
+    if (!words.every((word) => says(spoken, word))) {
+      errors.push(`the voice must say "${label}", the name on the screen`);
+    }
+  }
   if (Object.hasOwn(PICTURES, type)) {
     const picture = [PICTURES[type](errors, scene, read)].flat().filter(Boolean).join(" ");
     if (picture && picture !== spoken) errors.push(`the picture reads "${picture}" but the voice says "${spoken}"`);
@@ -181,8 +213,9 @@ function sceneErrors(scene, ideas) {
     hooks?.forEach((hook, i) => {
       if (hook?.marks.length === 0) errors.push(`option "${scene.options[i]}" ${NOT_MARKED}`);
     });
-    if (hooks && errors.length === 0 && new Set(hooks.flatMap(({ marks }) => marks)).size < 2) {
-      errors.push("the two options must mark one idea each");
+    if (hooks && errors.length === 0) {
+      const [a, b] = hooks.map(({ marks }) => new Set(marks));
+      if (a.size > 1 || b.size > 1 || !a.isDisjointFrom(b)) errors.push("the two options must mark one idea each");
     }
     const said = hooks ? hooks.map((hook) => hook?.said) : scene.options;
     for (const option of said) {
@@ -215,6 +248,10 @@ function sceneErrors(scene, ideas) {
   for (const text of new Set(tooLong.map((big) => big.text.replaceAll("\u00a0", " ")))) {
     errors.push(`"${text}" does not fit, even at ${MIN_TEXT} px: make it shorter`);
   }
+  const names = looks.flatMap((look) => labelsOf(scene, look, ideas).filter((label) => !label.fits));
+  for (const name of new Set(names.map(({ text }) => text))) {
+    errors.push(`the name "${name}" has no room beside its sign: make it shorter`);
+  }
   return errors;
 }
 
@@ -234,6 +271,8 @@ export function checkScript(script, name) {
   if (!pairOf(first.sign, second.sign)) {
     errors.push(`"ideas" need a pair of signs: ${PAIRS.map(({ signs }) => signs.join(" and ")).join(", ")}`);
   }
+  // Scenes are only read with ideas that are right.
+  if (errors.some((error) => error.startsWith('"ideas"'))) return errors.map((error) => `${name}: ${error}`);
   const ideas = ideasOf(script.ideas);
   const scenes = Array.isArray(script.scenes) ? script.scenes : [];
   return [

@@ -13,8 +13,14 @@ const LETTERS = [
   [/[mwMWœŒæÆ]/, 0.97],
   [/\p{Lu}/u, 0.77],
 ];
-const letterWidth = (letter) => (LETTERS.find(([group]) => group.test(letter))?.[1] ?? 0.62) + TRACKING;
+const measure = (groups) => (letter) => groups.find(([group]) => group.test(letter))?.[1] ?? 0.62;
+const letterWidth = (letter) => measure(LETTERS)(letter) + TRACKING;
 const widthOf = (text) => [...text].reduce((sum, letter) => sum + letterWidth(letter), 0);
+
+// A label cannot shrink or wrap, so it is measured more closely. It has no tracking.
+const LABEL_LETTERS = [[/[aàâcçeéèêëksvxz]/, 0.58], [/m/, 0.85], ...LETTERS];
+export const labelWidth = (text, size) =>
+  [...typeset(text)].reduce((sum, letter) => sum + measure(LABEL_LETTERS)(letter), 0) * size;
 
 // How many lines `text` takes at a size, each of its own lines starting a new one; Infinity
 // when one of its words is too wide.

@@ -1,5 +1,6 @@
 import { useCurrentFrame } from "remotion";
-import { arrange } from "../ideas.mjs";
+import { arrange, isLabelAbove, MOMENT } from "../ideas.mjs";
+import { boxOf, LABEL, widthOf } from "../layout.mjs";
 import { typeset } from "../script/typography.mjs";
 import { colours } from "../theme.mjs";
 import { useIdeas } from "./ideas.jsx";
@@ -9,15 +10,10 @@ import { Path } from "./Path.jsx";
 const BAR = 48;
 export const POINT = 104;
 const RING = 12;
-const LABEL = 60;
 const FALL = 9;
 const HEIGHT = 150;
 // The time a sign takes to be drawn and to settle.
 const DRAWN = 40;
-
-// Where the point lands when nothing else decides it.
-const MOMENT = 0.68;
-const widthOf = ({ panel }) => panel.right - panel.left;
 
 // The line the signs stand on, at the same height in every scene. For a bar and a point it
 // is time, and runs through the foot of the panel from edge to edge; the other signs bring
@@ -90,7 +86,7 @@ function Bar({ look, colour, start, frames, label, left = look.panel.padding, ri
   );
 }
 
-// What happened: a point that lands at one moment.
+// What happened: a point that lands at one moment, at `MOMENT` when nothing else decides it.
 function Point({ look, colour, start, label, x = MOMENT * widthOf(look), drop = HEIGHT }) {
   const frame = useCurrentFrame();
   const landed = start + FALL;
@@ -132,7 +128,6 @@ function Point({ look, colour, start, label, x = MOMENT * widthOf(look), drop = 
 }
 
 const SIGNS = { bar: Bar, point: Point };
-const boxOf = (look) => ({ left: look.panel.padding, right: widthOf(look) - look.panel.padding });
 
 // The sign of an idea on the line. It starts at `start`, or earlier when the scene (`until`
 // frames long) would end before it has settled.
@@ -155,7 +150,7 @@ export function Pair({ first, second, starts, look, labels = false, ...props }) 
       look={look}
       start={starts[i]}
       label={labels ? idea.label : undefined}
-      above={idea.sign === "imagined"}
+      above={isLabelAbove(idea.sign)}
     />
   ));
   // A point lies on its bar, what goes into a place over what comes out of it, and the road

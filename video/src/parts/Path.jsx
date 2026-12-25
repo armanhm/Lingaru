@@ -1,5 +1,5 @@
 import { useCurrentFrame } from "remotion";
-import { PLACE } from "../ideas.mjs";
+import { endOf, labelAt, PLACE, roadOf, START } from "../ideas.mjs";
 import { colours } from "../theme.mjs";
 import { ease } from "./motion.mjs";
 
@@ -9,8 +9,6 @@ const DISC = 46;
 const RING = 14;
 const ROAD = 26;
 const RISE = 104;
-const START = 20;
-const LONGEST = 900;
 
 const Trail = ({ from, to, colour, size }) => (
   <path d={`M ${from} -3 L ${to} ${-size} L ${to} ${size} L ${from} 3 Z`} fill={colour} opacity={0.42} />
@@ -111,9 +109,7 @@ const DRAWINGS = {
   },
 };
 
-// Both roads start as one, up to the fork.
-const FORK = 0.36;
-const roadOf = (l, r, k) => ({ from: l + START * k, fork: l + FORK * (r - l), end: r - 42 * k, disc: 42 * k });
+// The part both roads share.
 const Trunk = ({ from, to, k }) => (
   <>
     <line x1={from} y1={0} x2={to} y2={0} stroke={colours.quiet} strokeWidth={ROAD * k} strokeLinecap="round" />
@@ -121,13 +117,10 @@ const Trunk = ({ from, to, k }) => (
   </>
 );
 
-// A label stands under its sign, away from the sentence, and clear of the ring. Only the
-// imagined road has it above, when the other road takes the place below.
-const labelAt = { out: ({ l, k }) => l + 2 * PLACE * k + 24 };
-
+// A label stands under its sign, or `above` it.
 export function Path({ sign, colour, start, frames, left, right, scale = 1, label, Label, above }) {
   const frame = useCurrentFrame();
-  const box = { l: left, r: Math.min(right, left + LONGEST * scale), k: scale };
+  const box = { l: left, r: endOf({ left, right }, scale), k: scale };
   if (frame < start) return null;
   const shown = ease(frame, start, 8);
   return (
@@ -139,7 +132,7 @@ export function Path({ sign, colour, start, frames, left, right, scale = 1, labe
         <Label
           colour={colour}
           start={start}
-          style={{ left: (labelAt[sign] ?? (({ l }) => l))(box), ...(!above && { bottom: undefined, top: DISC + 12 }) }}
+          style={{ left: labelAt(sign, left, scale), ...(!above && { bottom: undefined, top: DISC + 12 }) }}
         >
           {label}
         </Label>

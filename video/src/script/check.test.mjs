@@ -178,6 +178,28 @@ refuses("a hook whose two forms are not joined in the voice",
 refuses("a hook that marks one idea twice",
   (s, first) => (first("hook").options[1] = "Le téléphone [a sonné|imparfait]"),
   /scene 1 \(hook\): the two options must mark one idea each/);
+refuses("a hook option that marks both ideas",
+  (s, first) => (first("hook").options[1] = "Le [téléphone|imparfait] [a sonné|passe-compose]"),
+  /scene 1 \(hook\): the two options must mark one idea each/);
+refuses("a rule that does not name its idea", (s, first) => (first("rule").idea = "passe-compose"),
+  /scene 2 \(rule\): the voice must say "passé composé", the name on the screen/);
+test("a plus sign in the name of an idea is not said", () => {
+  const named = (line) => (s, first) => {
+    s.ideas[0].label = "si + imparfait";
+    first("rule").lines = [line];
+  };
+  const refused = (line) => errorsAfter(named(line)).some((error) => error.includes('must say "si + imparfait"'));
+  assert.equal(refused("Si avec l'imparfait : tu imagines."), false);
+  assert.equal(refused("L'imparfait : tu imagines."), true);
+});
+refuses("a dash in the name of an idea", (s) => (s.ideas[0].label = "imparfait \u2014 passé"), /"ideas" has a dash/);
+refuses("an emoji in the name of an idea", (s) => (s.ideas[0].label = "imparfait \u{1F4DE}"), /"ideas" has an emoji/);
+refuses("two names that would run into each other",
+  (s, first) => {
+    s.ideas[0].label = "plus-que-parfait";
+    first("rule").lines = ["Le plus-que-parfait plante le décor."];
+  },
+  /scene 6 \(both\): the name "plus-que-parfait" has no room beside its sign: make it shorter/);
 refuses("an answer with the wrong option when it only goes on after the right one",
   (s, first) => {
     asking("Claire dort", "Claire dort encore")(s, first);
@@ -218,7 +240,26 @@ for (const scene of [swap, mistake, noted]) {
 }
 
 refuses("a swap that shows other words than it says", adding(swap, (s) => (s.to = "J'[en] pense.")),
-  /scene 8 \(swap\): the picture reads "Je pense à mon examen. J'en pense." but the voice says "Je pense à mon examen. J'y pense."/);
+  /scene 8 \(swap\): "to" reads "J'en pense." but the voice says "J'y pense."/);
+refuses("a swap whose lines end elsewhere than its sentences",
+  adding(swap, (s) => (s.lines = ["Je pense à", "mon examen. J'y pense."])),
+  /scene 8 \(swap\): "from" reads "Je pense à mon examen\." but the voice says "Je pense à"/);
+refuses("a swap that changes more than the marked words",
+  adding(swap, (s) => {
+    s.lines[1] = "J'y pensais.";
+    s.to = "J'[y] pensais.";
+  }),
+  /scene 8 \(swap\): "from" and "to" must be the same outside their marks/);
+test("a swap may elide the words around its marks", () => {
+  const elided = adding(swap, (s) =>
+    Object.assign(s, {
+      lines: ["Je ne pense pas à ça.", "Je n'y pense pas."],
+      from: "Je ne pense pas [à ça].",
+      to: "Je n'[y] pense pas.",
+    }),
+  );
+  assert.deepEqual(errorsAfter(elided), []);
+});
 refuses("a swap said in one line", adding(swap, (s) => (s.lines = [s.lines.join(" ")])),
   /scene 8 \(swap\): "lines" must be two: before and after/);
 refuses("a swap with nothing to replace", adding(swap, (s) => (s.from = "Je pense à mon examen.")),
@@ -226,7 +267,14 @@ refuses("a swap with nothing to replace", adding(swap, (s) => (s.from = "Je pens
 refuses("a swap with two replacements", adding(swap, (s) => (s.to = "[J']y [pense].")),
   /scene 8 \(swap\): "to" must mark one group of words/);
 refuses("a mistake that is said like a model", adding(mistake, (s) => (s.lines[0] = "Si j'aurais le temps.")),
-  /scene 8 \(mistake\): the voice must say "On ne dit pas : si j'aurais le temps. On dit : si j'avais le temps./);
+  /scene 8 \(mistake\): "lines" must be "On ne dit pas : si j'aurais le temps\." and "On dit : si j'avais le temps\."/);
+refuses("a mistake said in one line", adding(mistake, (s) => (s.lines = [s.lines.join(" ")])),
+  /scene 8 \(mistake\): "lines" must be "On ne dit pas/);
+refuses("a mistake cut in another place",
+  adding(mistake, (s) => (s.lines = ["On ne dit pas : si j'aurais", "le temps. On dit : si j'avais le temps."])),
+  /scene 8 \(mistake\): "lines" must be "On ne dit pas/);
+refuses("a mistake with a third line", adding(mistake, (s) => s.lines.push("Jamais de conditionnel.")),
+  /scene 8 \(mistake\): "lines" must be "On ne dit pas/);
 refuses("a mistake with a mark in the wrong sentence", adding(mistake, (s) => (s.wrong = "si j'[aurais] le temps")),
   /scene 8 \(mistake\): "wrong" has a mark/);
 refuses("a mistake that is not one",

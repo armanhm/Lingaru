@@ -8,7 +8,7 @@ The design is in [`docs/superpowers/specs/2026-12-24-lesson-videos-design.md`](.
 
 1. Copy `scripts/passe-compose-imparfait.json` to `scripts/<slug>.json`. Set `slug` (the file name), `title`, `level` and `lesson` (the slug of a topic in `data/grammar_booster_fr.json`).
 2. Write the scenes (see [the script](#the-script)).
-3. `npm run check`. It lists every error with its file and scene, and gives the length the video will have, from assumed line lengths (11.5 characters a second, as Gemini reads).
+3. `npm run check`. It lists every error with its file and scene, and gives the length the video will have, from assumed line lengths (the speeds of the pilot's voice: slower for questions, faster for long lines). Above 57 s it warns, because the voice may pass the limit of 60 s.
 4. `npm run stills -- <slug>`. Look at every picture in `out/stills/<slug>/`, in both shapes. Start with `sheet-16x9.png` and `sheet-9x16.png`, the overviews.
 5. Have the French read by someone who can judge it as a teacher would.
 6. Make the voice (see [the voice](#the-voice)), and listen to every line.
@@ -51,11 +51,11 @@ Every scene has a `type` and `lines`: what the voice says, one recording per lin
 | Type | Shows | Other fields |
 |---|---|---|
 | `hook` | The two forms the video compares, joined by the "ou" or "et" the voice says | `options`: two texts, each with a mark of its own idea |
-| `rule` | The name of an idea and its sign | `idea` |
+| `rule` | The name of an idea and its sign. The voice says the name (a "+" is not said) | `idea` |
 | `example` | A sentence with its key words marked, and its meaning | `idea`, `show`, `translation` (English) |
-| `swap` | A group of words gives way to a small one | `idea`, `from` and `to` (the two sentences, each with one mark; two lines), `translation` (English, of the second sentence) |
+| `swap` | A group of words gives way to a small one | `idea`, `from` and `to` (the two sentences, one line each, with one mark each and the same words around it), `translation` (English, of the second sentence) |
 | `both` | Both ideas in one or two sentences, their signs in one drawing. Each line said starts a line on the screen | `show`, with both ideas marked. Optional: `note`, a short remark, said last |
-| `mistake` | A common mistake, struck through under "On ne dit pas" and a cross, then the right words under "On dit" and a tick | `idea`, `wrong` (no mark), `right` (with a mark). The voice says exactly `On ne dit pas : <wrong>.` and `On dit : <right>.` |
+| `mistake` | A common mistake, struck through under "On ne dit pas" and a cross, then the right words under "On dit" and a tick | `idea`, `wrong` (no mark), `right` (with a mark). Its two lines are exactly `On ne dit pas : <wrong>.` and `On dit : <right>.` |
 | `question` | Two choices, time to think, the answer | `options` (two texts, no marks), `answer` (0 or 1), `answerIdea`, `think` (seconds), `answerLines` (said after the pause). Optional: `context`, the clue shown above the choices, in the words of the voice (`Quand Paul est arrivé…`) |
 | `outro` | The name Lingaru, over the two signs | none |
 
@@ -74,7 +74,13 @@ The last three pairs share one alphabet: a disc moves or acts, a ring is a place
 
 **Marks.** In `show`, and in the `options` of a hook, put the key words in brackets: `Il pleuv[ait].` takes the idea of the scene, `Je [lisais|imparfait]` names its own. Without its brackets, `show` must be exactly the lines joined by a space, and an option must be part of what is said.
 
-**What the check cannot see.** `answerIdea` is the idea of the right option. The check does not know French, so read it again: with the wrong idea, the answer gets the wrong name and sign. It does check that `answerLines` say the right option and not the other.
+**What the check cannot see.** It does not know French, so read these again:
+
+- `idea` and `answerIdea`: with the wrong idea, a right sentence gets the wrong name, colour and sign. For a `rule`, the check does ask that the voice says the name of the idea.
+- The marks: whether the words in brackets are the ones that matter, and of the idea they name.
+- `answer`: whether that option is right. The check only asks that `answerLines` say it and not the other.
+- `wrong` and `right` in a mistake: whether the one is wrong and the other right.
+- `translation`: whether it means the same.
 
 **Spaces and apostrophes.** Write plain ones. The screen gets no-break spaces and curled apostrophes by itself (`src/script/typography.mjs`).
 
@@ -84,7 +90,7 @@ The last three pairs share one alphabet: a disc moves or acts, a ring is a place
 - No dashes as punctuation (nor a hyphen between spaces), no emoji. The check refuses them.
 - At most 60 seconds. The check refuses more.
 - Captions are 60 px, because many people watch on a phone without sound. A caption has room for two lines in landscape and three in portrait. The check refuses a longer line: split it in two.
-- The other texts take the biggest size that fits. The check refuses one that does not fit at 44 px in both shapes, and a `context` of more than one line.
+- The other texts take the biggest size that fits. The check refuses one that does not fit at 44 px in both shapes, a `context` of more than one line, and the `label` of an idea that would meet the other label or its sign.
 - `example`, `swap`, `both` and `mistake` have no caption, because the big sentence is the caption.
 - No quotation marks in what is said: the voice may read them.
 - A wrong sentence is only ever shown in `mistake`, or as an option of a question.

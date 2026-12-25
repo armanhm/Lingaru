@@ -43,7 +43,9 @@ export function markDifference(options, idea) {
   return [a, b].map((words) => {
     const marked = words.slice(start, words.length - end).join("");
     const after = words.slice(words.length - end).join("");
-    return `${words.slice(0, start).join("")}[${marked.trimEnd()}|${idea}]${after && " "}${after}`;
+    // The space after the marked words stays outside the mark; an elided word has none.
+    const space = after && marked.slice(marked.trimEnd().length);
+    return `${words.slice(0, start).join("")}[${marked.trimEnd()}|${idea}]${space}${after}`;
   });
 }
 

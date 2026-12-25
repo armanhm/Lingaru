@@ -49,6 +49,8 @@ test("markDifference marks what differs, and leaves both ends that are the same"
     "Si j'[avais|imparfait] une voiture",
   ]);
   assert.deepEqual(marked("Tu y joues", "Tu en joues"), ["Tu [y|imparfait] joues", "Tu [en|imparfait] joues"]);
+  // No space comes in after an elided word.
+  assert.deepEqual(marked("Je l'ai vu", "Je t'ai vu"), ["Je [l'|imparfait]ai vu", "Je [t'|imparfait]ai vu"]);
   assert.deepEqual(marked("Non", "Oui"), ["[Non|imparfait]", "[Oui|imparfait]"]);
 });
 

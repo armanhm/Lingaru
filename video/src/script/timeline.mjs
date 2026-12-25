@@ -1,12 +1,20 @@
 export const FPS = 30;
 export const MAX_SECONDS = 60;
+// With assumed lengths, a video this long may pass the limit when it is spoken.
+const NEAR_LIMIT = 57;
+export const isNearLimit = ({ seconds }) => seconds > NEAR_LIMIT;
 
 const LINE_PAUSE = Math.round(0.35 * FPS);
 const SCENE_PAUSE = Math.round(0.5 * FPS);
-// Without a recording, a line is given the time Gemini takes to say it: the pilot was read at
-// 11.5 characters a second.
+// Without a recording, a line is given the time Gemini took for such a line in the pilot, in
+// characters a second.
 const MIN_LINE_SECONDS = 1.2;
-const CHARACTERS_PER_SECOND = 11.5;
+const LONG_LINE = 60;
+const SPEED = { question: 9.7, long: 13.4, other: 11.4 };
+export function assumedSeconds(text) {
+  const kind = text.endsWith("?") ? "question" : text.length > LONG_LINE ? "long" : "other";
+  return Math.max(MIN_LINE_SECONDS, text.length / SPEED[kind]);
+}
 
 // Rounded up, so a recording is never cut; the first rounding hides floating-point dust.
 const toFrames = (seconds) => Math.ceil(Number((seconds * FPS).toFixed(6)));
@@ -38,7 +46,7 @@ export function buildTimeline(script, voice = null) {
   let spoken = 0;
   const time = (text) => {
     const recording = recordings?.[spoken++];
-    const seconds = recording?.seconds ?? Math.max(MIN_LINE_SECONDS, text.length / CHARACTERS_PER_SECOND);
+    const seconds = recording?.seconds ?? assumedSeconds(text);
     return { frames: toFrames(seconds), file: recording?.file ?? null };
   };
 

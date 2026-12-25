@@ -1,6 +1,6 @@
 # The first page as a dashboard: design
 
-Date: 2026-12-24. Status: draft, waiting for the owner's approval.
+Date: 2026-12-24. Status: approved by the owner on 2026-12-24.
 Pictures: `docs/design/mockups/2026-12-24-dashboard/` (day, first week, night, phone; sample numbers). Where they differ from the text, the text wins: no dotted ring in the compass, and squares only from the first day of practice.
 
 ## Intent

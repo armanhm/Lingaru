@@ -10,15 +10,12 @@ from datetime import date, datetime, time, timedelta
 from functools import cached_property
 
 from django.db.models import (
-    BooleanField,
     Case,
     Exists,
-    ExpressionWrapper,
     F,
     IntegerField,
     Min,
     OuterRef,
-    Q,
     QuerySet,
     Value,
     When,
@@ -31,8 +28,9 @@ from apps.core.map_builder import LEVELS
 from apps.core.sessions.builder import DAY_START_HOUR, local_now, session_date
 from apps.users.constants import SRS_NEW_PER_DAY_CHOICES, SRS_NEW_PER_DAY_DEFAULT
 
+from . import scheduling
 from .models import ReviewLog, SRSCard
-from .services import PASS_QUALITY, cards_in_language
+from .services import PASS_QUALITY, cards_in_language, chosen, memory_of
 
 MAX_PER_DAY = 60
 
@@ -92,29 +90,27 @@ class DayPlan:
         """The cards left today, reviews first.
 
         The reviews start with the words the learner did not know the last time, then the
-        longest intervals, the words most likely still known.
+        words most likely still known, as the memory model predicts it for today.
         """
         cards = []
         if self.reviews:
-            # last_quality is the last answer that counted; practice leaves it alone.
-            forgotten = ExpressionWrapper(
-                Q(last_quality__lt=PASS_QUALITY), output_field=BooleanField()
-            )
-            due = self._due.order_by(forgotten.desc(), "-interval_days", "-next_review_at", "pk")
-            cards += due.select_related("vocabulary")[: self.reviews]
+            due = self._due.select_related("vocabulary")
+            cards += sorted(due, key=self._place)[: self.reviews]
         if self.new:
             unseen = _in_learning_order(self._unseen, self._user)
             cards += unseen.select_related("vocabulary")[: self.new]
         return cards
 
+    def _place(self, card: SRSCard) -> tuple:
+        memory = memory_of(self._user, card)
+        # last_quality is the last answer that counted; practice leaves it alone.
+        known = card.last_quality >= PASS_QUALITY
+        return known, -scheduling.recall(memory, self._day), -memory.stability, card.pk
+
 
 def new_per_day(user) -> int:
     """How many new words a day the learner chose; anything unknown is the default."""
-    preferences = user.preferences if isinstance(user.preferences, dict) else {}
-    choice = preferences.get("srs_new_per_day")
-    if type(choice) is int and choice in SRS_NEW_PER_DAY_CHOICES:
-        return choice
-    return SRS_NEW_PER_DAY_DEFAULT
+    return chosen(user, "srs_new_per_day", SRS_NEW_PER_DAY_CHOICES, SRS_NEW_PER_DAY_DEFAULT)
 
 
 def day_plan(user, now: datetime | None = None, extra: int = 0) -> DayPlan:

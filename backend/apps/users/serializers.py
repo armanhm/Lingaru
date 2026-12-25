@@ -6,7 +6,7 @@ from rest_framework import serializers
 
 from services.weather.geocoding import geocode_city
 
-from .constants import SRS_NEW_PER_DAY_CHOICES
+from .constants import SRS_NEW_PER_DAY_CHOICES, SRS_TARGET_CHOICES
 
 User = get_user_model()
 
@@ -31,6 +31,13 @@ TODAY_WIDGET_IDS = (
     "rhythm",
 )
 _TODAY_WIDGET_KEYS = frozenset({"order", "hidden"})
+
+
+def _validate_choice(preferences, key, choices):
+    choice = preferences.get(key)
+    # By type too: False equals 0.
+    if choice is not None and (type(choice) is not int or choice not in choices):
+        raise serializers.ValidationError(f"Unknown {key}.")
 
 
 def _validate_today_widgets(cfg):
@@ -136,12 +143,8 @@ class UserSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Unknown menu position.")
         if "today_widgets" in value:
             _validate_today_widgets(value["today_widgets"])
-        new_per_day = value.get("srs_new_per_day")
-        # By type too: False equals 0.
-        if new_per_day is not None and (
-            type(new_per_day) is not int or new_per_day not in SRS_NEW_PER_DAY_CHOICES
-        ):
-            raise serializers.ValidationError("Unknown number of new words a day.")
+        _validate_choice(value, "srs_new_per_day", SRS_NEW_PER_DAY_CHOICES)
+        _validate_choice(value, "srs_target", SRS_TARGET_CHOICES)
         return value
 
     def update(self, instance, validated_data):

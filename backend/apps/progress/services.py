@@ -1,5 +1,5 @@
-"""Flashcard answers and their undo (SM-2 from apps.core.sm2), saved words and mistake
-recording. Which cards a learner sees today is decided in daily.py."""
+"""Flashcard answers and their undo, saved words and mistake recording. When a card comes
+back is decided in scheduling.py, which cards a learner sees today in daily.py."""
 
 import logging
 import re
@@ -13,11 +13,13 @@ from django.db.models import Q
 from django.utils import timezone
 
 from apps.content.models import Question, Vocabulary
-from apps.core.activity import day_of
+from apps.core.activity import day_of, day_start
 from apps.core.attempts import safe_forget_attempt
-from apps.core.sm2 import PASS_QUALITY, sm2_update
+from apps.core.sm2 import PASS_QUALITY
 from apps.notes.constants import OUR_NOTES_LESSON_TITLE, OUR_NOTES_TOPIC_NAME
+from apps.users.constants import SRS_TARGET_CHOICES, SRS_TARGET_DEFAULT
 
+from . import scheduling
 from .models import MistakeEntry, ReviewLog, SRSCard
 from .words import fold_word
 
@@ -88,6 +90,8 @@ def srs_reviews_since(user, language: str, since: datetime) -> int:
 
 # What a review changes on a card: kept in ReviewLog.before and put back by an undo.
 SCHEDULE_FIELDS = (
+    "stability",
+    "difficulty",
     "ease_factor",
     "interval_days",
     "repetitions",
@@ -95,10 +99,8 @@ SCHEDULE_FIELDS = (
     "next_review_at",
     "last_reviewed_at",
 )
-# The SM-2 quality of each button, as the page sent it before it had names for them.
+# The quality (0 to 5) of each button, as the page sent it before it had names for them.
 RATING_QUALITY = {"again": 1, "hard": 3, "good": 5}
-# SM-2 has no ceiling: known words would leave for good, and in the end leave the calendar.
-MAX_INTERVAL_DAYS = 365
 # How far back an answer that waited offline can count; an older one counts from here.
 ANSWER_MAX_AGE = timedelta(days=14)
 
@@ -109,25 +111,52 @@ def _answered_when(at: datetime | None, now: datetime) -> datetime:
 
 
 def rating_of(quality: int) -> str:
-    """The button an SM-2 quality (0 to 5) stands for."""
+    """The button a quality (0 to 5) stands for."""
     if quality < PASS_QUALITY:
         return "again"
     return "hard" if quality == PASS_QUALITY else "good"
 
 
-def schedule(card: SRSCard, quality: int, now: datetime) -> None:
-    """Move a card's schedule by one answer (SM-2), without saving it. The one place that
-    decides when a flashcard comes back."""
-    card.repetitions, card.ease_factor, days = sm2_update(
-        quality=quality,
-        repetitions=card.repetitions,
-        ease_factor=card.ease_factor,
-        interval_days=card.interval_days,
+def chosen(user, key: str, choices: tuple[int, ...], default: int) -> int:
+    """A number the learner chose in Settings; anything unknown is the default."""
+    preferences = user.preferences if isinstance(user.preferences, dict) else {}
+    choice = preferences.get(key)
+    return choice if type(choice) is int and choice in choices else default
+
+
+def recall_target(user) -> int:
+    """The percentage of words the learner wants to remember when they come back."""
+    return chosen(user, "srs_target", SRS_TARGET_CHOICES, SRS_TARGET_DEFAULT)
+
+
+def memory_of(user, card: SRSCard) -> scheduling.Memory | None:
+    """What the model knows of the card's word; None for a new one."""
+    if card.last_reviewed_at is None:
+        return None
+    stability, difficulty = card.stability, card.difficulty
+    if stability is None or difficulty is None:
+        # An undo can bring back a state from before the model.
+        stability, difficulty = scheduling.from_sm2(card.interval_days, card.ease_factor)
+    return scheduling.Memory(stability, difficulty, day_of(user, card.last_reviewed_at))
+
+
+def schedule(user, card: SRSCard, quality: int, at: datetime) -> float | None:
+    """Move a card's schedule by one answer, without saving it: the chance the model gave
+    the word before it. The one place that decides when a flashcard comes back."""
+    day = day_of(user, at)
+    rating = rating_of(quality)
+    answer = scheduling.review(
+        memory_of(user, card), rating, day, target=recall_target(user), seed=str(card.pk)
     )
-    card.interval_days = min(days, MAX_INTERVAL_DAYS)
+    card.stability = answer.memory.stability
+    card.difficulty = answer.memory.difficulty
+    card.interval_days = (answer.due_day - day).days
+    card.repetitions = 0 if rating == "again" else card.repetitions + 1
     card.last_quality = quality
-    card.last_reviewed_at = now
-    card.next_review_at = now + timedelta(days=card.interval_days)
+    card.last_reviewed_at = at
+    # The middle of the day it is due, so that a few hours of another time zone keep the day.
+    card.next_review_at = day_start(user, answer.due_day) + timedelta(hours=12)
+    return answer.predicted
 
 
 def _schedule_state(card: SRSCard) -> dict:
@@ -137,7 +166,8 @@ def _schedule_state(card: SRSCard) -> dict:
 
 def _restore_schedule(card: SRSCard, state: dict) -> None:
     for name in SCHEDULE_FIELDS:
-        setattr(card, name, SRSCard._meta.get_field(name).to_python(state[name]))
+        # A state from before the model has no stability and difficulty (see memory_of).
+        setattr(card, name, SRSCard._meta.get_field(name).to_python(state.get(name)))
     card.save(update_fields=SCHEDULE_FIELDS)
 
 
@@ -167,7 +197,7 @@ def review_card(
 
     Only the first answer of a session day moves the schedule. An answer whose `ref` the
     card already has was sent again, also when it was undone since: its row comes back and
-    nothing is saved. Takes a `rating`, or the SM-2 `quality` of an older page.
+    nothing is saved. Takes a `rating`, or the `quality` (0 to 5) of an older page.
 
     `answered_at` is when an answer that waited offline was given: its day and its
     interval start there. It is never later than now, nor more than ANSWER_MAX_AGE ago.
@@ -196,10 +226,10 @@ def review_card(
         before=_schedule_state(card),
         ref=ref or uuid4().hex,
     )
-    log.save()
     if log.counted:
-        schedule(card, quality, at)
+        log.predicted = schedule(user, card, quality, at)
         card.save(update_fields=SCHEDULE_FIELDS)
+    log.save()
     return card, log, True
 
 

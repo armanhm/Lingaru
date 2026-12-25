@@ -195,7 +195,7 @@ Labels for the history view come from `ACTIVITY_LABELS` in `apps/gamification/se
 
 ### Trend report rules
 
-Window: `now - 7 days` to now (UTC). `avg_score_pct = round(avg(score) / avg(total_questions) * 100)` over lesson completions in the window, `null` if none. SRS `due` = the flashcards left today (`progress.daily.day_plan`); `mastered` = `interval_days >= 21`.
+Window: `now - 7 days` to now (UTC). `avg_score_pct = round(avg(score) / avg(total_questions) * 100)` over lesson completions in the window, `null` if none. SRS `due` = the flashcards left today (`progress.daily.day_plan`); `mastered` = `stability >= 21`.
 
 | Condition | Insight `type` |
 |-----------|----------------|

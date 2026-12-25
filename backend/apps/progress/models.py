@@ -12,9 +12,9 @@ class SRSCard(models.Model):
     """A spaced-repetition card for one learner.
 
     A card either points at a shared vocabulary row or carries the learner's
-    own word (saved from a tapped word), never both. Uses the SM-2 algorithm
-    fields: ease_factor, interval_days, repetitions, next_review_at,
-    last_quality.
+    own word (saved from a tapped word), never both. `stability` and `difficulty` are what
+    the memory model (scheduling.py) knows of the word, null until its first answer.
+    `ease_factor` was SM-2's and no longer moves; it stays for one release.
 
     A card is new until its first review (`last_reviewed_at` is null). Then it is due from
     the session day of `next_review_at`; a new card's `next_review_at` means nothing. What
@@ -44,6 +44,8 @@ class SRSCard(models.Model):
     source_id = models.PositiveIntegerField(null=True, blank=True)
     # fold_word(word), so the same word in another form is one card.
     word_key = models.CharField(max_length=300, blank=True, default="", editable=False)
+    stability = models.FloatField(null=True, blank=True)
+    difficulty = models.FloatField(null=True, blank=True)
     ease_factor = models.FloatField(default=2.5)
     interval_days = models.PositiveIntegerField(default=0)
     next_review_at = models.DateTimeField(default=timezone.now)
@@ -142,7 +144,8 @@ class ReviewLog(models.Model):
     counted = models.BooleanField()
     # The card's schedule before this answer, for undo and tuning.
     before = models.JSONField()
-    # The chance of remembering the schedule gave the card; null while it makes no prediction.
+    # The chance of remembering the model gave the word before this counted answer; null for
+    # a new word, for practice and for answers from before the model.
     predicted = models.FloatField(null=True, blank=True)
     # The name of this answer, from the page or made here: one sent again is not a second
     # answer, and an undo says which one it takes back.

@@ -113,7 +113,7 @@ The amounts are hard-coded at each call site. `constants.XP_VALUES` exists but i
 
 ### Trend report (`TrendReportView`)
 
-Aggregates the last 7 days (UTC): total XP, XP by activity type, XP per day (7 entries, oldest first), lessons completed and average score percentage, mistakes (count, top 3 types, 3 most recent), SRS totals (`total`, `due`, `mastered` = interval >= 21 days), streak and level. It then builds `insights[]` of `{type: warn|ok|great|tip, text}`:
+Aggregates the last 7 days (UTC): total XP, XP by activity type, XP per day (7 entries, oldest first), lessons completed and average score percentage, mistakes (count, top 3 types, 3 most recent), SRS totals (`total`, `due`, `mastered` = a stability of 21 days or more), streak and level. It then builds `insights[]` of `{type: warn|ok|great|tip, text}`:
 
 | Rule | Insight |
 |------|---------|

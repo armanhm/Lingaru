@@ -57,7 +57,7 @@ backend/
 | `users` | `/api/users/` | Custom `User`, registration (admin approval), JWT login, profile and learner settings | [Users and Auth](Users-and-Auth.md) |
 | `content` | `/api/content/` | Topics, lessons, vocabulary, grammar rules, reading texts, questions, video lessons | [Content and Lessons](Content-and-Lessons.md) |
 | `practice` | `/api/practice/` | Lesson quiz sessions and answer checking | [Practice and Quizzes](Practice-and-Quizzes.md) |
-| `progress` | `/api/progress/` | SM-2 flashcards, mistake journal, conjugation drills, lesson/topic progress | [Progress, SRS and Conjugation](Progress-SRS-and-Conjugation.md) |
+| `progress` | `/api/progress/` | Flashcards (FSRS), mistake journal, conjugation drills, lesson/topic progress | [Progress, SRS and Conjugation](Progress-SRS-and-Conjugation.md) |
 | `gamification` | `/api/gamification/` | XP, levels, streaks, badges, leaderboard, trend report, mini-game scores | [Gamification](Gamification.md) |
 | `assistant` | `/api/assistant/` | AI chat (text, voice, image), conversations, agentic blocks | [AI Assistant](AI-Assistant.md), [Agentic Blocks](Agentic-Blocks.md) |
 | `agents` | `/api/agents/` | Admin-editable specialised assistants | [Agents](Agents.md) |

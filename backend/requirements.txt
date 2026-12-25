@@ -443,6 +443,10 @@ feedparser-sgmllib==2.1.0 \
     --hash=sha256:2cab2d43b95a954f920f18aebce7a4dbbb3f539780b127e2aa114f579821e01d \
     --hash=sha256:61facf2918c4389b5b00714f76c5e03431ffcd94cd1f51d657edd6cd7c396579
     # via feedparser
+fsrs==6.3.4 \
+    --hash=sha256:2ae58beaac16143688510a91ea1ece3ee37bcf3b5daab10b063905b5139b7719 \
+    --hash=sha256:53c9f3fa971cbb7cc8e16e920b7cb83720e82e9139d0b622a3954cd2444e36b1
+    # via -r requirements.in
 google-auth[requests]==2.63.7 \
     --hash=sha256:98b2b03bdd951e643512e34d3da528c1a7af85d4d2fead61512c3f5a89a3b944 \
     --hash=sha256:f16b9bebc3ce358cbc1196d2ce052c8aad0742a0ab869ec07f85de586abb6058
@@ -886,6 +890,7 @@ typing-extensions==4.16.0 \
     # via
     #   anyio
     #   click-repl
+    #   fsrs
     #   google-genai
     #   groq
     #   httpx2

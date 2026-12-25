@@ -187,7 +187,7 @@ export function AssistantMessage({ msg, onUndoMemorySave, onDismissCorrection, d
         <div className={PROSE}>
           {splitChatMessage(msg.content || "").map((seg, i) =>
             seg.type === "quiz" ? (
-              <CardBoundary key={i}>
+              <CardBoundary key={i} card={msg.content}>
                 <QuizBlock data={seg.data} />
               </CardBoundary>
             ) : (

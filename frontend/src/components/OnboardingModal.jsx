@@ -120,7 +120,8 @@ export default function OnboardingModal() {
               e.preventDefault();
               e.currentTarget.focus({ preventScroll: true });
             }}
-            className={cx(SHEET, "flex max-h-full max-w-2xl flex-col overflow-hidden rounded-3xl")}
+            // On a very low window (a phone on its side, a large zoom) the whole sheet scrolls.
+            className={cx(SHEET, "flex max-h-full max-w-2xl flex-col overflow-hidden rounded-3xl [@media(max-height:30rem)]:overflow-y-auto")}
           >
             {/* Header */}
             <div className="shrink-0 px-7 py-6 border-b border-surface-100 dark:border-surface-800">
@@ -136,7 +137,7 @@ export default function OnboardingModal() {
             </div>
 
             {/* Body */}
-            <div className="min-h-0 px-7 py-6 max-h-[55vh] overflow-y-auto">
+            <div className="min-h-0 px-7 py-6 max-h-[55vh] overflow-y-auto [@media(max-height:30rem)]:max-h-none [@media(max-height:30rem)]:shrink-0">
               {step === 1 && (
                 <div className="grid grid-cols-2 gap-4">
                   {[

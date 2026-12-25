@@ -28,6 +28,8 @@ import json
 import logging
 import re
 
+from apps.core.sampling import has_natural_order, mixed
+
 logger = logging.getLogger(__name__)
 
 # Primary fence, what we ask the agent to emit. Tolerant of whitespace
@@ -327,6 +329,46 @@ def _validate_quiz(b: dict) -> dict | None:
     if not cleaned:
         return None
     return {"type": "quiz", "questions": cleaned[:10]}
+
+
+# A text that names an option by its letter or place ("la réponse B", "the first option").
+_NAMES_AN_OPTION = re.compile(
+    r"\b(?i:option|réponse|choix|proposition|answer|choice)\s+(?:[A-F]|[1-6])\b"
+    r"|\b[A-F]\s?\)"
+    r"|\b(?i:premi[eè]re?|deuxième|seconde?|troisième|quatrième|dernière?|first|third|fourth|last)"
+    r"\s+(?i:option|réponse|choix|proposition|answer|choice)\b"
+)
+
+
+def _mix_question(question: dict) -> dict:
+    if question["kind"] not in ("mcq", "multi") or has_natural_order(question["options"]):
+        return question
+    if _NAMES_AN_OPTION.search(f"{question['prompt']} {question.get('explanation', '')}"):
+        return question
+    options, correct = question["options"], question["correct"]
+    # The old places, in their new order: `correct` holds places, so it follows them.
+    places = mixed(range(len(options)))
+    if question["kind"] == "mcq":
+        new_correct = places.index(correct)
+    else:
+        new_correct = sorted(places.index(i) for i in correct)
+    return {**question, "options": [options[i] for i in places], "correct": new_correct}
+
+
+def mix_quizzes(blocks: list[dict]) -> list[dict]:
+    """The blocks with their quizzes' options mixed, as a new list.
+
+    The AI tends to put the right option in the same place. Call it once on a reply's
+    blocks, before they are saved: the order is then kept with the message. A question
+    whose options have a natural order, or whose text names one by its letter or place,
+    stays as the AI wrote it.
+    """
+    return [
+        {**b, "questions": [_mix_question(q) for q in b["questions"]]}
+        if b.get("type") == "quiz"
+        else b
+        for b in blocks
+    ]
 
 
 BLOCK_VALIDATORS = {

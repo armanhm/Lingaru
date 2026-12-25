@@ -204,6 +204,8 @@ See FR-6. Invariants:
 | `matching` | `pairs`: 2-8 `{left ≤ 80, right ≤ 80}`, at least 2 valid | n/a |
 | `short` | `accept`: non-empty list of strings (first 8 kept) | n/a |
 
+**Option order.** `mix_quizzes` mixes the options of `mcq` and `multi` questions once, before the message is saved, and moves `correct` with them, so the saved order is the shown one. A question keeps the AI's order when its options have a natural order (`sampling.has_natural_order`) or when its prompt or explanation names an option by letter or place ("la réponse B").
+
 **`ALLOWED_ACTION_ROUTES`**: `/dashboard`, `/topics`, `/discover`, `/news`, `/practice/dictation`, `/practice/pronunciation`, `/practice/conjugation`, `/practice/srs`, `/mini-games`, `/grammar`, `/exam-prep`, `/assistant`, `/agents`, `/dictionary`, `/progress`, `/settings`, `/documents`.
 
 **`ALLOWED_FEATURE_WIDGETS`**: `news`, `minigame`, `dictation`, `flashcard`, `conjugation`, `word_scramble`, `gender_snap`, `missing_letter`, `speed_round`, `match_pairs`, `listening_challenge`, `grammar_topic`.
@@ -212,7 +214,7 @@ Widget config keys honoured by the frontend: `news.topic`, `grammar_topic.slug`.
 
 **Consumers:** `frontend/src/components/blocks/MessageBlocks.jsx`. Its renderer registry must mirror `BLOCK_VALIDATORS`, and unknown types must render nothing.
 
-**Legacy format:** ` ```quiz ` fences (`{title, section?, questions:[{question, options, correct, explanation}]}`) are not parsed by the backend. They remain in `content` and are rendered by `frontend/src/components/QuizBlock.jsx`.
+**Legacy format:** ` ```quiz ` fences (`{title, section?, questions:[{question, options, correct, explanation}]}`) are not parsed by the backend. They remain in `content` and are rendered by `frontend/src/components/QuizBlock.jsx`, in the AI's order: the page reads them from the text on every render, and no mixed order could be saved.
 
 ### 5.3 Other rules
 - XP: 15 XP once per conversation, when the user-message count is exactly 5 (text and voice).

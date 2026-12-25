@@ -8,6 +8,7 @@ by `manage.py leftover_files`. Names can hold a learner's words: only numbers ar
 
 import logging
 import time
+import unicodedata
 from collections.abc import Iterable
 from datetime import timedelta
 from itertools import batched
@@ -101,14 +102,24 @@ def _orphans_in(folder: str) -> tuple[list[str], bool]:
 
 
 def _still_used(names: list[str]) -> set[str]:
-    """The names a row still points at: then the file is not ours to delete."""
+    """The names a row still points at: then the file is not ours to delete.
+
+    An accent can be written in two ways, and a copied folder may hold the other one than
+    the row: both are the same name here.
+    """
     places = [(table.model, name) for table in FILE_TABLES for name in table.files]
     places += [tuple(path.rsplit(".", 1)) for path in SHARED_FILES]
+    spellings = {*names, *map(_composed, names)}
+    spellings |= {unicodedata.normalize("NFD", name) for name in names}
     used: set[str] = set()
     for label, field in places:
-        rows = apps.get_model(label)._base_manager.filter(**{f"{field}__in": names})
-        used.update(rows.values_list(field, flat=True))
-    return used
+        rows = apps.get_model(label)._base_manager.filter(**{f"{field}__in": spellings})
+        used.update(map(_composed, rows.values_list(field, flat=True)))
+    return {name for name in names if _composed(name) in used}
+
+
+def _composed(name: str) -> str:
+    return unicodedata.normalize("NFC", name)
 
 
 def _remove_one(pk: int) -> bool | None:

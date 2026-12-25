@@ -2,6 +2,7 @@
 
 import os
 import time
+import unicodedata
 from io import BytesIO, StringIO
 from types import SimpleNamespace
 
@@ -241,6 +242,20 @@ def test_files_beside_known_ones_need_no_extra_word(user):
     assert "deleted: 1" in orphans("--remove")
     assert not default_storage.exists(name)
     assert default_storage.exists(known.file.name)
+
+
+@pytest.mark.parametrize("on_disk, in_row", [("NFD", "NFC"), ("NFC", "NFD")])
+def test_a_file_whose_accents_are_written_the_other_way_is_kept(user, on_disk, in_row):
+    """A copied folder can hold the same name with its accents taken apart."""
+    add(user, DOCUMENT)
+    name = old_file(unicodedata.normalize(on_disk, "documents/\u00e9t\u00e9.txt"))
+    row = unicodedata.normalize(in_row, name)
+    assert row != name
+    Document.objects.create(user=user, title="t", file=row, file_type="txt")
+    assert "without a row: 0" in orphans("--remove")
+    leftover_files.plan([name])  # nor when it was already listed
+    leftover_files.remove()
+    assert default_storage.exists(name)
 
 
 # The other ways in and out

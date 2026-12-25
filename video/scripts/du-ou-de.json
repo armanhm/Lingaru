@@ -1,0 +1,68 @@
+{
+  "slug": "du-ou-de",
+  "title": "« Du pain », « pas de pain »",
+  "level": "A2",
+  "lesson": "articles-disparition-negation",
+  "ideas": [
+    { "id": "de", "label": "pas de", "sign": "none" },
+    { "id": "du", "label": "du, un", "sign": "some" }
+  ],
+  "scenes": [
+    {
+      "type": "hook",
+      "lines": ["Je mange du pain, et je ne mange pas de pain.", "Pourquoi du, puis de ?"],
+      "options": ["Je mange [du|du] pain", "Je ne mange pas [de|de] pain"]
+    },
+    {
+      "type": "rule",
+      "idea": "du",
+      "lines": ["Phrase affirmative : du, de la, un, une, des."]
+    },
+    {
+      "type": "example",
+      "idea": "du",
+      "lines": ["Je bois du café."],
+      "show": "Je bois [du] café.",
+      "translation": "I drink coffee."
+    },
+    {
+      "type": "rule",
+      "idea": "de",
+      "lines": [
+        "Après une négation, ils deviennent souvent de.",
+        "Pas de, plus de, jamais de."
+      ]
+    },
+    {
+      "type": "example",
+      "idea": "de",
+      "lines": ["Je ne bois pas de café."],
+      "show": "Je ne bois pas [de] café.",
+      "translation": "I don’t drink coffee."
+    },
+    {
+      "type": "both",
+      "lines": [
+        "Elle a un vélo.",
+        "Elle n'a pas de vélo.",
+        "Le, la, les restent : je n'aime pas le café."
+      ],
+      "show": "Elle a [un|du] vélo. Elle n'a pas [de|de] vélo.",
+      "note": "Le, la, les restent : je n'aime pas le café."
+    },
+    {
+      "type": "question",
+      "lines": ["À toi. Le frigo est vide.", "Il n'y a plus du lait, ou il n'y a plus de lait ?"],
+      "context": "Le frigo est vide.",
+      "options": ["Il n'y a plus du lait", "Il n'y a plus de lait"],
+      "answer": 1,
+      "answerIdea": "de",
+      "think": 3,
+      "answerLines": ["Il n'y a plus de lait : c'est une négation."]
+    },
+    {
+      "type": "outro",
+      "lines": ["Retrouve la leçon et les exercices sur Lingaru."]
+    }
+  ]
+}

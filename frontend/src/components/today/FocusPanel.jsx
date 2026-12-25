@@ -118,6 +118,7 @@ export function FocusPanel({ targets, returningMistakes = 0, onOpenChange }) {
             )}
             <Link
               to={`/assistant?prompt=${encodeURIComponent(t("today.focus.assistantPrompt", { point: active.label_fr }))}`}
+              state={{ sendPrompt: true }}
               className={ACTION_LINK}
             >
               {t("today.focus.actions.assistant")}

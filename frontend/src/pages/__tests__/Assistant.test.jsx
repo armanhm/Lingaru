@@ -405,8 +405,7 @@ describe("Assistant: modes, memory notes, voice, sessions and the History, Tuteu
     expect(mic.start).toHaveBeenCalledTimes(1);
     const stop = await screen.findByRole("button", { name: en.assistant.composer.stopRecording });
     expect(stop).toHaveAttribute("aria-pressed", "true");
-    const recording = screen.getByRole("status", { name: "" });
-    expect(recording).toHaveTextContent(en.assistant.composer.recordingHint);
+    const recording = screen.getByText(en.assistant.composer.recordingHint).closest("[role='status']");
     expect(field().closest("[data-composer-field]")).toHaveClass("hidden", "sm:block");
     expect(recording.closest("[data-composer-voice]")).not.toBeNull();
 

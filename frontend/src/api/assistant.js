@@ -1,5 +1,24 @@
+import { learnerNow, nameSend, sendFailed, sendSignal } from "../lib/unsentChat";
 import client from "./client";
 import { audioFileName } from "./audioFile";
+
+// Each send carries a key, and the same thing sent again after a failure keeps
+// it: when only the answer was lost (a cut line, a gateway timeout), the server
+// gives that answer instead of storing the message twice (lib/unsentChat.js).
+async function sendWithKey(what, post) {
+  const learner = learnerNow();
+  const key = nameSend(what);
+  try {
+    return await post(key, sendSignal());
+  } catch (err) {
+    sendFailed(what, key, learner);
+    throw err;
+  }
+}
+
+// What became of a send: { status: "stored" | "running" | "unknown",
+// conversation_id when stored }.
+export const getSendState = (key) => client.get(`/assistant/sends/${encodeURIComponent(key)}/`);
 
 // `checkMistakes: false` asks the server not to check this message (an
 // @agent turn, whose text carries the agent's directive).
@@ -10,13 +29,16 @@ export const sendChatMessage = (
   agentSlug = null,
   { checkMistakes = true } = {},
 ) =>
-  client.post("/assistant/chat/", {
-    message,
-    mode,
-    conversation_id: conversationId,
-    agent_slug: agentSlug,
-    check_mistakes: checkMistakes,
-  });
+  sendWithKey(["text", message, mode, conversationId, agentSlug], (key, signal) =>
+    client.post("/assistant/chat/", {
+      message,
+      mode,
+      conversation_id: conversationId,
+      agent_slug: agentSlug,
+      check_mistakes: checkMistakes,
+      send_key: key,
+    }, { signal }),
+  );
 
 // Where the check of one of the learner's messages stands:
 // { status: "" | "pending" | "done" | "failed", corrections: [...] }.
@@ -42,23 +64,29 @@ export const getConversation = (id, { before, limit } = {}) => {
     : client.get(`/assistant/conversations/${id}/`);
 };
 
-export const sendImageQuery = (imageFile, question = "", conversationId = null) => {
-  const formData = new FormData();
-  formData.append("image", imageFile);
-  if (question) formData.append("question", question);
-  if (conversationId) formData.append("conversation_id", conversationId);
+export const sendImageQuery = (imageFile, question = "", conversationId = null) =>
+  sendWithKey(["picture", imageFile, question, conversationId], (key, signal) => {
+    const formData = new FormData();
+    formData.append("image", imageFile);
+    if (question) formData.append("question", question);
+    if (conversationId) formData.append("conversation_id", conversationId);
+    formData.append("send_key", key);
 
-  return client.post("/assistant/image-query/", formData, {
-    headers: { "Content-Type": "multipart/form-data" },
+    return client.post("/assistant/image-query/", formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+      signal,
+    });
   });
-};
 
-export const sendVoiceChat = (audioBlob, conversationId = null) => {
-  const formData = new FormData();
-  formData.append("audio", audioBlob, audioFileName(audioBlob, "voice"));
-  if (conversationId) formData.append("conversation_id", conversationId);
+export const sendVoiceChat = (audioBlob, conversationId = null) =>
+  sendWithKey(["voice", audioBlob, conversationId], (key, signal) => {
+    const formData = new FormData();
+    formData.append("audio", audioBlob, audioFileName(audioBlob, "voice"));
+    if (conversationId) formData.append("conversation_id", conversationId);
+    formData.append("send_key", key);
 
-  return client.post("/assistant/voice-chat/", formData, {
-    headers: { "Content-Type": "multipart/form-data" },
+    return client.post("/assistant/voice-chat/", formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+      signal,
+    });
   });
-};

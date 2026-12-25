@@ -1,6 +1,6 @@
-import { useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { GLASS_FOCUS, cx } from "../../components/ui";
+import { FileImage } from "./FileImage";
 import { MentionedText } from "./Message";
 import { CloseGlyph } from "./icons";
 
@@ -12,21 +12,12 @@ import { CloseGlyph } from "./icons";
 
 /* The image the next message will send, with a way to take it off. */
 export function ImagePreviewBanner({ file, onRemove }) {
-  const imageRef = useRef(null);
   const { t } = useTranslation();
-  // The preview's address goes straight on the image, and is freed with it.
-  useLayoutEffect(() => {
-    if (!file) return undefined;
-    const url = URL.createObjectURL(file);
-    imageRef.current.src = url;
-    return () => URL.revokeObjectURL(url);
-  }, [file]);
-
   if (!file) return null;
 
   return (
     <div className="glass-sheet mb-2 flex items-center gap-2.5 rounded-2xl px-3 py-2 animate-slide-in-down motion-reduce:animate-none">
-      <img ref={imageRef} alt="Preview" className="h-12 w-12 rounded-lg object-cover" />
+      <FileImage file={file} alt="Preview" className="h-12 w-12 rounded-lg object-cover" />
       <span className="flex-1 truncate text-small font-medium text-fg">{file.name}</span>
       <button
         type="button"

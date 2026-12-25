@@ -54,7 +54,7 @@ export function Composer({
   };
 
   return (
-    <div className="sticky bottom-3 z-10 mt-2">
+    <div data-composer="" className="sticky bottom-3 z-10 mt-2">
       <div className="relative">
         {above}
         <div className="glass rounded-[1.5rem] transition-shadow focus-within:ring-2 focus-within:ring-accent">

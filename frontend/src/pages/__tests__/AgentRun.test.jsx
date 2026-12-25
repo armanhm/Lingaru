@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
 import { useLayoutEffect } from "react";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Link, MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import i18n from "../../i18n";
@@ -19,6 +19,7 @@ vi.mock("../../api/assistant", () => assistant);
 vi.mock("../../components/AudioPlayButton", () => ({ default: () => null }));
 
 import { shellRoute } from "../../test/routeTable";
+import { dropAllUnsent } from "../../lib/unsentChat";
 import AgentRun from "../AgentRun";
 
 const STARTER = "Fais-moi réviser le passé composé.";
@@ -54,9 +55,11 @@ const THREADS = {
   ],
 };
 
-function renderPage() {
+const DOWN = { response: { status: 503, data: { detail: "English" } } };
+
+function renderPage(entry = "/agents/tuteur") {
   return render(
-    <MemoryRouter initialEntries={["/agents/tuteur"]}>
+    <MemoryRouter initialEntries={[entry]}>
       <Routes>
         <Route path="/agents/:slug" element={<AgentRun />} />
         <Route path="/agents" element={<p>all agents</p>} />
@@ -76,6 +79,7 @@ beforeAll(() => {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  localStorage.clear();
   agents.getAgent.mockResolvedValue({ data: structuredClone(AGENT) });
   agents.startAgentRun.mockResolvedValue({ data: { conversation_id: 3 } });
   agents.getAgentRuns.mockResolvedValue({ data: structuredClone(RUNS) });
@@ -247,6 +251,100 @@ describe("AgentRun on the Chat pattern", () => {
     expect(within(log()).queryByRole("button", { name: en.common.retry })).toBeNull();
   });
 
+  it("a failed send gives the words back and takes its bubble away", async () => {
+    const user = userEvent.setup();
+    assistant.sendChatMessage.mockRejectedValueOnce(DOWN);
+    renderPage();
+    await title();
+    await user.type(field(), "Bonjour{Enter}");
+    const { unavailable, textBack } = en.assistant.errors;
+    expect((await within(log()).findByRole("alert")).textContent).toBe(`${unavailable} ${textBack}`);
+    expect(field()).toHaveValue("Bonjour");
+    expect(field()).toHaveFocus();
+    expect(within(log()).queryByText("Bonjour")).toBeNull();
+
+    await user.keyboard("{Enter}");
+    expect(await within(log()).findByText("je suis allé")).toBeInTheDocument();
+    expect(within(log()).getAllByText("Bonjour")).toHaveLength(1);
+    expect(field()).toHaveValue("");
+  });
+
+  it("a starter whose send fails is in the field, which has the focus", async () => {
+    const user = userEvent.setup();
+    assistant.sendChatMessage.mockRejectedValueOnce(DOWN);
+    renderPage();
+    await title();
+    await user.click(screen.getByRole("button", { name: STARTER }));
+    await within(log()).findByRole("alert");
+    expect(field()).toHaveValue(STARTER);
+    expect(field()).toHaveFocus();
+  });
+
+  it("a send that fails once another session is open still gives the words back", async () => {
+    const user = userEvent.setup();
+    let fail;
+    assistant.sendChatMessage.mockReturnValueOnce(new Promise((_, reject) => (fail = reject)));
+    renderPage();
+    await title();
+    await user.type(field(), "Bonjour{Enter}");
+    await user.click(screen.getByRole("button", { name: "Au marché" }));
+    await within(log()).findByText("J'ai allé au marché.");
+    await act(async () => fail(DOWN));
+    expect(field()).toHaveValue("Bonjour");
+    expect(within(log()).getByText("J'ai allé au marché.")).toBeInTheDocument();
+  });
+
+  it("words whose send failed after the learner left wait on this agent's page only", async () => {
+    const user = userEvent.setup();
+    localStorage.setItem("access_token", `h.${btoa(JSON.stringify({ user_id: 7 }))}.s`);
+    let fail;
+    assistant.sendChatMessage.mockReturnValueOnce(new Promise((_, reject) => (fail = reject)));
+    const first = renderPage();
+    await title();
+    await user.type(field(), "Bonjour{Enter}");
+    first.unmount();
+    await act(async () => fail(DOWN));
+
+    const other = renderPage("/agents/autre");
+    await title();
+    expect(field()).toHaveValue("");
+    expect(screen.queryByText(en.assistant.restored)).toBeNull();
+    other.unmount();
+
+    // The line is there, empty, until the agent and its field are: only then is it read out.
+    const detail = agents.getAgent.getMockImplementation();
+    let load;
+    agents.getAgent.mockReturnValueOnce(new Promise((resolve) => (load = resolve)));
+    renderPage();
+    await act(async () => {});
+    const before = document.querySelector('p.sr-only[role="status"]');
+    expect(before).toBeEmptyDOMElement();
+    await act(async () => load(await detail("tuteur")));
+    await title();
+    await waitFor(() => expect(field()).toHaveValue("Bonjour"));
+    const line = await screen.findByText(en.assistant.restored);
+    expect(line).toHaveAttribute("role", "status");
+    expect(line).toBe(before);
+    expect(assistant.sendChatMessage).toHaveBeenCalledTimes(1);
+  });
+
+  it("someone else signed in while a send was running gets nothing of it", async () => {
+    const user = userEvent.setup();
+    const token = (id) => `h.${btoa(JSON.stringify({ user_id: id }))}.s`;
+    localStorage.setItem("access_token", token(7));
+    let fail;
+    assistant.sendChatMessage.mockReturnValueOnce(new Promise((_, reject) => (fail = reject)));
+    renderPage();
+    await title();
+    await user.type(field(), "Mon quartier{Enter}");
+    dropAllUnsent();
+    localStorage.setItem("access_token", token(8));
+    await act(async () => fail(DOWN));
+    expect(field()).toHaveValue("");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(Object.keys(localStorage)).toEqual(["access_token"]);
+  });
+
   it("the side list and the drawer list the runs; picking one resumes it", async () => {
     const user = userEvent.setup();
     renderPage();
@@ -369,7 +467,7 @@ describe("AgentRun on the Chat pattern", () => {
 
   it("shows a quiet loading line first, under an h1", async () => {
     renderPage();
-    expect(screen.getByRole("status")).toBeInTheDocument();
+    expect(screen.getByText(en.common.loading)).toHaveAttribute("role", "status");
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(screen.getByRole("heading", { level: 1, name: "@tuteur" })).toBeInTheDocument();
     await title();

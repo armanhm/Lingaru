@@ -6,6 +6,7 @@ from django.test.utils import CaptureQueriesContext
 
 from apps.assistant.history import approx_tokens, build_history
 from apps.assistant.models import Conversation, Message
+from apps.assistant.summary import summary_due
 
 
 @pytest.fixture
@@ -120,6 +121,26 @@ class TestBuildHistory:
             build_history(conversation)
 
         assert len(queries) == 1
+
+    @pytest.mark.parametrize("budget", [100, 1000, 6000])
+    def test_a_message_not_stored_yet_is_sent_as_a_stored_one(self, conversation, settings, budget):
+        settings.CHAT_HISTORY_MAX_TOKENS = budget
+        add_turns(conversation, 20, size=400)
+        text = "n" * 600
+
+        before = build_history(conversation, new_message=text)
+        Message.objects.create(conversation=conversation, role="user", content=text)
+        stored = build_history(conversation)
+
+        assert before.messages == stored.messages
+        assert (before.truncated, before.tokens) == (stored.truncated, stored.tokens)
+        assert summary_due(conversation, before) == summary_due(conversation, stored)
+
+    def test_a_new_conversation_sends_the_message_alone(self, user):
+        history = build_history(Conversation(user=user, title="New"), new_message="Bonjour")
+
+        assert history.messages == [{"role": "user", "content": "Bonjour"}]
+        assert history.truncated is False
 
     def test_empty_conversation(self, conversation):
         history = build_history(conversation)

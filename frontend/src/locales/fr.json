@@ -1226,11 +1226,24 @@
       "show": "Afficher les messages précédents",
       "failed": "Impossible de charger les messages précédents. Réessaie."
     },
+    "restored": "Le texte que tu n'avais pas envoyé est de nouveau dans le champ.",
+    "recording": {
+      "waiting": "Cet enregistrement n'a pas encore de réponse.",
+      "sendAgain": "Renvoyer",
+      "discard": "Supprimer l'enregistrement"
+    },
     "errors": {
       "loadConversation": "Impossible de charger cette conversation.",
       "imageAnalysis": "Échec de l'analyse de l'image.",
       "sendFailed": "Échec de l'envoi du message.",
       "voiceFailed": "Échec de l'envoi vocal.",
+      "unavailable": "L'assistant n'est pas disponible pour le moment.",
+      "stillAnswering": "La réponse à ton message est encore en préparation. Réessaie dans un instant.",
+      "noWords": "Aucun mot n'a été entendu dans cet enregistrement.",
+      "textBack": "Ton texte est de nouveau dans le champ.",
+      "pictureGone": "Joins l'image de nouveau.",
+      "recordingKept": "Ton enregistrement est gardé.",
+      "recordingElsewhere": "Ton enregistrement est gardé dans sa conversation.",
       "micDenied": "Microphone refusé. Autorise l'accès pour parler.",
       "dismissFailed": "Impossible de retirer cette correction. Réessaie."
     },

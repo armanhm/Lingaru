@@ -162,6 +162,7 @@ Client-side storage keys, excluding session credentials:
 | `lingaru-ui-language` | local | i18next detector cache |
 | `myNotes:splitPct` | local | Editor/preview split (25-75) |
 | `lingaru:flashcard-answers:<user id>` | local | Flashcard answers still to send (`lib/flashcardOutbox.js`) |
+| `lingaru:unsent-chat:<user id>` | local | Chat messages sent and not answered yet, a day at most, gone at sign-out (`lib/unsentChat.js`) |
 | `exam_session_<id>` | session | Exam session payload, handed once from `ExamSection` to `ExamExercise`; without it the page reads the session from the server |
 | `grammar_session_<id>` | session | Grammar drill payload, handed once from `GrammarTopic` to `GrammarDrill`; without it the page reads the session from the server |
 | `celebrated-streak-<n>` | session | Show the streak confetti once per session |

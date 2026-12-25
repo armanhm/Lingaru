@@ -53,8 +53,9 @@ const menuFills = (m) => [`  --menu-fill: ${menuGradient(m)};`, `  --menu-fill-l
 // Clear glass (lib/menuGlass.js): the attribute on the root swaps the left
 // menu's fill, and the blur of the menu wherever it is. The bars at the bottom
 // and the top keep their fill: the page scrolls on behind them, and dark content
-// there would swallow the labels on a thinner one. A dark theme keeps its own colour; its two attribute
-// selectors and the root's match the night's three and, standing later, win.
+// there would swallow the labels on a thinner one. A dark theme keeps its own
+// colour; its two attribute selectors and the root's match the night's three
+// and, standing later, win.
 // A light theme brings no menu of its own, so the day's clear glass is its own.
 function clearGlass(tokens) {
   const block = (selector, lines) => [`${selector} {`, ...lines, '}', ''];

@@ -148,5 +148,11 @@ describe("The AI's answer to a note", () => {
     await user.click(await screen.findByRole("button", { name: words.insertBelow }));
     expect(answer()).toBeNull();
     expect(body()).toHaveValue(`${NOTE.body_markdown}\n\nUn petit marché.`);
+
+    await user.click(screen.getByRole("button", { name: words.aiButton }));
+    await user.click(screen.getByRole("menuitem", { name: new RegExp(words.actions.summarize) }));
+    await user.click(await screen.findByRole("button", { name: words.replace }));
+    expect(answer()).toBeNull();
+    expect(body()).toHaveValue("Un petit marché.");
   });
 });

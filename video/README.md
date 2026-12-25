@@ -1,6 +1,6 @@
 # Lesson videos
 
-Lingaru's own short lesson videos, made with [Remotion](https://www.remotion.dev). One script file gives two videos in the same look: landscape (1920x1080) and portrait (1080x1920). The app does not depend on this folder.
+Lingaru's own short lesson videos, made with [Remotion](https://www.remotion.dev). One script file gives two videos in the same look: landscape (1920x1080) and portrait (1080x1920). The app's pages do not depend on this folder; one command, `load_lesson_videos`, reads `scripts/` and `out/`.
 
 The design is in [`docs/superpowers/specs/2026-12-24-lesson-videos-design.md`](../docs/superpowers/specs/2026-12-24-lesson-videos-design.md).
 
@@ -13,6 +13,7 @@ The design is in [`docs/superpowers/specs/2026-12-24-lesson-videos-design.md`](.
 5. Have the French read by someone who can judge it as a teacher would.
 6. Make the voice (see [the voice](#the-voice)), and listen to every line.
 7. `npm run render -- <slug>`, and watch both videos to the end, with sound.
+8. Put it on its grammar topic in the app: `python manage.py load_lesson_videos ../video/out --only <slug>` in `backend/` (see [Load a lesson video](../docs/wiki/Content-Data-Pipeline.md#load-a-lesson-video)).
 
 A new video needs a new script and no new code, as long as it is about the imparfait and the passé composé. Two things are not in the script yet: only these two tenses have a name, a colour and a sign (`src/theme.mjs`), and the outro always shows their bar and point (`src/scenes/Outro.jsx`). A video on another subject needs code for both.
 
@@ -72,7 +73,7 @@ A tense is `imparfait` or `passe-compose`.
 - At most 60 seconds. The check refuses more.
 - Captions are 60 px, because many people watch on a phone without sound. A caption has room for two lines in landscape and three in portrait. The check refuses a longer line: split it in two.
 - The other texts take the biggest size that fits. The check refuses one that does not fit at 44 px in both shapes, and a `context` of more than one line.
-- `example` and `timeline` have no caption, because the big sentence is the caption.
+- `example` and `timeline` have no caption, because the big sentence is the caption. (`OWN_CAPTION` in `src/theme.mjs`; `backend/apps/grammar/lesson_videos.py` has the same list for the transcript.)
 - Imparfait is always a bar and passé composé always a point, each in its own colour. Colour is never the only sign. Words in the imparfait are underlined; the point is only drawn big, on a line of time, because a small one under a letter reads as an accent.
 - Motion explains something (the bar grows, the point lands) or it is not there.
 - Text is at least 44 px. In portrait, nothing goes in the top 12% or the bottom 22%, where the social apps put their own text and buttons, nor within 64 px of the sides. In landscape, 5% stays free on every side. The boxes are in `src/theme.mjs`, with tests.

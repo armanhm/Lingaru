@@ -12,6 +12,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
   - SM-2 mastery
   - XP
   - the `seed_grammar_booster_fr` command
+  - our lesson videos on topics, and the `load_lesson_videos` command
   - `data/grammar_booster_fr.json`
 
 **Out of scope:**
@@ -36,6 +37,8 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 | FR-10a | A JSON topic may carry a `drills` list (see 5a). `seed_grammar_booster_fr` validates every drill before writing anything, then syncs each listed topic's drills whether the lesson was skipped or written: drills are matched by prompt inside their topic, a changed drill is updated in place (it keeps its id and its answer history), a new one is created and one no longer listed is deleted. A topic without a `drills` key keeps the drills it has. So the file owns the drills of every topic it lists with `drills`: drills added or edited in the admin on such a topic are replaced on the next run, and `"drills": []` removes them all. |
 | FR-11 | The 11 starter topics that the retired `seed_grammar` command used to load (`passe-compose-avoir`, `passe-compose-etre`, `imparfait`, `futur-simple`, `direct-object-pronouns`, `indirect-object-pronouns`, `subjunctive-present`, `ne-pas`, `questions`, `definite-articles`, `partitive-articles`) are in the JSON with the same slug, category and order. A database that command filled keeps its topic ids, the id of every drill whose prompt did not change, and every mastery, session and answer row. 27 of the 90 starter drills were reworded, so they are new rows and answers to the old ones lose their link (tested with a frozen copy of the old data, which names them). |
 | FR-12 | Migration `grammar.0003_fold_starter_topics_into_french_categories` moves the starter topics out of the 6 English-named categories (`tenses`, `pronouns`, `articles`, `negation`, `moods`, `structure`) into the French ones with French lessons, rewrites their English drill prompts in place (and the matching past `core.Attempt` prompts, so trap spotting still skips old spot-the-error answers), keeps topic and drill ids with all mastery, session and answer rows, and deletes the old categories once empty. Reverse is a no-op. |
+| FR-13 | Topic detail includes `video`: our own lesson video, or `null`. The topic list does not mention it and costs no extra query; the detail costs the same number of queries with and without a video. |
+| FR-14 | `load_lesson_videos <folder> [--only <slug>] [--dry-run]` puts finished videos on their French topics. It checks everything before it writes (both files there exactly once and in one folder, a whole 16:9 MP4, a whole JPEG, the topic, the script), names and skips what fails, loads the rest and then ends with an error. The same files again change nothing. New files are saved before the row names them, and the old ones are deleted after that, unless another topic's row names them. Deleting a row, or its topic, deletes its files under the same condition. |
 
 ## 3. Data model
 
@@ -63,6 +66,11 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 | | `created_at` | DateTime | |
 | | `language` | Char(8) | indexed |
 | | *Meta* | | ordering `category__order, order, cefr_level` |
+| `TopicVideo` (`grammar_topic_videos`) | `topic` | OneToOne | cascade, related `video` |
+| | `video`, `cover` | File, Image | `lesson_videos/<slug>-<12 characters of the content's hash>.mp4` or `.jpg` |
+| | `seconds`, `width`, `height` | PositiveSmallInt | read from the MP4's header |
+| | `transcript` | JSON list | what is said, one line per caption |
+| | `updated_at` | DateTime | |
 | `GrammarDrillItem` (`grammar_drill_items`) | `topic` | FK | cascade, related `drills` |
 | | `type` | Char(15) | `fill_blank`, `mcq`, `transform`, `error_detect`, `reorder` |
 | | `prompt`, `correct_answer` | Text | |
@@ -109,7 +117,8 @@ Shapes:
 | Shape | Fields |
 |---|---|
 | TopicList | `id, title, slug, summary, cefr_level, formula, category_name, category_slug, category_icon, drill_count, mastery (0-100, 1 dp), status` |
-| TopicDetail | TopicList + `explanation, examples, exceptions, common_mistakes` |
+| TopicDetail | TopicList + `explanation, examples, exceptions, common_mistakes, video` (TopicVideo \| null) |
+| TopicVideo | `url, cover_url` (full addresses), `seconds, width, height, transcript` (list of lines) |
 | DrillItem | `id, type, prompt, correct_answer, options, explanation, difficulty` |
 
 ## 5. Business rules & invariants

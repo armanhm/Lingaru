@@ -39,7 +39,8 @@ This is the story of Lingaru, a French and English learning app, from its first 
 19. [A review schedule that adapts](#19-a-review-schedule-that-adapts)
 20. [Seven more themes](#20-seven-more-themes)
 21. [The left side becomes the menu](#21-the-left-side-becomes-the-menu)
-21. [Where things stand](#where-things-stand)
+22. [Our own lesson videos](#22-our-own-lesson-videos)
+23. [Where things stand](#where-things-stand)
 
 ---
 
@@ -622,6 +623,34 @@ On a wide screen the owner keeps the menu on the left. It was a small rail in th
 
 - **Put a mark inside the thing it marks.** The light of the chosen place was measured and placed from outside. With lists that open above it, that would mean measuring in every frame. Inside the row it is always right, and only the slide between two places is calculated.
 - **Look at the low window too.** Bringing the current page into sight pushed the icons of the closed strip half out of it, because the hidden names count as width. No test saw it; the picture at 620 px did.
+
+---
+
+## 22. Our own lesson videos
+
+Until now a lesson could only show somebody else's YouTube video. Lingaru now makes its own, from code in this repository: a script of a few scenes gives a video of under a minute, with captions and a French voice. The first one, on the passé composé and the imparfait, is on its grammar topic. The place and the look were approved from pictures of the real page.
+
+**For a learner.**
+
+- **The video stands under the summary of the topic,** with its cover, a play button and its length. It never starts by itself, and nothing of it loads before play.
+- **"Read what is said"** opens the French text, one line per caption, for a learner without sound or who wants to read it again.
+- **No outside service:** no ads, no tracking, no other videos beside ours.
+
+| | |
+|---|---|
+| By day ![A grammar topic with its video](evolution/2026-12/topic-video-day.png) | On a phone, in Forest, with the text open ![The same topic on a phone](evolution/2026-12/topic-video-phone.png) |
+
+**For a developer.**
+
+- `load_lesson_videos` takes the finished files from a folder and finds the topic and the text in the video's own script, so the text cannot differ from the captions. It checks everything before it writes.
+- The topic detail gives `video` or null. The topic list costs no extra query.
+- The designs: [the videos](superpowers/specs/2026-12-24-lesson-videos-design.md) and [their place on the page](superpowers/specs/2026-12-25-topic-video-design.md).
+
+**Lessons learned**
+
+- **Do not choose for the person.** Two versions of the first video lay side by side in one folder. A command that takes "the newest" or "the first" would have been right that day and wrong another. This one names both and stops.
+- **A player is a client with its own needs.** It asks for parts of a file to jump, and Safari plays nothing without them. nginx answers, Django's development server does not, so the page would have worked on the server and not on the computer where it is made.
+- **Read the length from the file.** A few bytes at the start of an MP4 hold it. No library was needed, and a file that was cut while copying is refused in the same step.
 
 ---
 

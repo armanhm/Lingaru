@@ -1,5 +1,3 @@
-from django.conf import settings
-from django.conf.urls.static import static
 from django.contrib import admin
 from django.db import connection
 from django.http import JsonResponse
@@ -7,6 +5,7 @@ from django.urls import include, path
 
 from apps.aipool.views import usage_page
 from apps.core.report.staff import tcf_report_page, tcf_reports_page
+from config.dev_media import media_urlpatterns
 
 
 def health(_request):
@@ -51,5 +50,5 @@ urlpatterns = [
     path("api/core/", include("apps.core.urls")),
 ]
 
-if settings.DEBUG:
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+# In production nginx serves /media/.
+urlpatterns += media_urlpatterns()

@@ -64,7 +64,7 @@ The JSON is reviewed in git, re-seeding costs nothing, and no LLM runs at seed t
 ### Locating `data/`
 
 - Loaders use either `Path(settings.BASE_DIR).parent / "data"` (topics, trivia, dictionary) or `Path(__file__).parents[5] / "data"` (grammar booster, notes).
-- Both resolve to the repo root locally and to `/data` in Docker. The `Dockerfile` copies `backend/` to `/app` and `data/` to `/data`.
+- Both resolve to the repo root locally and to `/data` in Docker. The `Dockerfile` copies `backend/` to `/app`, `data/` to `/data` and `video/scripts/` to `/video/scripts/`.
 - Most loaders accept `--path` to point at another file.
 
 ### Python-literal seed commands
@@ -106,6 +106,8 @@ Run each command with `python manage.py <cmd>`, or `docker compose exec django p
 | 15 | `fetch_news --max 10` (or `seed_news`) | First news cards (network + LLM) |
 | 16 | `seed_conjugations_fr` then `seed_dictionary_fr` (optionally with `--limit`) | The conjugation tables need no LLM call; the dictionary makes about 3000 calls and takes about 30 min, so it can run later or in stages |
 | 17 | *(optional, per user)* `seed_flashcards --username <u>` | Puts every vocabulary item in a user's SRS deck |
+
+The lesson videos are not in the repository, so no seed command brings them: see [Load a lesson video](#load-a-lesson-video).
 
 After that, Celery beat keeps the Discover feed and news fresh. See [Discover and News](Discover-and-News.md).
 
@@ -165,6 +167,32 @@ for topic in [t for c in load_categories() for t in c['topics'] if 'drills' in t
 ```
 
 If one of them matters, add it to the file first.
+
+### Load a lesson video
+
+Our own videos are rendered in [`video/`](../../video/README.md) and are not in git: the MP4 and its cover live in the app's media store. After `npm run render -- <slug>`, put the video on its grammar topic:
+
+```bash
+cd backend
+python manage.py load_lesson_videos ../video/out --dry-run     # what would be done
+python manage.py load_lesson_videos ../video/out               # every script
+python manage.py load_lesson_videos ../video/out --only <slug> # one script
+```
+
+For each `video/scripts/<slug>.json` it takes `<slug>-16x9.mp4` and `<slug>-16x9-cover.jpg` from the folder or a subfolder, finds the French topic named by the script's `lesson`, and reads the transcript from the script. The length and the size come from the video itself.
+
+- **Safe to run again.** The same files change nothing. A new version replaces the old one, and the old files go once the new ones are saved. Topics the scripts do not name are never touched.
+- **It never guesses.** Two versions of a file in the folder, a video and a cover from two folders, two scripts for one topic, a missing topic or file, a cut file or one that is not 16:9: each is named and skipped, the others are loaded, and the command ends with an error. If only one video is rendered, use `--only`.
+- **The migrations and the grammar topics come first** (`migrate`, `seed_grammar_booster_fr`).
+
+In Docker the image holds the scripts (`/video/scripts`), not the videos, so copy those into the container first. Build the image after a script changed: the transcript comes from the script in the image.
+
+```bash
+docker compose cp video/out django:/tmp/lesson-videos
+docker compose exec django python manage.py load_lesson_videos /tmp/lesson-videos
+```
+
+To take a video off a topic, delete its row in the admin (Topic videos); its files go with it.
 
 ### Add a new target language (for example `es`)
 

@@ -36,6 +36,8 @@ import { EmptyThread } from "./assistant/EmptyThread";
 import { ErreursDrawer, HistoryDrawer, TuteurDrawer } from "./assistant/Drawers";
 import { AssistantMessage, TypingIndicator } from "./assistant/Message";
 import { GlobeGlyph, ImageGlyph, MicGlyph } from "./assistant/icons";
+import { KeptRecordings } from "./assistant/KeptRecordings";
+import { RestoredLine } from "./assistant/RestoredLine";
 import { focusField, sendErrorLine } from "./assistant/sendErrors";
 import useCorrectionsPoll from "./assistant/useCorrectionsPoll";
 
@@ -107,8 +109,11 @@ export default function Assistant() {
   const [loading, setLoading] = useState(false);
   const [conversationId, setConversationId] = useState(null);
   const [conversations, setConversations] = useState([]);
-  // A line, or { message, recording } when a recording can be sent again.
   const [error, setError] = useState(null);
+  // Recordings that were not answered: { id, blob, chat }, each offered in the
+  // chat it was for until it is sent or discarded, or the page is left.
+  const [recordings, setRecordings] = useState([]);
+  const recordingIdRef = useRef(0);
   // Bumped after each turn, so the list of chats has the open one on top.
   const [turns, setTurns] = useState(0);
   const [imageFile, setImageFile] = useState(null);
@@ -300,7 +305,7 @@ export default function Assistant() {
   const resumedRef = useRef(Boolean(arrival.prompt));
   // Words left unsent when the page was last open come back first, in the chat
   // they were for (a new one when they were to start it).
-  const { settled, begin, answered, failed } = useUnsentChat("ask", input, {
+  const { settled, restored, begin, answered, failed } = useUnsentChat("ask", input, {
     enabled: !arrival.prompt,
     onBack: (entry, atOnce) => {
       giveBack(entry.text);
@@ -383,6 +388,13 @@ export default function Assistant() {
     return true;
   }, [failed, giveBack]);
 
+  // The chat a turn was answered in. One that began it takes along the
+  // recordings that were waiting in it before it had an id.
+  const landIn = useCallback((from, id) => {
+    setConversationId(id);
+    if (from == null) setRecordings((prev) => prev.map((r) => (r.chat == null ? { ...r, chat: id } : r)));
+  }, []);
+
   // Send
   const handleSend = useCallback(async () => {
     const trimmed = input.trim();
@@ -417,7 +429,7 @@ export default function Assistant() {
           provider: res.data.provider,
         };
         setMessages((prev) => [...prev, assistantMessage]);
-        setConversationId(res.data.conversation_id);
+        landIn(conversationId, res.data.conversation_id);
       } catch (err) {
         if (!takeBack(userMessage, trimmed, sent, err)) return;
         // The picture is attached again in the chat it was for, never in another.
@@ -476,7 +488,7 @@ export default function Assistant() {
         memory_saved: res.data.memory_saved || null,
       };
       setMessages((prev) => [...prev, assistantMessage]);
-      setConversationId(res.data.conversation_id);
+      landIn(conversationId, res.data.conversation_id);
       if (res.data.memory_saved) {
         refreshMemoryCount();
       }
@@ -486,7 +498,7 @@ export default function Assistant() {
     } finally {
       setLoading(false);
     }
-  }, [input, loading, mode, scenario, conversationId, imageFile, t, watchCorrections, refreshMemoryCount, begin, answered, takeBack]);
+  }, [input, loading, mode, scenario, conversationId, imageFile, t, watchCorrections, refreshMemoryCount, begin, answered, takeBack, landIn]);
 
   // The prompt of one of the app's links, sent once: the ref outlives strict
   // mode's second run of the effect.
@@ -531,9 +543,19 @@ export default function Assistant() {
 
   // Voice. A recording whose words are known comes back as text when its reply
   // fails; one that was not understood is kept, to be sent again.
-  const sendRecording = useCallback(async (recording) => {
+  const keepRecording = useCallback((blob, chat) => {
+    recordingIdRef.current += 1;
+    const id = recordingIdRef.current;
+    setRecordings((prev) => [...prev, { id, blob, chat }]);
+  }, []);
+  const dropRecording = useCallback((kept) => {
+    setRecordings((prev) => prev.filter((r) => r.id !== kept.id));
+  }, []);
+
+  const sendRecording = useCallback(async (blob) => {
+    // Stopped while a message was on its way: it waits for its turn.
     if (loading) {
-      setError({ message: t("assistant.errors.recordingKept"), recording });
+      keepRecording(blob, conversationId);
       return;
     }
     setLoading(true);
@@ -544,7 +566,7 @@ export default function Assistant() {
     const thread = threadRef.current;
     const sent = begin("", conversationId);
     try {
-      const res = await sendVoiceChat(recording, conversationId);
+      const res = await sendVoiceChat(blob, conversationId);
       setTurns((n) => n + 1);
       if (thread !== threadRef.current) return;
       const assistantMessage = {
@@ -558,21 +580,34 @@ export default function Assistant() {
         ...prev.map((m) => (m === userMessage ? { role: "user", content: res.data.transcription } : m)),
         assistantMessage,
       ]);
-      setConversationId(res.data.conversation_id);
+      landIn(conversationId, res.data.conversation_id);
     } catch (err) {
       const heard = err.response?.data?.transcription || "";
-      if (!takeBack(userMessage, heard, sent, err, heard)) return;
-      // Kept for the chat it was for, never offered in another.
-      const again = !heard && thread === threadRef.current;
-      const message = sendErrorLine(t, err, t("assistant.errors.voiceFailed"), {
+      if (!takeBack(userMessage, heard, sent, err, heard)) {
+        setRecordings([]); // of the learner before
+        return;
+      }
+      if (!heard) keepRecording(blob, conversationId);
+      const same = thread === threadRef.current;
+      setError(sendErrorLine(t, err, t("assistant.errors.voiceFailed"), {
         textBack: Boolean(heard),
-        recordingKept: again,
-      });
-      setError(again ? { message, recording } : message);
+        recordingKept: !heard && same,
+        recordingElsewhere: !heard && !same,
+      }));
     } finally {
       setLoading(false);
     }
-  }, [loading, conversationId, t, begin, takeBack]);
+  }, [loading, conversationId, t, begin, takeBack, landIn, keepRecording]);
+
+  // Its buttons go with it: the field takes the focus after.
+  const sendAgain = (kept) => {
+    dropRecording(kept);
+    sendRecording(kept.blob).finally(() => setBackCount((n) => n + 1));
+  };
+  const discardRecording = (kept) => {
+    dropRecording(kept);
+    setBackCount((n) => n + 1);
+  };
 
   const handleVoiceToggle = useCallback(async () => {
     if (isRecording) {
@@ -674,16 +709,8 @@ export default function Assistant() {
   };
   // A message that failed to send, a refused microphone, a chat that would
   // not open: one line in the thread, on its own glass. Sending again is the
-  // retry, so only a kept recording has a button.
-  const errorPanel = error && (
-    <PageState
-      kind="error"
-      message={error.message ?? error}
-      // The button goes with the line: the field takes the focus after.
-      onRetry={error.recording && (() => sendRecording(error.recording).finally(() => setBackCount((n) => n + 1)))}
-      retryLabel={t("assistant.errors.sendAgain")}
-    />
-  );
+  // retry, so there is no Retry button.
+  const errorPanel = error && <PageState kind="error" message={error} />;
 
   const composer = (
     <Composer
@@ -765,6 +792,7 @@ export default function Assistant() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
+      <RestoredLine restored={restored} />
       <AssistantBar
         title={mode === "roleplay" ? sc.label : t(activeMode.labelKey)}
         level={mode === "roleplay" ? sc.level : null}
@@ -837,6 +865,12 @@ export default function Assistant() {
           )}
           {loading && <TypingIndicator />}
           {errorPanel}
+          <KeptRecordings
+            recordings={recordings.filter((r) => r.chat === conversationId)}
+            disabled={loading}
+            onSend={sendAgain}
+            onDiscard={discardRecording}
+          />
           {/* Only after messages: an empty thread stays at its top, the scene first. */}
           {!isEmpty && <div ref={messagesEndRef} />}
         </ChatThread>

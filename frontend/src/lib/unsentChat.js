@@ -32,23 +32,35 @@ function storageKey() {
   return owner && PREFIX + owner;
 }
 
-function read() {
+function read(name = storageKey()) {
   try {
-    const list = JSON.parse(localStorage.getItem(storageKey()) ?? "[]");
+    const list = JSON.parse(localStorage.getItem(name) ?? "[]");
     return Array.isArray(list) ? list.filter((entry) => Date.now() - entry.at < DAY_MS) : [];
   } catch {
     return [];
   }
 }
 
-function write(list) {
+function write(list, name = storageKey()) {
   try {
-    const name = storageKey();
     if (!name) return;
     if (list.length) localStorage.setItem(name, JSON.stringify(list.slice(-MOST)));
     else localStorage.removeItem(name);
   } catch {
     // storage full or unavailable: the words are only in the field then
+  }
+}
+
+// The names under which something is kept, of every learner of this device.
+const names = () =>
+  Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)).filter((name) => name?.startsWith(PREFIX));
+
+/** As the app starts: what is older than a day goes, of every learner, not only of the one signed in. */
+export function sweepUnsent() {
+  try {
+    names().forEach((name) => write(read(name), name));
+  } catch {
+    // storage unavailable: nothing was kept
   }
 }
 
@@ -80,10 +92,13 @@ export function keepUnsent({ id = null, place, text, chat = null }) {
  * The key of a send. The same thing sent again after a failure keeps its key,
  * so the server gives the answer that was lost instead of storing the message
  * twice. `what` is all that makes a send the same: compared part by part in
- * this page (a picture or a recording is the same file), and as text with the
- * kept entry after a reload.
+ * this page, and as text with the kept entry after a reload. A text is the
+ * same only as the very next send (later on, the same words are a new
+ * message); a picture or a recording is the same file whenever it is sent.
  */
 let failedSend = null;
+let failedFiles = new WeakMap();
+const fileIn = (what) => what.find((part) => part instanceof Blob);
 // Ends the sends still running at sign-out.
 let running = new AbortController();
 
@@ -92,28 +107,34 @@ export const sendSignal = () => running.signal;
 export function nameSend(what) {
   const entry = sending && findUnsent(sending);
   sending = null;
-  const text = what.some((part) => part instanceof Blob) ? null : JSON.stringify(what);
-  const again = failedSend?.what.length === what.length && failedSend.what.every((part, i) => part === what[i]);
-  const key = (again && failedSend.key) || (text && entry?.what === text && entry.key) || newId();
+  const file = fileIn(what);
+  const text = file ? null : JSON.stringify(what);
+  const before = file ? failedFiles.get(file) : failedSend;
+  const again = before?.what.length === what.length && before.what.every((part, i) => part === what[i]);
+  const key = (again && before.key) || (text && entry?.what === text && entry.key) || newId();
   failedSend = null;
+  if (file) failedFiles.delete(file);
   if (entry) changeUnsent(entry.id, { key, what: text });
   return key;
 }
 
 /** `learner` is who sent it: nothing is remembered once that is no longer who is signed in. */
 export const sendFailed = (what, key, learner) => {
-  if (learner === learnerNow()) failedSend = { what, key };
+  if (learner !== learnerNow()) return;
+  const file = fileIn(what);
+  if (file) failedFiles.set(file, { what, key });
+  else failedSend = { what, key };
 };
 
 /** At sign-out: every learner's, what this page remembers, and the sends still running. */
 export function dropAllUnsent() {
   sending = null;
   failedSend = null;
+  failedFiles = new WeakMap();
   running.abort();
   running = new AbortController();
   try {
-    const names = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i));
-    names.filter((name) => name?.startsWith(PREFIX)).forEach((name) => localStorage.removeItem(name));
+    names().forEach((name) => localStorage.removeItem(name));
   } catch {
     // storage unavailable: nothing was kept
   }

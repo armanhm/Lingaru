@@ -82,6 +82,19 @@ describe("AuthContext logout", () => {
     expect(localStorage.getItem("lingaru:unsent-chat:7")).toBeNull();
   });
 
+  it("as the app starts, unsent chat messages older than a day are taken off the device, of every learner", async () => {
+    const HOUR = 3600 * 1000;
+    const entry = (text, hours) => ({ id: text, place: "ask", text, at: Date.now() - hours * HOUR });
+    localStorage.setItem("lingaru:unsent-chat:7", JSON.stringify([entry("ancien", 25), entry("récent", 1)]));
+    localStorage.setItem("lingaru:unsent-chat:8", JSON.stringify([entry("d'une autre personne", 25)]));
+    localStorage.setItem("lingaru:unsent-chat:9", "not a list");
+    localStorage.removeItem("access_token"); // nobody signed in
+    render(<AuthProvider><Probe /></AuthProvider>);
+    expect(JSON.parse(localStorage.getItem("lingaru:unsent-chat:7")).map((e) => e.text)).toEqual(["récent"]);
+    expect(localStorage.getItem("lingaru:unsent-chat:8")).toBeNull();
+    expect(localStorage.getItem("lingaru:unsent-chat:9")).toBeNull();
+  });
+
   it("forgets the numbers the first page showed, so the next learner's never start from them", async () => {
     await signIn();
     remember("ring", [12]);

@@ -99,4 +99,16 @@ describe("the key of a send", () => {
     expect(second).not.toBe(first);
     expect(post.mock.calls[1][2].signal.aborted).toBe(false);
   });
+
+  it("of a recording is the same after a text was sent meanwhile; the same words are not", async () => {
+    const recording = new Blob(["voice"], { type: "audio/webm" });
+    post.mockRejectedValueOnce(new Error("Network Error")).mockRejectedValueOnce(new Error("Network Error"));
+    await sendChatMessage("Oui", "conversation", 3).catch(() => {});
+    await sendVoiceChat(recording, 3).catch(() => {});
+    await sendChatMessage("Oui", "conversation", 3);
+    await sendVoiceChat(recording, 3);
+    const [text, voice, textLater, voiceAgain] = keys();
+    expect(voiceAgain).toBe(voice);
+    expect(textLater).not.toBe(text);
+  });
 });

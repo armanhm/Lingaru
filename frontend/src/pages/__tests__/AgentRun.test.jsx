@@ -308,11 +308,23 @@ describe("AgentRun on the Chat pattern", () => {
     const other = renderPage("/agents/autre");
     await title();
     expect(field()).toHaveValue("");
+    expect(screen.queryByText(en.assistant.restored)).toBeNull();
     other.unmount();
 
+    // The line is there, empty, until the agent and its field are: only then is it read out.
+    const detail = agents.getAgent.getMockImplementation();
+    let load;
+    agents.getAgent.mockReturnValueOnce(new Promise((resolve) => (load = resolve)));
     renderPage();
+    await act(async () => {});
+    const before = document.querySelector('p.sr-only[role="status"]');
+    expect(before).toBeEmptyDOMElement();
+    await act(async () => load(await detail("tuteur")));
     await title();
     await waitFor(() => expect(field()).toHaveValue("Bonjour"));
+    const line = await screen.findByText(en.assistant.restored);
+    expect(line).toHaveAttribute("role", "status");
+    expect(line).toBe(before);
     expect(assistant.sendChatMessage).toHaveBeenCalledTimes(1);
   });
 
@@ -455,7 +467,7 @@ describe("AgentRun on the Chat pattern", () => {
 
   it("shows a quiet loading line first, under an h1", async () => {
     renderPage();
-    expect(screen.getByRole("status")).toBeInTheDocument();
+    expect(screen.getByText(en.common.loading)).toHaveAttribute("role", "status");
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(screen.getByRole("heading", { level: 1, name: "@tuteur" })).toBeInTheDocument();
     await title();

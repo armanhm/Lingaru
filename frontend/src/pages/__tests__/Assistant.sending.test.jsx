@@ -203,7 +203,7 @@ describe("Assistant: a reply that fails", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(en.assistant.errors.textBack);
     expect(field()).toHaveValue("Bonjour !\nJe voudrais du pain.");
     expect(field()).toHaveFocus();
-    expect(screen.queryByRole("button", { name: en.assistant.errors.sendAgain })).toBeNull();
+    expect(screen.queryByRole("button", { name: en.assistant.recording.sendAgain })).toBeNull();
     expect(within(log()).queryByText(en.assistant.placeholderBubble.voice)).toBeNull();
   });
 
@@ -221,12 +221,108 @@ describe("Assistant: a reply that fails", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(en.assistant.errors.recordingKept);
     expect(field()).toHaveValue("Bonjour !");
 
-    await user.click(button(en.assistant.errors.sendAgain));
+    await user.click(button(en.assistant.recording.sendAgain));
     expect(await within(log()).findByText("Je voudrais du pain.")).toBeInTheDocument();
     const [[first], [second]] = api.sendVoiceChat.mock.calls;
     expect(second).toBe(first);
     expect(screen.queryByRole("alert")).toBeNull();
     expect(field()).toHaveFocus();
+  });
+
+  describe("a recording that was kept", () => {
+    const { sendAgain, discard } = en.assistant.recording;
+    async function recordAndFail(user) {
+      api.sendVoiceChat.mockRejectedValueOnce(DOWN);
+      await user.click(button(en.assistant.composer.voice));
+      await user.click(await screen.findByRole("button", { name: en.assistant.composer.stopRecording }));
+      await screen.findByRole("button", { name: sendAgain });
+    }
+    const sendText = async (user, chatId) => {
+      api.sendChatMessage.mockResolvedValueOnce({ data: { reply: "Voilà.", conversation_id: chatId, blocks: [] } });
+      await user.type(field(), "Bonjour{Enter}");
+      await within(log()).findByText("Voilà.");
+    };
+
+    it("stays while texts are sent, and goes once it is sent", async () => {
+      const user = userEvent.setup();
+      renderPage();
+      await resumed();
+      await recordAndFail(user);
+      await sendText(user, 3);
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(screen.getByText(en.assistant.recording.waiting)).toBeInTheDocument();
+
+      api.sendVoiceChat.mockResolvedValueOnce({
+        data: { transcription: "Je voudrais du pain.", ai_response_text: "Bien sûr.", conversation_id: 3 },
+      });
+      await user.click(button(sendAgain));
+      await within(log()).findByText("Je voudrais du pain.");
+      const [[first], [second]] = api.sendVoiceChat.mock.calls;
+      expect(second).toBe(first);
+      expect(screen.queryByRole("button", { name: sendAgain })).toBeNull();
+    });
+
+    it("stays when it fails again, once", async () => {
+      const user = userEvent.setup();
+      renderPage();
+      await resumed();
+      await recordAndFail(user);
+      api.sendVoiceChat.mockRejectedValueOnce(DOWN);
+      await user.click(button(sendAgain));
+      await screen.findByRole("alert");
+      expect(screen.getAllByRole("button", { name: sendAgain })).toHaveLength(1);
+    });
+
+    it("goes when the learner discards it, and the field has the focus", async () => {
+      const user = userEvent.setup();
+      renderPage();
+      await resumed();
+      await recordAndFail(user);
+      await user.click(button(discard));
+      expect(screen.queryByRole("button", { name: sendAgain })).toBeNull();
+      expect(field()).toHaveFocus();
+      expect(api.sendVoiceChat).toHaveBeenCalledTimes(1);
+    });
+
+    it("is there again when its chat is opened again", async () => {
+      const user = userEvent.setup();
+      renderPage();
+      await resumed();
+      await recordAndFail(user);
+      await user.click(button("Au café"));
+      await within(log()).findByText("Tout de suite !");
+      expect(screen.queryByRole("button", { name: sendAgain })).toBeNull();
+      await user.click(button("Le week-end"));
+      expect(await screen.findByRole("button", { name: sendAgain })).toBeInTheDocument();
+    });
+
+    it("of a new chat stays in it once a text has begun it", async () => {
+      const user = userEvent.setup();
+      api.getConversations.mockResolvedValue({ data: { results: [] } });
+      renderPage();
+      await recordAndFail(user);
+      await sendText(user, 9);
+      api.sendVoiceChat.mockRejectedValueOnce(DOWN);
+      await user.click(button(sendAgain));
+      expect(api.sendVoiceChat.mock.calls[1][1]).toBe(9);
+    });
+
+    it("stopped while a text is on its way, waits for its turn", async () => {
+      const user = userEvent.setup();
+      let answer;
+      api.sendChatMessage.mockReturnValueOnce(new Promise((resolve) => { answer = resolve; }));
+      renderPage();
+      await resumed();
+      await user.type(field(), "Bonjour");
+      await user.click(button(en.assistant.composer.voice));
+      await screen.findByRole("button", { name: en.assistant.composer.stopRecording });
+      await user.click(button(en.assistant.composer.send));
+      await user.click(button(en.assistant.composer.stopRecording));
+      expect(await screen.findByRole("button", { name: sendAgain })).toBeDisabled();
+      expect(api.sendVoiceChat).not.toHaveBeenCalled();
+      await act(async () => answer({ data: { reply: "Voilà.", conversation_id: 3, blocks: [] } }));
+      expect(button(sendAgain)).toBeEnabled();
+    });
   });
 
   it("voice: a recording for one chat is not offered in another", async () => {
@@ -240,8 +336,9 @@ describe("Assistant: a reply that fails", () => {
     await user.click(button("Au café"));
     await within(log()).findByText("Tout de suite !");
     await act(async () => fail(DOWN));
-    expect(screen.getByRole("alert")).toHaveTextContent(en.assistant.errors.unavailable);
-    expect(screen.queryByRole("button", { name: en.assistant.errors.sendAgain })).toBeNull();
+    const { unavailable, recordingElsewhere } = en.assistant.errors;
+    expect(screen.getByRole("alert")).toHaveTextContent(`${unavailable} ${recordingElsewhere}`);
+    expect(screen.queryByRole("button", { name: en.assistant.recording.sendAgain })).toBeNull();
   });
 
   it("picture: one that failed is not attached to another chat", async () => {
@@ -502,11 +599,28 @@ describe("Assistant: leaving before the answer", () => {
     api.getConversations.mockResolvedValue({ data: { results: [chat(2, "Au café"), chat(3, "Le week-end")] } });
     api.getSendState.mockResolvedValue({ data: { status: "unknown" } });
     renderPage();
+    const said = () => screen.getAllByRole("status").filter((line) => line.textContent === en.assistant.restored);
+    expect(said()).toHaveLength(0);
     await waitFor(() => expect(field()).toHaveValue(TEXT));
+    expect(said()).toHaveLength(1);
     expect(api.getSendState).toHaveBeenCalledWith(kept()[0].key);
     await resumed();
     expect(api.getConversation.mock.calls).toEqual([[3]]);
     expect(api.sendChatMessage).toHaveBeenCalledTimes(1);
+  });
+
+  it("says so in French, politely", async () => {
+    const { page } = await sendAndLeave();
+    page.unmount();
+    await i18n.changeLanguage("fr");
+    try {
+      api.getSendState.mockResolvedValue({ data: { status: "unknown" } });
+      renderPage();
+      const line = await screen.findByText(fr.assistant.restored);
+      expect(line).toHaveAttribute("role", "status");
+    } finally {
+      await i18n.changeLanguage("en");
+    }
   });
 
   it("words that were to start a chat come back in a new one", async () => {
@@ -615,7 +729,7 @@ describe("Assistant: leaving before the answer", () => {
     api.sendVoiceChat.mockRejectedValueOnce(DOWN);
     await user.click(button(en.assistant.composer.voice));
     await user.click(await screen.findByRole("button", { name: en.assistant.composer.stopRecording }));
-    await screen.findByRole("button", { name: en.assistant.errors.sendAgain });
+    await screen.findByRole("button", { name: en.assistant.recording.sendAgain });
     await user.clear(field());
     expect(kept()).toHaveLength(0);
   });
@@ -675,7 +789,7 @@ describe("Assistant: someone else signs in while a reply is running", () => {
     expect(screen.queryByText(TEXT)).toBeNull();
     expect(screen.queryByText("boulangerie.png")).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(screen.queryByRole("button", { name: en.assistant.errors.sendAgain })).toBeNull();
+    expect(screen.queryByRole("button", { name: en.assistant.recording.sendAgain })).toBeNull();
   }
 
   it.each(WAYS)("%s: on this tab", async (_, call, error, send) => {
@@ -693,6 +807,19 @@ describe("Assistant: someone else signs in while a reply is running", () => {
     signOut(8);
     await act(async () => fail(error));
     expectNothing();
+  });
+
+  it("a recording that was waiting goes too", async () => {
+    const { fail } = await start("sendVoiceChat", record);
+    await act(async () => fail(DOWN));
+    let failAgain;
+    api.sendVoiceChat.mockReturnValueOnce(new Promise((_, reject) => { failAgain = reject; }));
+    const user = userEvent.setup();
+    await record(user);
+    expect(button(en.assistant.recording.sendAgain)).toBeInTheDocument();
+    signOut(8);
+    await act(async () => failAgain(DOWN));
+    expect(screen.queryByRole("button", { name: en.assistant.recording.sendAgain })).toBeNull();
   });
 
   it.each(WAYS)("%s: signed out in another tab, nobody signed in", async (_, call, error, send) => {

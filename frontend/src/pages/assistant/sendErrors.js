@@ -3,7 +3,7 @@
  * learner's language: why, then what became of it. The server's own texts are
  * English, so its status is read, not its words.
  */
-export function sendErrorLine(t, err, fallback, { textBack = false, pictureGone = false, recordingKept = false } = {}) {
+export function sendErrorLine(t, err, fallback, { textBack = false, pictureGone = false, recordingKept = false, recordingElsewhere = false } = {}) {
   const why = {
     409: t("assistant.errors.stillAnswering"),
     422: t("assistant.errors.noWords"),
@@ -14,6 +14,7 @@ export function sendErrorLine(t, err, fallback, { textBack = false, pictureGone 
     textBack && t("assistant.errors.textBack"),
     pictureGone && t("assistant.errors.pictureGone"),
     recordingKept && t("assistant.errors.recordingKept"),
+    recordingElsewhere && t("assistant.errors.recordingElsewhere"),
   ]
     .filter(Boolean)
     .join(" ");

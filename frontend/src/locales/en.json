@@ -1226,6 +1226,12 @@
       "show": "Show earlier messages",
       "failed": "Could not load the earlier messages. Try again."
     },
+    "restored": "The words you had not sent are back in the field.",
+    "recording": {
+      "waiting": "This recording has no answer yet.",
+      "sendAgain": "Send again",
+      "discard": "Discard the recording"
+    },
     "errors": {
       "loadConversation": "Could not load this conversation.",
       "imageAnalysis": "Image analysis failed.",
@@ -1237,7 +1243,7 @@
       "textBack": "Your words are back in the field.",
       "pictureGone": "Attach the picture again.",
       "recordingKept": "Your recording is kept.",
-      "sendAgain": "Send again",
+      "recordingElsewhere": "Your recording is kept in the chat it was for.",
       "micDenied": "Microphone denied. Allow access to talk.",
       "dismissFailed": "That correction could not be removed. Try again."
     },

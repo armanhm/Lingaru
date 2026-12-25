@@ -41,7 +41,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 - **FR-11** When a conversation reaches exactly 5 user messages, the user gets 15 XP (`activity_type="ai_conversation"`, `source_id="conversation_<id>"`) and `safe_check_streak` runs.
 
 **Voice**
-- **FR-12** Voice chat transcribes the uploaded audio, then runs a turn with `compose_system_prompt(user, mode=mode)` (so agentic users get the block instruction and the footer; no agent, RAG or memory), parses blocks, and synthesises the prose to audio. A TTS failure yields `ai_response_audio_url: null`, not an error. An STT or LLM failure yields 503, a recording without words 422, and neither stores anything; the page keeps a recording that was not understood and offers to send it again.
+- **FR-12** Voice chat transcribes the uploaded audio, then runs a turn with `compose_system_prompt(user, mode=mode)` (so agentic users get the block instruction and the footer; no agent, RAG or memory), parses blocks, and synthesises the prose to audio. A TTS failure yields `ai_response_audio_url: null`, not an error. An STT or LLM failure yields 503, a recording without words 422, and neither stores anything; the page keeps a recording that was not understood, in the chat it was for, until it is sent again or discarded, or the page is left.
 - **FR-13** Voice chat applies the same 5-message XP rule as FR-11.
 
 **Image**

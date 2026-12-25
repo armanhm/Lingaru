@@ -18,6 +18,7 @@ import { PROSE, plainText } from "./assistant/content";
 import { ChatDrawer } from "./assistant/Drawers";
 import { StarterList } from "./assistant/EmptyThread";
 import { TypingIndicator } from "./assistant/Message";
+import { RestoredLine } from "./assistant/RestoredLine";
 import { focusField, sendErrorLine } from "./assistant/sendErrors";
 import { AgentRunBar } from "./agentRun/AgentRunBar";
 import { AgentIntro } from "./agentRun/AgentIntro";
@@ -126,7 +127,7 @@ export default function AgentRun() {
     setInput((now) => (now.trim() ? `${now}\n${text}` : text));
   }, []);
   const slugRef = useRef(slug);
-  const { begin, answered, failed } = useUnsentChat(`agent:${slug}`, input, {
+  const { restored, begin, answered, failed } = useUnsentChat(`agent:${slug}`, input, {
     onBack: (entry) => giveBack(entry.text),
   });
 
@@ -303,9 +304,14 @@ export default function AgentRun() {
     />
   );
 
-  if (loading || loadFailed || !agent) {
+  // The same place in both trees below, so the line is there before it speaks.
+  const ready = !loading && !loadFailed && Boolean(agent);
+  const restoredLine = <RestoredLine restored={restored && ready} />;
+
+  if (!ready) {
     return (
       <div className="flex min-h-0 flex-1 flex-col">
+        {restoredLine}
         {bar}
         <div className={cx(CHAT_PAGE, "min-h-0 flex-1 overflow-y-auto")}>
           <div className="mx-auto max-w-3xl px-1 pt-2">
@@ -337,6 +343,7 @@ export default function AgentRun() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
+      {restoredLine}
       {bar}
 
       <div className={cx(CHAT_PAGE, "flex min-h-0 flex-1 gap-4")}>

@@ -96,7 +96,7 @@ The client persists no domain data. Server data is fetched per page.
 | `myNotes:splitPct` | local | number from 25 to 75 |
 | `lingaru:last-activity` | session | `{label, url, ts}`, expires after 10 min |
 | `lingaru:flashcard-answers:<user id>` | local | Flashcard answers and undos the server has not confirmed: `[{ref, cardId, rating, at, tried?, undo?}]`, ids and ratings only, no words. Removed once sent. |
-| `lingaru:unsent-chat:<user id>` | local | Chat messages of Ask and the agent pages sent and not answered yet (`lib/unsentChat.js`): the text, where it was sent, and its send key. Removed once answered, after a day, at sign-out and when the account is deleted. A send still running at sign-out is ended, and nothing of it is kept or shown once another learner is signed in. |
+| `lingaru:unsent-chat:<user id>` | local | Chat messages of Ask and the agent pages sent and not answered yet (`lib/unsentChat.js`): the text, where it was sent, and its send key. Removed once answered, when the app starts after a day, at sign-out and when the account is deleted. A send still running at sign-out is ended, and nothing of it is kept or shown once another learner is signed in. |
 | `exam_session_<sessionId>` | session | Payload from `POST /exam-prep/sessions/start/`, until the session's page shows it, once (`lib/heldSession.js`) |
 | `grammar_session_<sessionId>` | session | Payload from `POST /grammar/sessions/start/`, until the session's page shows it, once |
 | `celebrated-streak-<n>` | session | `"1"` |

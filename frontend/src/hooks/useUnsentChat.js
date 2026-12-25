@@ -16,6 +16,7 @@ const UNSURE = [409, 502, 504];
  * of it. While the server is still answering it, or cannot be asked, nothing
  * is offered. `atOnce` is false when that took more than one look. `settled`
  * says the first look is over: until then the page opens no chat by itself.
+ * `restored` says that words came back this way and are not sent again yet.
  *
  * The page calls `begin(text, chat)` as it sends (no text for a recording),
  * then `answered(sent)` or `failed(sent, err, { here, heard })`; `here` says
@@ -26,6 +27,7 @@ const UNSURE = [409, 502, 504];
  */
 export default function useUnsentChat(place, input, { enabled = true, onBack, onStored }) {
   const [settledFor, setSettledFor] = useState(() => (enabled && nextUnsent(place) ? null : place));
+  const [restoredFor, setRestoredFor] = useState(null);
   // The entry whose words are in the field.
   const heldRef = useRef(null);
   const shownRef = useRef(input);
@@ -62,6 +64,7 @@ export default function useUnsentChat(place, input, { enabled = true, onBack, on
       } else if (state?.status === "unknown" && entry) {
         heldRef.current = id;
         callbacks.current.onBack(entry, atOnce);
+        setRestoredFor(place);
       } else if (state) {
         timer = setTimeout(look, LOOK_AGAIN_MS);
       }
@@ -93,6 +96,7 @@ export default function useUnsentChat(place, input, { enabled = true, onBack, on
   const begin = useCallback(
     (text, chat) => {
       const sent = { id: null, chat, learner: learnerNow() };
+      setRestoredFor(null);
       if (!text) return sent;
       sent.id = keepUnsent({ id: heldRef.current, place, text, chat });
       heldRef.current = null;
@@ -113,5 +117,5 @@ export default function useUnsentChat(place, input, { enabled = true, onBack, on
     [place],
   );
 
-  return { settled: settledFor === place, begin, answered, failed };
+  return { settled: settledFor === place, restored: restoredFor === place, begin, answered, failed };
 }

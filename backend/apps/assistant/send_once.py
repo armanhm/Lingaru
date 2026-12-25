@@ -6,10 +6,11 @@ timeout, a worker killed after the turn was stored): the same key then gets that
 answer again, read from its stored messages, and while the first send is still being answered
 it gets a 409. So the turn is never stored twice. A send that failed frees its key at once.
 
-Only the ids of the stored messages are kept, never their text. They are written as the last
-step of the transaction that stores the turn, so there is no moment when a turn is stored and
-its key does not say so; ids whose rows are not there (the transaction failed) count for
-nothing. The key is the learner's own, and a cache that is down only turns this off.
+Only the ids of the stored messages are kept, and when each was made, never their text. They
+are written as the last step of the transaction that stores the turn, so there is no moment
+when a turn is stored and its key does not say so. When the commit then fails, the key is
+freed. A worker that dies before the commit cannot free it, and SQLite gives the ids to the
+next turn: so a row counts only with the time that was kept beside its id. The key is the learner's own, and a cache that is down only turns this off.
 """
 
 import logging
@@ -65,6 +66,11 @@ def send_once(post):
         request.send_name = name
         try:
             return post(view, request, *args, **kwargs)
+        except BaseException:
+            # Remembered, but the commit may have failed: the key is freed if so.
+            if not request.send_name:
+                _forget_lost_turn(request.user, name)
+            raise
         finally:
             # Still set: no turn was stored.
             if request.send_name:
@@ -79,7 +85,12 @@ def remember_turn(request, user_message: Message, reply: Message, **extra) -> No
     name = getattr(request, "send_name", None)
     if name is None:
         return
-    held = {"user": user_message.pk, "reply": reply.pk, "extra": extra}
+    held = {
+        "user": user_message.pk,
+        "reply": reply.pk,
+        "made": [user_message.created_at, reply.created_at],
+        "extra": extra,
+    }
     _safely(cache.set, name, held, TURN_SECONDS)
     request.send_name = None
 
@@ -98,7 +109,18 @@ def _stored_turn(user, held) -> tuple[Message, Message] | None:
     if not isinstance(held, dict):
         return None
     rows = Message.objects.filter(conversation__user=user).in_bulk([held["user"], held["reply"]])
-    return (rows[held["user"]], rows[held["reply"]]) if len(rows) == 2 else None
+    turn = (rows.get(held["user"]), rows.get(held["reply"]))
+    if None in turn or [row.created_at for row in turn] != held.get("made"):
+        return None
+    return turn
+
+
+def _forget_lost_turn(user, name: str) -> None:
+    """Free the key of a turn whose rows are not there. Never raises: the caller is passing on
+    the error that happened. When the rows cannot be read the key stays, which is safe."""
+    held = _safely(cache.get, name)
+    if isinstance(held, dict) and _safely(_stored_turn, user, held, default=held) is None:
+        _safely(cache.delete, name)
 
 
 def _safely(call, *args, default=None):

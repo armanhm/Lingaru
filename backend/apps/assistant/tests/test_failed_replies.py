@@ -6,6 +6,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import OperationalError, connection
 from PIL import Image
 
 from apps.assistant import send_once
@@ -306,3 +307,54 @@ def test_a_body_that_is_no_object_is_refused(client, ai, url):
     client.raise_request_exception = False
     # The picture and voice paths take JSON bodies too, and refuse them for want of a file.
     assert client.post(url, [{"message": "x"}], format="json").status_code == 400
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("path", PATHS)
+class TestACommitThatFails:
+    """The ids of the turn are free again then, and SQLite gives them to the next one."""
+
+    def fail(self, client, path):
+        """Send A, whose commit fails. Answers what the cache was given for it."""
+        client.raise_request_exception = False
+        with (
+            patch.object(connection, "commit", side_effect=OperationalError("database is locked")),
+            patch("apps.assistant.send_once.cache", wraps=cache) as kept,
+        ):
+            assert send(client, path, send_key="a").status_code == 500
+        assert stored() == (0, 0, 0)
+        name, held, _ = next(c.args for c in kept.set.call_args_list if isinstance(c.args[1], dict))
+        return name, held
+
+    def another_turn(self, client, held):
+        client.post(CHAT, {"message": "Autre chose", "send_key": "b"}, format="json")
+        # SQLite reuses the ids; the test says so, or it would prove nothing.
+        assert Message.objects.filter(pk__in=[held["user"], held["reply"]]).count() == 2
+
+    def says_unknown_and_stores_a(self, client, path):
+        assert client.get(f"{SENDS}a/").data == {"status": "unknown"}
+        assert send(client, path, send_key="a").status_code == 200
+        assert Message.objects.filter(role="user", content__contains=TEXT).count() == 1
+        assert Message.objects.count() == 4
+
+    def test_frees_the_key(self, client, ai, path):
+        name, held = self.fail(client, path)
+        assert cache.get(name) is None
+        self.another_turn(client, held)
+        self.says_unknown_and_stores_a(client, path)
+
+    def test_a_worker_that_died_before_the_commit_is_not_taken_for_another_turn(
+        self, client, ai, path
+    ):
+        name, held = self.fail(client, path)
+        cache.set(name, held)  # it never got to free its key
+        self.another_turn(client, held)
+        self.says_unknown_and_stores_a(client, path)
+
+    def test_the_error_is_the_one_that_happened(self, client, ai, path):
+        with (
+            patch.object(connection, "commit", side_effect=OperationalError("database is locked")),
+            patch("apps.assistant.send_once._stored_turn", side_effect=ValueError("also down")),
+            pytest.raises(OperationalError, match="database is locked"),
+        ):
+            send(client, path, send_key="a")

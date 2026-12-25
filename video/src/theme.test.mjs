@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { colours, MIN_TEXT, SHAPES, tenses } from "./theme.mjs";
+import { colours, IDEA_COLOURS, MIN_TEXT, SHAPES } from "./theme.mjs";
 
 const tokens = JSON.parse(readFileSync(new URL("../../frontend/src/design/tokens.json", import.meta.url), "utf8"));
 const { day } = tokens.sky.phases;
@@ -29,19 +29,19 @@ test("the colours are the app's", () => {
   assert.deepEqual(colours.panel, sheet);
   assert.equal(colours.text, tokens.semantic.fg.light);
   assert.equal(colours.quiet, tokens.semantic["fg-3"].light);
-  assert.equal(tenses["passe-compose"].colour, tokens.semantic.accent.light);
+  assert.equal(IDEA_COLOURS[1], tokens.semantic.accent.light);
 });
 
 test("both tenses are readable on the panel, and the panel's white on them", () => {
-  for (const { colour } of Object.values(tenses)) {
+  for (const colour of IDEA_COLOURS) {
     assert.ok(contrast(rgb(colour), panel) >= 4.5);
     assert.ok(contrast(rgb(colour), rgb(colours.onTense)) >= 4.5);
   }
 });
 
-test("imparfait is warm and far from the accent", () => {
-  const warm = hue(tenses.imparfait.colour);
-  const apart = Math.abs(warm - hue(tenses["passe-compose"].colour));
+test("the first idea is warm and far from the second", () => {
+  const warm = hue(IDEA_COLOURS[0]);
+  const apart = Math.abs(warm - hue(IDEA_COLOURS[1]));
   assert.ok(warm >= 10 && warm <= 45, `hue ${warm}`);
   assert.ok(Math.min(apart, 360 - apart) >= 120);
 });

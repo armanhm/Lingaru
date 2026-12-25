@@ -3,9 +3,10 @@ export const MAX_SECONDS = 60;
 
 const LINE_PAUSE = Math.round(0.35 * FPS);
 const SCENE_PAUSE = Math.round(0.5 * FPS);
-// Without a recording, a line is given the time it takes to say it calmly.
+// Without a recording, a line is given the time Gemini takes to say it: the pilot was read at
+// 11.5 characters a second.
 const MIN_LINE_SECONDS = 1.2;
-const CHARACTERS_PER_SECOND = 14;
+const CHARACTERS_PER_SECOND = 11.5;
 
 // Rounded up, so a recording is never cut; the first rounding hides floating-point dust.
 const toFrames = (seconds) => Math.ceil(Number((seconds * FPS).toFixed(6)));

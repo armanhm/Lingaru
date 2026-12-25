@@ -8,13 +8,13 @@ The design is in [`docs/superpowers/specs/2026-12-24-lesson-videos-design.md`](.
 
 1. Copy `scripts/passe-compose-imparfait.json` to `scripts/<slug>.json`. Set `slug` (the file name), `title`, `level` and `lesson` (the slug of a topic in `data/grammar_booster_fr.json`).
 2. Write the scenes (see [the script](#the-script)).
-3. `npm run check`. It lists every error with its file and scene, and gives the length the video will have, from assumed line lengths.
+3. `npm run check`. It lists every error with its file and scene, and gives the length the video will have, from assumed line lengths (11.5 characters a second, as Gemini reads).
 4. `npm run stills -- <slug>`. Look at every picture in `out/stills/<slug>/`, in both shapes. Start with `sheet-16x9.png` and `sheet-9x16.png`, the overviews.
 5. Have the French read by someone who can judge it as a teacher would.
 6. Make the voice (see [the voice](#the-voice)), and listen to every line.
 7. `npm run render -- <slug>`, and watch both videos to the end, with sound.
 
-A new video needs a new script and no new code, as long as it is about the imparfait and the passé composé. Two things are not in the script yet: only these two tenses have a name, a colour and a sign (`src/theme.mjs`), and the outro always shows their bar and point (`src/scenes/Outro.jsx`). A video on another subject needs code for both.
+A video that compares two ideas needs a script and no code, as long as one of the [pairs of signs](#the-two-ideas) says what the two ideas are about and the [scene types](#the-script) can tell it. A new pair of signs, a new scene type, or a video about one idea or three needs code.
 
 ## Commands
 
@@ -42,7 +42,7 @@ python manage.py voice_video <slug> --retake 3  # makes line 3 again
 
 It writes one WAV per line and `voice.json` in `voice/<slug>/`, and lists the lines with their numbers and lengths. A line is kept as long as its text, the voice, the model and the reading instruction (`STYLE` in `backend/services/tts/video_voice.py`) are the same, so changing one line costs one call. Gemini's free plan takes about 3 lines a minute, so the command waits when it is refused, twice at most. If Gemini still fails, the command stops and says so: run it again to go on from there. A silent recording counts as a failure and is not kept. No other voice ever steps in. The app's own audio does not change.
 
-**The level.** Gemini reads one line louder than the next, and all of them quieter than the social apps play. The render gives each line one gain, the same from its start to its end, so that all are at about -14 LUFS, and lowers the few peaks above -1.5 dB (`bin/level.mjs`). The recordings in `voice/` are not changed.
+**The level.** Gemini reads one line louder than the next, and all of them quieter than the social apps play. The render gives each line one gain, the same from its start to its end, so that all are at about -14 LUFS, and lowers the few peaks above -1.5 dB (`bin/level.mjs`). The recordings in `voice/` are not changed. A line that would need more than 15 dB stops the render, with its number and its text: make it again.
 
 ## The script
 
@@ -50,18 +50,31 @@ Every scene has a `type` and `lines`: what the voice says, one recording per lin
 
 | Type | Shows | Other fields |
 |---|---|---|
-| `hook` | The two forms the video compares | `options`: two texts, with marks |
-| `rule` | The name of a tense and its sign | `tense` |
-| `example` | A sentence with its key words marked, and its meaning | `tense`, `show`, `translation` (English) |
-| `timeline` | Both tenses in one sentence: the point lands on the bar | `show`, with both tenses marked. The labels of the signs are the names of the tenses |
-| `question` | Two choices, time to think, the answer | `options` (two texts, no marks), `answer` (0 or 1), `answerTense`, `think` (seconds), `answerLines` (said after the pause). Optional: `context`, the clue shown above the choices, in the words of the voice (`Quand Paul est arrivé…`) |
-| `outro` | The name Lingaru | none |
+| `hook` | The two forms the video compares, joined by the "ou" or "et" the voice says | `options`: two texts, each with a mark of its own idea |
+| `rule` | The name of an idea and its sign | `idea` |
+| `example` | A sentence with its key words marked, and its meaning | `idea`, `show`, `translation` (English) |
+| `swap` | A group of words gives way to a small one | `idea`, `from` and `to` (the two sentences, each with one mark; two lines), `translation` (English, of the second sentence) |
+| `both` | Both ideas in one or two sentences, their signs in one drawing. Each line said starts a line on the screen | `show`, with both ideas marked. Optional: `note`, a short remark, said last |
+| `mistake` | A common mistake, struck through under "On ne dit pas" and a cross, then the right words under "On dit" and a tick | `idea`, `wrong` (no mark), `right` (with a mark). The voice says exactly `On ne dit pas : <wrong>.` and `On dit : <right>.` |
+| `question` | Two choices, time to think, the answer | `options` (two texts, no marks), `answer` (0 or 1), `answerIdea`, `think` (seconds), `answerLines` (said after the pause). Optional: `context`, the clue shown above the choices, in the words of the voice (`Quand Paul est arrivé…`) |
+| `outro` | The name Lingaru, over the two signs | none |
 
-A tense is `imparfait` or `passe-compose`.
+### The two ideas
 
-**Marks.** In `show`, and in the `options` of a hook, put the key words in brackets: `Il pleuv[ait].` takes the tense of the scene, `Je [lisais|imparfait]` names its own. Without its brackets, `show` must be exactly the lines joined by a space, and an option must be part of what is said.
+`ideas` names the two things the video compares: `{ "id": "en", "label": "en", "sign": "out" }`. The scenes use the `id`, the screen shows the `label`. Each idea keeps one colour (the first is warm, the second blue) and one sign through the whole video. Signs come in pairs (`src/ideas.mjs`):
 
-**What the check cannot see.** `answerTense` is the tense of the right option. The check does not know French, so read it again: with the wrong tense, the answer gets the wrong name and sign. It does check that `answerLines` say the right option and not the other.
+| Signs | Say | Used for |
+|---|---|---|
+| `bar` and `point` | On a line of time: what was going on, what happened | imparfait, passé composé |
+| `in` and `out` | Something goes to a place, something comes out of it | y, en |
+| `act` and `move` | The one who acts reaches a thing, the one who acts moves | avoir, être |
+| `open` and `imagined` | A road that is there, a road that is only imagined | si + présent, si + imparfait |
+
+The last three pairs share one alphabet: a disc moves or acts, a ring is a place, a square is a thing, dashes are only imagined.
+
+**Marks.** In `show`, and in the `options` of a hook, put the key words in brackets: `Il pleuv[ait].` takes the idea of the scene, `Je [lisais|imparfait]` names its own. Without its brackets, `show` must be exactly the lines joined by a space, and an option must be part of what is said.
+
+**What the check cannot see.** `answerIdea` is the idea of the right option. The check does not know French, so read it again: with the wrong idea, the answer gets the wrong name and sign. It does check that `answerLines` say the right option and not the other.
 
 **Spaces and apostrophes.** Write plain ones. The screen gets no-break spaces and curled apostrophes by itself (`src/script/typography.mjs`).
 
@@ -72,9 +85,11 @@ A tense is `imparfait` or `passe-compose`.
 - At most 60 seconds. The check refuses more.
 - Captions are 60 px, because many people watch on a phone without sound. A caption has room for two lines in landscape and three in portrait. The check refuses a longer line: split it in two.
 - The other texts take the biggest size that fits. The check refuses one that does not fit at 44 px in both shapes, and a `context` of more than one line.
-- `example` and `timeline` have no caption, because the big sentence is the caption.
-- Imparfait is always a bar and passé composé always a point, each in its own colour. Colour is never the only sign. Words in the imparfait are underlined; the point is only drawn big, on a line of time, because a small one under a letter reads as an accent.
-- Motion explains something (the bar grows, the point lands) or it is not there.
+- `example`, `swap`, `both` and `mistake` have no caption, because the big sentence is the caption.
+- No quotation marks in what is said: the voice may read them.
+- A wrong sentence is only ever shown in `mistake`, or as an option of a question.
+- Colour is never the only sign of an idea. Marked words are underlined, in dashes when they are only imagined. The words of a point are not underlined: a small one under a letter reads as an accent, so it is only drawn big, on the line of time.
+- Motion explains something (the bar grows, the point lands, the words move to the one that replaces them) or it is not there.
 - Text is at least 44 px. In portrait, nothing goes in the top 12% or the bottom 22%, where the social apps put their own text and buttons, nor within 64 px of the sides. In landscape, 5% stays free on every side. The boxes are in `src/theme.mjs`, with tests.
 
 ## Where things are
@@ -84,11 +99,12 @@ A tense is `imparfait` or `passe-compose`.
 | `scripts/` | One file per video |
 | `bin/` | The commands |
 | `src/script/` | The check, the marks, the timings, and reading the files. No Remotion |
-| `src/theme.mjs` | Colours (read from the app's `tokens.json`), the two tenses, both shapes, the address for the outro |
+| `src/theme.mjs` | Colours (read from the app's `tokens.json`), the two colours of the ideas, both shapes, the address for the outro |
+| `src/ideas.mjs` | The pairs of signs, and how two signs share a line |
 | `src/fit.mjs` | How big a text can be in its room |
 | `src/layout.mjs` | How much room each text has. The scenes and the check both use it |
 | `src/sound.mjs` | The level and the peaks of the voice |
-| `src/parts/` | What scenes share: the sky, the panel, captions, marked words, the line of time |
+| `src/parts/` | What scenes share: the sky, the panel, captions, marked words, the signs |
 | `src/scenes/` | One component per scene type |
 
 **The address.** The outro shows only the name. When the app is online, set `ADDRESS` in `src/theme.mjs`.

@@ -1,8 +1,9 @@
 import { GAP, isWide, OR, OR_ROOM } from "../layout.mjs";
 import { colours } from "../theme.mjs";
 
-// Two forms to choose from: side by side in landscape, one over the other in portrait.
-export function Choice({ look, top = look.panel.padding, height, children }) {
+// Two forms, joined by "ou" when there is a choice: side by side in landscape, one over the
+// other in portrait.
+export function Choice({ look, joiner = "ou", top = look.panel.padding, height, children }) {
   const wide = isWide(look);
   const { padding } = look.panel;
   const [first, second] = children;
@@ -30,7 +31,7 @@ export function Choice({ look, top = look.panel.padding, height, children }) {
           textAlign: wide ? "center" : "left",
         }}
       >
-        ou
+        {joiner}
       </div>
       {second}
     </div>

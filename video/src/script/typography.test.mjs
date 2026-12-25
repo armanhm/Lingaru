@@ -19,5 +19,8 @@ test("a small word never hangs at the end of a line", () => {
   assert.equal(typeset("« le téléphone »"), "«\u00a0le\u00a0téléphone\u00a0»");
   assert.equal(typeset("Il dormait ou Claire a dormi ?"), "Il\u00a0dormait ou\u00a0Claire a\u00a0dormi\u00a0?");
   assert.equal(typeset("Quand Paul est arrivé"), "Quand Paul est\u00a0arrivé");
+  assert.equal(typeset("tu y es, j'y vais"), "tu\u00a0y\u00a0es, j\u2019y\u00a0vais");
+  assert.equal(typeset("ou si j'avais"), "ou\u00a0si\u00a0j\u2019avais");
+  assert.equal(typeset("un groupe avec de : une chose"), "un\u00a0groupe avec\u00a0de\u00a0: une\u00a0chose");
   assert.equal(typeset("Il parle bien."), "Il\u00a0parle bien.");
 });

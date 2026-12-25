@@ -1,7 +1,10 @@
 import { useCurrentFrame } from "remotion";
+import { arrange } from "../ideas.mjs";
 import { typeset } from "../script/typography.mjs";
-import { colours, tenses } from "../theme.mjs";
+import { colours } from "../theme.mjs";
+import { useIdeas } from "./ideas.jsx";
 import { ease, fall } from "./motion.mjs";
+import { Path } from "./Path.jsx";
 
 const BAR = 48;
 export const POINT = 104;
@@ -16,18 +19,23 @@ const DRAWN = 40;
 const MOMENT = 0.68;
 const widthOf = ({ panel }) => panel.right - panel.left;
 
-// Time runs through the foot of the panel, from edge to edge. The bar and the point are
-// drawn on it, at the same height in every scene.
-export function Time({ look, axis = 1, style, children }) {
+// The line the signs stand on, at the same height in every scene. For a bar and a point it
+// is time, and runs through the foot of the panel from edge to edge; the other signs bring
+// their own way. In a question `axis` draws it all the same, as far as time has passed, until
+// it is `gone` to make room for such a sign.
+export function Time({ look, axis, gone = 0, style, children }) {
+  const isTime = Object.values(useIdeas()).some(({ sign }) => sign === "bar");
+  const drawn = axis ?? (isTime ? 1 : 0);
   return (
     <div style={{ position: "absolute", left: 0, right: 0, bottom: look?.stripBottom, ...style }}>
       <div
         style={{
           position: "absolute",
           top: -4,
-          width: `${axis * 100}%`,
+          width: `${drawn * 100}%`,
           height: 8,
           background: colours.axis,
+          opacity: isTime ? 1 : 1 - gone,
         }}
       />
       {children}
@@ -57,8 +65,7 @@ function Label({ colour, start, style, children }) {
 }
 
 // What was going on: a bar that grows for as long as it lasts.
-function Bar({ look, start, frames, label, left = look.panel.padding, right = widthOf(look) - left }) {
-  const { colour } = tenses.imparfait;
+function Bar({ look, colour, start, frames, label, left = look.panel.padding, right = widthOf(look) - left }) {
   const drawn = ease(useCurrentFrame(), start, frames);
   if (drawn === 0) return null;
   return (
@@ -84,9 +91,8 @@ function Bar({ look, start, frames, label, left = look.panel.padding, right = wi
 }
 
 // What happened: a point that lands at one moment.
-function Point({ look, start, label, x = MOMENT * widthOf(look), drop = HEIGHT }) {
+function Point({ look, colour, start, label, x = MOMENT * widthOf(look), drop = HEIGHT }) {
   const frame = useCurrentFrame();
-  const { colour } = tenses["passe-compose"];
   const landed = start + FALL;
   const ring = ease(frame, landed, 16);
   const disc = {
@@ -126,10 +132,34 @@ function Point({ look, start, label, x = MOMENT * widthOf(look), drop = HEIGHT }
 }
 
 const SIGNS = { bar: Bar, point: Point };
+const boxOf = (look) => ({ left: look.panel.padding, right: widthOf(look) - look.panel.padding });
 
-// The sign of a tense on the line of time. It starts at `start`, or earlier when the scene
-// (`until` frames long) would end before it has settled.
-export function Sign({ tense, start, until, frames = DRAWN, ...props }) {
-  const Shape = SIGNS[tenses[tense].sign];
-  return <Shape {...props} frames={frames} start={Math.max(0, Math.min(start, until - 1 - frames))} />;
+// The sign of an idea on the line. It starts at `start`, or earlier when the scene (`until`
+// frames long) would end before it has settled.
+export function Sign({ idea, start, until, frames = DRAWN, ...props }) {
+  const Shape = SIGNS[idea.sign];
+  const times = { frames, start: Math.max(0, Math.min(start, until - 1 - frames)) };
+  if (Shape) return <Shape {...props} {...times} colour={idea.colour} />;
+  return <Path {...boxOf(props.look)} {...props} {...times} sign={idea.sign} colour={idea.colour} Label={Label} />;
+}
+
+// Both ideas of a video on one line. `first` is the one that is said first.
+export function Pair({ first, second, starts, look, labels = false, ...props }) {
+  const places = arrange([first.sign, second.sign], boxOf(look));
+  const signs = [first, second].map((idea, i) => (
+    <Sign
+      key={idea.id}
+      {...props}
+      {...places[i]}
+      idea={idea}
+      look={look}
+      start={starts[i]}
+      label={labels ? idea.label : undefined}
+      above={idea.sign === "imagined"}
+    />
+  ));
+  // A point lies on its bar, what goes into a place over what comes out of it, and the road
+  // that is there over the imagined one.
+  const onTop = ["point", "in", "open"].includes(first.sign);
+  return onTop ? signs.reverse() : signs;
 }

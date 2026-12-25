@@ -42,7 +42,7 @@ refuses("a scene that says nothing", (s, first) => (first("outro").lines = []),
 refuses("an empty spoken line", (s, first) => (first("outro").lines = [""]), /scene 8 \(outro\): "lines" must be/);
 refuses("a sentence on screen that differs from the spoken one",
   (s, first) => (first("example").show = "Il pleuv[ait]. Je lis[ait]."),
-  /scene 3 \(example\): "show" reads "Il pleuvait. Je lisait." but the voice says "Il pleuvait. Je lisais."/);
+  /scene 3 \(example\): the picture reads "Il pleuvait. Je lisait." but the voice says "Il pleuvait. Je lisais."/);
 refuses("a sentence with nothing marked", (s, first) => (first("example").show = "Il pleuvait. Je lisais."),
   /scene 3 \(example\): "show" marks no word/);
 refuses("an option the voice does not say", (s, first) => (first("question").options[1] = "Claire à dormi"),
@@ -64,11 +64,11 @@ refuses("an unclosed bracket", (s, first) => (first("example").show = "Il pleuv[
   /scene 3 \(example\): "show": .*not closed/);
 refuses("a bracket in a spoken line", (s, first) => (first("outro").lines[0] = "Sur [Lingaru]."),
   /scene 8 \(outro\): "lines" has a bracket/);
-refuses("a wrong tense", (s, first) => (first("rule").tense = "passé composé"),
-  /scene 2 \(rule\): "tense" must be "imparfait" or "passe-compose"/);
-refuses("a wrong tense name in a mark",
-  (s, first) => (first("timeline").show = "Je [lisais|imparfit] quand le téléphone [a sonné|passe-compose]."),
-  /scene 6 \(timeline\): "show": .*"imparfit"/);
+refuses("an idea the video does not have", (s, first) => (first("rule").idea = "passé composé"),
+  /scene 2 \(rule\): "idea" must be "imparfait" or "passe-compose"/);
+refuses("an unknown idea in a mark",
+  (s, first) => (first("both").show = "Je [lisais|imparfit] quand le téléphone [a sonné|passe-compose]."),
+  /scene 6 \(both\): "show": .*"imparfit"/);
 refuses("an answer out of range", (s, first) => (first("question").answer = 2),
   /scene 7 \(question\): "answer" must be 0 or 1/);
 refuses("a think time that is not a number of seconds", (s, first) => (first("question").think = "3"),
@@ -108,11 +108,11 @@ refuses("an answer that says both options",
 refuses("an option that is only the start of a word that is said",
   (s, first) => (first("question").options[1] = "Claire a dorm"),
   /scene 7 \(question\): option "Claire a dorm" is not in what the voice says/);
-refuses("a timeline that marks one tense",
-  (s, first) => (first("timeline").show = "Je [lisais|imparfait] quand le téléphone a sonné."),
-  /scene 6 \(timeline\): "show" must mark both tenses/);
-refuses("a timeline that names its own labels", (s, first) => (first("timeline").bar = "passé composé"),
-  /scene 6 \(timeline\): unknown field "bar"/);
+refuses("a scene for both ideas that marks one",
+  (s, first) => (first("both").show = "Je [lisais|imparfait] quand le téléphone a sonné."),
+  /scene 6 \(both\): "show" must mark both ideas/);
+refuses("labels in a scene: they come from the ideas", (s, first) => (first("both").bar = "passé composé"),
+  /scene 6 \(both\): unknown field "bar"/);
 refuses("a hook option with nothing marked", (s, first) => (first("hook").options[1] = "Le téléphone a sonné"),
   /scene 1 \(hook\): option "Le téléphone a sonné" marks no word/);
 
@@ -161,6 +161,82 @@ test("refuses things that are not a script or a scene", () => {
   assert.match(checkScript(null, "x")[0], /^x: /);
   assert.match(errorsAfter((s) => (s.scenes[0] = "hook"))[0], /scene 1 /);
 });
+
+refuses("one idea only", (s) => s.ideas.pop(), /^passe-compose-imparfait: "ideas" must be two ideas/);
+refuses("an idea without a label", (s) => delete s.ideas[0].label, /^passe-compose-imparfait: "ideas" must be two ideas/);
+refuses("two ideas with the same name", (s) => (s.ideas[1].label = "imparfait"),
+  /^passe-compose-imparfait: "ideas" must be two different ideas/);
+refuses("an unknown sign", (s) => (s.ideas[1].sign = "star"),
+  /^passe-compose-imparfait: "ideas" need a pair of signs: bar and point, in and out,/);
+refuses("two signs that are not a pair", (s) => (s.ideas[1].sign = "out"),
+  /^passe-compose-imparfait: "ideas" need a pair of signs/);
+refuses("quotation marks in a spoken line", (s, first) => (first("outro").lines = ["Retrouve « la leçon » sur Lingaru."]),
+  /scene 8 \(outro\): "lines" has quotation marks/);
+refuses("a hook whose two forms are not joined in the voice",
+  (s, first) => (first("hook").lines[0] = "Le téléphone sonnait. Le téléphone a sonné."),
+  /scene 1 \(hook\): the voice must join the two options with "ou" or "et"/);
+refuses("a hook that marks one idea twice",
+  (s, first) => (first("hook").options[1] = "Le téléphone [a sonné|imparfait]"),
+  /scene 1 \(hook\): the two options must mark one idea each/);
+refuses("an answer with the wrong option when it only goes on after the right one",
+  (s, first) => {
+    asking("Claire dort", "Claire dort encore")(s, first);
+    first("question").answerLines = ["Claire dort encore."];
+  },
+  /scene 7 \(question\): "answerLines" must say "Claire dort", the right option/);
+
+// The pilot with one more scene, just before its outro.
+const adding = (scene, change = () => {}) => (s) => {
+  const added = structuredClone(scene);
+  change(added);
+  s.scenes.splice(7, 0, added);
+};
+const swap = {
+  type: "swap",
+  idea: "imparfait",
+  lines: ["Je pense à mon examen.", "J'y pense."],
+  from: "Je pense [à mon examen].",
+  to: "J'[y] pense.",
+  translation: "I am thinking about my exam. I am thinking about it.",
+};
+const mistake = {
+  type: "mistake",
+  idea: "imparfait",
+  lines: ["On ne dit pas : si j'aurais le temps.", "On dit : si j'avais le temps."],
+  wrong: "si j'aurais le temps",
+  right: "si j'[avais] le temps",
+};
+const noted = {
+  type: "both",
+  lines: ["Je lisais quand il a sonné.", "Il n'a pas attendu."],
+  show: "Je [lisais|imparfait] quand il [a sonné|passe-compose].",
+  note: "Il n'a pas attendu.",
+};
+
+for (const scene of [swap, mistake, noted]) {
+  test(`accepts a right ${scene.type}`, () => assert.deepEqual(errorsAfter(adding(scene)), []));
+}
+
+refuses("a swap that shows other words than it says", adding(swap, (s) => (s.to = "J'[en] pense.")),
+  /scene 8 \(swap\): the picture reads "Je pense à mon examen. J'en pense." but the voice says "Je pense à mon examen. J'y pense."/);
+refuses("a swap said in one line", adding(swap, (s) => (s.lines = [s.lines.join(" ")])),
+  /scene 8 \(swap\): "lines" must be two: before and after/);
+refuses("a swap with nothing to replace", adding(swap, (s) => (s.from = "Je pense à mon examen.")),
+  /scene 8 \(swap\): "from" must mark one group of words/);
+refuses("a swap with two replacements", adding(swap, (s) => (s.to = "[J']y [pense].")),
+  /scene 8 \(swap\): "to" must mark one group of words/);
+refuses("a mistake that is said like a model", adding(mistake, (s) => (s.lines[0] = "Si j'aurais le temps.")),
+  /scene 8 \(mistake\): the voice must say "On ne dit pas : si j'aurais le temps. On dit : si j'avais le temps./);
+refuses("a mistake with a mark in the wrong sentence", adding(mistake, (s) => (s.wrong = "si j'[aurais] le temps")),
+  /scene 8 \(mistake\): "wrong" has a mark/);
+refuses("a mistake that is not one",
+  adding(mistake, (s) => {
+    s.wrong = "si j'avais le temps";
+    s.lines[0] = "On ne dit pas : si j'avais le temps.";
+  }),
+  /scene 8 \(mistake\): "wrong" and "right" are the same/);
+refuses("a note the voice does not say", adding(noted, (s) => (s.note = "Il a attendu.")),
+  /scene 8 \(both\): the picture reads .* Il a attendu\." but the voice says/);
 
 test("reports every error, not only the first", () => {
   const errors = errorsAfter((s, first) => {

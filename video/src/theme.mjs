@@ -12,16 +12,12 @@ export const colours = {
   onTense: tokens.semantic["on-accent"].light,
 };
 
-// The pair every video is built on. The app has no colours for the two tenses, so the
-// warm one is defined here. The sign is always the same: a bar for what was going on,
-// a point for what happened.
-export const tenses = {
-  imparfait: { name: "imparfait", colour: "#B04A12", sign: "bar" },
-  "passe-compose": { name: "passé composé", colour: tokens.semantic.accent.light, sign: "point" },
-};
+// A video compares two ideas. The first one in its script is warm, the second blue. The app
+// has no such pair of colours, so the warm one is defined here.
+export const IDEA_COLOURS = ["#B04A12", tokens.semantic.accent.light];
 
 // In these scenes the big sentence on screen is the caption, so none is shown below.
-export const OWN_CAPTION = ["example", "timeline"];
+export const OWN_CAPTION = ["example", "both", "swap", "mistake"];
 
 export const FONT = "Onest Variable";
 export const MIN_TEXT = 44;

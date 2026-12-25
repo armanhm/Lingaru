@@ -47,10 +47,10 @@ test("scenes follow each other without a gap or an overlap", () => {
   assert.equal(timeline.seconds, from / 30);
 });
 
-test("without voice a line lasts 14 characters a second, and at least 1.2 s", () => {
+test("without voice a line lasts 11.5 characters a second, and at least 1.2 s", () => {
   const long = "L'imparfait plante le décor de l'histoire.";
   const { scenes } = buildTimeline({ slug: "x", scenes: [{ type: "rule", lines: ["Oui.", long] }] }, null);
-  assert.deepEqual(scenes[0].lines.map((line) => line.frames), [36, Math.ceil((long.length / 14) * 30)]);
+  assert.deepEqual(scenes[0].lines.map((line) => line.frames), [36, Math.ceil((long.length / 11.5) * 30)]);
   assert.equal(scenes[0].lines[0].file, null);
 });
 

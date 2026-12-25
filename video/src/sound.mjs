@@ -1,6 +1,6 @@
 // The sound of a finished video: every line equally loud, at the level the social apps
 // play. Pure functions; ffmpeg does the measuring in bin/level.mjs.
-const NOT_READ = "is not a 16-bit mono WAV file";
+const NOT_READ = "the recording is not a 16-bit mono WAV file";
 
 export const decibels = (ratio) => 20 * Math.log10(ratio);
 export const ratioOf = (dB) => 10 ** (dB / 20);
@@ -48,6 +48,23 @@ export function writeWav({ samples, rate, channels = 1 }) {
     for (let channel = 0; channel < channels; channel += 1) file.writeInt16LE(value, 44 + frame * i + 2 * channel);
   });
   return file;
+}
+
+// What YouTube and Instagram play at.
+const LOUDNESS = -14;
+// The recordings are mono and the video is stereo: the same sound on both sides is this much
+// louder than on one.
+const BOTH_SIDES = decibels(Math.SQRT2);
+// A recording that needs more than this went wrong, and its noise would come up with it.
+const MOST_GAIN = 15;
+
+// The gain that brings a recording to the level of the video.
+export function gainFor({ loudness }) {
+  const gain = LOUDNESS - loudness - BOTH_SIDES;
+  if (gain > MOST_GAIN) {
+    throw new Error(`the recording is too quiet (${loudness} LUFS, it would need ${gain.toFixed(1)} dB more): make it again`);
+  }
+  return gain;
 }
 
 // Weights that give the value between two samples, at a quarter, a half and three quarters

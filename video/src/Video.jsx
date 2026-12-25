@@ -1,20 +1,33 @@
 import { useMemo } from "react";
 import { AbsoluteFill, Html5Audio, interpolate, Sequence, staticFile, useCurrentFrame } from "remotion";
 import { lookOf, panelHeight, roomOf } from "./layout.mjs";
+import { ideasOf } from "./ideas.mjs";
 import { Caption } from "./parts/Caption.jsx";
+import { Ideas } from "./parts/ideas.jsx";
 import { ease, steady } from "./parts/motion.mjs";
 import { Panel } from "./parts/Panel.jsx";
 import { Sky } from "./parts/Sky.jsx";
+import { Both } from "./scenes/Both.jsx";
 import { Example } from "./scenes/Example.jsx";
 import { Hook } from "./scenes/Hook.jsx";
+import { Mistake } from "./scenes/Mistake.jsx";
 import { Outro } from "./scenes/Outro.jsx";
 import { Question } from "./scenes/Question.jsx";
 import { Rule } from "./scenes/Rule.jsx";
-import { Timeline } from "./scenes/Timeline.jsx";
+import { Swap } from "./scenes/Swap.jsx";
 import { buildTimeline } from "./script/timeline.mjs";
 import { FONT, OWN_CAPTION, SHAPES } from "./theme.mjs";
 
-const SCENES = { hook: Hook, rule: Rule, example: Example, timeline: Timeline, question: Question, outro: Outro };
+const SCENES = {
+  hook: Hook,
+  rule: Rule,
+  example: Example,
+  swap: Swap,
+  both: Both,
+  mistake: Mistake,
+  question: Question,
+  outro: Outro,
+};
 
 // The first scene is there from the first frame, which is what a feed shows.
 function Appear({ first, children }) {
@@ -38,6 +51,7 @@ function Voice({ scenes }) {
 export function Video({ script, voice, shape }) {
   const frame = useCurrentFrame();
   const { scenes } = useMemo(() => buildTimeline(script, voice), [script, voice]);
+  const ideas = useMemo(() => ideasOf(script.ideas), [script]);
   const current = scenes.findLast(({ from }) => from <= frame);
   const look = lookOf(current.type, SHAPES[shape]);
   const box = look.panel;
@@ -51,23 +65,25 @@ export function Video({ script, voice, shape }) {
   const Scene = SCENES[current.type];
   const time = { from: current.from, durationInFrames: current.frames };
   return (
-    <AbsoluteFill style={{ fontFamily: `"${FONT}"` }}>
-      <Voice scenes={scenes} />
-      <Sky tall={look.height > look.width} />
-      <Panel box={box} height={height}>
-        <Sequence key={current.index} {...time} layout="none">
-          <Appear first={current.index === 0}>
-            <Scene {...current} look={look} room={roomOf(current.type, look)} />
-          </Appear>
-        </Sequence>
-      </Panel>
-      {!OWN_CAPTION.includes(current.type) && (
-        <Sequence key={`caption-${current.index}`} {...time} layout="none">
-          <Appear first={current.index === 0}>
-            <Caption lines={current.lines} look={look} />
-          </Appear>
-        </Sequence>
-      )}
-    </AbsoluteFill>
+    <Ideas.Provider value={ideas}>
+      <AbsoluteFill style={{ fontFamily: `"${FONT}"` }}>
+        <Voice scenes={scenes} />
+        <Sky tall={look.height > look.width} />
+        <Panel box={box} height={height}>
+          <Sequence key={current.index} {...time} layout="none">
+            <Appear first={current.index === 0}>
+              <Scene {...current} look={look} room={roomOf(current.type, look)} />
+            </Appear>
+          </Sequence>
+        </Panel>
+        {!OWN_CAPTION.includes(current.type) && (
+          <Sequence key={`caption-${current.index}`} {...time} layout="none">
+            <Appear first={current.index === 0}>
+              <Caption lines={current.lines} look={look} />
+            </Appear>
+          </Sequence>
+        )}
+      </AbsoluteFill>
+    </Ideas.Provider>
   );
 }

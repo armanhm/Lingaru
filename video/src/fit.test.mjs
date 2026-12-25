@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { fitText } from "./fit.mjs";
+import { countLines, fitText } from "./fit.mjs";
 import { MIN_TEXT } from "./theme.mjs";
 
 test("big text is as big as its room allows", () => {
@@ -23,6 +23,11 @@ test("a word never overruns its room, and wide letters count for more", () => {
   assert.ok(fitText("composé", { width: 824, height: 900, max: 400 }) <= 824 / 4.3);
   const room = { width: 500, height: 900, max: 400 };
   assert.ok(fitText("mammouth", room) < fitText("illicite", room));
+});
+
+test("a new line in a text is a new line on the screen", () => {
+  assert.equal(countLines("Oui.\nNon.", 800, 100), 2);
+  assert.equal(countLines("Oui. Non.", 800, 100), 1);
 });
 
 test("an article counts as one word with its noun", () => {

@@ -65,15 +65,17 @@ The code is in a new top-level folder, `video/`, with its own `package.json`. Th
 | `hook` | The question the video answers, in large type |
 | `rule` | One idea in one sentence, with its name (for example "imparfait") |
 | `example` | A French sentence with the key words marked, and a small English translation |
-| `timeline` | A line of time: a long bar for what was going on, a point for what happened |
+| `swap` | A group of words moves and becomes a small word, such as "en" or "y" |
+| `both` | Both ideas in one or two sentences, and their two signs in one drawing |
+| `mistake` | A common mistake, struck through under "On ne dit pas", then the right words under "On dit" |
 | `question` | A question to the viewer, a pause of 3 seconds, then the answer |
 | `outro` | The name Lingaru and one line inviting the viewer to the app |
 
-**The two tenses** have a colour each, the same in every scene, and also a shape (bar or point), so colour is never the only sign. The app has no such pair of colours, so they are defined in the video theme, with a test for their contrast. The app's own colours do not change.
+**The two ideas** a video compares are named in its script. They have a colour each, the same in every scene, and also a sign, so colour is never the only sign. The app has no such pair of colours, so they are defined in the video theme, with a test for their contrast. The app's own colours do not change.
 
 **Two shapes from one script.** Each scene lays itself out for both. In portrait the content stays in the middle, clear of the top and of the lower part where the social apps put their buttons and text. Captions sit above that area.
 
-**Captions** are part of the picture, since most people watch social videos without sound. There is no separate caption file, which would show the words twice. In `example` and `timeline` the large sentence on screen is itself the caption, so it is not repeated below.
+**Captions** are part of the picture, since most people watch social videos without sound. There is no separate caption file, which would show the words twice. In `example`, `swap`, `both` and `mistake` the large sentence on screen is itself the caption, so it is not repeated below.
 
 They change line by line, not word by word: the voice service gives the sound but not the time of each word, and guessed times would drift.
 
@@ -92,7 +94,7 @@ Level B1, from the existing grammar lesson. Voice and captions in French, addres
 | `example` | Il pleuvait. Je lisais. | The endings marked. "It was raining. I was reading." |
 | `rule` | Le passé composé raconte un événement : ce qui arrive et qui fait avancer l'histoire. | "passé composé", a point that lands |
 | `example` | Le téléphone a sonné. | "a sonné" marked. "The phone rang." |
-| `timeline` | Je lisais quand le téléphone a sonné. | The point lands on the bar |
+| `both` | Je lisais quand le téléphone a sonné. | The point lands on the bar |
 | `question` | À toi. Quand Paul est arrivé, Claire dormait ou Claire a dormi ? (3 seconds) Claire dormait : l'action était déjà en cours. | "Quand Paul est arrivé…", both choices, then the right one stays, on its bar |
 | `outro` | Retrouve la leçon et les exercices sur Lingaru. | The name |
 

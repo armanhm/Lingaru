@@ -1,0 +1,462 @@
+{
+  "section": "CE",
+  "cefr_level": "A2",
+  "items": [
+    {
+      "bank_id": "tcf-ce-a2-001",
+      "checked": false,
+      "title": "Un rendez-vous à changer",
+      "text_fr": "Bonjour Madame Lefort,\nJ'ai rendez-vous avec vous mardi à 9 h pour mes dents. Malheureusement, mon chef a organisé une réunion ce matin-là et je ne peux pas être absente. Est-il possible de venir mercredi ou jeudi, après 17 h ? Je peux aussi venir samedi matin si votre cabinet est ouvert. Merci de me répondre avant vendredi.\nCordialement,\nFatou Ndiaye",
+      "questions": [
+        {
+          "prompt": "Pourquoi Fatou veut-elle changer son rendez-vous ?",
+          "options": [
+            "Elle préfère un autre dentiste.",
+            "Elle n'a plus mal aux dents.",
+            "Elle est malade ce jour-là.",
+            "Elle a une obligation au travail."
+          ],
+          "correct_answer": "Elle a une obligation au travail.",
+          "explanation": "Fatou a une réunion mardi matin : elle doit être au travail. Elle ne dit pas que ses dents vont mieux."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-ce-a2-002",
+      "checked": false,
+      "title": "Vide-grenier de printemps",
+      "text_fr": "Le dimanche 18 avril, le quartier Saint-Jean organise son grand vide-grenier. Vous avez chez vous des livres, des jouets ou des vêtements en bon état ? Venez les vendre ! La place coûte 5 euros et il faut la réserver avant le 10 avril à la mairie. Les visiteurs, eux, entrent gratuitement. S'il pleut, tout le monde s'installe dans le gymnase de l'école.",
+      "questions": [
+        {
+          "prompt": "Que doivent faire les personnes qui veulent vendre des objets ?",
+          "options": [
+            "Prendre une place quelques jours avant.",
+            "Venir le jour même avec 5 euros.",
+            "Donner une partie de leur argent à l'école.",
+            "Laisser leurs objets au gymnase."
+          ],
+          "correct_answer": "Prendre une place quelques jours avant.",
+          "explanation": "Les vendeurs doivent réserver leur place avant le 10 avril. Venir seulement le jour même ne suffit pas."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-ce-a2-003",
+      "checked": false,
+      "title": "Le potager des voisins",
+      "text_fr": "Bonjour à tous,\nDans notre immeuble, il y a une grande cour, mais personne ne l'utilise. J'ai une idée : nous pouvons y faire un petit potager ! Chacun plante ce qu'il aime, et nous partageons les légumes. J'ai déjà des outils et ma sœur, qui est jardinière, peut nous donner des conseils. Vous êtes intéressés ? Venez en parler chez moi, jeudi à 19 h, troisième étage à gauche.\nYoussef",
+      "questions": [
+        {
+          "prompt": "Que propose Youssef à ses voisins ?",
+          "options": [
+            "De prêter leurs outils de jardin.",
+            "De cultiver des légumes ensemble.",
+            "D'acheter les légumes de sa sœur.",
+            "De nettoyer la cour chaque jeudi."
+          ],
+          "correct_answer": "De cultiver des légumes ensemble.",
+          "explanation": "Youssef veut faire un potager dans la cour et partager les légumes. Jeudi est le jour de la réunion, pas du ménage."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-ce-a2-004",
+      "checked": false,
+      "title": "Location de vélos",
+      "text_fr": "ROULE À MONTRÉAL\nLouez un vélo pour une heure, une journée ou une semaine ! Le casque est compris dans le prix. Pour les enfants, nous avons des petits vélos et des sièges. Apportez une pièce d'identité : nous la gardons jusqu'au retour du vélo. Vous rentrez en retard ? Chaque heure de plus coûte 6 dollars. Ouvert d'avril à octobre, de 9 h à 20 h.",
+      "questions": [
+        {
+          "prompt": "Qu'est-ce que le client doit laisser au magasin ?",
+          "options": [
+            "Son casque.",
+            "Six dollars.",
+            "Un document officiel.",
+            "Une clé de voiture."
+          ],
+          "correct_answer": "Un document officiel.",
+          "explanation": "Le magasin garde la pièce d'identité jusqu'au retour du vélo. Les 6 dollars sont seulement pour les clients en retard."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-ce-a2-005",
+      "checked": false,
+      "title": "Des nouvelles de Bruxelles",
+      "text_fr": "Coucou Élodie,\nÇa y est, je suis installée à Bruxelles ! Mon appartement est petit, mais il est tout près du parc. La semaine dernière, j'ai commencé mon nouveau travail dans une librairie. Mes collègues sont sympathiques, et j'adore parler avec les clients. Le seul problème, c'est la pluie : j'ai déjà perdu deux parapluies ! Viens me voir en juin, il fait meilleur.\nBises,\nKatia",
+      "questions": [
+        {
+          "prompt": "Qu'est-ce qui ne plaît pas à Katia ?",
+          "options": [
+            "Son logement.",
+            "L'ambiance au travail.",
+            "Le temps qu'il fait.",
+            "Le contact avec les clients."
+          ],
+          "correct_answer": "Le temps qu'il fait.",
+          "explanation": "Katia écrit que « le seul problème, c'est la pluie ». Son appartement est petit, mais elle ne s'en plaint pas."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-ce-a2-006",
+      "checked": false,
+      "title": "Un appareil à rendre",
+      "text_fr": "Bonjour,\nLe 2 mars, j'ai acheté une cafetière dans votre magasin de Lausanne. Elle a bien marché pendant deux semaines, mais depuis hier, l'eau reste froide. J'ai encore la boîte et le ticket de caisse. Je ne veux pas une autre cafetière : je souhaite être remboursé. Pouvez-vous me dire quel jour je peux passer ?\nMerci d'avance,\nMarc Oberson",
+      "questions": [
+        {
+          "prompt": "Que veut Marc ?",
+          "options": [
+            "Faire réparer sa cafetière.",
+            "Retrouver son ticket de caisse.",
+            "Recevoir une autre machine.",
+            "Récupérer son argent."
+          ],
+          "correct_answer": "Récupérer son argent.",
+          "explanation": "Marc écrit : « je souhaite être remboursé. » Il précise qu'il ne veut pas une autre cafetière."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-ce-a2-007",
+      "checked": false,
+      "title": "Les règles du camping",
+      "text_fr": "Bienvenue au camping Les Pins !\nPour bien vivre ensemble, merci de respecter ces règles :\nPas de bruit entre 22 h et 7 h.\nLes voitures restent sur le parking, à l'entrée.\nLes feux sont interdits en été, mais vous pouvez utiliser les barbecues près de la réception.\nLes chiens sont acceptés s'ils sont attachés.\nLe jour du départ, libérez votre place avant 11 h.",
+      "questions": [
+        {
+          "prompt": "Qu'est-ce qui est autorisé dans ce camping en été ?",
+          "options": [
+            "Cuisiner sur un barbecue du camping.",
+            "Faire un feu devant sa tente.",
+            "Laisser son chien courir partout.",
+            "Garer sa voiture à côté de sa tente."
+          ],
+          "correct_answer": "Cuisiner sur un barbecue du camping.",
+          "explanation": "On peut utiliser les barbecues près de la réception. Les autres feux sont interdits en été, et les chiens doivent être attachés."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-ce-a2-008",
+      "checked": false,
+      "title": "Cherche garde d'enfants",
+      "text_fr": "Famille avec deux filles (4 et 7 ans) cherche une personne sérieuse pour aller les chercher à l'école le lundi et le jeudi à 16 h 30, leur donner le goûter et jouer avec elles jusqu'à 19 h. Pas de cuisine ni de ménage. Nous habitons à côté de l'école, une voiture n'est pas nécessaire. Vous parlez espagnol ? C'est un plus pour nous !",
+      "questions": [
+        {
+          "prompt": "Quel est le travail proposé ?",
+          "options": [
+            "Conduire deux enfants à l'école le matin.",
+            "S'occuper de deux enfants après la classe.",
+            "Préparer les repas d'une famille.",
+            "Aider deux élèves à apprendre l'espagnol."
+          ],
+          "correct_answer": "S'occuper de deux enfants après la classe.",
+          "explanation": "La personne va chercher les filles à 16 h 30 et reste avec elles jusqu'à 19 h. Parler espagnol est un plus, mais ce n'est pas le travail."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-ce-a2-009",
+      "checked": false,
+      "title": "La fête du village",
+      "text_fr": "SAMEDI 24 JUILLET À BELLERIVE\n10 h : marché des artisans\n12 h 30 : grand repas sur la place (15 euros, réservation à l'office de tourisme)\n15 h : jeux pour les enfants au bord de la rivière\n18 h : concert du groupe Les Cigales, devant l'église\n22 h 30 : feu d'artifice\nToutes les activités sont gratuites, sauf le repas. Venez en train : le parking est très petit.",
+      "questions": [
+        {
+          "prompt": "Quel conseil donne-t-on aux visiteurs ?",
+          "options": [
+            "D'apporter leur repas.",
+            "D'arriver avant 10 heures.",
+            "De payer le concert à l'avance.",
+            "De ne pas venir en voiture."
+          ],
+          "correct_answer": "De ne pas venir en voiture.",
+          "explanation": "Le parking est très petit, alors il vaut mieux prendre le train. Le concert est gratuit : seul le repas est payant."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-ce-a2-010",
+      "checked": false,
+      "title": "Message à la voisine",
+      "text_fr": "Bonjour Madame Tran,\nJe pars une semaine chez mes parents à partir de demain. Est-ce que vous pouvez prendre mon courrier et arroser mes plantes deux fois ? Je laisse la clé chez le gardien. Ne vous inquiétez pas pour le chat : mon frère vient le chercher ce soir. Je vous rapporte du miel de ma région !\nMerci mille fois,\nAdrien, du 4e étage",
+      "questions": [
+        {
+          "prompt": "Qu'est-ce que Madame Tran doit faire ?",
+          "options": [
+            "Donner de l'eau aux plantes.",
+            "Aller chercher du miel.",
+            "Nourrir le chat d'Adrien.",
+            "Donner la clé au frère d'Adrien."
+          ],
+          "correct_answer": "Donner de l'eau aux plantes.",
+          "explanation": "Adrien demande de prendre le courrier et d'arroser les plantes. Le chat part ce soir chez son frère."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-ce-a2-011",
+      "checked": false,
+      "title": "Un nouveau restaurant",
+      "text_fr": "Hier soir, nous avons dîné au restaurant La Table de Kinshasa, ouvert depuis un mois. Le poulet aux arachides était délicieux et les portions sont généreuses. Le serveur nous a bien expliqué chaque plat. Par contre, nous avons attendu presque une heure avant de manger ! Les prix sont corrects : 20 euros par personne. Nous allons y retourner, mais un jour plus calme.",
+      "questions": [
+        {
+          "prompt": "Qu'est-ce qui a déçu l'auteur de ce texte ?",
+          "options": [
+            "L'accueil du serveur.",
+            "Le prix du repas.",
+            "La lenteur du service.",
+            "La taille des plats."
+          ],
+          "correct_answer": "La lenteur du service.",
+          "explanation": "L'auteur a attendu presque une heure avant de manger. Les prix sont corrects, et le serveur a bien expliqué les plats."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-ce-a2-012",
+      "checked": false,
+      "title": "Travaux dans l'immeuble",
+      "text_fr": "AVIS AUX HABITANTS\nL'ascenseur sera en travaux du 5 au 9 novembre. Pendant ces cinq jours, il faudra prendre l'escalier. Si vous avez des difficultés pour monter vos courses, appelez le gardien : son fils peut vous aider tous les jours entre 17 h et 19 h. Attention, le jeudi 7, il n'y aura pas d'eau chaude le matin.",
+      "questions": [
+        {
+          "prompt": "À qui le fils du gardien peut-il rendre service ?",
+          "options": [
+            "Aux personnes qui n'ont pas d'eau chaude.",
+            "Aux habitants qui ont des choses à porter.",
+            "Aux ouvriers qui réparent l'ascenseur.",
+            "Aux habitants qui sont absents en journée."
+          ],
+          "correct_answer": "Aux habitants qui ont des choses à porter.",
+          "explanation": "Le fils du gardien aide les personnes qui ont du mal à monter leurs courses. Il ne s'occupe pas de l'eau chaude."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-ce-a2-013",
+      "checked": false,
+      "title": "Le club de randonnée",
+      "text_fr": "Vous aimez marcher ? Notre club propose une sortie chaque dimanche dans les Vosges. Le groupe facile fait 8 kilomètres, le groupe sportif en fait 20. Nous partons en car à 8 h devant la gare et nous rentrons vers 18 h. Prenez un pique-nique, de l'eau et de bonnes chaussures. La première sortie est offerte. Après, l'inscription coûte 60 euros pour l'année.",
+      "questions": [
+        {
+          "prompt": "Que peut faire une personne qui veut découvrir ce club ?",
+          "options": [
+            "Marcher 20 kilomètres pour s'entraîner.",
+            "Rejoindre le groupe en montagne avec sa voiture.",
+            "Louer des chaussures de marche.",
+            "Participer une fois sans payer."
+          ],
+          "correct_answer": "Participer une fois sans payer.",
+          "explanation": "« La première sortie est offerte » : on ne paie rien la première fois. Après, il faut payer 60 euros pour l'année."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-ce-a2-014",
+      "checked": false,
+      "title": "Une école de musique",
+      "text_fr": "L'école de musique de Rimouski accueille les élèves dès 6 ans. Vous pouvez apprendre le piano, la guitare, le violon ou le chant. Les cours durent 45 minutes et ont lieu une fois par semaine. Vous n'avez pas d'instrument ? L'école peut vous en prêter un pendant la première année, sauf pour le piano. En juin, tous les élèves jouent devant leurs familles.",
+      "questions": [
+        {
+          "prompt": "Qu'est-ce que l'école offre aux débutants ?",
+          "options": [
+            "Des places pour un concert en ville.",
+            "Un piano pour s'entraîner chez eux.",
+            "Un instrument pour quelques mois.",
+            "Deux cours par semaine."
+          ],
+          "correct_answer": "Un instrument pour quelques mois.",
+          "explanation": "L'école prête un instrument pendant la première année. Mais cela ne marche pas pour le piano."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-ce-a2-015",
+      "checked": false,
+      "title": "Trop de courriels",
+      "text_fr": "Bonjour,\nJe reçois chaque jour trois ou quatre messages de votre magasin de sport. Je suis cliente chez vous depuis longtemps et j'aime bien vos produits, mais ces publicités m'énervent ! J'ai cliqué deux fois sur « Ne plus recevoir nos offres », et rien n'a changé. Merci d'enlever mon adresse de votre liste.\nSofia Marques",
+      "questions": [
+        {
+          "prompt": "Pourquoi Sofia écrit-elle au magasin ?",
+          "options": [
+            "Pour ne plus recevoir de publicité.",
+            "Pour donner sa nouvelle adresse.",
+            "Pour demander une offre spéciale.",
+            "Pour se plaindre d'un article de sport."
+          ],
+          "correct_answer": "Pour ne plus recevoir de publicité.",
+          "explanation": "Sofia demande d'enlever son adresse de la liste des publicités. Elle aime bien les produits du magasin."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-ce-a2-016",
+      "checked": false,
+      "title": "Le train de nuit",
+      "text_fr": "Voyager la nuit, c'est pratique ! Le train de nuit part de Paris à 21 h 20 et arrive à Briançon à 8 h 30. Vous dormez dans un compartiment de quatre ou six lits, avec une couverture et une bouteille d'eau. Un petit déjeuner est vendu à bord. Pour les vacances d'hiver, réservez deux mois avant : les places partent très vite.",
+      "questions": [
+        {
+          "prompt": "Qu'est-ce qui n'est pas compris dans le billet ?",
+          "options": [
+            "La couverture.",
+            "Le petit déjeuner.",
+            "La bouteille d'eau.",
+            "Le lit."
+          ],
+          "correct_answer": "Le petit déjeuner.",
+          "explanation": "Le petit déjeuner est vendu dans le train : il faut le payer. La couverture et l'eau sont données aux voyageurs."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-ce-a2-017",
+      "checked": false,
+      "title": "Un cours annulé",
+      "text_fr": "Chers étudiants,\nLe cours d'histoire de jeudi n'aura pas lieu, car je participe à une conférence à Liège. Nous nous retrouverons la semaine suivante, à l'heure habituelle, mais dans la salle 204. Pour ce jour-là, lisez le chapitre 3 et préparez deux questions. Vous n'avez rien à m'envoyer par courriel.\nBon travail,\nMme Verlinden",
+      "questions": [
+        {
+          "prompt": "Que doivent faire les étudiants pour le prochain cours ?",
+          "options": [
+            "Arriver plus tôt que d'habitude.",
+            "Aller à une conférence.",
+            "Envoyer un devoir par courriel.",
+            "Lire une partie d'un livre."
+          ],
+          "correct_answer": "Lire une partie d'un livre.",
+          "explanation": "Les étudiants doivent lire le chapitre 3. Ils n'ont rien à envoyer, et l'heure du cours ne change pas."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-ce-a2-018",
+      "checked": false,
+      "title": "Mon père et la télévision",
+      "text_fr": "Mon père a 72 ans. Avant, il regardait la télévision tous les soirs. L'année dernière, elle est tombée en panne et il n'en a pas acheté une nouvelle. Au début, il s'ennuyait. Puis il a commencé à jouer aux cartes avec ses voisins. Maintenant, il a des amis dans tout l'immeuble et il dit qu'il dort mieux !",
+      "questions": [
+        {
+          "prompt": "Qu'est-ce qui a changé dans la vie du père ?",
+          "options": [
+            "Il passe ses soirées tout seul.",
+            "Il a acheté une meilleure télévision.",
+            "Il voit plus de monde qu'avant.",
+            "Il a trouvé un nouveau logement."
+          ],
+          "correct_answer": "Il voit plus de monde qu'avant.",
+          "explanation": "Il joue aux cartes avec ses voisins et a maintenant beaucoup d'amis. Il s'ennuyait seulement au début."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-ce-a2-019",
+      "checked": false,
+      "title": "Le stage de théâtre",
+      "text_fr": "STAGE DE THÉÂTRE POUR ADOLESCENTS (12 à 16 ans)\nDu 20 au 24 février, de 10 h à 16 h, au centre culturel de Pully\nJouer, improviser, créer des costumes : aucune expérience n'est demandée. Le vendredi soir, les jeunes montrent leur travail aux parents. Prix : 120 francs, repas de midi compris. Il reste six places. Inscriptions au bureau du centre, avec un parent.",
+      "questions": [
+        {
+          "prompt": "Que se passe-t-il à la fin du stage ?",
+          "options": [
+            "Les meilleurs acteurs reçoivent un prix.",
+            "Les jeunes jouent devant leurs familles.",
+            "Les parents aident à faire les costumes.",
+            "Les jeunes partagent un repas au centre."
+          ],
+          "correct_answer": "Les jeunes jouent devant leurs familles.",
+          "explanation": "Le vendredi soir, les jeunes montrent leur travail aux parents. Le repas de midi, lui, a lieu chaque jour."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-ce-a2-020",
+      "checked": false,
+      "title": "Petite annonce : canapé",
+      "text_fr": "À DONNER : canapé bleu, trois places, acheté il y a six ans. Il est confortable, mais notre chien a abîmé un côté. Il est assez lourd : venez à deux et avec un grand véhicule, car nous ne pouvons pas le livrer. Nous déménageons le 30 septembre, il faut donc venir avant cette date.",
+      "questions": [
+        {
+          "prompt": "Qu'est-ce qui est vrai pour ce canapé ?",
+          "options": [
+            "Il ne coûte rien.",
+            "On peut le prendre en octobre.",
+            "Il est presque neuf.",
+            "On l'apporte chez vous."
+          ],
+          "correct_answer": "Il ne coûte rien.",
+          "explanation": "L'annonce dit « à donner » : le canapé est gratuit. Mais il faut venir le chercher avant le 30 septembre."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-ce-a2-021",
+      "checked": false,
+      "title": "L'eau au bureau",
+      "text_fr": "Chers collègues,\nChaque semaine, nous jetons environ deux cents bouteilles en plastique. C'est beaucoup trop ! À partir du 1er mars, il n'y aura plus de bouteilles dans la salle de repos. L'entreprise offre à chacun une gourde en métal, à prendre à l'accueil. Deux fontaines d'eau fraîche seront installées, une par étage.\nMerci pour votre aide,\nKarim Haddad",
+      "questions": [
+        {
+          "prompt": "Quel est le but de ce message ?",
+          "options": [
+            "Demander de nettoyer la salle de repos.",
+            "Rappeler qu'il faut boire beaucoup d'eau.",
+            "Vendre des gourdes aux employés.",
+            "Annoncer un changement pour réduire les déchets."
+          ],
+          "correct_answer": "Annoncer un changement pour réduire les déchets.",
+          "explanation": "Karim annonce la fin des bouteilles en plastique, parce que l'entreprise en jette trop. Les gourdes sont offertes, elles ne sont pas à vendre."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-ce-a2-022",
+      "checked": false,
+      "title": "Visite au musée",
+      "text_fr": "Samedi, j'ai visité le musée de la Mer avec mon neveu. Je pensais qu'il allait s'ennuyer, parce qu'il n'aime pas beaucoup les musées. Mais il a adoré ! On peut toucher des coquillages, écouter les baleines et entrer dans un vrai bateau. Nous sommes restés quatre heures. Mon neveu veut déjà y revenir avec sa classe.",
+      "questions": [
+        {
+          "prompt": "Qu'est-ce qui a surpris l'auteur ?",
+          "options": [
+            "Le plaisir de l'enfant.",
+            "Le nombre de visiteurs.",
+            "Le prix de la visite.",
+            "La taille des baleines."
+          ],
+          "correct_answer": "Le plaisir de l'enfant.",
+          "explanation": "L'auteur pensait que son neveu allait s'ennuyer, mais il a adoré. On écoute les baleines au musée, mais on ne parle pas de leur taille."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-ce-a2-023",
+      "checked": false,
+      "title": "Une recette facile",
+      "text_fr": "SALADE D'ORANGES À LA CANNELLE\nPrenez quatre oranges. Enlevez la peau et coupez les fruits en tranches fines. Mettez les tranches dans un grand plat. Ajoutez une cuillère de miel, un peu de cannelle et quelques feuilles de menthe. Laissez le plat deux heures au réfrigérateur. Servez bien frais, avec des petits gâteaux secs et du thé.",
+      "questions": [
+        {
+          "prompt": "Que faut-il faire juste avant de servir ?",
+          "options": [
+            "Préparer des gâteaux au miel.",
+            "Faire cuire les oranges.",
+            "Laisser refroidir la salade.",
+            "Couper les fruits en morceaux."
+          ],
+          "correct_answer": "Laisser refroidir la salade.",
+          "explanation": "Le plat reste deux heures au réfrigérateur, puis on le sert. On coupe les fruits au début de la recette, et rien ne cuit."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-ce-a2-024",
+      "checked": false,
+      "title": "Le vélo de Clara",
+      "text_fr": "Pendant des années, Clara est allée au travail en voiture. Elle passait quarante minutes dans les embouteillages. Au printemps, son amie Binta lui a prêté un vélo électrique pour essayer. Clara a mis seulement vingt-cinq minutes ! Elle a vendu sa voiture et acheté un vélo. Quand il neige, elle prend le tramway.",
+      "questions": [
+        {
+          "prompt": "Pourquoi Clara préfère-t-elle maintenant le vélo ?",
+          "options": [
+            "Sa voiture ne marchait plus.",
+            "Elle arrive plus vite au travail.",
+            "Elle veut faire du sport avec Binta.",
+            "Le tramway est trop cher pour elle."
+          ],
+          "correct_answer": "Elle arrive plus vite au travail.",
+          "explanation": "Avec le vélo, Clara met 25 minutes et non 40. Binta a prêté le vélo, mais le texte ne parle pas de sport."
+        }
+      ]
+    }
+  ]
+}

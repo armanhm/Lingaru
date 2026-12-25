@@ -9,6 +9,7 @@ from .dashboard_histories import (
     TODAY,
     ago,
     answers,
+    at,
     exam,
     five_months,
     learner,
@@ -101,6 +102,85 @@ def test_only_exams_leave_it_empty():
     user = learner()
     exam(user, ago(3))
     assert all(found == (None, 0) for found in compass(user).values())
+
+
+# ---------------------------------------------------------------- the same question again
+
+
+def _again(user, n=10, *, first=0, then=10, day=TODAY, **kw):
+    """`n` questions answered twice on a day: `first` right at the first go, `then` after."""
+    for right, hour in ((first, 9), (then, 10)):
+        for i in range(n):
+            created_at = kw.get("created_at") or at(day, hour)
+            fields = {"prompt": f"Q{i}", "expected_answer": "oui", **kw, "created_at": created_at}
+            answers(user, day, right=int(i < right), **fields)
+
+
+def test_answering_again_after_seeing_the_answers_raises_nothing():
+    user = learner()
+    _again(user, first=4, then=10)
+    assert compass(user)["structures"] == (0.4, 10)
+
+
+def test_again_in_another_kind_of_practice_is_still_again():
+    user = learner()
+    answers(user, TODAY, 10, right=0, prompt="Q", source="core_session", created_at=at(TODAY, 8))
+    answers(user, TODAY, 1, prompt="Q", source="core_review", created_at=at(TODAY, 9))
+    assert compass(user)["structures"] == (None, 1)
+    assert Attempt.objects.count() == 11
+
+
+def test_answers_saved_at_the_same_moment_keep_the_first():
+    user = learner()
+    _again(user, first=0, then=10, created_at=at(TODAY))
+    assert compass(user)["structures"] == (0.0, 10)
+
+
+def test_again_after_a_first_answer_with_help_does_not_count():
+    user = learner()
+    answers(user, TODAY, prompt="Q", helped=True, created_at=at(TODAY, 8))
+    answers(user, TODAY, prompt="Q", created_at=at(TODAY, 9))
+    assert compass(user)["structures"] == (None, 0)
+
+
+def test_the_same_question_on_another_session_day_counts():
+    user = learner()
+    # 23:00, then 00:30 (the same session day), then 03:00 (the next one).
+    answers(user, ago(1), right=0, prompt="Q", created_at=at(ago(1), 23))
+    answers(user, ago(1), prompt="Q", created_at=at(TODAY, 0).replace(minute=30))
+    answers(user, TODAY, prompt="Q", created_at=at(TODAY, 3))
+    assert compass(user)["structures"] == (None, 2)
+
+
+def test_one_wording_for_several_questions_is_not_the_same_question():
+    user = learner()
+    for i in range(12):
+        answers(user, TODAY, prompt="Quel mot entends-tu ?", expected_answer=f"mot {i}")
+    assert compass(user)["structures"] == (1.0, 12)
+
+
+def test_every_text_counts_even_on_the_same_question():
+    user = learner()
+    for hour, score in ((8, 0.4), (9, 0.6), (10, 0.8)):
+        answers(
+            user,
+            TODAY,
+            prompt="Ta ville",
+            source="core_write",
+            skill="writing",
+            score=score,
+            created_at=at(TODAY, hour),
+        )
+    assert compass(user)["writing"] == (0.6, 3)
+
+
+@pytest.mark.parametrize(
+    ("right", "value"), [(300, 1.0), (299, 0.99), (150, 0.5), (1, 0.01), (0, 0.0)]
+)
+def test_100_and_0_percent_only_when_every_answer_was(right, value):
+    user = learner()
+    answers(user, TODAY, 300, right=right)
+    assert compass(user)["structures"] == (value, 300)
 
 
 def test_one_query_whatever_the_number_of_answers(django_assert_num_queries):

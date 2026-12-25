@@ -14,12 +14,13 @@ def monday(day: date) -> date:
 def build_days(counts: dict[date, int], today: date, stored_best: int) -> dict | None:
     """`counts` is `activity.day_counts` over the whole history. One count per day from the
     Monday of the first week of practice, at most twelve weeks, today's included. None before
-    the first day of practice. A best run once stored is never shown lower."""
+    the first day of practice (`first`). A best run once stored is never shown lower."""
     if not counts:
         return None
     start = max(monday(min(counts)), monday(today) - timedelta(weeks=WEEKS - 1))
     found = runs(counts, today)
     return {
+        "first": min(counts).isoformat(),
         "from": start.isoformat(),
         "to": today.isoformat(),
         "counts": [

@@ -30,9 +30,10 @@ from .dashboard_histories import (
 pytestmark = pytest.mark.django_db
 
 
-def path_of(user, now=NOW):
+def path_of(user, now=NOW, stored_best=0):
     today = activity.day_of(user, now)
-    return load_path(user, now, today, activity.day_counts(user, activity.BEGINNING, today))
+    days = activity.day_counts(user, activity.BEGINNING, today)
+    return load_path(user, now, today, days, stored_best)
 
 
 def levels(path):
@@ -59,6 +60,7 @@ def test_three_days():
         "goal": {
             "level": "B2",
             "source": "target_level",
+            "nclc": None,
             "date": None,
             "date_passed": False,
             "reached": False,
@@ -76,6 +78,7 @@ def test_five_months_with_exams():
     assert path["goal"] == {
         "level": "B2",
         "source": "tcf",
+        "nclc": 7,
         "date": "2027-03-14",
         "date_passed": False,
         "reached": False,
@@ -169,6 +172,20 @@ def test_the_goal_is_reached_only_with_all_four_skills_confirmed_now():
     assert path_of(user)["goal"]["reached"] is True
 
 
+@pytest.mark.parametrize(("nclc", "band", "above"), [(6, "B1", "B2"), (8, "B2", "C1")])
+def test_the_top_of_a_band_needs_the_next_band_confirmed(nclc, band, above):
+    user = learner(tcf_target_nclc=nclc)
+    for section in ("CO", "CE", "EE", "EO"):
+        confirm(user, ago(20), section, band)
+    goal = path_of(user)["goal"]
+    assert (goal["level"], goal["nclc"], goal["reached"]) == (band, nclc, False)
+    for section in ("CO", "CE", "EE"):
+        confirm(user, ago(5), section, above)
+    assert path_of(user)["goal"]["reached"] is False
+    confirm(user, ago(5), "EO", above)
+    assert path_of(user)["goal"]["reached"] is True
+
+
 # ---------------------------------------------------------------- moments
 
 
@@ -211,6 +228,34 @@ def test_only_the_highest_level_of_a_skill_is_a_moment():
     confirm(user, ago(50), level="A2")
     confirm(user, ago(20), level="B2")
     assert levels(path_of(user)) == [(ago(20).isoformat(), "reading", "B2")]
+
+
+def _closed_by_the_app(user, closed, ended, level="B1"):
+    session = exam(
+        user,
+        closed,
+        level=level,
+        completed_at=at(closed),
+        closed_by_learner=False,
+        last_activity_at=at(ended),
+    )
+    ExamResponse.objects.filter(session=session).update(answered_at=at(ended))
+
+
+def test_a_level_is_dated_by_the_latest_pass_it_needed():
+    # The older test was closed last: the level was not proven before the newer one.
+    user = learner()
+    exam(user, ago(10))
+    _closed_by_the_app(user, ago(5), ago(12))
+    assert levels(path_of(user)) == [(ago(10).isoformat(), "reading", "B1")]
+
+
+def test_a_pass_the_level_did_not_need_does_not_date_it():
+    user = learner()
+    exam(user, ago(20))
+    exam(user, ago(6), timed=False)
+    _closed_by_the_app(user, ago(5), ago(12))
+    assert levels(path_of(user)) == [(ago(12).isoformat(), "reading", "B1")]
 
 
 def test_two_skills_confirmed_the_same_day_and_at_most_four_moments():
@@ -263,6 +308,15 @@ def test_the_best_run_is_no_moment_while_it_goes_on(last):
     ]
 
 
+@pytest.mark.parametrize(("stored", "shown"), [(8, True), (9, False)])
+def test_no_best_run_when_a_longer_one_is_stored(stored, shown):
+    user = learner()
+    for n in range(8):
+        answers(user, ago(3 + n))
+    moments = path_of(user, stored_best=stored)["moments"]
+    assert [m["kind"] for m in moments] == (["best_run"] if shown else [])
+
+
 def test_a_test_closed_later_by_the_app_is_dated_by_the_learner():
     user = learner()
     exam(user, ago(20))
@@ -298,20 +352,33 @@ def test_a_level_not_reached_is_not_a_level_shown():
 # ---------------------------------------------------------------- in the home payload
 
 
-def test_a_part_that_fails_hides_no_other_and_logs_no_text(caplog):
+PARTS = {"path": "load_path", "compass": "load_compass", "days": "build_days"}
+
+
+@pytest.mark.parametrize("part", PARTS)
+def test_a_part_that_fails_is_named_hides_no_other_and_logs_no_text(part, caplog):
     user = three_days()
-    with patch("apps.core.home.load_path", side_effect=ValueError("ma phrase")):
+    with patch(f"apps.core.home.{PARTS[part]}", side_effect=ValueError("ma phrase")):
         home = build_home(user, NOW)
-    assert home["path"] is None
-    assert home["days"] and home["compass"]
+    assert home["failed"] == [part]
+    assert home[part] is None
+    assert all(home[other] for other in PARTS if other != part)
     assert "ValueError" in caplog.text and "ma phrase" not in caplog.text
 
 
-def test_without_the_days_the_rest_still_answers():
+def test_a_new_learner_is_not_a_failure():
+    home = build_home(learner(), NOW)
+    assert (home["path"], home["days"], home["failed"]) == (None, None, [])
+    assert [d["active"] for d in home["rhythm"]["week_days"]] == [False] * 7
+
+
+def test_an_unread_history_is_named_and_calls_no_day_inactive():
     user = three_days()
     XPTransaction.objects.create(user=user, activity_type="quiz_correct", xp_amount=5)
     with patch("apps.core.activity.day_counts", side_effect=RuntimeError):
         home = build_home(user)
     assert (home["path"], home["days"]) == (None, None)
     assert home["compass"] is not None
-    assert home["rhythm"]["week_days"][-1]["active"] is True
+    assert home["failed"] == ["path", "days"]
+    assert home["rhythm"]["week_days"] == []
+    assert home["rhythm"]["week_xp"] == 5

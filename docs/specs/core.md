@@ -301,7 +301,7 @@ Design: `docs/superpowers/specs/2026-12-02-core-slice-3a-learner-model-design.md
 - Every graded attempt written by `record_attempt` updates the state of each point it is tagged with (`learner/state.py`, `safe_update_state`). It runs in its own savepoint, errors are logged with `logger.exception`, and it never changes or fails the exercise's response. An attempt with no grade yet (`is_correct` null) updates nothing; when a late grade arrives, it updates the state then, once.
 - A mistake adds 1 to the weight, after the old weight has decayed. The weight halves every 14 days without a new mistake (`current_mistake_weight`, computed on read from `last_mistake_at`).
 - `strength` is `0.7 * old + 0.3 * (1 if right else 0)`, starting at 0.5.
-- Spacing uses the shared `sm2_update` from `apps/core/sm2.py`: a right answer is quality 4, a wrong one quality 1. `due_at` is the answer time plus the interval.
+- Spacing uses the shared `sm2_update` from `apps/core/sm2.py`: a right answer is quality 4, a wrong one quality 1. `due_at` is the answer time plus the interval, at most 36,500 days (without a limit, some 15 right answers in a row passed the end of the calendar and the state stopped).
 - State rows are locked (`select_for_update`) while they are updated, in point order, so two answers at once do not lose a count.
 - Theme points get a state row too. It is stored and drives nothing yet.
 

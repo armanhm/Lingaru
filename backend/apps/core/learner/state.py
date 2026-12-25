@@ -14,6 +14,8 @@ logger = logging.getLogger(__name__)
 MISTAKE_HALF_LIFE_DAYS = 14
 STRENGTH_KEEP = 0.7
 HELPED_DUE_DAYS = 1
+# SM-2 has no limit: after some 15 right answers in a row the date would leave the calendar.
+MAX_INTERVAL_DAYS = 36_500
 
 
 def current_mistake_weight(state: LearnerPointState, now: datetime) -> float:
@@ -43,9 +45,10 @@ def _fold(state: LearnerPointState, is_correct: bool, at: datetime, *, helped: b
     if not is_correct:
         state.mistake_weight = current_mistake_weight(state, at) + 1
         state.last_mistake_at = at
-    state.repetitions, state.ease, state.interval_days = sm2_update(
+    state.repetitions, state.ease, interval = sm2_update(
         4 if is_correct else 1, state.repetitions, state.ease, state.interval_days
     )
+    state.interval_days = min(interval, MAX_INTERVAL_DAYS)
     state.due_at = at + timedelta(days=state.interval_days)
 
 

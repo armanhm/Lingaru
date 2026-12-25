@@ -23,7 +23,7 @@ const rem = (px) => `${+(px / 16).toFixed(4)}rem`;
 function menuVars(m) {
   const ind = m.indicator;
   return [
-    menuFill(m),
+    ...menuFills(m),
     `  --menu-blur: ${m.blur};`,
     `  --menu-saturate: ${m.saturate};`,
     `  --menu-edge: ${m.edge};`,
@@ -45,16 +45,20 @@ function menuVars(m) {
   ];
 }
 
-const menuFill = (m) =>
-  `  --menu-fill: linear-gradient(180deg, ${rgba(m.fill, m.alphaTop)}, ${rgba(m.fill, m.alphaBottom)});`;
+const menuGradient = (m) => `linear-gradient(180deg, ${rgba(m.fill, m.alphaTop)}, ${rgba(m.fill, m.alphaBottom)})`;
+// The bars' fill, and that of the left menu and its panel (.side-menu and
+// .side-panel in index.css), which differ only in Clear glass.
+const menuFills = (m) => [`  --menu-fill: ${menuGradient(m)};`, `  --menu-fill-left: ${menuGradient(m)};`];
 
-// Clear glass (lib/menuGlass.js): the attribute on the root swaps the menu's
-// fill and blur. A dark theme keeps its own colour; its two attribute
+// Clear glass (lib/menuGlass.js): the attribute on the root swaps the left
+// menu's fill, and the blur of the menu wherever it is. The bars at the bottom
+// and the top keep their fill: the page scrolls on behind them, and dark content
+// there would swallow the labels on a thinner one. A dark theme keeps its own colour; its two attribute
 // selectors and the root's match the night's three and, standing later, win.
 // A light theme brings no menu of its own, so the day's clear glass is its own.
 function clearGlass(tokens) {
   const block = (selector, lines) => [`${selector} {`, ...lines, '}', ''];
-  const clearFill = (m) => menuFill({ ...m, ...m.clear });
+  const clearFill = (m) => `  --menu-fill-left: ${menuGradient({ ...m, ...m.clear })};`;
   const lines = (m) => [clearFill(m), `  --menu-blur: ${m.clear.blur};`];
   const own = Object.entries(tokens.sky.themes).filter(([, theme]) => theme.semantic);
   return [
@@ -83,7 +87,7 @@ function themeSurfaces(tokens, id) {
     `  --glass-fill: ${rgba(glass.fill, glass.alpha)};`,
     `  --sheet-fill: ${rgba(sheet.fill, sheet.alpha)};`,
     bubbleSolid(look),
-    menuFill(menu),
+    ...menuFills(menu),
     `  --menu-solid: ${menu.solid};`,
     ...Object.entries(theme.extras).map(([name, hex]) => `  --${name}: ${hex};`),
   ];

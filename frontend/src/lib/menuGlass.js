@@ -3,8 +3,9 @@
  * the background shines through. Kept on the device alone, off to begin with.
  *
  * It reaches the CSS as one attribute on the root, data-menu-glass="clear",
- * which swaps the --menu-fill and --menu-blur variables (tokens.json
- * sky.menu.*.clear); no attribute is the frosted glass.
+ * which swaps --menu-blur and --menu-fill-left (tokens.json sky.menu.*.clear);
+ * no attribute is the frosted glass. The bars at the bottom and the top take
+ * only the thinner blur: the page scrolls on behind them.
  */
 
 export const MENU_GLASS_KEY = "menu-glass";

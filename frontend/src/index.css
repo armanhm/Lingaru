@@ -607,11 +607,14 @@
    closes to a strip of 4.5rem. The <nav> around it says which (data-open) and
    whether it lies over the page (data-over). All its measures are in rem, so
    it grows with the learner's text as the breakpoints do.
+   It and the panel beside it have a fill of their own, thinner in Clear glass
+   (tokens.css); the bars at the bottom and the top keep theirs.
      --side-in      the width inside the open panel's padding and edge; texts
                     keep it while the panel moves, so they never wrap anew
      --side-column  the same inside the strip: the column every icon stands in,
                     in the middle, so an icon never moves sideways */
 .side-menu {
+  --menu-fill: var(--menu-fill-left);
   --side-in: calc(16.5rem - 1.25rem - 2px);
   --side-column: calc(4.5rem - 1.25rem - 2px);
   left: 0.875rem;
@@ -706,6 +709,7 @@
    the solid fill lies behind its glass, and all of it where there is no blur
    (the fallbacks of glass-menu below). */
 .side-panel {
+  --menu-fill: var(--menu-fill-left);
   left: calc(0.875rem + 4.5rem + 0.875rem);
   top: 0.875rem;
   display: flex;

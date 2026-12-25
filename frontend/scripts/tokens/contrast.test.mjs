@@ -424,9 +424,9 @@ test('a hovered button is readable and visible in the dark themes', () => {
 // The left menu, the panel beside it and Clear glass. In the left menu the
 // chosen place lies on a white light with its own label. The panel has the solid
 // fill behind its glass, since a picture may lie under it: it is gated over pure
-// black and pure white. Clear glass is a thinner fill for every menu: the labels
-// and the accent icons are gated on it over every sky, and so are the chosen
-// pill and the night dot of the bars at the bottom and top.
+// black and pure white. Clear glass is a thinner fill for these two alone: their
+// labels and accent icons are gated on it over every sky. The bars at the bottom
+// and the top keep the frosted fill (gated above) and take only its blur.
 test('the label on the white light passes in every look', () => {
   const failures = [];
   for (const { name, menu: m } of LOOKS) {
@@ -436,36 +436,41 @@ test('the label on the white light passes in every look', () => {
   assert.deepEqual(failures, []);
 });
 
-// What may lie on the menu's glass `bar`: its labels, plain and hovered, and
-// the accent icons of the panel. With `dock`, also the chosen pill and the night
-// dot, which only the bars at the bottom and top have: the left menu has the
-// white light instead.
-function onMenuGlass(failures, label, look, bar, { dock = false } = {}) {
+// What may lie on the glass `bar` of the left menu and its panel: the labels,
+// plain and hovered, and the accent icons.
+function onMenuGlass(failures, label, look, bar) {
   const { menu: m, semantic } = look;
   const check = (what, fg, bg, min) => {
     const ratio = contrastRatio(fg, bg);
     if (ratio < min) failures.push(`${label} ${what}: ${ratio.toFixed(2)} < ${min}`);
   };
   const hovered = composite(m.hover.fill, m.hover.alpha, bar);
-  const pill = composite(m.indicator.fill, m.indicator.alphaEdge, bar);
   check('label', m.label, bar, AA);
   check('labelOn', m.labelOn, bar, AA);
   check('hovered', m.labelOn, hovered, AA);
-  if (dock) {
-    check('chosen', m.labelOn, pill, AA);
-    if (m.dot) check('dot', m.dot, pill, 3);
-  }
   check('icon', semantic.accent, bar, 3);
   check('icon hovered', semantic.accent, hovered, 3);
 }
 
-test('clear glass passes over every sky, in every look', () => {
+// So that the gates measure what is drawn: glass-menu draws --menu-fill, which
+// Clear glass never touches (build.test.mjs), and only the left menu and its
+// panel put their own in its place. Both fallbacks draw no fill at all.
+test('clear glass reaches the fill of the left menu and its panel alone', () => {
+  const rule = (selector) => css.slice(css.indexOf(`\n${selector} {`), css.indexOf('\n}', css.indexOf(`\n${selector} {`)));
+  assert.match(rule('@utility glass-menu'), /background-image: var\(--menu-fill\);/);
+  for (const left of ['.side-menu', '.side-panel']) assert.match(rule(left), /--menu-fill: var\(--menu-fill-left\);/, left);
+  assert.equal(css.match(/var\(--menu-fill-left\)/g).length, 2);
+  const solid = css.match(/\.glass-menu \{\s*background-image: none;\s*background-color: var\(--menu-solid\);/g);
+  assert.equal(solid?.length, 2);
+});
+
+test('clear glass passes over every sky on the left menu, in every look', () => {
   const failures = [];
   for (const sky of skyBackgrounds()) {
     const m = sky.look.menu;
     for (const [end, alpha] of clearEnds(m)) {
       const bar = composite(m.fill, alpha, sky.hex);
-      onMenuGlass(failures, `${sky.label} ${end}`, sky.look, bar, { dock: true });
+      onMenuGlass(failures, `${sky.label} ${end}`, sky.look, bar);
     }
   }
   assert.deepEqual(failures, []);

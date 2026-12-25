@@ -1,0 +1,933 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>The painter of the background pictures</title>
+<script>
+'use strict';
+// Paints the scenes of the painted themes on a canvas. paint.mjs opens this
+// page in a headless browser and calls makePicture().
+//
+// - Every random number comes from a generator with a fixed seed, so the same
+//   order always gives the same picture.
+// - Positions are fractions of the width and the height; the size of a thing
+//   is given in units of `u`, a 1500th of the height. The wide and the tall
+//   picture have their own positions, neither is cut from the other.
+// - Words stand straight on these pictures. No patch of 8 by 8 screen pixels
+//   may be darker by day, or lighter by night, than the range in paint.mjs.
+//   The palettes below keep to it by themselves; only things much smaller than
+//   a patch, such as a star, may go beyond it.
+
+// ---------------------------------------------------------------- tools
+
+function randomFrom(seed) {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const clamp = (v, low = 0, high = 1) => Math.min(high, Math.max(low, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = (from, to, v) => {
+  const t = clamp((v - from) / (to - from));
+  return t * t * (3 - 2 * t);
+};
+const rgb = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+const blend = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+const css = (colour, alpha = 1) => `rgba(${colour.map(Math.round).join(',')},${alpha})`;
+const mix = (hexA, hexB, t) => `#${blend(rgb(hexA), rgb(hexB), clamp(t)).map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
+const pick = (list, random) => list[Math.floor(random() * list.length)];
+
+// Smooth noise between 0 and 1, the same for the same seed and place.
+function noiseFrom(seed) {
+  const at = (x, y) => {
+    let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(seed, 1274126177);
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  };
+  const plain = (x, y = 0) => {
+    const ix = Math.floor(x), iy = Math.floor(y);
+    const fx = x - ix, fy = y - iy;
+    const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+    return lerp(lerp(at(ix, iy), at(ix + 1, iy), sx), lerp(at(ix, iy + 1), at(ix + 1, iy + 1), sx), sy);
+  };
+  const layered = (x, y = 0, octaves = 4) => {
+    let sum = 0, weight = 0.5, total = 0;
+    for (let i = 0; i < octaves; i++) {
+      sum += weight * plain(x, y);
+      total += weight;
+      weight /= 2;
+      x = x * 2.03 + 17.1;
+      y = y * 2.03 + 9.7;
+    }
+    return sum / total;
+  };
+  return { plain, layered };
+}
+
+// A canvas that is painted by the processor, not the graphics card: the
+// result does not depend on the computer.
+function sheet(width, height) {
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(width);
+  canvas.height = Math.round(height);
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  ctx.imageSmoothingQuality = 'high';
+  return ctx;
+}
+
+// Fills a sheet pixel by pixel; `at(x, y)` returns [r, g, b, alpha 0..1] or null.
+function perPixel(width, height, at) {
+  const ctx = sheet(width, height);
+  const image = ctx.createImageData(ctx.canvas.width, ctx.canvas.height);
+  let i = 0;
+  for (let y = 0; y < image.height; y++) {
+    for (let x = 0; x < image.width; x++, i += 4) {
+      const pixel = at(x, y);
+      if (!pixel) continue;
+      image.data[i] = pixel[0];
+      image.data[i + 1] = pixel[1];
+      image.data[i + 2] = pixel[2];
+      image.data[i + 3] = pixel[3] * 255;
+    }
+  }
+  ctx.putImageData(image, 0, 0);
+  return ctx.canvas;
+}
+
+function down(ctx, from, to, colours) {
+  const gradient = ctx.createLinearGradient(0, from, 0, to);
+  colours.forEach((colour, i) => gradient.addColorStop(i / (colours.length - 1), colour));
+  return gradient;
+}
+
+function dot(ctx, x, y, rx, ry = rx, turn = 0) {
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, turn, 0, 7);
+  ctx.fill();
+}
+
+// A line through [x, y] points given in fractions, straight between them, with
+// small bumps: the outline of a ridge, a hill or a bank.
+function outline(W, H, points, { seed = 1, bumps = 0, size = 100, round = false } = {}) {
+  const noise = noiseFrom(seed);
+  return (X) => {
+    const x = X / W;
+    let i = 0;
+    while (i < points.length - 2 && x > points[i + 1][0]) i++;
+    const [x0, y0] = points[i], [x1, y1] = points[i + 1];
+    const t = clamp((x - x0) / (x1 - x0));
+    return lerp(y0, y1, round ? t * t * (3 - 2 * t) : t) * H + (noise.layered(X / size + 50, 0, 6) - 0.5) * bumps;
+  };
+}
+
+function below(ctx, line, W, H, fill) {
+  ctx.beginPath();
+  ctx.moveTo(0, H);
+  for (let x = 0; x <= W; x += 3) ctx.lineTo(x, line(x));
+  ctx.lineTo(W, line(W));
+  ctx.lineTo(W, H);
+  ctx.closePath();
+  ctx.fillStyle = fill;
+  ctx.fill();
+}
+
+// ------------------------------------------------- sky, mist, mountains
+
+function paintSky(ctx, W, H, u, p) {
+  ctx.fillStyle = down(ctx, 0, H * p.skyEnd, p.sky);
+  ctx.fillRect(0, 0, W, H);
+  const [x, y, reach] = [p.sun[0] * W, p.sun[1] * H, p.sun[2] * u];
+  const glow = ctx.createRadialGradient(x, y, 0, x, y, reach);
+  const [colour, strength] = p.glow;
+  for (let i = 0; i <= 8; i++) glow.addColorStop(i / 8, css(rgb(colour), strength * (1 - smooth(0, 1, i / 8))));
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, W, H);
+}
+
+function paintStars(ctx, W, H, u, seed, count, end) {
+  const random = randomFrom(seed);
+  for (let i = 0; i < count; i++) {
+    const x = random() * W, height = random();
+    const big = random() ** 7;
+    ctx.fillStyle = css([214, 224, 255], (0.2 + random() * 0.5) * (1 - height * 0.6));
+    dot(ctx, x, height * H * end, (0.7 + big * 1.6) * u);
+  }
+}
+
+// Long thin clouds, painted small and enlarged, which keeps them soft.
+function paintClouds(ctx, W, H, u, { seed, colour, strength, from, to }) {
+  const noise = noiseFrom(seed);
+  const small = 8, tint = rgb(colour);
+  const clouds = perPixel(W / small, H / small, (px, py) => {
+    const x = (px * small) / u, y = (py * small) / u;
+    const place = (py * small) / H;
+    const band = smooth(from, lerp(from, to, 0.35), place) * (1 - smooth(lerp(from, to, 0.6), to, place));
+    if (band === 0) return null;
+    const drift = noise.layered(x / 500, y / 260 + 40, 3) * 150;
+    const density = noise.layered(x / 560, (y + drift) / 88, 5);
+    return [...tint, band * strength * smooth(0.46, 0.78, density)];
+  });
+  ctx.drawImage(clouds, 0, 0, W, H);
+}
+
+// Mist that lies along a line: thickest on it, gone above and below, uneven.
+function paintMist(ctx, W, H, u, { seed, colour, strength, line, above, under }) {
+  const noise = noiseFrom(seed);
+  const small = 6, tint = rgb(colour);
+  const mist = perPixel(W / small, H / small, (px, py) => {
+    const x = px * small, y = py * small;
+    const away = (y - line(x)) / u;
+    if (away < -above || away > under) return null;
+    const thick = away < 0 ? smooth(-above, 0, away) : 1 - smooth(0, under, away);
+    return [...tint, thick * strength * (0.45 + 0.75 * noise.layered(x / u / 330, away / 90 + 9, 3))];
+  });
+  ctx.drawImage(mist, 0, 0, W, H);
+}
+
+// A range of mountains. The light comes from the right: a slope that falls to
+// the right is lit, the other side lies in shade, and small ribs and gullies
+// run down from the crest. The foot fades into the haze.
+function paintRange(ctx, W, H, u, line, p) {
+  const noise = noiseFrom(p.seed);
+  const [light, dark, haze] = [p.light, p.dark, p.haze].map(rgb);
+  const snow = p.snow && rgb(p.snow);
+  const lines = [];
+  for (let x = -200; x <= W + 200; x++) lines.push(line(x));
+  const crest = (x) => lines[Math.round(clamp(x, -200, W + 200)) + 200];
+  const reach = 46 * u;
+  // The height of the ribs: sharp crests that spread out towards the foot.
+  const ribs = (x, y) => {
+    const bent = x + (noise.layered(x / 90, y / 60, 4) - 0.5) * 52;
+    const a = 1 - Math.abs(2 * noise.plain(bent / 84, y / 210 + 3) - 1);
+    const b = 1 - Math.abs(2 * noise.plain(bent / 36 + 70, y / 74 + 7) - 1);
+    const c = noise.layered(bent / 15 + 30, y / 22, 2);
+    return a * 0.6 + b * 0.28 + c * 0.12;
+  };
+  const range = perPixel(W, H, (px, py) => {
+    const top = crest(px);
+    if (py < top - 1) return null;
+    const x = px / u, y = py / u, deep = (py - top) / u;
+    const faded = smooth(0, p.fade, deep);
+    if (faded >= 1) return [...haze, 1];
+    const wander = (noise.layered(x / 120, y / 90 + 20, 3) - 0.5) * 130 * u;
+    const slope = (crest(px + wander + reach) - crest(px + wander - reach)) / (2 * reach);
+    const flank = (crest(px + reach * 3.4) - crest(px - reach * 3.4)) / (6.8 * reach);
+    const spread = x - clamp(flank, -0.8, 0.8) * deep * 0.6;
+    const rib = (ribs(spread, y) - ribs(spread + 6, y + 2)) * 4.2;
+    const lit = smooth(-0.62, 0.62, slope * 0.8 + rib * p.ribs * (1 - faded * 0.6));
+    let colour = blend(dark, light, lit);
+    if (snow) {
+      const edge = p.snowDepth * (0.35 + 1.25 * noise.layered(x / 26, y / 95, 4)) - deep;
+      const high = smooth(p.snowLine * H, p.snowLine * H - 70 * u, top);
+      const cover = smooth(-7, 7, edge + (rib - 0.1) * 16) * high;
+      colour = blend(colour, blend(blend(snow, dark, 0.42), snow, lit), cover * 0.85);
+    }
+    return [...blend(colour, haze, faded), clamp(py - top + 1)];
+  });
+  ctx.drawImage(range, 0, 0);
+}
+
+// --------------------------------------------------------- the fir forest
+
+function fir(ctx, x, y, h, colour, lit, random) {
+  const w = h * (0.15 + random() * 0.05);
+  const tiers = Math.round(clamp(h / 13, 5, 15));
+  const side = (sign) => {
+    const points = [];
+    for (let k = 1; k <= tiers; k++) {
+      const t = k / tiers;
+      const reach = w * t ** 0.85 * (0.78 + random() * 0.4);
+      const low = y - h + h * 0.95 * t;
+      points.push([x + sign * reach, low + h * 0.012], [x + sign * reach * 0.42, low - h * 0.018]);
+    }
+    return points;
+  };
+  const right = side(1), left = side(-1);
+  ctx.fillStyle = colour;
+  ctx.beginPath();
+  ctx.moveTo(x, y - h * 1.03);
+  right.forEach((point) => ctx.lineTo(...point));
+  ctx.lineTo(x + w * 0.1, y + h * 0.04);
+  ctx.lineTo(x - w * 0.1, y + h * 0.04);
+  left.reverse().forEach((point) => ctx.lineTo(...point));
+  ctx.closePath();
+  ctx.fill();
+  if (h < 60) return;
+  // The boughs on the right side catch the light.
+  ctx.fillStyle = lit;
+  for (let k = 0; k < right.length - 1; k += 2) {
+    const [tipX, tipY] = right[k];
+    const lift = h * 0.95 / tiers;
+    ctx.beginPath();
+    ctx.moveTo(tipX, tipY);
+    ctx.quadraticCurveTo(lerp(x, tipX, 0.6), tipY - lift * 0.45, x + (tipX - x) * 0.12, tipY - lift * 0.95);
+    ctx.quadraticCurveTo(lerp(x, tipX, 0.45), tipY - lift * 0.15, tipX, tipY);
+    ctx.fill();
+  }
+}
+
+// One row of the forest: the trees stand in groups with gaps between them, and
+// the ground under them hides the row behind.
+function paintFirs(ctx, W, H, u, line, { seed, size, every, colours, lit, ground, gaps = 0.26, deep = 3 }) {
+  const random = randomFrom(seed), noise = noiseFrom(seed + 1);
+  below(ctx, (x) => line(x) - size * u * 0.12, W, H, down(ctx, H * 0.45, H, ground));
+  const trees = [];
+  for (let step = 0; step < deep; step++) {
+    for (let x = -size * u * 0.2; x < W + size * u * 0.2; x += every * u * (0.4 + random() * 1.2)) {
+      const group = noise.layered(x / u / (size * 2.6), 5 + step * 0.35, 3);
+      if (group < gaps) continue;
+      const h = size * u * (0.5 + 0.6 * smooth(gaps, 0.72, group)) * (0.68 + random() * 0.55);
+      trees.push({ x, y: line(x) + (step + random()) * size * u * 0.3, h, tone: random() * 0.7 + (step / deep) * 0.3 });
+    }
+  }
+  trees.sort((a, b) => a.y - b.y);
+  for (const { x, y, h, tone } of trees) {
+    fir(ctx, x, y, h, mix(colours[0], colours[1], tone), mix(mix(colours[0], lit, 0.6), lit, tone), random);
+  }
+}
+
+// ------------------------------------------------------------------ grass
+
+function paintGrass(ctx, W, H, u, line, { seed, count, colours, tall = 34 }) {
+  const random = randomFrom(seed), noise = noiseFrom(seed + 1);
+  ctx.lineCap = 'round';
+  const blades = [];
+  for (let i = 0; i < count; i++) blades.push([random() * W, random() ** 0.8]);
+  blades.sort((a, b) => a[1] - b[1]);
+  for (const [x, near] of blades) {
+    const top = line(x), y = top + (H - top) * near;
+    const h = (4 + near * tall) * u * (0.6 + random() * 0.6);
+    const patch = noise.layered(x / u / 190, y / u / 60, 3);
+    ctx.strokeStyle = mix(colours[0], colours[1], clamp((patch - 0.5) * 2.2 + 0.2 + random() * 0.6));
+    ctx.globalAlpha = 0.25 + random() * 0.4;
+    ctx.lineWidth = (0.8 + near * 1.9) * u;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(x + (random() - 0.5) * h * 0.3, y - h * 0.6, x + (random() - 0.4) * h * 0.8, y - h);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+
+// Flowers in drifts: many in some places, few in others, larger when near.
+function paintFlowers(ctx, W, H, u, line, { seed, count, colours, size = 3 }) {
+  const random = randomFrom(seed);
+  const drifts = colours.map((_, i) => noiseFrom(seed + 10 + i));
+  for (let i = 0; i < count; i++) {
+    const x = random() * W, near = random() ** 0.75, kind = Math.floor(random() * colours.length);
+    const top = line(x), y = top + (H - top) * near;
+    if (drifts[kind].layered(x / u / 260, near * 5, 3) < 0.36 + random() * 0.26) continue;
+    const r = (0.8 + near * size) * u * (0.7 + random() * 0.5);
+    ctx.globalAlpha = 0.65 + random() * 0.35;
+    ctx.fillStyle = colours[kind];
+    dot(ctx, x, y, r, r * 0.78);
+  }
+  ctx.globalAlpha = 1;
+}
+
+// ------------------------------------------------------ scene: mountains
+
+const MOUNTAINS = {
+  day: {
+    sky: ['#97bfdf', '#bbd7ea', '#e4e9ea', '#f8e2cd'], skyEnd: 0.5,
+    glow: ['#ffe9cc', 0.92], cloud: '#ffffff', cloudStrength: 0.62,
+    farthest: { light: '#dcd5d3', dark: '#bcc8d6', haze: '#e6e1da' },
+    back: { light: '#e9d6c9', dark: '#96a6c1', haze: '#d3d9da', snow: '#fffaf3' },
+    middle: { light: '#b9c3c4', dark: '#6f93b2', haze: '#b4d0cd' },
+    mist: '#edebe2', mistStrength: 0.9,
+    firs: [
+      { colours: ['#93bdb3', '#a4c8ba'], lit: '#b5d3c1', ground: ['#a5c9bc', '#b4d2c2'] },
+      { colours: ['#7bb0a0', '#8ebda9'], lit: '#a8cdae', ground: ['#8ebda9', '#a3cab3'] },
+      { colours: ['#62a48d', '#76b096'], lit: '#98c494', ground: ['#74b096', '#90c0a0'] },
+      { colours: ['#4f9a7c', '#62a683'], lit: '#8cbc7c', ground: ['#5ea382', '#7db489'] },
+      { colours: ['#4a9777', '#579e75'], lit: '#83b566', ground: ['#569e76', '#74ad70'] },
+    ],
+    meadow: ['#b4cd6d', '#97bc54', '#86ae4a'], grass: ['#7fab47', '#d6da7c'],
+    flowers: ['#ffffff', '#ffe27c', '#dcc3f6', '#ffb79c', '#ffffff'],
+  },
+  night: {
+    sky: ['#060c1d', '#0e1a37', '#1c3059', '#364e7a'], skyEnd: 0.5, stars: true,
+    glow: ['#5f7fd2', 0.3], cloud: '#4a67a2', cloudStrength: 0.42,
+    farthest: { light: '#40557f', dark: '#31456d', haze: '#3d5480' },
+    back: { light: '#445786', dark: '#1d2c4d', haze: '#3a5079', snow: '#4b5e94' },
+    middle: { light: '#36507f', dark: '#121f3a', haze: '#2c4263' },
+    mist: '#5d78a4', mistStrength: 0.55,
+    firs: [
+      { colours: ['#22384f', '#2a4158'], lit: '#33506a', ground: ['#294056', '#2f485e'] },
+      { colours: ['#1a2f45', '#22394e'], lit: '#2c4a60', ground: ['#20374b', '#294355'] },
+      { colours: ['#122436', '#1a2f40'], lit: '#244154', ground: ['#182c3d', '#203a48'] },
+      { colours: ['#0c1a28', '#132532'], lit: '#1d3744', ground: ['#11222f', '#18303a'] },
+      { colours: ['#08131d', '#0e1d27'], lit: '#183038', ground: ['#0c1a23', '#13282e'] },
+    ],
+    meadow: ['#1a3032', '#122326', '#0b171a'], grass: ['#122427', '#335050'],
+    flowers: ['#6a7fbf', '#7378b6', '#5c6cad'], flowerShare: 0.5,
+  },
+};
+
+const MOUNTAINS_PLACES = {
+  wide: {
+    sun: [0.85, 0.37, 900], clouds: [0.05, 0.36], snowLine: 0.4, stars: 460,
+    farthest: [[-0.1, 0.44], [0.1, 0.42], [0.22, 0.385], [0.34, 0.41], [0.45, 0.375], [0.6, 0.41], [0.9, 0.37], [1.1, 0.4]],
+    back: [[-0.1, 0.35], [-0.02, 0.3], [0.05, 0.27], [0.085, 0.29], [0.13, 0.355], [0.18, 0.385], [0.25, 0.46], [0.34, 0.45],
+      [0.43, 0.42], [0.55, 0.42], [0.63, 0.365], [0.68, 0.335], [0.745, 0.268], [0.79, 0.305], [0.83, 0.32], [0.9, 0.39], [0.96, 0.385], [1.1, 0.42]],
+    middle: [[-0.1, 0.42], [0, 0.445], [0.1, 0.51], [0.24, 0.525], [0.33, 0.49], [0.42, 0.44], [0.495, 0.365], [0.54, 0.39], [0.6, 0.41],
+      [0.64, 0.43], [0.695, 0.385], [0.76, 0.405], [0.86, 0.445], [0.94, 0.43], [1.02, 0.405], [1.1, 0.42]],
+    firs: [
+      { line: [[0, 0.5], [0.09, 0.525], [0.22, 0.575], [0.5, 0.59], [0.74, 0.565], [0.88, 0.52], [1, 0.495]], size: 34, every: 6 },
+      { line: [[0, 0.555], [0.14, 0.57], [0.34, 0.63], [0.6, 0.625], [0.82, 0.585], [1, 0.545]], size: 56, every: 11 },
+      { line: [[0, 0.615], [0.16, 0.64], [0.42, 0.685], [0.66, 0.68], [0.86, 0.64], [1, 0.615]], size: 84, every: 17 },
+      { line: [[0, 0.7], [0.22, 0.735], [0.48, 0.75], [0.74, 0.735], [1, 0.69]], size: 122, every: 26 },
+      { line: [[0, 0.8], [0.2, 0.825], [0.5, 0.83], [0.8, 0.815], [1, 0.79]], size: 160, every: 34, gaps: 0.4, deep: 2 },
+    ],
+    meadow: [[0, 0.83], [0.3, 0.85], [0.6, 0.835], [0.8, 0.845], [1, 0.82]],
+    fold: [[0, 0.9], [0.35, 0.885], [0.7, 0.915], [1, 0.89]],
+  },
+  tall: {
+    sun: [0.88, 0.36, 640], clouds: [0.06, 0.34], snowLine: 0.42, stars: 330,
+    farthest: [[-0.1, 0.43], [0.2, 0.4], [0.4, 0.42], [0.7, 0.39], [1.1, 0.41]],
+    back: [[-0.1, 0.37], [0.03, 0.385], [0.14, 0.43], [0.3, 0.435], [0.42, 0.4], [0.5, 0.37], [0.65, 0.3], [0.73, 0.325],
+      [0.8, 0.34], [0.92, 0.395], [1.1, 0.41]],
+    middle: [[-0.1, 0.46], [0.02, 0.44], [0.12, 0.415], [0.24, 0.373], [0.33, 0.395], [0.42, 0.405], [0.56, 0.45], [0.7, 0.455],
+      [0.84, 0.435], [0.96, 0.41], [1.1, 0.42]],
+    firs: [
+      { line: [[0, 0.485], [0.2, 0.5], [0.45, 0.53], [0.75, 0.515], [1, 0.485]], size: 34, every: 6 },
+      { line: [[0, 0.53], [0.25, 0.555], [0.6, 0.57], [1, 0.53]], size: 54, every: 11 },
+      { line: [[0, 0.585], [0.35, 0.62], [0.7, 0.615], [1, 0.58]], size: 80, every: 17 },
+      { line: [[0, 0.655], [0.4, 0.69], [0.75, 0.68], [1, 0.645]], size: 112, every: 25 },
+      { line: [[0, 0.745], [0.4, 0.765], [0.7, 0.76], [1, 0.735]], size: 146, every: 34, gaps: 0.4, deep: 2 },
+    ],
+    meadow: [[0, 0.765], [0.35, 0.785], [0.7, 0.775], [1, 0.76]],
+    fold: [[0, 0.855], [0.4, 0.835], [1, 0.865]],
+  },
+};
+
+function paintMountains(ctx, W, H, time) {
+  const u = H / 1500, p = MOUNTAINS[time], wide = W > H, places = MOUNTAINS_PLACES[wide ? 'wide' : 'tall'];
+  // On the tall picture the rocks, the stars and the clouds are finer than the
+  // height alone would make them.
+  const v = wide ? u : u * 0.68;
+  paintSky(ctx, W, H, u, { ...p, sun: places.sun });
+  if (p.stars) paintStars(ctx, W, H, v, 5, places.stars, 0.42);
+  paintClouds(ctx, W, H, v, { seed: wide ? 21 : 24, colour: p.cloud, strength: p.cloudStrength, from: places.clouds[0], to: places.clouds[1] });
+
+  const range = (points, seed, bumps) => outline(W, H, points, { seed, bumps: bumps * v, size: 105 * v });
+  paintRange(ctx, W, H, v, range(places.farthest, 31, 46), { ...p.farthest, seed: 32, ribs: 0.5, fade: 190 });
+  paintRange(ctx, W, H, v, range(places.back, 33, 40), { ...p.back, seed: 34, ribs: 0.95, fade: wide ? 330 : 470, snowDepth: wide ? 62 : 84, snowLine: places.snowLine });
+  const middle = range(places.middle, 35, 40);
+  paintMist(ctx, W, H, u, { seed: 41, colour: p.back.haze, strength: 0.5, line: (x) => Math.max(middle(x) + 40 * u, H * 0.46), above: 90, under: 60 });
+  paintRange(ctx, W, H, v, middle, { ...p.middle, seed: 36, ribs: 0.85, fade: wide ? 300 : 420 });
+
+  places.firs.forEach(({ line, ...row }, i) => {
+    const ground = outline(W, H, line, { seed: 50 + i, bumps: row.size * 0.35 * u, size: 300 * u, round: true });
+    paintMist(ctx, W, H, u, {
+      seed: 60 + i, colour: p.mist, strength: p.mistStrength * [0.75, 0.8, 0.72, 0.62, 0.5][i],
+      line: (x) => ground(x) - row.size * 0.25 * u, above: row.size * 0.75 + 26, under: row.size * 0.5 + 20,
+    });
+    paintFirs(ctx, W, H, u, ground, { ...row, ...p.firs[i], seed: 70 + i });
+  });
+
+  const meadow = outline(W, H, places.meadow, { seed: 80, bumps: 10 * u, size: 240 * u, round: true });
+  paintMist(ctx, W, H, u, { seed: 81, colour: p.mist, strength: p.mistStrength * 0.5, line: meadow, above: 70, under: 30 });
+  below(ctx, meadow, W, H, down(ctx, H * 0.8, H, p.meadow));
+  const area = (W * H * 0.17) / (u * u) / 612000;
+  paintGrass(ctx, W, H, u, meadow, { seed: 82, count: 15000 * area, colours: p.grass });
+  paintFlowers(ctx, W, H, u, meadow, { seed: 83, count: 5200 * area * (p.flowerShare ?? 1), colours: p.flowers });
+  const fold = outline(W, H, places.fold, { seed: 84, bumps: 12 * u, size: 260 * u, round: true });
+  below(ctx, fold, W, H, down(ctx, H * 0.86, H, p.meadow));
+  paintGrass(ctx, W, H, u, fold, { seed: 85, count: 11000 * area, colours: p.grass, tall: 40 });
+  paintFlowers(ctx, W, H, u, fold, { seed: 86, count: 4600 * area * (p.flowerShare ?? 1), colours: p.flowers, size: 3.4 });
+}
+
+// ------------------------------------------------- scene: Japanese garden
+
+const GARDEN = {
+  day: {
+    sky: ['#a3c8e8', '#cbdff0', '#f1e6ec', '#fcdcdd'], skyEnd: 0.6,
+    glow: ['#fff3e8', 0.8], cloud: '#ffffff', cloudStrength: 0.7,
+    mountain: { light: '#aebcd8', dark: '#7f95c0', haze: '#dcd9e6', snow: '#ffffff', snowShade: '#cdd8ee' },
+    hills: [['#c3cfdb', '#d6dfd6'], ['#a6c6a2', '#8cb887']], mist: '#fbeef1', mistStrength: 0.8,
+    pinkFar: ['#fae4ea', '#f3ccd8', '#e8b8c8'],
+    pink: ['#fff1f5', '#fcd8e3', '#f7bbce', '#ec96b3'], pinkBack: ['#f0a9c0', '#e78fad'],
+    green: ['#c0daa0', '#9fc587', '#80b170'],
+    water: ['#cde3ec', '#a5d0da', '#7ab4be'], reflection: 0.5, ripple: '#ffffff',
+    red: '#e9604b', redLow: '#d46d59', redLight: '#f7917a', cap: '#c9973f',
+    bank: ['#aecb78', '#90ba61', '#7dac54'], grass: ['#7cac52', '#d3e38e'],
+    stone: ['#bfc3c4', '#92969d'], moss: '#a7bd7c', lily: ['#8fbf7c', '#7ab072'],
+    bark: '#aa8175', barkLight: '#cba798', lamp: '#fff0c8', lampBars: '#a89a86',
+  },
+  night: {
+    sky: ['#0a1026', '#161f40', '#322f5c', '#574872'], skyEnd: 0.6, stars: true, moon: '#575c99',
+    glow: ['#6c68c4', 0.32], cloud: '#5a5a9a', cloudStrength: 0.4,
+    mountain: { light: '#48537e', dark: '#262f56', haze: '#4a4a78', snow: '#515e99', snowShade: '#3b477e' },
+    hills: [['#373f60', '#3c4663'], ['#243147', '#1c293a']], mist: '#6a6690', mistStrength: 0.5,
+    pinkFar: ['#6b5386', '#5e4a7a', '#50406b'],
+    pink: ['#994a7a', '#8f4576', '#763a69', '#582e58'], pinkBack: ['#5c3059', '#4a284c'],
+    green: ['#33484c', '#27393f', '#1a2a30'],
+    water: ['#3a4469', '#222e50', '#0f1931'], reflection: 0.42, ripple: '#6672b4',
+    red: '#a53640', redLow: '#5a2130', redLight: '#b9505a', cap: '#7c6240',
+    bank: ['#1f3335', '#152528', '#0b1518'], grass: ['#142927', '#33504a'],
+    stone: ['#4a5168', '#2b3142'], moss: '#2f4644', lily: ['#26413f', '#1d3436'],
+    bark: '#1d1722', barkLight: '#3c3046', lamp: '#ad6725', lampBars: '#2c1812', lampGlow: '#b8622a',
+  },
+};
+
+const GARDEN_PLACES = {
+  wide: {
+    sun: [0.68, 0.3, 960], clouds: [0.05, 0.34], stars: 380, moon: [0.47, 0.135, 42],
+    mountain: { x: 0.66, top: 0.225, foot: 0.57, half: 0.36 },
+    hills: [0.52, 0.585], groves: [95, 74], water: 0.655,
+    bridge: { x: 0.475, y: 0.682, half: 430, size: 1 },
+    bank: [[0, 0.705], [0.05, 0.735], [0.12, 0.79], [0.22, 0.84], [0.36, 0.862], [0.55, 0.868], [0.7, 0.858], [0.8, 0.828], [0.9, 0.775], [1, 0.72]],
+    stones: 34, lantern: [0.79, 1.15],
+    trees: [{ x: 0.055, size: 800, lean: 0.1, seed: 4 }, { x: 0.94, size: 760, lean: -0.16, seed: 9 }],
+    lilies: [[0.7, 0.745, 9], [0.27, 0.735, 6]],
+  },
+  tall: {
+    sun: [0.72, 0.33, 640], clouds: [0.05, 0.33], stars: 280, moon: [0.76, 0.15, 34],
+    mountain: { x: 0.68, top: 0.318, foot: 0.545, half: 0.56 },
+    hills: [0.512, 0.558], groves: [62, 46], water: 0.608,
+    bridge: { x: 0.575, y: 0.64, half: 262, size: 0.72 },
+    bank: [[0, 0.735], [0.14, 0.765], [0.34, 0.795], [0.6, 0.805], [0.82, 0.79], [1, 0.755]],
+    stones: 19, lantern: [0.83, 1.05],
+    trees: [{ x: 0.085, size: 490, lean: -0.03, seed: 9 }],
+    lilies: [[0.36, 0.745, 6], [0.8, 0.71, 5]],
+  },
+};
+
+// A lone snowy mountain with long even slopes. Ribs, gullies and the tongues
+// of snow all spread from the summit, as they do on a volcano.
+function paintVolcano(ctx, W, H, u, place, p) {
+  const noise = noiseFrom(17);
+  const [light, dark, haze, snow, snowShade] = [p.light, p.dark, p.haze, p.snow, p.snowShade].map(rgb);
+  const middle = place.x * W, top = place.top * H, tall = place.foot * H - top, half = place.half * W;
+  const curve = 1.6, rim = 0.052;
+  const outlineAt = (x) => {
+    const away = Math.abs(x - middle) / half;
+    if (away >= 1) return Infinity;
+    const crater = (3 + 7 * noise.plain(x / (17 * u) + 40)) * u * (1 - (away / rim) ** 4);
+    const edge = (noise.layered(x / (26 * u) + 9, 0, 4) - 0.5) * 11 * u;
+    return top + tall * (1 - clamp((1 - away) / (1 - rim)) ** curve) + (away < rim ? crater : edge * smooth(rim, rim + 0.1, away));
+  };
+  const mountain = perPixel(W, H * place.foot, (px, py) => {
+    const line = outlineAt(px);
+    if (py < line - 1) return null;
+    const deep = clamp((py - top) / tall);
+    const width = half * Math.max(rim * 1.4, 1 - (1 - deep) ** (1 / curve) * (1 - rim));
+    const fan = (px - middle) / width;
+    const bent = fan + (noise.layered(fan * 5 + 3, deep * 9, 3) - 0.5) * 0.1;
+    const rib = (at) => noise.plain(at * 7 + 20, deep * 2.2) * 0.62 + noise.layered(at * 21 + 50, deep * 5, 3) * 0.38;
+    const relief = (rib(bent) - rib(bent + 0.03)) * 3.2;
+    const lit = smooth(-0.62, 0.62, fan * 0.62 + relief * (1 - deep * 0.55));
+    let colour = blend(dark, light, lit);
+    const tongues = noise.layered(bent * 8 + 90, deep * 0.9, 2) * 0.42 + noise.layered(bent * 25 + 10, deep * 3.4, 3) * 0.24;
+    const edge = 0.13 + tongues * 0.68 - deep;
+    colour = blend(colour, blend(snowShade, snow, smooth(-0.3, 0.45, fan * 0.8 + relief * 0.9)), smooth(-0.014, 0.014, edge));
+    return [...blend(colour, haze, smooth(0.45, 1.05, deep)), clamp(py - line + 1)];
+  });
+  ctx.drawImage(mountain, 0, 0);
+}
+
+// A cloud of blossom or leaves: many small dots, light above and deep below.
+function paintPuff(ctx, random, x, y, r, count, colours, size) {
+  for (let i = 0; i < count; i++) {
+    const turn = random() * 6.283, away = Math.sqrt(random()) * r;
+    const px = x + Math.cos(turn) * away, py = y + Math.sin(turn) * away * 0.72;
+    const low = (py - (y - r * 0.72)) / (r * 1.44);
+    ctx.globalAlpha = 0.6 + random() * 0.4;
+    ctx.fillStyle = colours[Math.min(colours.length - 1, Math.floor((low * 0.75 + random() * 0.35) * colours.length))];
+    const q = size * (0.55 + random() * 0.8);
+    dot(ctx, px, py, q, q * 0.8, turn);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function paintCherry(ctx, u, p, { x, y, size, lean, seed }) {
+  const random = randomFrom(seed);
+  const h = size * u, limbs = [], tips = [];
+  const grow = (a, b, turn, length, width, order) => {
+    const c = a + Math.cos(turn) * length, d = b + Math.sin(turn) * length;
+    const bend = [(a + c) / 2 + (random() - 0.5) * length * 0.34, (b + d) / 2 + (random() - 0.5) * length * 0.2];
+    limbs.push({ from: [a, b], bend, to: [c, d], width, order });
+    if (order <= 2) tips.push([c, d]);
+    if (order === 0) return;
+    const next = order > 3 ? 2 : 3;
+    for (let i = 0; i < next; i++) {
+      grow(c, d, turn + (i - (next - 1) / 2) * (0.62 + random() * 0.3) + (random() - 0.5) * 0.3,
+        length * (0.7 + random() * 0.14), width * 0.64, order - 1);
+    }
+  };
+  grow(x, y, -Math.PI / 2 + lean, h * 0.3, h * 0.052, 5);
+  tips.sort((a, b) => b[1] - a[1]);
+
+  for (const [a, b] of tips) if (random() < 0.7) paintPuff(ctx, random, a, b + h * 0.012, h * 0.075, 16, p.pinkBack, h * 0.011);
+  const limb = ({ from, bend, to, width, order }, colour, shift, part) => {
+    ctx.fillStyle = colour;
+    const steps = Math.ceil(Math.hypot(to[0] - from[0], to[1] - from[1]) / Math.max(1.5, width * 0.12));
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps, s = 1 - t;
+      const flare = order === 5 ? 1 + 0.7 * s ** 7 : 1;
+      const r = (width * lerp(1, 0.66, t) * flare) / 2;
+      const cy = s * s * from[1] + 2 * s * t * bend[1] + t * t * to[1];
+      // The foot of the trunk ends flat on the ground.
+      dot(ctx, s * s * from[0] + 2 * s * t * bend[0] + t * t * to[0] + r * shift, cy,
+        r * part, Math.min(r, y - cy + r * 0.25) * part);
+    }
+  };
+  limbs.forEach((one) => limb(one, p.bark, 0, 1));
+  ctx.globalAlpha = 0.12;
+  limbs.filter((one) => one.order > 1).forEach((one) => {
+    limb(one, p.barkLight, 0.3, 0.6);
+    limb(one, p.barkLight, 0.5, 0.36);
+  });
+  ctx.globalAlpha = 1;
+  // Grass around the foot.
+  ctx.lineWidth = 2.2 * u;
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 90; i++) {
+    const a = x + (random() - 0.5) * h * 0.15, tall = (9 + random() * 20) * u;
+    ctx.strokeStyle = mix(p.grass[0], p.grass[1], random() * 0.7);
+    ctx.beginPath();
+    const root = y + (2 + random() ** 2 * 26) * u;
+    ctx.moveTo(a, root);
+    ctx.quadraticCurveTo(a, root - tall * 0.6, a + (random() - 0.5) * 13 * u, root - tall);
+    ctx.stroke();
+  }
+  for (const [a, b] of tips) paintPuff(ctx, random, a, b, h * (0.06 + random() * 0.045), 58, p.pink, h * 0.0085);
+}
+
+function paintBridge(ctx, u, p, place, W, H) {
+  const s = place.size * u, middle = place.x * W, foot = place.y * H, half = place.half * u;
+  const arch = (x) => foot - 122 * s * (1 - ((x - middle) / half) ** 2);
+  const rail = (lift, width, colour, shift = 0) => {
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = width * s;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (let i = 0; i <= 80; i++) {
+      const x = middle - half + (i / 80) * 2 * half;
+      ctx.lineTo(x + shift * s, arch(x) - lift * s);
+    }
+    ctx.stroke();
+  };
+  const post = (x, from, to, width, colour) => {
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = width * s;
+    ctx.lineCap = 'butt';
+    ctx.beginPath();
+    ctx.moveTo(x, from);
+    ctx.lineTo(x, to);
+    ctx.stroke();
+  };
+  // The far railing, seen between the posts of the near one.
+  rail(70, 5, p.redLow, 7);
+  rail(46, 3, p.redLow, 7);
+  for (let i = 0; i <= 8; i++) {
+    const x = middle - half + (i / 8) * 2 * half;
+    post(x + 7 * s, arch(x) - 12 * s, arch(x) - 72 * s, 6, p.redLow);
+  }
+  for (const at of [-0.52, 0.52]) {
+    const x = middle + at * half;
+    post(x - 9 * s, arch(x), foot + 34 * s, 11, p.redLow);
+    post(x + 15 * s, arch(x), foot + 26 * s, 8, p.redLow);
+    post(x + 3 * s, foot - 34 * s, foot - 42 * s, 34, p.redLow);
+  }
+  rail(-9, 24, p.redLow);
+  rail(2, 13, p.red);
+  rail(7, 3, p.redLight);
+  rail(33, 5, p.red);
+  rail(58, 9, p.red);
+  rail(61, 2.6, p.redLight);
+  for (let i = 0; i <= 8; i++) {
+    const x = middle - half + (i / 8) * 2 * half, end = i % 8 === 0;
+    const top = arch(x) - (end ? 82 : 68) * s;
+    post(x, arch(x) + 6 * s, top, end ? 15 : 9, p.red);
+    ctx.fillStyle = p.cap;
+    dot(ctx, x, top - 2 * s, (end ? 9 : 5.5) * s, (end ? 8 : 5) * s);
+  }
+}
+
+function paintStone(ctx, random, x, y, r, p) {
+  const corners = 9, points = [];
+  for (let i = 0; i < corners; i++) {
+    const turn = (i / corners) * 6.283, away = r * (0.86 + random() * 0.26);
+    points.push([x + Math.cos(turn) * away, y + Math.sin(turn) * away * (Math.sin(turn) < 0 ? 0.66 : 0.4)]);
+  }
+  const between = (i) => {
+    const a = points[i % corners], b = points[(i + 1) % corners];
+    return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  };
+  ctx.fillStyle = down(ctx, y - r * 0.6, y + r * 0.4, p.stone);
+  ctx.beginPath();
+  ctx.moveTo(...between(0));
+  for (let i = 1; i <= corners; i++) ctx.quadraticCurveTo(...points[i % corners], ...between(i));
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = random() < 0.4 ? p.moss : p.stone[0];
+  ctx.globalAlpha = 0.55;
+  dot(ctx, x + r * 0.12, y - r * 0.32, r * 0.55, r * 0.17, 0.05);
+  ctx.globalAlpha = 1;
+}
+
+function paintLantern(ctx, u, p, x, y, size) {
+  const s = size * u;
+  if (p.lampGlow) {
+    const glow = ctx.createRadialGradient(x, y - 129 * s, 0, x, y - 129 * s, 230 * s);
+    for (let i = 0; i <= 6; i++) glow.addColorStop(i / 6, css(rgb(p.lampGlow), 0.36 * (1 - i / 6) ** 2));
+    ctx.fillStyle = glow;
+    ctx.fillRect(x - 230 * s, y - 359 * s, 460 * s, 460 * s);
+  }
+  const block = (colour, ...points) => {
+    ctx.fillStyle = colour;
+    ctx.beginPath();
+    points.forEach(([a, b]) => ctx.lineTo(x + a * s, y + b * s));
+    ctx.closePath();
+    ctx.fill();
+  };
+  const both = (light, low, ...right) => {
+    block(low, ...right, ...right.map(([a, b]) => [-a, b]).reverse());
+    block(light, ...right, ...right.map(([a, b]) => [a * 0.25, b]).reverse());
+  };
+  const [light, low] = p.stone;
+  both(light, low, [42, 4], [40, -10], [28, -18]);
+  both(light, low, [14, -18], [11, -56], [13, -92]);
+  both(light, low, [26, -92], [38, -102], [36, -110]);
+  both(light, low, [25, -110], [25, -150]);
+  block(p.lamp, [-15, -114], [15, -114], [15, -146], [-15, -146]);
+  ctx.fillStyle = p.lampBars;
+  for (const at of [-5.5, 5.5]) ctx.fillRect(x + (at - 1.6) * s, y - 146 * s, 3.2 * s, 32 * s);
+  ctx.fillRect(x - 15 * s, y - 131.5 * s, 30 * s, 3.2 * s);
+  for (const [colour, right] of [[low, 1], [light, 0.96]]) {
+    ctx.fillStyle = colour;
+    ctx.beginPath();
+    ctx.moveTo(x + (right === 1 ? -58 : 8) * s, y - 146 * s);
+    ctx.quadraticCurveTo(x + (right === 1 ? -22 : 4) * s, y - 160 * s, x - (right === 1 ? 9 : -1) * s, y - 186 * s);
+    ctx.lineTo(x + 9 * right * s, y - 186 * s);
+    ctx.quadraticCurveTo(x + 22 * s, y - 160 * s, x + 58 * right * s, y - 147 * s);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.fillStyle = low;
+  dot(ctx, x, y - 193 * s, 10 * s, 11 * s);
+  ctx.fillStyle = light;
+  dot(ctx, x + 3 * s, y - 196 * s, 4 * s, 5 * s);
+}
+
+// The picture above `axis` once more, upside down in the water, swaying a
+// little more the further it lies from the shore. `over` is how far it reaches
+// past both edges, so that the swaying uncovers no empty strip there.
+function paintReflection(ctx, source, axis, { strength, u, seed, blur, over = 0 }) {
+  const { width, height } = source;
+  const soft = sheet(width, height);
+  soft.filter = `blur(${blur * u}px)`;
+  soft.drawImage(source, 0, 0);
+  const noise = noiseFrom(seed), step = 2;
+  for (let y = 0; axis + y < height && y < axis; y += step) {
+    const far = y / (height - axis);
+    ctx.globalAlpha = strength * (1 - far * 0.55);
+    const sway = (noise.layered(y / u / 7, 0, 3) - 0.5) * u * (5 + far * 34);
+    ctx.drawImage(soft.canvas, 0, axis - y - step, width, step, sway - over, axis + y, width + 2 * over, step);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function paintGarden(ctx, W, H, time) {
+  const u = H / 1500, p = GARDEN[time], wide = W > H, places = GARDEN_PLACES[wide ? 'wide' : 'tall'];
+  // On the tall picture near things are a little smaller, so that they fit.
+  const v = wide ? u : u * 0.8;
+  paintSky(ctx, W, H, u, { ...p, sun: places.sun });
+  if (p.stars) paintStars(ctx, W, H, v, 11, places.stars, 0.42);
+  if (p.moon) {
+    const [x, y, r] = [places.moon[0] * W, places.moon[1] * H, places.moon[2] * u];
+    const halo = ctx.createRadialGradient(x, y, r * 0.9, x, y, r * 5);
+    for (let i = 0; i <= 6; i++) halo.addColorStop(i / 6, css(rgb(p.moon), 0.42 * (1 - i / 6) ** 2.4));
+    ctx.fillStyle = halo;
+    ctx.fillRect(x - r * 5, y - r * 5, r * 10, r * 10);
+    ctx.fillStyle = p.moon;
+    dot(ctx, x, y, r);
+    // Its seas, only a shade darker.
+    const noise = noiseFrom(13), sea = rgb(p.sky[1]);
+    ctx.drawImage(perPixel(r * 2, r * 2, (a, b) => {
+      const edge = 1 - smooth(0.75, 1, Math.hypot(a / r - 1, b / r - 1));
+      return [...sea, 0.22 * edge * smooth(0.46, 0.66, noise.layered((a / r) * 1.7, (b / r) * 1.7, 4))];
+    }), x - r, y - r);
+  }
+  paintClouds(ctx, W, H, v, { seed: 8, colour: p.cloud, strength: p.cloudStrength, from: places.clouds[0], to: places.clouds[1] });
+  paintVolcano(ctx, W, H, u, places.mountain, p.mountain);
+
+  // Two lines of hills, with groves of cherry trees and bushes on them.
+  const random = randomFrom(23);
+  const hill = (at, bumps, seed, colours) => {
+    const line = outline(W, H, [[0, at], [1, at]], { seed, bumps: bumps * v, size: 520 * v });
+    below(ctx, line, W, H, down(ctx, H * at - 40 * u, H * at + 180 * u, colours));
+    return line;
+  };
+  const far = hill(places.hills[0], 120, 3, p.hills[0]);
+  for (let i = 0; i < places.groves[0]; i++) {
+    const x = random() * W;
+    paintPuff(ctx, random, x, far(x) + random() * 26 * v, (20 + random() * 24) * v, 40, p.pinkFar, 5 * v);
+  }
+  paintMist(ctx, W, H, u, { seed: 25, colour: p.mist, strength: p.mistStrength, line: (x) => far(x) + 62 * u, above: 46, under: 60 });
+  const near = hill(places.hills[1], 80, 6, p.hills[1]);
+  for (let i = 0; i < places.groves[1]; i++) {
+    const x = random() * W, colours = random() < 0.36 ? p.green : p.pink;
+    paintPuff(ctx, random, x, near(x) + (8 + random() * 18) * v, (28 + random() * 34) * v, 80, colours, 6.4 * v);
+  }
+
+  // The pond, first with the far shore in it, then with the bridge.
+  const shore = places.water * H;
+  const above = sheet(W, H);
+  above.drawImage(ctx.canvas, 0, 0, W, shore, 0, 0, W, shore);
+  ctx.fillStyle = down(ctx, shore, H * 0.9, p.water);
+  ctx.fillRect(0, shore, W, H - shore);
+  paintReflection(ctx, above.canvas, shore, { strength: p.reflection, u, seed: 31, blur: 5, over: 36 * u });
+  const crossing = sheet(W, H), b = places.bridge, bs = b.size * u;
+  for (const side of [-1, 1]) {
+    // A little island under each end of the bridge.
+    const x = b.x * W + side * (b.half * u + 58 * bs), y = b.y * H + 14 * bs;
+    crossing.fillStyle = down(crossing, y - 26 * bs, y + 24 * bs, p.bank);
+    crossing.beginPath();
+    crossing.ellipse(x, y + 14 * bs, 150 * bs, 40 * bs, 0, Math.PI, 0);
+    crossing.ellipse(x, y + 14 * bs, 150 * bs, 12 * bs, 0, 0, Math.PI);
+    crossing.fill();
+    for (const [away, r, colours] of side < 0 ? [[62, 44, p.green], [104, 34, p.pink]] : [[96, 40, p.green], [60, 30, p.pink], [122, 24, p.green]]) {
+      paintPuff(crossing, random, x + side * away * bs, y - (16 + r * 0.2) * bs, r * bs, 110, colours, 5.4 * bs);
+    }
+    for (let i = 0; i < 9; i++) {
+      const at = -1 + (i / 8) * 2;
+      paintStone(crossing, random, x + at * 146 * bs, y + (17 + 9 * Math.sqrt(1 - at * at)) * bs, (13 + random() * 15) * bs, p);
+    }
+  }
+  paintBridge(crossing, u, p, b, W, H);
+  paintReflection(ctx, crossing.canvas, b.y * H + 40 * bs, { strength: p.reflection * 0.85, u, seed: 33, blur: 2.4 });
+  ctx.strokeStyle = p.ripple;
+  for (let i = 0; i < 230; i++) {
+    const y = shore + random() ** 1.5 * H * 0.24, x = random() * W - 60 * u, length = (30 + random() * 150) * v;
+    ctx.globalAlpha = 0.08 + random() * 0.24;
+    ctx.lineWidth = (0.8 + random() * 1.6) * v;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(x + length / 2, y + 3 * v, x + length, y);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  ctx.drawImage(crossing.canvas, 0, 0);
+  for (const [x, y, count] of places.lilies) {
+    for (let i = 0; i < count; i++) {
+      const px = x * W + (random() - 0.5) * 250 * v, py = y * H + (random() - 0.5) * 44 * v, r = (13 + random() * 13) * v;
+      ctx.fillStyle = mix(p.lily[0], p.lily[1], random());
+      const cut = random() * 6;
+      ctx.beginPath();
+      ctx.moveTo(px, py);
+      ctx.ellipse(px, py, r, r * 0.4, 0, cut, cut + 5.7);
+      ctx.fill();
+      if (random() < 0.4) paintPuff(ctx, random, px, py - r * 0.24, r * 0.4, 9, p.pink, 3.6 * v);
+    }
+  }
+
+  // The bank on this side.
+  const bank = outline(W, H, places.bank, { seed: 41, bumps: 16 * v, size: 200 * v });
+  below(ctx, bank, W, H, down(ctx, H * 0.7, H, p.bank));
+  const area = ((W * H) / (u * u) / 3.6e6) * (wide ? 1 : 1.35);
+  paintGrass(ctx, W, H, v, bank, { seed: 42, count: 21000 * area, colours: p.grass, tall: 26 });
+  for (let i = 0; i < places.stones; i++) {
+    const x = ((i + 0.2 + random() * 0.6) / places.stones) * W;
+    paintStone(ctx, random, x, bank(x) + (4 + random() * 9) * v, (15 + random() ** 1.6 * 36) * v, p);
+  }
+  const [lampX, lampSize] = places.lantern;
+  paintLantern(ctx, u, p, lampX * W, bank(lampX * W) + 34 * v, lampSize * (wide ? 1 : 0.8));
+  for (const tree of places.trees) paintCherry(ctx, u, p, { ...tree, x: tree.x * W, y: bank(tree.x * W) + 34 * v });
+
+  // Fallen petals on the grass, and a few in the air.
+  const drift = noiseFrom(47);
+  for (let i = 0; i < 2300 * area; i++) {
+    const x = random() * W, top = bank(x), y = top + (H - top) * random();
+    if (drift.layered(x / v / 240, y / v / 110, 3) < 0.3 + random() * 0.35) continue;
+    ctx.globalAlpha = 0.55 + random() * 0.45;
+    ctx.fillStyle = pick(p.pink, random);
+    dot(ctx, x, y, (2 + random() * 3) * v, (1.4 + random() * 1.5) * v, random() * 3);
+  }
+  for (let i = 0; i < (wide ? 110 : 46); i++) {
+    ctx.globalAlpha = 0.6 + random() * 0.4;
+    ctx.fillStyle = pick(p.pink, random);
+    dot(ctx, random() * W, H * (0.36 + random() * 0.46), (3 + random() * 3.4) * v, (1.8 + random() * 2) * v, random() * 3);
+  }
+  ctx.globalAlpha = 1;
+}
+
+// ------------------------------------------------------- the picture
+
+const PAINTERS = { mountains: paintMountains, 'japanese-garden': paintGarden };
+
+function paint(scene, time, width, height) {
+  const ctx = sheet(width, height);
+  PAINTERS[scene](ctx, width, height, time);
+  return ctx.canvas;
+}
+
+// The picture at the size of a stamp and strongly blurred. The stamp is cut
+// from the middle of a larger sheet around which the edges are repeated, so
+// that the blur has no pale rim.
+function softOf(canvas, { width, height }) {
+  const rim = 12, small = sheet(width, height), wide = sheet(width + 2 * rim, height + 2 * rim), soft = sheet(width, height);
+  small.drawImage(canvas, 0, 0, width, height);
+  for (let x = 0; x < width + 2 * rim; x++) {
+    for (let y = 0; y < height + 2 * rim; y++) {
+      wide.drawImage(small.canvas, clamp(x - rim, 0, width - 1), clamp(y - rim, 0, height - 1), 1, 1, x, y, 1, 1);
+    }
+  }
+  soft.filter = 'blur(2.6px)';
+  soft.drawImage(wide.canvas, -rim, -rim);
+  return soft.canvas;
+}
+
+async function base64Of(blob) {
+  const url = await new Promise((done) => {
+    const reader = new FileReader();
+    reader.onload = () => done(reader.result);
+    reader.readAsDataURL(blob);
+  });
+  return url.slice(url.indexOf(',') + 1);
+}
+
+async function savedAt(canvas, quality) {
+  const blob = await new Promise((done) => canvas.toBlob(done, 'image/webp', quality));
+  return { quality, blob, base64: await base64Of(blob) };
+}
+
+// Saved at the best quality, not above `best`, that `fits`.
+async function saved(canvas, best, fits) {
+  let picture = await savedAt(canvas, best);
+  while (!fits(picture) && picture.quality > 0.4) {
+    picture = await savedAt(canvas, Number((picture.quality - 0.02).toFixed(2)));
+  }
+  return picture;
+}
+
+// Reads a saved picture back and returns its pixels at the size at which it is
+// seen, four bytes each.
+async function pixelsOf(blob, { width, height }) {
+  const ctx = sheet(width, height);
+  ctx.drawImage(await createImageBitmap(blob), 0, 0, width, height);
+  return base64Of(new Blob([ctx.getImageData(0, 0, width, height).data]));
+}
+
+// Called by paint.mjs, which measures the pixels it gets: those of the saved
+// picture, not of the canvas.
+// The soft version is enlarged a lot, which shows every flaw of the saving, so
+// it gets the best quality that its limit allows.
+async function makePicture({ scene, time, width, height, seen, maxBytes, soft }) {
+  const canvas = paint(scene, time, width, height);
+  const picture = await saved(canvas, 0.86, ({ blob }) => blob.size <= maxBytes);
+  const result = { picture: picture.base64, quality: picture.quality, pixels: await pixelsOf(picture.blob, seen) };
+  if (soft) {
+    const stamp = await saved(softOf(canvas, soft), 0.98, ({ base64 }) => base64.length <= soft.maxLength - 40);
+    result.soft = stamp.base64;
+    result.softPixels = await pixelsOf(stamp.blob, soft);
+  }
+  return result;
+}
+</script>

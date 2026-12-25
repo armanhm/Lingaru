@@ -1,14 +1,15 @@
 // Generates src/design/tokens.css, src/design/themes.js and design/paper.tokens.json
-// from src/design/tokens.json.
+// from src/design/tokens.json and the soft pictures of src/design/scenes.data.json.
 // Usage: node scripts/tokens/build.mjs [--check]
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { lookOf, mixHex, skyColours, themeColours } from './sky-colours.mjs';
+import { lookOf, mixHex, ownColours, sceneColours, skyColours, themeColours } from './sky-colours.mjs';
 
-export { lookOf, mixHex, skyColours, themeColours };
+export { lookOf, mixHex, sceneColours, skyColours, themeColours };
 
 const root = new URL('../../', import.meta.url);
 const SOURCE = new URL('src/design/tokens.json', root);
+const PICTURES = new URL('src/design/scenes.data.json', root);
 const CSS_OUT = new URL('src/design/tokens.css', root);
 const THEMES_OUT = new URL('src/design/themes.js', root);
 const ARTIFACT_OUT = new URL('design/paper.tokens.json', root);
@@ -56,12 +57,13 @@ const menuFills = (m) => [`  --menu-fill: ${menuGradient(m)};`, `  --menu-fill-l
 // there would swallow the labels on a thinner one. A dark theme keeps its own
 // colour; its two attribute selectors and the root's match the night's three
 // and, standing later, win.
-// A light theme brings no menu of its own, so the day's clear glass is its own.
+// A light theme and a painted scene bring no menu of their own, so the clear glass
+// of their mode is theirs.
 function clearGlass(tokens) {
   const block = (selector, lines) => [`${selector} {`, ...lines, '}', ''];
   const clearFill = (m) => `  --menu-fill-left: ${menuGradient({ ...m, ...m.clear })};`;
   const lines = (m) => [clearFill(m), `  --menu-blur: ${m.clear.blur};`];
-  const own = Object.entries(tokens.sky.themes).filter(([, theme]) => theme.semantic);
+  const own = Object.entries(tokens.sky.themes).filter(([, theme]) => theme.menu);
   return [
     ...block(':root[data-menu-glass="clear"]', lines(tokens.sky.menu.light)),
     ...block(':root.dark[data-menu-glass="clear"]', lines(tokens.sky.menu.dark)),
@@ -76,25 +78,55 @@ function clearGlass(tokens) {
 const bubbleSolid = (look) =>
   `  --bubble-solid: ${mixHex(look.semantic.card, look.bubble.fill, look.bubble.alpha)};`;
 
-// The surfaces a theme names for itself, over those of its mode (.dark).
-function themeSurfaces(tokens, id) {
-  const theme = tokens.sky.themes[id];
-  if (!theme.semantic) return [];
+// The surfaces a theme or a scene names for itself, over those of its mode
+// (.dark): what it does not name is not written.
+function ownSurfaces(tokens, id) {
+  const own = ownColours(tokens, id);
   const look = lookOf(tokens, id);
   const { glass, sheet, menu } = look;
+  const lines = (values, prefix) => Object.entries(values ?? {}).map(([name, hex]) => `  --${prefix}${name}: ${hex};`);
   return [
-    ...Object.entries(theme.semantic).map(([name, hex]) => `  --pp-${name}: ${hex};`),
-    ...Object.entries(theme.surface).map(([step, hex]) => `  --color-surface-${step}: ${hex};`),
-    `  --glass-fill: ${rgba(glass.fill, glass.alpha)};`,
-    `  --sheet-fill: ${rgba(sheet.fill, sheet.alpha)};`,
-    bubbleSolid(look),
-    ...menuFills(menu),
-    `  --menu-solid: ${menu.solid};`,
-    ...Object.entries(theme.extras).map(([name, hex]) => `  --${name}: ${hex};`),
+    ...lines(own.semantic, 'pp-'),
+    ...lines(own.surface, 'color-surface-'),
+    ...(own.glass || own.glassAlpha ? [`  --glass-fill: ${rgba(glass.fill, glass.alpha)};`] : []),
+    ...(own.sheet || own.sheetAlpha ? [`  --sheet-fill: ${rgba(sheet.fill, sheet.alpha)};`] : []),
+    ...(own.semantic?.card ? [bubbleSolid(look)] : []),
+    ...(own.menu ? menuFills(menu) : []),
+    ...(own.menuSolid ? [`  --menu-solid: ${menu.solid};`] : []),
+    ...(own.menuLabel ? [`  --menu-label: ${menu.label};`] : []),
+    // The buttons on the sky (glass-control) are as calm as the menu.
+    ...(own.menuSaturate ? [`  --menu-saturate: ${menu.saturate};`, `  --control-saturate: ${menu.saturate};`] : []),
+    ...lines(own.extras, ''),
   ];
 }
 
-export function buildCss(tokens) {
+// What a scene must have by day and by night, and what it may name beside that
+// (scenesUsage in tokens.json).
+const SCENE_NEEDS = ['mode', 'field', 'glow', 'glowOpacity', 'ground'];
+const SCENE_MAY = ['glassAlpha', 'sheetAlpha', 'menuLabel', 'menuSaturate', 'semantic'];
+
+// A misspelled name would be lost without a word, and the page would keep the
+// colour of the mode: the build stops instead.
+function checkScenes(tokens) {
+  const compare = (where, names, needs, may = []) => {
+    const missing = needs.filter((name) => !names.includes(name));
+    const unknown = names.filter((name) => !needs.includes(name) && !may.includes(name));
+    if (missing.length) throw new Error(`tokens.json, ${where}: missing ${missing.join(', ')}`);
+    if (unknown.length) throw new Error(`tokens.json, ${where}: unknown ${unknown.join(', ')}`);
+  };
+  for (const [id, times] of Object.entries(tokens.sky.scenes)) {
+    compare(`scene ${id}`, Object.keys(times), ['day', 'night']);
+    for (const [time, own] of Object.entries(times)) {
+      compare(`scene ${id}, ${time}`, Object.keys(own), SCENE_NEEDS, SCENE_MAY);
+      compare(`scene ${id}, ${time}, semantic`, Object.keys(own.semantic ?? {}), [], Object.keys(tokens.semantic));
+    }
+  }
+}
+
+// `pictures` is scenes.data.json: the soft version of each picture is in the CSS,
+// so that the first paint has it.
+export function buildCss(tokens, pictures) {
+  checkScenes(tokens);
   const out = [
     '/* Generated by scripts/tokens/build.mjs from tokens.json. Do not edit by hand. */',
     '@theme {',
@@ -167,7 +199,27 @@ export function buildCss(tokens) {
       `  --sky-glow: ${c.glow};`,
       `  --sky-ground: ${c.ground};`,
       `  --sky-glow-opacity: ${c.glowOpacity};`,
-      ...themeSurfaces(tokens, c.theme),
+      ...ownSurfaces(tokens, c.theme),
+      '}',
+      '',
+    );
+  }
+  // The soft version of every picture, by name: Settings shows them all, whatever
+  // the theme.
+  out.push(':root {');
+  for (const c of sceneColours(tokens)) out.push(`  --scene-soft-${c.id}: url(${pictures[c.scene][c.time].soft});`);
+  out.push('}', '');
+  // A painted scene does the same as a theme, once by day and once by night.
+  for (const c of sceneColours(tokens)) {
+    out.push(
+      `:root[data-sky-phase="${c.id}"] {`,
+      `  --sky-field: ${c.field};`,
+      `  --sky-glow: ${c.glow};`,
+      `  --sky-ground: ${c.ground};`,
+      `  --sky-glow-opacity: ${c.glowOpacity};`,
+      `  --scene-soft: var(--scene-soft-${c.id});`,
+      ...ownSurfaces(tokens, c.id),
+      `  --scene-halo: ${tokens.sky.sceneHalo[c.mode]};`,
       '}',
       '',
     );
@@ -198,9 +250,11 @@ export function buildCss(tokens) {
 }
 
 // The list of themes for the app: the living sky, then the light ones (Day
-// first), then the dark ones (Night first). `fixed` marks a sky of one colour;
-// `skies` are what a preview draws, each with the panel, the ink and the
-// accent that lie on it.
+// first), then the dark ones (Night first), then the painted scenes. `fixed`
+// marks a theme without weather: a sky of one colour or a picture; `scene` marks
+// a picture, whose mode follows its day and its night. `skies` are what a preview
+// draws, each with the panel, the ink and the accent that lie on it; `picture`
+// names the soft picture of a scene (--scene-soft-<picture>).
 export function buildThemes(tokens) {
   const { phases } = tokens.sky;
   const sky = (c, id) => {
@@ -224,11 +278,19 @@ export function buildThemes(tokens) {
     ...fixed.filter((t) => t.mode === 'light'),
     { id: 'night', mode: 'dark', fixed: false, skies: [phase('night')] },
     ...fixed.filter((t) => t.mode === 'dark'),
+    ...Object.keys(tokens.sky.scenes).map((id) => ({
+      id,
+      mode: null,
+      fixed: true,
+      scene: true,
+      skies: sceneColours(tokens).filter((c) => c.scene === id).map((c) => ({ picture: c.id, ...sky(c, c.id) })),
+    })),
   ];
   return [
-    '// Generated by scripts/tokens/build.mjs from tokens.json (sky.themes). Do not edit by hand.',
-    '// The themes in the order Settings shows them. `mode` is null for the living sky, `fixed`',
-    '// marks a sky of one colour, and `skies` are the colours a preview draws.',
+    '// Generated by scripts/tokens/build.mjs from tokens.json (sky.themes, sky.scenes). Do not edit by hand.',
+    '// The themes in the order Settings shows them. `mode` is null for the living sky and for a',
+    '// painted scene (`scene`), which has a day and a night. `fixed` marks a theme without weather,',
+    '// and `skies` are the colours a preview draws, `picture` its soft picture (--scene-soft-<picture>).',
     `export const THEMES = ${JSON.stringify(themes, null, 2)};`,
     '',
   ].join('\n');
@@ -315,8 +377,9 @@ export function buildArtifactTokens(tokens) {
 
 function main() {
   const tokens = JSON.parse(readFileSync(SOURCE, 'utf8'));
+  const pictures = JSON.parse(readFileSync(PICTURES, 'utf8'));
   const files = [
-    [CSS_OUT, buildCss(tokens)],
+    [CSS_OUT, buildCss(tokens, pictures)],
     [THEMES_OUT, buildThemes(tokens)],
     [ARTIFACT_OUT, JSON.stringify(buildArtifactTokens(tokens), null, 2) + '\n'],
   ];

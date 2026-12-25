@@ -312,9 +312,9 @@ The words and traps that a session, a review or a follow-up asks about use the s
 
 - **A started word** is a card with a stability, of the learner's `target_language`, their own saved words included. A first answer taken back makes the word new again.
 - **The groups** are by stability in days: `fresh` under 7, `settling` 7 to under 21, `known` 21 to under 90, `lasting` 90 and more. The limits are in `GROUPS` alone, and 21 is the trend report's `MASTERED_STABILITY_DAYS`; `mastered` counts the words from there on. The page has only texts for the groups (`progress.words.groups` in its locales): change them together with a limit.
-- **The hardest words** have at least three counted answers and "again" at least once among them; the highest difficulty comes first, at most three. Practice and answers taken back never count.
+- **The hardest words** have at least three counted answers and "again" at least once among them; the highest difficulty comes first, then the lower stability, at most three. Practice and answers taken back never count. A word taught in several lessons has a card in each: it is named once (by `fold_word`, among the 30 hardest cards), while the numbers count each card.
 - Two queries, however many cards there are.
-- **On the page** (`components/progress/KnownWords.jsx`) the panel stands after the number cards. It is left out when no word was started or the request fails. What stands below it is drawn once the request has settled, so nothing moves when it arrives; the request gives up after 4 seconds, and the page then goes on without the panel until the next visit.
+- **On the page** (`components/progress/KnownWords.jsx`) the panel stands after the number cards. It is left out when no word was started or the request fails. It and what stands below are drawn once this request and the trend report have settled, as the report grows Recent activity above; until then a loading line stands there. So nothing moves. Both requests give up after 4 seconds (`api/limits.js`), and the page then goes on without the panel, or without Recent activity, until the next visit.
 
 ### Saving a word (`save_word` and `saved_words` in `apps/progress/services.py`)
 

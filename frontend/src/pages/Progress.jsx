@@ -47,7 +47,7 @@ function Overview({ user, stats, trend }) {
       <HybridHeader user={user} stats={stats} />
       <div className="mt-6 flex min-w-0 flex-col gap-6">
         <ExamCountdown examDate={user?.tcf_exam_date} />
-        <RecentActivity trend={trend} />
+        {trend !== null && <RecentActivity trend={trend} />}
       </div>
     </div>
   );
@@ -294,12 +294,12 @@ export default function Progress() {
   const { user } = useAuth();
   const username = user?.username ?? "";
   const [primary, setPrimary] = useState({ status: "loading" });
-  const [trend, setTrend] = useState(null);
+  // undefined while pending, null when it failed or took too long; the same for the words.
+  const [trend, setTrend] = useState(undefined);
   const week = trend?.week?.total_xp ?? null;
   const [mistakes, setMistakes] = useState(0);
   // undefined while pending, null when it failed, else the entries.
   const [history, setHistory] = useState(undefined);
-  // undefined while pending, null when they failed or took too long.
   const [words, setWords] = useState(undefined);
   const titleRef = useRef(null);
   const messageRef = useRef(null);
@@ -315,14 +315,14 @@ export default function Progress() {
       .catch(() => {
         if (live) setPrimary({ status: "error" });
       });
-    // Secondary: each fails quietly and its line is simply absent. The words go
-    // first: the browser sends only a few requests at once, and theirs has a limit.
+    // Secondary: each fails quietly and its line is simply absent. The two with a time
+    // limit go first, as the browser sends only a few requests at once.
     getKnownWords()
       .then((r) => live && setWords(r.data ?? null))
       .catch(() => live && setWords(null));
     getTrendReport()
       .then((r) => live && setTrend(r.data ?? null))
-      .catch(() => {});
+      .catch(() => live && setTrend(null));
     getOpenMistakeCount()
       .then((n) => live && setMistakes(n || 0))
       .catch(() => {});
@@ -346,6 +346,7 @@ export default function Progress() {
   const retry = useCallback(() => {
     markRetry();
     setPrimary({ status: "loading" });
+    setTrend(undefined);
     setWords(undefined);
     setAttempt((a) => a + 1);
   }, [markRetry]);
@@ -381,10 +382,13 @@ export default function Progress() {
         <div className="space-y-6">
           <Overview user={user} stats={primary.stats} trend={trend} />
           <ProgressLabel t={t} stats={primary.stats} week={week} nf={nf} />
-          {/* Only once the words have settled, so nothing below their panel ever
-              moves. Their request has a time limit, so a slow one holds this back
-              for a few seconds at most. */}
-          {words !== undefined && (
+          {/* Only once the trend report and the words have settled: the first grows the
+              overview above, the second is a panel or none, and nothing from here on
+              ever moves. Both requests have a time limit, so this waits a few seconds
+              at most, with a quiet line in its place. */}
+          {trend === undefined || words === undefined ? (
+            <PageState kind="loading" />
+          ) : (
             <>
               {words?.total > 0 && (
                 <KnownWords words={words} learnsEnglish={user?.target_language === "en"} nf={nf} />

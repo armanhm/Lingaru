@@ -1915,7 +1915,7 @@
       "recent": {
         "title": "Activité récente",
         "perWeek": "{{count}} cette semaine",
-        "errorText": "Erreur, « {{text}} »",
+        "errorText": "Erreur, « {{text}} »",
         "recentError": "Erreur récente",
         "toReview": "à revoir",
         "streakDays": "Série de {{count}} jours",
@@ -1930,7 +1930,7 @@
       }
     },
     "words": {
-      "title": "À quel point tu connais tes mots",
+      "title": "À quel point connais-tu tes mots ?",
       "total_one": "{{n}} mot jusqu'ici",
       "total_other": "{{n}} mots jusqu'ici",
       "mastered_one": "Tu te souviendras sans doute de <b>{{n}} mot</b> pendant au moins 3 semaines.",
@@ -1938,7 +1938,7 @@
       "firstDays": "Tes premiers mots sont là. Plus tu les retiens longtemps, plus ils descendent.",
       "groups": {
         "fresh": {
-          "name": "Encore frais",
+          "name": "Encore fragiles",
           "range": "moins d'une semaine"
         },
         "settling": {
@@ -1950,7 +1950,7 @@
           "range": "3 semaines à 3 mois"
         },
         "lasting": {
-          "name": "Là pour de bon",
+          "name": "Acquis",
           "range": "plus de 3 mois"
         }
       },

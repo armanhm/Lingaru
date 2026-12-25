@@ -318,6 +318,14 @@ describe("Progress: the overview moved from the dashboard", () => {
     expect(rows[1]).toHaveTextContent("to review");
   });
 
+  it("cuts no name to a few letters: a line without room for the XP puts it below", async () => {
+    setup({ trend: ok({ week: { total_xp: 0 }, streak: 0, top_activities: [activity("srs_review", 72, 6)], sample_mistakes: [] }) });
+    renderPage();
+    const row = await screen.findByText("Flashcard reviewed");
+    expect(row).not.toHaveClass("truncate");
+    expect(row.closest("li")).toHaveClass("flex-wrap");
+  });
+
   it("the overview keeps one column: no empty second column beside the week", async () => {
     setup({ trend: ok({ week: { total_xp: 0 } }) });
     renderPage();
@@ -444,11 +452,13 @@ describe("Progress: how well you know your words", () => {
     await i18n.changeLanguage("fr");
     setup({ words: ok(MANY_WORDS) });
     renderPage();
-    const panel = await wordsPanel("À quel point tu connais tes mots");
+    const panel = await wordsPanel("À quel point connais-tu tes mots\u202f?");
     expect(panel.getByText("86 mots").parentElement).toHaveTextContent(
       "Tu te souviendras sans doute de 86 mots pendant au moins 3 semaines.",
     );
-    expect(panel.getByText("Bien connus")).toBeInTheDocument();
+    for (const name of ["Encore fragiles", "Ils s'installent", "Bien connus", "Acquis"]) {
+      expect(panel.getByText(name)).toBeInTheDocument();
+    }
     expect(panel.getByRole("list", { name: "Les plus difficiles pour toi en ce moment" })).toBeInTheDocument();
   });
 
@@ -480,11 +490,33 @@ describe("Progress: how well you know your words", () => {
       expect(screen.queryByRole("heading", { name })).toBeNull();
     }
     expect(screen.queryByText("à revoir")).toBeNull();
+    // The page does not look finished: a quiet line stands last, where the panel will.
+    const waiting = screen.getByRole("status");
+    expect(waiting).toHaveTextContent("Loading");
+    expect(follows(await label(), waiting)).toBe(true);
+    expect(waiting.parentElement.lastElementChild).toBe(waiting);
 
     await act(async () => words.resolve({ data: MANY_WORDS }));
+    expect(screen.queryByRole("status")).toBeNull();
     const order = [WORDS_TITLE, "Marks", "Ranking", "Recent XP"].map((name) => screen.getByRole("heading", { name }));
     for (let i = 1; i < order.length; i += 1) expect(follows(order[i - 1], order[i])).toBe(true);
     expect(screen.getByText("à revoir")).toBeInTheDocument();
+  });
+
+  it("a slow trend report moves nothing either: Recent activity grows before the panel is there", async () => {
+    const trend = deferred();
+    setup({ words: ok(MANY_WORDS), trend: trend.promise });
+    renderPage();
+    await label();
+    expect(screen.queryByRole("heading", { name: WORDS_TITLE })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Marks" })).toBeNull();
+    expect(screen.getByRole("status")).toBeInTheDocument();
+
+    await act(async () => trend.resolve({ data: { week: { total_xp: 35 }, streak: 4 } }));
+    expect(screen.getByText("4-day streak")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: WORDS_TITLE })).toBeInTheDocument();
+    expect(marks()).toBeInTheDocument();
+    expect(screen.queryByRole("status")).toBeNull();
   });
 
   it("after Retry the page waits for the new numbers, not for the ones that failed", async () => {
@@ -731,6 +763,9 @@ describe("Progress: secondary requests fail quietly", () => {
     expect(box.getByText("120 XP")).toBeInTheDocument();
     await waitFor(() => expect(api.getTrendReport).toHaveBeenCalled());
     expect(screen.queryByText(/this week/)).toBeNull();
+    // Not known is not "none": no Recent activity rather than an empty one.
+    await screen.findByRole("heading", { name: "Marks" });
+    expect(screen.queryByTestId("progress-recent")).toBeNull();
   });
 
   it("the open mistakes count fails: no journal line, no error", async () => {

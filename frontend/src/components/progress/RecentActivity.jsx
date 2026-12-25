@@ -2,7 +2,9 @@ import { useTranslation } from "react-i18next";
 import { activityLabel } from "../../lib/activityLabel";
 import { cx } from "../ui";
 
-const SENTENCE = "line-clamp-3 [overflow-wrap:anywhere]";
+// Either side of a line can be a whole sentence, and text can be large: both
+// wrap, and the right one goes under the left where there is no room beside it.
+const WRAPS = "line-clamp-3 [overflow-wrap:anywhere]";
 
 /*
  * The week at a glance, from the trend report (weekly_report in
@@ -30,9 +32,6 @@ export default function RecentActivity({ trend }) {
         ? t("progress.overview.recent.errorText", { text: m.user_answer })
         : t("progress.overview.recent.recentError"),
       score: m.correct_answer ? `→ ${m.correct_answer}` : t("progress.overview.recent.toReview"),
-      // Either side can be a whole sentence: the correction goes under the
-      // mistake when there is no room beside it.
-      sentence: true,
     });
   });
   if (trend?.streak >= 3) {
@@ -51,17 +50,12 @@ export default function RecentActivity({ trend }) {
       ) : (
         <ul role="list" className="m-0 flex list-none flex-col gap-3 p-0">
           {rows.slice(0, 5).map((r) => (
-            <li
-              key={r.key}
-              className={cx("flex items-baseline justify-between gap-x-3 gap-y-1", r.sentence && "flex-wrap")}
-            >
-              <span className={cx("min-w-0", r.sentence && "flex-[1_1_12rem]")}>
-                <span className={cx("text-fg", r.sentence ? SENTENCE : "block truncate")}>{r.text}</span>
+            <li key={r.key} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+              <span className="min-w-0 flex-[1_1_10rem]">
+                <span className={cx("text-fg", WRAPS)}>{r.text}</span>
                 <span className="block text-small text-fg-3">{r.when}</span>
               </span>
-              {r.score && (
-                <span className={cx("text-small text-fg-2", r.sentence ? SENTENCE : "shrink-0")}>{r.score}</span>
-              )}
+              {r.score && <span className={cx("text-small text-fg-2", WRAPS)}>{r.score}</span>}
             </li>
           ))}
         </ul>

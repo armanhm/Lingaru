@@ -141,14 +141,20 @@ def test_only_the_learners_own_words_in_the_language_they_learn(learner, other):
     user = UserFactory(target_language=learner)
     _card(user, 30, language=learner)
     _own_card(user, "le hibou", "the owl", language=learner)
-    _card(user, 30, language=other)
-    _own_card(user, "le renard", "the fox", language=other)
-    _card(UserFactory(target_language=learner), 30, language=learner)
+    foreign = [
+        _card(user, 30, language=other),
+        _own_card(user, "le renard", "the fox", language=other),
+        _card(UserFactory(target_language=learner), 30, language=learner),
+    ]
+    # Hard enough to be named, had they been this learner's words.
+    for card in foreign:
+        _answers(card, "again", "good", "good")
 
     body = _get(user)
 
     assert body["total"] == 2
     assert _counts(body) == {"fresh": 1, "settling": 0, "known": 1, "lasting": 0}
+    assert body["hardest"] == []
 
 
 def test_the_hardest_words_come_first_and_are_at_most_three(user):
@@ -168,6 +174,37 @@ def test_the_hardest_words_come_first_and_are_at_most_three(user):
         ("pourtant", "however"),
         ("un article", "article"),
     ]
+
+
+def test_among_equally_difficult_words_the_least_firm_comes_first(user):
+    cards = [
+        _card(user, stability, french=french, difficulty=8.0)
+        for french, stability in (("ferme", 9), ("fragile", 2), ("fragile aussi", 2))
+    ]
+    for card in cards:
+        _answers(card, "again", "good", "good")
+
+    # Then the older card, so that the order never changes by itself.
+    words = [word["word"] for word in _get(user)["hardest"]]
+    assert words == ["fragile", "fragile aussi", "ferme"]
+
+
+def test_a_word_of_two_lessons_is_named_once_among_the_hardest(user):
+    for french, difficulty in (
+        ("l'école", 9.0),
+        ("L\u2019École", 8.5),
+        ("l'école", 8.0),
+        ("pourtant", 7.0),
+        ("un article", 6.0),
+        ("facile", 3.0),
+    ):
+        _answers(_card(user, 2, french=french, difficulty=difficulty), "again", "good", "good")
+
+    body = _get(user)
+
+    assert [word["word"] for word in body["hardest"]] == ["l'école", "pourtant", "un article"]
+    # Each card is learnt on its own, so the numbers count them all.
+    assert body["total"] == 6
 
 
 def test_a_hard_word_has_three_counted_answers_and_one_was_again(user):

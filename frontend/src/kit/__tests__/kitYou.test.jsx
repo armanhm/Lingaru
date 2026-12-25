@@ -88,7 +88,7 @@ describe("the You place in the UI kit", () => {
 
   it("the progress frame shows how well the words are known", async () => {
     render(<FrameApp route="/progress" initial={FR} />);
-    const panel = await screen.findByRole("region", { name: "À quel point tu connais tes mots" }, WAIT);
+    const panel = await screen.findByRole("region", { name: "À quel point connais-tu tes mots\u202f?" }, WAIT);
     expect(within(panel).getByText("240 mots jusqu'ici")).toBeInTheDocument();
     expect(within(panel).getByText("le théâtre")).toBeInTheDocument();
   });

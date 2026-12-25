@@ -10,6 +10,7 @@ from apps.gamification.trend import MASTERED_STABILITY_DAYS
 
 from .models import ReviewLog, SRSCard
 from .services import cards_in_language
+from .words import fold_word
 
 # The groups, from the newest words to the firmest, each from this many days of stability
 # up to the next group's. The only place with these limits; the page has a text for each
@@ -23,6 +24,9 @@ GROUPS = (
 HARDEST_MAX = 3
 # With fewer answers a word is new rather than hard.
 HARDEST_MIN_ANSWERS = 3
+# A word taught in several lessons has a card in each. So many cards are read to find
+# HARDEST_MAX different words among them.
+HARDEST_READ = 30
 
 
 def known_words(user) -> dict:
@@ -41,7 +45,7 @@ def known_words(user) -> dict:
         "total": counts["total"],
         "mastered": counts["mastered"],
         "groups": [{"key": key, "count": counts[key]} for key, _ in GROUPS],
-        "hardest": [_word(card, language) for card in _hardest(user, started)],
+        "hardest": _hardest(user, started, language),
     }
 
 
@@ -52,7 +56,7 @@ def _group_filters():
         yield key, limits if end is None else limits & Q(stability__lt=end)
 
 
-def _hardest(user, started):
+def _hardest(user, started, language: str) -> list[dict]:
     """The most difficult words among those answered a few times and forgotten at least once."""
     # From the log, whose manager leaves out the answers taken back.
     struggled = (
@@ -63,7 +67,11 @@ def _hardest(user, started):
         .values("card")
     )
     cards = started.filter(pk__in=struggled).select_related("vocabulary")
-    return cards.order_by("-difficulty", "stability", "pk")[:HARDEST_MAX]
+    words = {}
+    for card in cards.order_by("-difficulty", "stability", "pk")[:HARDEST_READ]:
+        word = _word(card, language)
+        words.setdefault(fold_word(word["word"]), word)
+    return list(words.values())[:HARDEST_MAX]
 
 
 def _word(card: SRSCard, language: str) -> dict:

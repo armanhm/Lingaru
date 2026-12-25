@@ -48,6 +48,8 @@ def test_forwards_sets_the_source_and_strips_the_marker(back_to_latest):
     video = _question(old, lesson, "[VIDEO] Où est l'église ?")
     no_space = _question(old, lesson, "[VIDEO]Where?")
     empty = _question(old, lesson, "[VIDEO] ")
+    doubled = _question(old, lesson, "[VIDEO][VIDEO] Twice?")
+    spaced = _question(old, lesson, "[VIDEO]  [VIDEO]   Spaced [VIDEO] out?")
     note = _question(old, _lesson(old, {"note_id": 4, "note_number": 2}), "What is a kettle?")
 
     Question = _migrate(AFTER).get_model("content", "Question")
@@ -62,6 +64,8 @@ def test_forwards_sets_the_source_and_strips_the_marker(back_to_latest):
         video.pk: ("video", "Où est l'église ?"),
         no_space.pk: ("video", "Where?"),
         empty.pk: ("video", ""),
+        doubled.pk: ("video", "Twice?"),
+        spaced.pk: ("video", "Spaced [VIDEO] out?"),
         note.pk: ("llm", "What is a kettle?"),
     }
 

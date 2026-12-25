@@ -1,22 +1,23 @@
 """Question.source replaces the text marker at the start of a video question's prompt (#97)."""
 
+import re
+
 from django.db import migrations, models
 from django.db.models import Value
-from django.db.models.functions import Concat, Left, Substr
+from django.db.models.functions import Concat, Left
 
 MARKER = "[VIDEO]"
+# At the start of a prompt, with its spaces, however often it is there.
+MARKERS = re.compile(rf"^(?:{re.escape(MARKER)}\s*)+")
 
 
 def set_source_and_strip_marker(apps, schema_editor):
     Question = apps.get_model("content", "Question")
     rows = Question.objects.using(schema_editor.connection.alias)
     # Left() and not startswith: on SQLite startswith ignores the case.
-    # With its space first, so what is left after it is the text without.
-    for marker in (MARKER + " ", MARKER):
-        size = len(marker)
-        rows.annotate(head=Left("prompt", size)).filter(head=marker).update(
-            source="video", prompt=Substr("prompt", size + 1)
-        )
+    marked = rows.annotate(head=Left("prompt", len(MARKER))).filter(head=MARKER)
+    for pk, prompt in list(marked.values_list("pk", "prompt")):
+        rows.filter(pk=pk).update(source="video", prompt=MARKERS.sub("", prompt))
     # The quizzes made from a study note, by the note their lesson names.
     rows.filter(source="seed", lesson__content__has_key="note_id").update(source="llm")
 

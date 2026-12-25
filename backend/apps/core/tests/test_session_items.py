@@ -483,3 +483,22 @@ def test_a_public_item_names_the_skill_it_trains():
     item = {"id": "a", "kind": "mcq", "prompt": "?", "skill": "reading", "correct": "x"}
     assert public_item(item, None)["skill"] == "reading"
     assert "correct" not in public_item(item, None)
+
+
+def test_questions_from_a_lesson_video_stay_out_of_the_fallback(user, lesson):
+    """They ask about what is said in the video, which a session does not show."""
+    word = _point("word", "chat", label_fr="chat")
+    for source, prompt in (("video", "Que voit-on ?"), ("seed", "Quel animal ?")):
+        for n in range(2):
+            Question.objects.create(
+                lesson=lesson,
+                type="mcq",
+                prompt=f"{prompt} {n}",
+                correct_answer="le chat" if n else "autre",
+                wrong_answers=["le chien", "la vache"],
+                difficulty=3,
+                source=source,
+            )
+    for targets in ([word], []):
+        prompts = {i["prompt"] for i in fallback_items(targets, None, learner_level(user))}
+        assert prompts == {"Quel animal ? 0", "Quel animal ? 1"}

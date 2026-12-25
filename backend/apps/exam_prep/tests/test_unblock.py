@@ -2,9 +2,11 @@
 
 import json
 import logging
+from datetime import timedelta
 from unittest.mock import MagicMock, patch
 
 import pytest
+from django.utils import timezone
 from rest_framework.test import APIClient
 
 from apps.exam_prep.models import ExamSession
@@ -176,6 +178,14 @@ def test_not_while_an_exam_holds_the_same_task(client, task, router):
     client.post(START, exam, format="json")
     assert _ask(client, task).status_code == 404
     router.assert_not_called()
+
+
+def test_an_exam_whose_time_is_over_takes_no_help_away(client, user, task, router):
+    client.post(START, {"section": "EE", "kind": "exam_short", "task_number": 3}, format="json")
+    ExamSession.objects.filter(user=user, kind="exam_short").update(
+        deadline_at=timezone.now() - timedelta(days=3)
+    )
+    assert _ask(client, task).status_code == 200
 
 
 def test_not_for_learners_of_english(db, router):

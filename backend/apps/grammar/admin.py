@@ -7,6 +7,7 @@ from .models import (
     GrammarMastery,
     GrammarSession,
     GrammarTopic,
+    TopicVideo,
 )
 
 
@@ -22,6 +23,21 @@ class GrammarTopicAdmin(admin.ModelAdmin):
     list_filter = ("category", "cefr_level", "is_active")
     search_fields = ("title", "summary")
     prepopulated_fields = {"slug": ("title",)}
+
+
+@admin.register(TopicVideo)
+class TopicVideoAdmin(admin.ModelAdmin):
+    """To look at and to delete. `load_lesson_videos` makes the rows, so what a row says
+    about its file is always true."""
+
+    list_display = ("topic", "seconds", "updated_at")
+    list_select_related = ("topic",)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(GrammarDrillItem)

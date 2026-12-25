@@ -1,8 +1,10 @@
 """Deleting an account leaves nothing of the learner behind and touches nobody else."""
 
 import logging
+import os
 import re
 import threading
+import time
 from datetime import timedelta
 from io import StringIO
 
@@ -336,6 +338,24 @@ def test_a_file_another_row_points_at_stays(ada, ben):
     delete_account(ada.pk)
     assert default_storage.exists(shared)
     assert LeftoverFile.objects.count() == 0
+
+
+def test_the_operator_finds_files_no_row_points_at(ada):
+    old = default_storage.save("pronunciation/old.webm", ContentFile(b"old"))
+    new = default_storage.save("pronunciation/new.webm", ContentFile(b"on its way"))
+    long_ago = time.time() - 2 * 24 * 60 * 60
+    for name in (old, Document.objects.get(user=ada).file.name):
+        os.utime(default_storage.path(name), (long_ago, long_ago))
+
+    out = StringIO()
+    call_command("leftover_files", "--orphans", stdout=out)
+    assert "without a row: 1" in out.getvalue() and old in out.getvalue()
+    assert default_storage.exists(old)
+
+    call_command("leftover_files", "--orphans", "--remove", stdout=StringIO())
+    assert not default_storage.exists(old)
+    assert default_storage.exists(new)
+    assert len(files_on_disk()) == 5
 
 
 def test_deleting_a_document_takes_its_file_with_it(ada):

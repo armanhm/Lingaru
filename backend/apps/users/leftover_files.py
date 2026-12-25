@@ -9,12 +9,14 @@ by `manage.py leftover_files`. Names can hold a learner's words: only numbers ar
 import logging
 import time
 from collections.abc import Iterable
+from datetime import timedelta
 from itertools import batched
 
 from django.apps import apps
 from django.core.files.storage import default_storage
 from django.db import transaction
 from django.db.models import F
+from django.utils import timezone
 
 from config import heartbeat
 
@@ -45,6 +47,30 @@ def _remove_calmly() -> None:
         remove(seconds=REQUEST_SECONDS)
     except Exception as exc:
         logger.error("Removing leftover files stopped: %s", type(exc).__name__)
+
+
+def orphans(folder: str = "") -> Iterable[str]:
+    """Files in the learners' folders that no row points at, a day old or more: left by a
+    version of the app that deleted rows only. A younger one may be on its way to its row."""
+    if not folder:
+        for table in FILE_TABLES:
+            for field in table.files:
+                yield from orphans(apps.get_model(table.model)._meta.get_field(field).upload_to)
+        return
+    folder = folder.strip("/")
+    old = timezone.now() - timedelta(days=1)
+    try:
+        there = default_storage.listdir(folder)[1]
+    except FileNotFoundError:
+        return
+    for some in batched(sorted(there), BATCH):
+        names = [f"{folder}/{name}" for name in some]
+        used = _still_used(names)
+        yield from (
+            name
+            for name in names
+            if name not in used and default_storage.get_modified_time(name) < old
+        )
 
 
 def _still_used(names: list[str]) -> set[str]:

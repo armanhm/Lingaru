@@ -1,0 +1,65 @@
+{
+  "slug": "le-ou-lui",
+  "title": "« Le » ou « lui » ?",
+  "level": "A2",
+  "lesson": "pronoms-cod-coi",
+  "ideas": [
+    { "id": "le", "label": "le", "sign": "act" },
+    { "id": "lui", "label": "lui", "sign": "via" }
+  ],
+  "scenes": [
+    {
+      "type": "hook",
+      "lines": ["Je le vois, et je lui parle.", "Comment choisir ?"],
+      "options": ["Je [le|le] vois", "Je [lui|lui] parle"]
+    },
+    {
+      "type": "rule",
+      "idea": "le",
+      "lines": ["Le pronom le : un objet direct, sans à. Paul, un film.", "Au féminin : la. Au pluriel : les."]
+    },
+    {
+      "type": "swap",
+      "idea": "le",
+      "lines": ["Je vois Paul.", "Je le vois."],
+      "from": "Je vois [Paul].",
+      "to": "Je [le] vois.",
+      "translation": "I see him."
+    },
+    {
+      "type": "rule",
+      "idea": "lui",
+      "lines": [
+        "Le pronom lui remplace souvent à quelqu'un.",
+        "Homme ou femme. Au pluriel : leur."
+      ]
+    },
+    {
+      "type": "swap",
+      "idea": "lui",
+      "lines": ["Je parle à Claire.", "Je lui parle."],
+      "from": "Je parle [à Claire].",
+      "to": "Je [lui] parle.",
+      "translation": "I talk to her."
+    },
+    {
+      "type": "both",
+      "lines": ["Paul ? Je le connais.", "Je lui écris souvent."],
+      "show": "Paul ? Je [le|le] connais. Je [lui|lui] écris souvent."
+    },
+    {
+      "type": "question",
+      "lines": ["À toi. Tu téléphones à Paul.", "Tu le téléphones, ou tu lui téléphones ?"],
+      "context": "Tu téléphones à Paul.",
+      "options": ["Tu le téléphones", "Tu lui téléphones"],
+      "answer": 1,
+      "answerIdea": "lui",
+      "think": 3,
+      "answerLines": ["Tu lui téléphones : on téléphone à quelqu'un."]
+    },
+    {
+      "type": "outro",
+      "lines": ["Retrouve la leçon et les exercices sur Lingaru."]
+    }
+  ]
+}

@@ -16,7 +16,7 @@
     {
       "type": "rule",
       "idea": "en",
-      "lines": ["En remplace un groupe avec de : une chose, une quantité.", "Pour un lieu : tu en viens."]
+      "lines": ["Le pronom en remplace un groupe avec de : une chose, une quantité.", "Pour un lieu : tu en viens."]
     },
     {
       "type": "swap",
@@ -30,7 +30,7 @@
       "type": "rule",
       "idea": "y",
       "lines": [
-        "Y remplace un groupe avec à : une chose, pas une personne.",
+        "Le pronom y remplace un groupe avec à : une chose, pas une personne.",
         "Pour un lieu : tu y es, ou tu y vas."
       ]
     },

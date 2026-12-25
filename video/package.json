@@ -1,0 +1,25 @@
+{
+  "name": "lingaru-video",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Lingaru's own lesson videos, made from script files.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "check": "node bin/check.mjs",
+    "render": "node bin/render.mjs",
+    "stills": "node bin/stills.mjs",
+    "test": "node --test \"src/**/*.test.mjs\""
+  },
+  "dependencies": {
+    "@fontsource-variable/onest": "5.3.2",
+    "@remotion/bundler": "4.0.551",
+    "@remotion/cli": "4.0.551",
+    "@remotion/renderer": "4.0.551",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.551"
+  }
+}

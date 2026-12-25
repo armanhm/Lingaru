@@ -38,6 +38,10 @@ frontend/playwright-report/
 frontend/test-results/
 frontend/.playwright/
 
+# Lesson videos: rendered files and voice recordings (approved ones are kept elsewhere)
+video/out/
+video/voice/
+
 # Docker
 docker-compose.override.yml
 

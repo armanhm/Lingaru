@@ -136,6 +136,7 @@ Lingaru/
 │   │   ├── hooks/          # Custom hooks
 │   │   └── pages/          # Route pages
 │   └── package.json
+├── video/                  # Lesson videos (Remotion), separate from the app
 ├── nginx/                  # Nginx config
 ├── docker-compose.yml      # Production stack
 ├── docker-compose.dev.yml  # Dev overrides (hot reload, exposed ports)

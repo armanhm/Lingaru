@@ -79,8 +79,7 @@ const QUESTIONS_LINE = { both: "questionsBoth", write: "questionsWrite", speak: 
 /**
  * The line under the title, once the session is started: the questions left,
  * then the writing and speaking still open (neither answered nor skipped).
- * Before starting it is empty, so it never repeats or disagrees with the
- * minutes of the first page's Daily Goal widget.
+ * Before starting it is empty.
  */
 export function sessionLine(t, { started, total, answered, writeOpen, speakOpen }) {
   if (!started) return "";

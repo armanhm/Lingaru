@@ -183,7 +183,6 @@
         "aloud": "une minute à l'oral",
         "around": "Autour de : {{points}}",
         "steps": "Ce qu'elle contient",
-        "stepDone": "fait",
         "startMinutes_one": "Commencer, environ {{count}} min",
         "startMinutes_other": "Commencer, environ {{count}} min",
         "continueMinutes_one": "Continuer, environ {{count}} min",
@@ -279,11 +278,8 @@
       },
       "missing": "Pas disponible pour le moment."
     },
-    "tcfReport": "Ton rapport TCF",
     "session": {
       "title": "Ta séance du jour",
-      "continue": "Continuer",
-      "again": "Revoir la séance",
       "toPage": "Voir ta page"
     },
     "greeting": {
@@ -342,24 +338,9 @@
     "rail": {
       "label": "Ta journée"
     },
-    "widgets": {
-      "label": "Ta journée en un coup d'œil"
-    },
-    "dailyGoal": {
-      "title": "Objectif du jour",
-      "approxMinutes": "environ {{count}} min",
-      "goalTarget": "Objectif : {{count}} min",
-      "goalReached": "Objectif atteint aujourd'hui",
-      "ringLabel": "Progression vers ton objectif, environ {{done}} sur {{goal}} minutes",
-      "practiceDue": "à réviser",
-      "practiceContinue": "reprendre",
-      "practiceWeakest": "points faibles",
-      "flashcardsDue": "cartes dues"
-    },
     "dailyPick": {
       "wordTitle": "Le mot du jour",
       "trapTitle": "Le piège du jour",
-      "falseFriend": "Piège",
       "reason": {
         "came_back": "Revenu d'erreurs récentes",
         "due": "À réviser maintenant",
@@ -377,24 +358,6 @@
       "pairRight": "Juste :",
       "ask": "Demander à l'assistant",
       "askPrompt": "Explique-moi « {{point}} » en français avec deux courts exemples."
-    },
-    "rhythm": {
-      "title": "Rythme sur 7 jours",
-      "daysActive": "{{active}} jours sur 7",
-      "weekXp": "{{xp}} XP",
-      "dayLabel": "{{day}} : {{xp}} XP",
-      "viewProgress": "Voir ta progression"
-    },
-    "readiness": {
-      "tcfTitle": "Préparation TCF",
-      "targetLine": "NCLC {{nclc}} ({{band}})",
-      "fullReport": "Rapport complet",
-      "practiceTest": "Test blanc",
-      "pointsTitle": "Points à renforcer",
-      "openGuide": "Fiche",
-      "practise": "Réviser",
-      "drillWeakest": "Réviser tes points faibles",
-      "setExamGoal": "Fixer un objectif TCF"
     },
     "quickAsk": {
       "title": "Question rapide",
@@ -418,25 +381,33 @@
       "moveDown": "Descendre {{widget}}",
       "position": "{{widget}} : position {{position}} sur {{total}}",
       "widgets": {
-        "daily_goal": {
-          "title": "Objectif du jour",
-          "hint": "Minutes estimées, série et révisions dues"
+        "path": {
+          "title": "Ton chemin",
+          "hint": "La ligne de ton premier jour à ton objectif"
+        },
+        "compass": {
+          "title": "Ta boussole",
+          "hint": "Bonnes réponses dans cinq compétences"
+        },
+        "days": {
+          "title": "Tes jours",
+          "hint": "Un carré par jour, et tes jours de suite"
         },
         "word_of_day": {
           "title": "Mot ou piège du jour",
-          "hint": "Un élément mis en avant dans ta séance"
+          "hint": "Un mot ou un piège de ta séance"
         },
-        "rhythm": {
-          "title": "Rythme sur 7 jours",
-          "hint": "Tes jours actifs et tes XP cette semaine"
+        "tcf": {
+          "title": "Ton TCF",
+          "hint": "Où tu en es, en une phrase"
         },
-        "readiness": {
-          "title": "Préparation et points faibles",
-          "hint": "Niveaux TCF ou tes points à renforcer"
+        "flashcards": {
+          "title": "Cartes",
+          "hint": "Ce qui est à réviser"
         },
         "quick_ask": {
           "title": "Question rapide",
-          "hint": "Interroge le tuteur ou lance un agent"
+          "hint": "Interroge l'assistant depuis cette page"
         }
       }
     },
@@ -613,11 +584,7 @@
 
   "review": {
     "title": "Révision",
-    "due_one": "{{count}} point d'exercice à revoir",
-    "due_other": "{{count}} points d'exercice à revoir",
     "dueNote": "{{count}} à revoir",
-    "start": "Commencer",
-    "continue": "Reprendre la révision",
     "nothingDue": "Rien à revoir. Prochaine révision {{when}}",
     "nothingDueNoNext": "Rien à revoir.",
     "when": {
@@ -626,7 +593,6 @@
       "weekday": "{{weekday}}",
       "date": "le {{date}}"
     },
-    "weakest": "Travailler quand même vos points faibles",
     "nothingNow": "Rien à revoir pour le moment.",
     "startError": "Impossible de commencer la révision. Réessayez.",
     "again": "Réviser encore",

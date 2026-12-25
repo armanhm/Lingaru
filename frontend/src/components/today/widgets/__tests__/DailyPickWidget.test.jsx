@@ -8,10 +8,7 @@ vi.mock("../../../../api/core", () => ({ startReview: vi.fn() }));
 vi.mock("../../../../api/progress", () => ({ saveWordToFlashcards: vi.fn() }));
 vi.mock("../../../AudioPlayButton", () => ({ default: ({ text }) => <button type="button">Audio {text}</button> }));
 
-import { DailyGoalWidget } from "../DailyGoalWidget";
 import { DailyPickWidget } from "../DailyPickWidget";
-import { RhythmWidget } from "../RhythmWidget";
-import { WidgetBoard } from "../WidgetBoard";
 import { startReview } from "../../../../api/core";
 import { saveWordToFlashcards } from "../../../../api/progress";
 
@@ -34,43 +31,18 @@ function wrap(ui) {
   );
 }
 
-const SAMPLE_HOME = {
-  date: "2026-12-22",
-  daily_goal: {
-    goal_minutes: 15,
-    estimated_minutes: 8,
-    activities_today: 5,
-    goal_reached: false,
-  },
-  rhythm: {
-    streak: 5,
-    longest_streak: 12,
-    srs_due: 12,
-    core_review: { due: 6, next_due_at: null, has_practised: true, open_review_id: null },
-    week_xp: 145,
-    week_days: [
-      { date: "2026-12-16", active: true, xp: 30 },
-      { date: "2026-12-17", active: false, xp: 0 },
-      { date: "2026-12-18", active: true, xp: 25 },
-      { date: "2026-12-19", active: true, xp: 20 },
-      { date: "2026-12-20", active: true, xp: 40 },
-      { date: "2026-12-21", active: true, xp: 15 },
-      { date: "2026-12-22", active: true, xp: 15 },
-    ],
-  },
-  daily_pick: {
-    kind: "word",
-    point_key: "word:emprunter",
-    vocab_id: 142,
-    headword: "emprunter",
-    meaning: "to borrow",
-    pronunciation: "ɑ̃.pʁœ̃.te",
-    example: "J'emprunte deux livres.",
-    source: "lesson",
-    source_id: 12,
-    reason: "new_word",
-    saved_to_srs: false,
-  },
+const WORD_PICK = {
+  kind: "word",
+  point_key: "word:emprunter",
+  vocab_id: 142,
+  headword: "emprunter",
+  meaning: "to borrow",
+  pronunciation: "ɑ̃.pʁœ̃.te",
+  example: "J'emprunte deux livres.",
+  source: "lesson",
+  source_id: 12,
+  reason: "new_word",
+  saved_to_srs: false,
 };
 
 // The real ff-actuellement entry of data/traps_fr.json, as GET /api/core/home/ passes it through.
@@ -104,72 +76,11 @@ beforeEach(async () => {
   await i18n.changeLanguage("en");
 });
 
-describe("DailyGoalWidget", () => {
-  it("labels minutes as approximate, shows goal and links streak, review and flashcards", async () => {
-    const user = userEvent.setup();
-    startReview.mockResolvedValue({ data: { id: 31 } });
-    wrap(<DailyGoalWidget dailyGoal={SAMPLE_HOME.daily_goal} rhythm={SAMPLE_HOME.rhythm} />);
-
-    const card = screen.getByRole("region", { name: "Daily goal" });
-    expect(within(card).getByText("about 8 min")).toBeInTheDocument();
-    expect(within(card).getByText("Goal: 15 min")).toBeInTheDocument();
-    expect(within(card).getByRole("progressbar")).toHaveAttribute("aria-valuenow", "53");
-    expect(within(card).getByRole("link", { name: /days in a row/ })).toHaveAttribute("href", "/progress");
-    expect(within(card).getByRole("link", { name: /flashcards due/ })).toHaveAttribute("href", "/practice/srs");
-
-    await user.click(within(card).getByRole("button", { name: /practice due/ }));
-    expect(startReview).toHaveBeenCalledWith("due");
-    expect(await screen.findByText("at /today/review?id=31")).toBeInTheDocument();
-  });
-
-  it("shows goal reached and French approximate copy with tu", async () => {
-    await i18n.changeLanguage("fr");
-    wrap(
-      <DailyGoalWidget
-        dailyGoal={{ goal_minutes: 15, estimated_minutes: 16, activities_today: 7, goal_reached: true }}
-        rhythm={SAMPLE_HOME.rhythm}
-      />,
-    );
-    expect(screen.getByText("environ 16 min")).toBeInTheDocument();
-    expect(screen.getByText("Objectif atteint aujourd'hui")).toBeInTheDocument();
-  });
-
-  it("continues an open review without starting a new one", async () => {
-    const user = userEvent.setup();
-    wrap(
-      <DailyGoalWidget
-        dailyGoal={SAMPLE_HOME.daily_goal}
-        rhythm={{
-          ...SAMPLE_HOME.rhythm,
-          core_review: { due: 4, next_due_at: null, has_practised: true, open_review_id: 9 },
-        }}
-      />,
-    );
-    await user.click(screen.getByRole("button", { name: /continue review/ }));
-    expect(startReview).not.toHaveBeenCalled();
-    expect(await screen.findByText("at /today/review?id=9")).toBeInTheDocument();
-  });
-
-  it("keeps the review status region mounted and empty before a 409 message fills it", async () => {
-    const user = userEvent.setup();
-    startReview.mockRejectedValue({ response: { status: 409 } });
-    wrap(<DailyGoalWidget dailyGoal={SAMPLE_HOME.daily_goal} rhythm={SAMPLE_HOME.rhythm} />);
-    const card = screen.getByRole("region", { name: "Daily goal" });
-    const region = within(card).getByRole("status");
-    expect(region).toBeEmptyDOMElement();
-    expectMountedLiveRegion(region);
-
-    await user.click(within(card).getByRole("button", { name: /practice due/ }));
-    expect(await within(card).findByText("Nothing to review right now.")).toBe(region);
-    expectMountedLiveRegion(region);
-  });
-});
-
 describe("DailyPickWidget", () => {
   it("renders frozen word pick with reason on its own line and 1-tap Save to flashcards", async () => {
     const user = userEvent.setup();
     saveWordToFlashcards.mockResolvedValue({ data: { id: 1, saved: true, created: true } });
-    wrap(<DailyPickWidget pick={SAMPLE_HOME.daily_pick} />);
+    wrap(<DailyPickWidget pick={WORD_PICK} />);
 
     const card = screen.getByRole("region", { name: "Word of the day" });
     expect(within(card).getByText("emprunter")).toHaveAttribute("lang", "fr");
@@ -192,7 +103,7 @@ describe("DailyPickWidget", () => {
   });
 
   it("sets the pronunciation in the normal text face, quiet, never monospace", () => {
-    wrap(<DailyPickWidget pick={SAMPLE_HOME.daily_pick} />);
+    wrap(<DailyPickWidget pick={WORD_PICK} />);
     const ipa = screen.getByText("/ɑ̃.pʁœ̃.te/");
     expect(ipa.className).not.toMatch(/font-mono/);
     expect(ipa).toHaveClass("text-caption", "text-fg-2");
@@ -201,7 +112,7 @@ describe("DailyPickWidget", () => {
   it("keeps the save status region mounted and empty before a save error fills it", async () => {
     const user = userEvent.setup();
     saveWordToFlashcards.mockRejectedValue(new Error("down"));
-    wrap(<DailyPickWidget pick={SAMPLE_HOME.daily_pick} />);
+    wrap(<DailyPickWidget pick={WORD_PICK} />);
     const card = screen.getByRole("region", { name: "Word of the day" });
     const region = within(card).getByRole("status");
     expect(region).toBeEmptyDOMElement();
@@ -254,43 +165,5 @@ describe("DailyPickWidget", () => {
     await user.keyboard("{Escape}");
     expect(within(card).queryByText(TRAP_PICK.explanation)).not.toBeInTheDocument();
     expect(toggle).toHaveFocus();
-  });
-});
-
-describe("RhythmWidget", () => {
-  it("shows 7 days with short weekday labels, active count, weekly XP and Progress link", () => {
-    wrap(<RhythmWidget rhythm={SAMPLE_HOME.rhythm} />);
-    const card = screen.getByRole("region", { name: "7-day rhythm" });
-    expect(within(card).getByText("6 of 7 days")).toBeInTheDocument();
-    expect(within(card).getByText("145 XP")).toBeInTheDocument();
-    const items = within(card).getAllByRole("listitem");
-    expect(items).toHaveLength(7);
-    // Short weekday labels (Wed, Thu, Fri, Sat, Sun, Mon, Tue) rather than ambiguous single letters.
-    expect(items.map((li) => li.textContent)).toEqual(["Wed", "Thu", "Fri", "Sat", "Sun", "Mon", "Tue"]);
-    expect(within(card).getByRole("link", { name: "View progress" })).toHaveAttribute("href", "/progress");
-  });
-});
-
-describe("WidgetBoard", () => {
-  it("renders the three default widgets with no internal mode caption and hides when home is null", () => {
-    const empty = wrap(<WidgetBoard home={null} />);
-    expect(screen.queryByRole("region", { name: "Your day at a glance" })).not.toBeInTheDocument();
-    empty.unmount();
-
-    wrap(<WidgetBoard home={SAMPLE_HOME} />);
-    const board = screen.getByRole("region", { name: "Your day at a glance" });
-    expect(within(board).getByRole("region", { name: "Daily goal" })).toBeInTheDocument();
-    expect(within(board).getByRole("region", { name: "Word of the day" })).toBeInTheDocument();
-    expect(within(board).getByRole("region", { name: "7-day rhythm" })).toBeInTheDocument();
-    expect(board.textContent).not.toMatch(/General mode|Exam prep mode|Agentic mode/i);
-    expect(document.body.textContent).not.toMatch(/\p{Extended_Pictographic}|\u2014|\u2013/u);
-  });
-
-  it("renders the goal and rhythm widgets calmly when daily_pick is null", () => {
-    wrap(<WidgetBoard home={{ ...SAMPLE_HOME, daily_pick: null }} />);
-    const board = screen.getByRole("region", { name: "Your day at a glance" });
-    expect(within(board).getByRole("region", { name: "Daily goal" })).toBeInTheDocument();
-    expect(within(board).getByRole("region", { name: "7-day rhythm" })).toBeInTheDocument();
-    expect(within(board).queryByRole("region", { name: /of the day/ })).not.toBeInTheDocument();
   });
 });

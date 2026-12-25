@@ -183,7 +183,6 @@
         "aloud": "a minute aloud",
         "around": "Around {{points}}",
         "steps": "What it holds",
-        "stepDone": "done",
         "startMinutes_one": "Start, about {{count}} min",
         "startMinutes_other": "Start, about {{count}} min",
         "continueMinutes_one": "Continue, about {{count}} min",
@@ -279,11 +278,8 @@
       },
       "missing": "Not available right now."
     },
-    "tcfReport": "Your TCF report",
     "session": {
       "title": "Today's session",
-      "continue": "Continue",
-      "again": "See it again",
       "toPage": "See your page"
     },
     "greeting": {
@@ -342,24 +338,9 @@
     "rail": {
       "label": "Your day"
     },
-    "widgets": {
-      "label": "Your day at a glance"
-    },
-    "dailyGoal": {
-      "title": "Daily goal",
-      "approxMinutes": "about {{count}} min",
-      "goalTarget": "Goal: {{count}} min",
-      "goalReached": "Goal reached today",
-      "ringLabel": "Daily goal progress, about {{done}} of {{goal}} minutes",
-      "practiceDue": "practice due",
-      "practiceContinue": "continue review",
-      "practiceWeakest": "practise weakest",
-      "flashcardsDue": "flashcards due"
-    },
     "dailyPick": {
       "wordTitle": "Word of the day",
       "trapTitle": "Trap of the day",
-      "falseFriend": "Trap",
       "reason": {
         "came_back": "Returned from recent mistakes",
         "due": "Due for review",
@@ -378,26 +359,8 @@
       "ask": "Ask the assistant",
       "askPrompt": "Explain \"{{point}}\" in French with two short examples."
     },
-    "rhythm": {
-      "title": "7-day rhythm",
-      "daysActive": "{{active}} of 7 days",
-      "weekXp": "{{xp}} XP",
-      "dayLabel": "{{day}}: {{xp}} XP",
-      "viewProgress": "View progress"
-    },
-    "readiness": {
-      "tcfTitle": "Exam readiness",
-      "targetLine": "NCLC {{nclc}} ({{band}})",
-      "fullReport": "Full report",
-      "practiceTest": "Practice test",
-      "pointsTitle": "Focus points",
-      "openGuide": "Guide",
-      "practise": "Practise",
-      "drillWeakest": "Practise weakest",
-      "setExamGoal": "Set exam target"
-    },
     "quickAsk": {
-      "title": "Quick Ask",
+      "title": "Quick question",
       "inputLabel": "Ask your French tutor",
       "placeholder": "Ask a French question...",
       "send": "Ask",
@@ -418,25 +381,33 @@
       "moveDown": "Move {{widget}} down",
       "position": "{{widget}}: position {{position}} of {{total}}",
       "widgets": {
-        "daily_goal": {
-          "title": "Daily goal",
-          "hint": "Estimated minutes, streak and due reviews"
+        "path": {
+          "title": "Your path",
+          "hint": "The line from your first day to your goal"
+        },
+        "compass": {
+          "title": "Your compass",
+          "hint": "Right answers in five skills"
+        },
+        "days": {
+          "title": "Your days",
+          "hint": "A square for each day, and your days in a row"
         },
         "word_of_day": {
           "title": "Word or trap of the day",
-          "hint": "One highlighted item from your session"
+          "hint": "One word or trap from your session"
         },
-        "rhythm": {
-          "title": "7-day rhythm",
-          "hint": "Your active days and XP this week"
+        "tcf": {
+          "title": "Your TCF",
+          "hint": "Where you stand, in one sentence"
         },
-        "readiness": {
-          "title": "Readiness and focus",
-          "hint": "TCF exam bands or your weakest points"
+        "flashcards": {
+          "title": "Flashcards",
+          "hint": "What is due for review"
         },
         "quick_ask": {
-          "title": "Quick Ask",
-          "hint": "Start a tutor question or open an agent"
+          "title": "Quick question",
+          "hint": "Ask the assistant from this page"
         }
       }
     },
@@ -613,11 +584,7 @@
 
   "review": {
     "title": "Review",
-    "due_one": "{{count}} practice point due for review",
-    "due_other": "{{count}} practice points due for review",
     "dueNote": "{{count}} due",
-    "start": "Start",
-    "continue": "Continue review",
     "nothingDue": "Nothing due. Next review {{when}}",
     "nothingDueNoNext": "Nothing due.",
     "when": {
@@ -626,7 +593,6 @@
       "weekday": "on {{weekday}}",
       "date": "on {{date}}"
     },
-    "weakest": "Practise your weakest points anyway",
     "nothingNow": "Nothing to review right now.",
     "startError": "We could not start the review. Try again.",
     "again": "Review again",

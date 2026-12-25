@@ -15,7 +15,7 @@ import { settleWithin } from "../components/exam/settleWithin";
 import { PageState } from "../components/patterns";
 import { EXERCISE_ACTION, EXERCISE_PAGE, ExerciseBar, focusExerciseCard } from "../components/patterns/exercise";
 import { FOCUS_SKIP_TARGET } from "../components/shell/surfaceContext";
-import { HelpPanel, StuckHelp, TRAINING_COLOURS } from "../components/training";
+import { HelpPanel, StuckHelp, TextVersion, TRAINING_COLOURS, TwoTexts } from "../components/training";
 import { Button, cx, Dialog, GLASS_FOCUS } from "../components/ui";
 
 /*
@@ -31,11 +31,19 @@ import { Button, cx, Dialog, GLASS_FOCUS } from "../components/ui";
  * tab with text not saved yet. "Faire corriger"
  * confirms, saves, then ends the session; the marking is exam mode's
  * (useWritingResult, WritingReview). Learner text is never logged.
+ *
+ * With no clock, one text may be open on several devices for days. A save never
+ * goes over a text this page has not seen: the learner reads both and chooses
+ * (TwoTexts). A page with nothing unsaved takes the newest text when it is seen
+ * again. When the training was ended elsewhere, words that were not marked are
+ * shown above the result, to copy.
  */
 
 const FLUSH_LIMIT_MS = 5000;
 const SECTION = "EE";
 const START = `/exam-prep/${SECTION}/training`;
+const NO_DRAFT = { text: "", seq: 0 };
+const blank = (text) => text.trim() === "";
 
 export default function TrainingWriting() {
   const { sessionId } = useParams();
@@ -55,13 +63,22 @@ function Training({ sessionId }) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
-  const [leaveOpen, setLeaveOpen] = useState(false);
+  const [leaveTo, setLeaveTo] = useState(null); // where "Leave anyway" goes, while it asks
+  const [theirs, setTheirs] = useState(null); // the other text { text, seq }, until the choice
+  const [newer, setNewer] = useState(false); // the text was just replaced by a newer one
+  const [unmarked, setUnmarked] = useState(null); // not saved when the training was ended elsewhere
   const navigate = useNavigate();
   // The text this training replaced, on its way to being marked.
   const replaced = useLocation().state?.replaced;
+  // What is on the page as of now, for the answers that come later.
+  const live = useRef({ text, phase, choosing: false });
+  useLayoutEffect(() => {
+    live.current = { text, phase, choosing: theirs !== null };
+  });
   const finishingRef = useRef(false);
   const leavingRef = useRef(false);
   const retriedRef = useRef(false);
+  const choseRef = useRef(false);
   // Bumped by every try and every close of the confirmation: a save that lands
   // after the learner chose to go on writing ends nothing.
   const finishTryRef = useRef(0);
@@ -91,10 +108,10 @@ function Training({ sessionId }) {
           return;
         }
         const [exercise] = data.exercises;
-        const draft = data.drafts?.[exercise.id];
+        const draft = data.drafts?.[exercise.id] ?? NO_DRAFT;
         setTask(exercise);
-        setText(draft?.text ?? "");
-        setInitialSeq(draft?.seq ?? 0);
+        setText(draft.text);
+        setInitialSeq(draft.seq);
         setPhase("running");
       }),
     [sessionId, showResult],
@@ -135,22 +152,106 @@ function Training({ sessionId }) {
       });
   }, [load, sessionId, showResult]);
 
-  const { state, unsaved, flush } = useDraftSave({
+  // Ended on another device or in another tab: its result, and what was not saved here.
+  const endedElsewhere = () => {
+    if (live.current.phase !== "running") return;
+    live.current.phase = "finishing"; // at once, for a leave() waiting on the save
+    finishTryRef.current += 1;
+    setUnmarked(live.current.text);
+    setTheirs(null);
+    setConfirmOpen(false);
+    setLeaveTo(null);
+    setPhase("finishing");
+    load().catch(() => {
+      setFailure("loadFailed");
+      setPhase("error");
+    });
+  };
+
+  const { state, unsaved, flush, compare, settle, isUnsaved } = useDraftSave({
     sessionId,
     exerciseId: task?.id ?? null,
     text,
-    enabled: phase === "running",
+    enabled: phase === "running" && theirs === null,
     initialSeq,
-    onClosed: complete,
+    onClosed: endedElsewhere,
+    onStale: () => meetServer(),
   });
 
-  const leave = async () => {
+  // Goes on with `kept`, the server's draft being `draft`.
+  const goOn = (kept, draft) => {
+    setText(kept);
+    return settle({ seq: draft.seq, saved: draft.text, text: kept });
+  };
+
+  // Reads the server's text: another page may have saved a newer one. Nothing here is
+  // replaced while it holds unsaved words; two texts with words are a choice.
+  const meetServer = async () => {
+    const { data } = await resumeExamSession(sessionId);
+    if (live.current.phase !== "running") return undefined;
+    if (data.completed) {
+      if (isUnsaved()) endedElsewhere();
+      else showResult(data.result);
+      return undefined;
+    }
+    const draft = data.drafts?.[task.id] ?? NO_DRAFT;
+    const found = compare(draft);
+    if (found === "same") return undefined;
+    const mine = live.current.text;
+    if (found === "own" || draft.text === mine) return goOn(mine, draft);
+    const clean = !isUnsaved() || blank(mine);
+    if (!clean && blank(draft.text)) return goOn(mine, draft);
+    // The text on the page changes: whatever was being asked about it is off.
+    finishTryRef.current += 1;
+    setSaving(false);
+    setConfirmOpen(false);
+    setLeaveTo(null);
+    if (clean) {
+      setNewer(true);
+      return goOn(draft.text, draft);
+    }
+    live.current.choosing = true; // at once, as above
+    setTheirs(draft);
+    return undefined;
+  };
+
+  const seenAgain = useRef(null);
+  useEffect(() => {
+    seenAgain.current = () => {
+      if (phase === "running" && theirs === null && !isUnsaved()) meetServer().catch(() => {});
+    };
+  });
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === "visible") seenAgain.current();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, []);
+
+  const write = (value) => {
+    setNewer(false);
+    setText(value);
+  };
+
+  const choose = (kept) => {
+    setTheirs(null);
+    choseRef.current = true;
+    goOn(kept, theirs);
+  };
+
+  const leave = async (to = START) => {
     if (leavingRef.current) return;
+    if (theirs !== null) {
+      setLeaveTo(to);
+      return;
+    }
     leavingRef.current = true;
     const saved = phase !== "running" || (await settleWithin(flush(), FLUSH_LIMIT_MS));
     leavingRef.current = false;
-    if (saved) navigate(START, { replace: true });
-    else setLeaveOpen(true);
+    if (saved) navigate(to, { replace: true });
+    // Unless the save brought up something else to see first: another text, or the end.
+    else if (live.current.phase === "running" && !live.current.choosing) setLeaveTo(to);
   };
 
   useLeaveGuard({
@@ -158,8 +259,8 @@ function Training({ sessionId }) {
     // Saved: a reload loses nothing.
     paused: !unsaved,
     done: phase === "result",
-    confirmOpen: leaveOpen,
-    onBack: leave,
+    confirmOpen: leaveTo !== null,
+    onBack: () => leave(),
   });
 
   // What had focus is gone after these: the card takes it.
@@ -170,6 +271,11 @@ function Training({ sessionId }) {
       focusExerciseCard();
     }
   }, [phase]);
+  useLayoutEffect(() => {
+    if (theirs !== null || !choseRef.current) return;
+    choseRef.current = false;
+    focusExerciseCard();
+  }, [theirs]);
 
   const openConfirm = (open) => {
     finishTryRef.current += 1;
@@ -189,6 +295,32 @@ function Training({ sessionId }) {
     else setSaveFailed(true);
   };
 
+  const leaveDialog = (
+    <Dialog
+      open={leaveTo !== null}
+      onOpenChange={() => setLeaveTo(null)}
+      title={t(theirs ? "examTraining.versions.leaveTitle" : "examTraining.leaveTitle")}
+      description={t(theirs ? "examTraining.versions.leaveBody" : "examMode.writing.saveFailed")}
+      footer={
+        <>
+          <Button variant="secondary" onClick={() => navigate(leaveTo, { replace: true })}>
+            {t("examTraining.leaveAnyway")}
+          </Button>
+          <Button onClick={() => setLeaveTo(null)}>
+            {t(theirs ? "examTraining.versions.choose" : "examTraining.keepWriting")}
+          </Button>
+        </>
+      }
+    />
+  );
+  // Until the result is read, whether these words were marked is not known: shown.
+  const marked = phase === "result" ? (result.tasks?.[0]?.text ?? "") : null;
+  const lost = unmarked !== null && !blank(unmarked) && unmarked.trim() !== marked?.trim() && (
+    <div className="mb-6">
+      <TextVersion as="h2" title={t("examTraining.versions.unmarked")} line={t("examTraining.versions.unmarkedLine")} text={unmarked} />
+    </div>
+  );
+
   let content;
   if (phase === "loading" || phase === "finishing") {
     content = (
@@ -199,7 +331,12 @@ function Training({ sessionId }) {
       />
     );
   } else if (phase === "result") {
-    content = <WritingReview result={result} onRetry={regrade} retryFailedId={retryFailedId} />;
+    content = (
+      <>
+        {lost}
+        <WritingReview result={result} onRetry={regrade} retryFailedId={retryFailedId} />
+      </>
+    );
   } else if (phase === "error") {
     const retry = () => {
       if (failure === "completeFailed") {
@@ -212,6 +349,7 @@ function Training({ sessionId }) {
     };
     content = (
       <>
+        {lost}
         <PageState
           kind="error"
           on="panel"
@@ -223,6 +361,13 @@ function Training({ sessionId }) {
         </Link>
       </>
     );
+  } else if (theirs !== null) {
+    content = (
+      <>
+        <TwoTexts mine={text} theirs={theirs.text} onKeep={choose} />
+        {leaveDialog}
+      </>
+    );
   } else {
     const words = countWords(text);
     const insert = (phrase) => paneRef.current.insert(phrase);
@@ -231,7 +376,16 @@ function Training({ sessionId }) {
         {replaced && (
           <p className="m-0 mb-4 text-small text-fg-2">
             {t("examTraining.replaced")}{" "}
-            <Link to={`${START}/${replaced}`} className={cx("text-accent underline underline-offset-4", GLASS_FOCUS)}>
+            <Link
+              to={`${START}/${replaced}`}
+              onClick={(e) => {
+                // A click that opens a new tab leaves nothing.
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                e.preventDefault();
+                leave(`${START}/${replaced}`);
+              }}
+              className={cx("text-accent underline underline-offset-4", GLASS_FOCUS)}
+            >
               {t("examTraining.replacedLink")}
             </Link>
           </p>
@@ -246,10 +400,13 @@ function Training({ sessionId }) {
           {/* Stays in sight beside a long help panel, so a phrase tapped in is seen
               (not on a screen too low to hold it). */}
           <div className="min-w-0 self-start [@media(min-width:48rem)_and_(min-height:44rem)]:sticky [@media(min-width:48rem)_and_(min-height:44rem)]:top-24">
+            <p role="status" className={newer ? "m-0 mb-3 text-body text-fg" : "sr-only"}>
+              {newer && t("examTraining.versions.newer")}
+            </p>
             <WritingPane
               ref={paneRef}
               value={text}
-              onChange={setText}
+              onChange={write}
               wordMin={task.word_min}
               wordMax={task.word_max}
               label={t("examMode.writing.answerLabel", { n: task.task_number })}
@@ -289,20 +446,7 @@ function Training({ sessionId }) {
             </p>
           )}
         </Dialog>
-        <Dialog
-          open={leaveOpen}
-          onOpenChange={setLeaveOpen}
-          title={t("examTraining.leaveTitle")}
-          description={t("examMode.writing.saveFailed")}
-          footer={
-            <>
-              <Button variant="secondary" onClick={() => navigate(START, { replace: true })}>
-                {t("examTraining.leaveAnyway")}
-              </Button>
-              <Button onClick={() => setLeaveOpen(false)}>{t("examTraining.keepWriting")}</Button>
-            </>
-          }
-        />
+        {leaveDialog}
       </>
     );
   }
@@ -310,7 +454,7 @@ function Training({ sessionId }) {
   const narrow = phase !== "running";
   return (
     <div className={EXERCISE_PAGE}>
-      <ExerciseBar title={t("examTraining.writingTitle")} backTo={START} onLeave={leave} />
+      <ExerciseBar title={t("examTraining.writingTitle")} backTo={START} onLeave={() => leave()} />
       <section
         id={FOCUS_SKIP_TARGET}
         tabIndex={-1}

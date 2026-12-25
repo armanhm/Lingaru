@@ -111,7 +111,8 @@ const NO_ITEMS = [];
 
 // A lesson's title has no language of its own and the French course mixes
 // French and English ones. Known to be French: the titles seed_topics_fr
-// builds, and a text lesson's, which is also its reading text's title.
+// builds, and one that is also the title of the lesson's reading text. Any
+// other stays unmarked.
 function isFrenchTitle({ title, topic, reading_texts: texts }) {
   const built = ["Vocabulaire", "Expressions clés", "Lecture"].map((kind) => `${kind} : ${topic?.name_fr}`);
   return built.includes(title) || Boolean(texts?.some((text) => text.title === title));

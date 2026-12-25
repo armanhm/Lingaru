@@ -1215,15 +1215,16 @@
     height: calc(100% + 6px);
   }
 
-  /* Under a chat bubble's text (data-hit="bubble"): from the button's top
-     down, and no further than the button when something follows the bubble. */
+  /* Under a chat bubble's text (data-hit="bubble"): from just above the button
+     (2 px, still off the text, which makes it 24 px high) down, and no further
+     than the button when something follows the bubble. */
   [data-hit="bubble"] .sheet-hit::after {
-    top: 0;
-    height: 100%;
+    top: -2px;
+    height: calc(100% + 2px);
     transform: translateX(-50%);
   }
   [data-bubble]:last-child [data-hit="bubble"] .sheet-hit::after {
-    height: calc(100% + 6px);
+    height: calc(100% + 8px);
   }
 
   /* The shell's soft top edge (Layout): the page scrolling up behind the

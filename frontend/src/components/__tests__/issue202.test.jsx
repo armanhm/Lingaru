@@ -126,8 +126,8 @@ describe("play button hit area where 44 px would lie over a neighbour", () => {
     );
     expect(screen.getByRole("button").closest('[data-hit="bubble"]')).not.toBeNull();
     const bubble = rule('[data-hit="bubble"] .sheet-hit::after');
-    expect(bubble).toContain("top: 0;");
-    expect(bubble).toContain("height: 100%");
-    expect(rule('[data-bubble]:last-child [data-hit="bubble"] .sheet-hit::after')).toContain("height: calc(100% + 6px)");
+    expect(bubble).toContain("top: -2px;");
+    expect(bubble).toContain("height: calc(100% + 2px)");
+    expect(rule('[data-bubble]:last-child [data-hit="bubble"] .sheet-hit::after')).toContain("height: calc(100% + 8px)");
   });
 });

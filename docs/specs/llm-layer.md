@@ -51,7 +51,7 @@ Prompt registry (`SYSTEM_PROMPTS`, languages `fr` and `en`):
 | Mode | Output contract |
 |---|---|
 | `conversation`, `grammar_correction`, `grammar_explanation`, `image_query` | prose |
-| `roleplay_hotel`, `roleplay_airport`, `roleplay_bank`, `roleplay_school`, `roleplay_job_interview`, `roleplay_restaurant`, `roleplay_doctor`, `roleplay_market`, `roleplay_train`, `roleplay_pharmacy` | prose, in character |
+| `roleplay_hotel`, `roleplay_airport`, `roleplay_bank`, `roleplay_school`, `roleplay_job_interview`, `roleplay_restaurant`, `roleplay_doctor`, `roleplay_market`, `roleplay_train`, `roleplay_pharmacy`, `roleplay_deli` | prose, in character |
 | `exam_ee_grading` | JSON `{score, max_score:20, grammar_score, vocabulary_score, coherence_score, task_score, spelling_score, feedback_fr, feedback_en, errors:[{original, corrected, explanation}], corrected_text}` |
 | `exam_eo_grading` | JSON `{score, max_score:20, fluency_score, vocabulary_score, grammar_score, task_score, coherence_score, feedback_fr, feedback_en, pronunciation_notes, grammar_notes}` |
 

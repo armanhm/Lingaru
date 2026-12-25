@@ -1220,6 +1220,54 @@
       "correctionOne": "{{count}} correction",
       "correctionOther": "{{count}} corrections"
     },
+    "tutor": {
+      "line": "Paris · friendly",
+      "line_en": "English tutor · patient",
+      "about": "A Parisian in her thirties. Casual, talks fast, teases gently.",
+      "about_en": "Warm and patient. She encourages you, corrects you gently and keeps the conversation going."
+    },
+    "mentions": {
+      "grammar": {
+        "label": "Grammar",
+        "hint": "Explains a grammar point"
+      },
+      "correct": {
+        "label": "Correct",
+        "hint": "Corrects a French text",
+        "hint_en": "Corrects an English text"
+      },
+      "vocab": {
+        "label": "Vocab",
+        "hint": "What a word means"
+      },
+      "conjugate": {
+        "label": "Conjugate",
+        "hint": "Conjugates a verb"
+      },
+      "translate": {
+        "label": "Translate",
+        "hint": "Translates French ↔ English"
+      },
+      "idiom": {
+        "label": "Idiom",
+        "hint": "Explains a French expression",
+        "hint_en": "Explains an English expression"
+      },
+      "culture": {
+        "label": "Culture",
+        "hint": "A note on the culture of France",
+        "hint_en": "A note on the culture of the English-speaking world"
+      },
+      "pron": {
+        "label": "Pronunciation",
+        "hint": "Pronunciation and IPA"
+      },
+      "exam": {
+        "label": "Exam",
+        "hint": "TCF / TEF coach",
+        "hint_en": "TOEFL / IELTS coach"
+      }
+    },
     "composer": {
       "fieldLabel": "Your message",
       "removeImage": "Remove image",

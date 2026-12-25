@@ -48,7 +48,7 @@ class DocumentUploadView(APIView):
             # If Celery is not available, process synchronously
             logger.warning(
                 "Celery unavailable, processing synchronously: %s",
-                exc,
+                type(exc).__name__,
             )
             from services.rag.pipeline import process_document
 

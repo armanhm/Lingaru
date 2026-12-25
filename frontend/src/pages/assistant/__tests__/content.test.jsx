@@ -1,9 +1,10 @@
 import { describe, it, expect } from "vitest";
+import en from "../../../locales/en.json";
+import fr from "../../../locales/fr.json";
 import {
-  AGENTS,
+  MENTION_KEYS,
   findActiveMention,
   parseMentions,
-  stripMentions,
   plainText,
   toIssues,
   withIssues,
@@ -45,6 +46,24 @@ describe("findActiveMention", () => {
   });
 });
 
+describe("the mentions", () => {
+  it("are the ones the server knows (backend/apps/assistant/mentions.py)", () => {
+    expect(MENTION_KEYS).toEqual(["grammar", "correct", "vocab", "conjugate", "translate", "idiom", "culture", "pron", "exam"]);
+  });
+
+  it("have a name and a hint in both languages, also for a learner of English", () => {
+    for (const { assistant } of [en, fr]) {
+      expect(Object.keys(assistant.mentions)).toEqual(MENTION_KEYS);
+      for (const copy of Object.values(assistant.mentions)) {
+        for (const field of ["label", "hint"]) expect(copy[field]).toMatch(/\S/);
+        // What a learner of English reads says nothing of French, but for the translation.
+        const forEnglish = copy.hint_en ?? copy.hint;
+        if (copy !== assistant.mentions.translate) expect(forEnglish).not.toMatch(/French|France|français|TCF|TEF/);
+      }
+    }
+  });
+});
+
 describe("parseMentions", () => {
   it("lists valid agent mentions with their index", () => {
     expect(parseMentions("@grammar explique le subjonctif")).toEqual([{ key: "grammar", index: 0 }]);
@@ -81,32 +100,7 @@ describe("parseMentions", () => {
   });
 
   it("finds every agent key", () => {
-    for (const a of AGENTS) expect(parseMentions(`@${a.key}`)).toEqual([{ key: a.key, index: 0 }]);
-  });
-});
-
-describe("stripMentions", () => {
-  it("removes valid mentions and trims", () => {
-    expect(stripMentions("@grammar le subjonctif")).toBe("le subjonctif");
-    expect(stripMentions("explique @vocab")).toBe("explique");
-  });
-
-  it("leaves unknown mentions and emails alone", () => {
-    expect(stripMentions("hello @nobody")).toBe("hello @nobody");
-    expect(stripMentions("moi@exam.com")).toBe("moi@exam.com");
-  });
-
-  it("keeps a name followed by an accented letter intact", () => {
-    expect(stripMentions("@examé ok")).toBe("@examé ok");
-  });
-
-  it("handles empty text and accents", () => {
-    expect(stripMentions("")).toBe("");
-    expect(stripMentions("@correct Je suis allé à l'école")).toBe("Je suis allé à l'école");
-  });
-
-  it("removes several mentions, including over newlines", () => {
-    expect(stripMentions("@vocab\n@exam mot")).toBe("mot");
+    for (const key of MENTION_KEYS) expect(parseMentions(`@${key}`)).toEqual([{ key, index: 0 }]);
   });
 });
 

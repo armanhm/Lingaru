@@ -6,6 +6,7 @@ from types import SimpleNamespace
 import pytest
 
 from apps.agents.prompts import BLOCK_FENCE_INSTRUCTION_MARK, LEGACY_BLOCK_INSTRUCTION
+from apps.assistant.mentions import mention_section
 from apps.assistant.prompt_parts import (
     AGENTIC_FOOTER,
     BLOCK_INSTRUCTION,
@@ -36,7 +37,14 @@ def test_part_order_is_fixed_and_documented():
         "documents",
         "agentic_footer",
         "summary",
+        "mention",
     )
+
+
+@pytest.mark.parametrize("language", ["fr", "en"])
+def test_the_mentions_instruction_comes_last(language):
+    prompt = compose_system_prompt(_user(language, "agentic"), summary="Recap.", mention="vocab")
+    assert prompt.endswith(f"{summary_section('Recap.')}\n\n{mention_section(language, 'vocab')}")
 
 
 def test_no_optional_part_gives_the_mode_prompt():
@@ -48,11 +56,16 @@ def test_no_optional_part_gives_the_mode_prompt():
 @pytest.mark.parametrize("language", ["fr", "en"])
 def test_all_parts_in_order_joined_by_a_blank_line(language):
     user = _user(language, "agentic")
-    given = {"documents": EXCERPTS, "learner_context": LEARNER, "summary": "Recap."}
+    given = {
+        "documents": EXCERPTS,
+        "learner_context": LEARNER,
+        "summary": "Recap.",
+        "mention": "vocab",
+    }
     prompt = compose_system_prompt(user, agent=_agent(en="You are Coach Lumen."), **given)
     parts = prompt_parts(user, agent=_agent(en="You are Coach Lumen."), **given)
     assert prompt == "\n\n".join(parts[name] for name in PART_ORDER)
-    assert prompt.endswith(summary_section("Recap."))
+    assert prompt.endswith(f"{summary_section('Recap.')}\n\n{parts['mention']}")
     assert AGENTIC_FOOTER[language] in prompt
 
 

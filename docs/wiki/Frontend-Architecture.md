@@ -182,7 +182,7 @@ Client-side storage keys, excluding session credentials:
 ### Agentic chat rendering
 
 1. `Assistant.jsx` POSTs `/assistant/chat/` with `{message, mode, conversation_id}`.
-   - `@agent` mentions such as `@vocab` or `@conjugate` are resolved client-side: the last mention overrides the mode for that turn and prepends a directive to the message.
+   - `@agent` mentions such as `@vocab` or `@conjugate`: the message goes as it was written, with the key of the last one as `mention`. The server gives that turn its mode and its instruction.
 2. Reply prose is split by `splitChatMessage()` (`components/QuizBlock.jsx`). Fenced quiz segments go to `QuizBlock`; the rest goes through `ReactMarkdown`.
 3. `reply.blocks[]` goes to `MessageBlocks`, a registry keyed by `block.type`. Unknown types render nothing.
 4. `feature_widget` blocks go to `FeatureWidgetBlock`, which picks a widget by `block.widget` and renders it from `components/blocks/inline/`.

@@ -848,7 +848,7 @@ A message is checked when all of these hold (`should_check` in `apps/assistant/c
 - It is typed on the Assistant page and sent to `POST /api/assistant/chat/`. Voice messages and image questions are never checked (a transcript's errors are often the recogniser's).
 - The learner keeps "Correct my messages in chat" on and learns French or English.
 - The mode is not `grammar_correction`, whose replies already correct the learner. The role-plays are checked.
-- It is not an agent's turn: no `agent_slug`, and the conversation's `context` does not start with `agent:`. Agent runs are never corrected. A turn that calls an agent with `@` in the Assistant is sent with `check_mistakes: false`, because its stored text carries the agent's directive.
+- It is not an agent's turn: no `agent_slug`, and the conversation's `context` does not start with `agent:`. Agent runs are never corrected. Neither is a turn that calls an agent with `@` in the Assistant (its `mention`): it is a tool's run, not practice.
 - It is worth a check (`worth_checking` in `practice/chat.py`): at most 1500 characters and at least 3 words that hold a letter.
 
 ## The marker

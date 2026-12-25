@@ -7,8 +7,9 @@ import { splitChatMessage } from "../../lib/quizMarkdown";
 import CardBoundary from "../../components/blocks/CardBoundary";
 import MessageBlocks from "../../components/blocks/MessageBlocks";
 import { Bubble, Correction } from "../../components/patterns/chat";
-import { AGENTS_BY_KEY, PROSE, TUTOR, plainText } from "./content";
+import { MENTION_KEYS, PROSE, TUTOR, plainText } from "./content";
 import { FileImage } from "./FileImage";
+import useMentions from "./useMentions";
 
 /*
  * One message of the Assistant's thread, in the Chat pattern's Bubble
@@ -22,11 +23,20 @@ import { FileImage } from "./FileImage";
  * `dismissing` is the Set of those on their way, as "messageId:correctionId").
  */
 
+function MentionPill({ agentKey, children }) {
+  const agent = useMentions().find((a) => a.key === agentKey);
+  return (
+    <span
+      className="inline-flex items-center gap-1 whitespace-nowrap rounded-md bg-accent/10 px-1.5 py-0.5 font-semibold text-fg ring-1 ring-accent/40"
+      title={agent.hint}
+    >
+      {children}
+    </span>
+  );
+}
+
 /* Text with its @agent tokens drawn as pills (bubbles and the composer's preview). */
 export function MentionedText({ text }) {
-  const pillClass =
-    "inline-flex items-center gap-1 whitespace-nowrap rounded-md bg-accent/10 px-1.5 py-0.5 font-semibold text-fg ring-1 ring-accent/40";
-
   const parts = [];
   const re = /(^|\s)(@[a-zA-Z]+)/g;
   let last = 0;
@@ -36,13 +46,12 @@ export function MentionedText({ text }) {
     const tagStart = m.index + m[1].length;
     const tag = m[2];
     const agentKey = tag.slice(1).toLowerCase();
-    const agent = AGENTS_BY_KEY[agentKey];
-    if (!agent) continue;
+    if (!MENTION_KEYS.includes(agentKey)) continue;
     if (tagStart > last) parts.push(<span key={key++}>{text.slice(last, tagStart)}</span>);
     parts.push(
-      <span key={key++} className={pillClass} title={agent.hint}>
+      <MentionPill key={key++} agentKey={agentKey}>
         {tag}
-      </span>
+      </MentionPill>
     );
     last = tagStart + tag.length;
   }

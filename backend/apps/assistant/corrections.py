@@ -7,12 +7,21 @@ PUBLIC_FIELDS = ("id", "original", "corrected", "reason")
 
 
 def should_check(
-    user, *, text: str, mode: str, agent_slug: str | None, conversation, check_mistakes: bool
+    user,
+    *,
+    text: str,
+    mode: str,
+    agent_slug: str | None,
+    conversation,
+    check_mistakes: bool,
+    mention: str | None = None,
 ) -> bool:
-    """A typed message in the learner's own chat, outside grammar correction and agents, long
-    enough to be worth a check, from a learner who keeps "Correct my messages in chat" on."""
+    """A typed message in the learner's own chat, outside grammar correction, agents and
+    @-mentions (a tool's run, not practice), long enough to be worth a check, from a learner who
+    keeps "Correct my messages in chat" on."""
     return (
         check_mistakes
+        and not mention
         and user.correct_chat_messages
         and not agent_slug
         and mode != "grammar_correction"

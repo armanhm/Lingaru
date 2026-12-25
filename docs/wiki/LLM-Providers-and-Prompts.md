@@ -127,7 +127,7 @@ Providers raise typed errors (`QuotaExceeded`, `ProviderTimeout`, `ProviderUnrea
 | `grammar_correction` | Correct a text and list errors | prose | `ChatView` |
 | `grammar_explanation` | Explain a grammar point (under 200 words) | prose | `ChatView`, agents with that mode |
 | `image_query` | Read text in an image, translate it, explain it | prose | `ImageQueryView`, bot |
-| `roleplay_*` (10) | hotel, airport, bank, school, job_interview, restaurant, doctor, market, train, pharmacy | prose, in character | `ChatView` |
+| `roleplay_*` (11) | hotel, airport, bank, school, job_interview, restaurant, doctor, market, train, pharmacy, deli | prose, in character | `ChatView` |
 | `exam_ee_grading` | Writing exam grader, score /20 | strict JSON | `apps/exam_prep/tasks.py` |
 | `exam_eo_grading` | Speaking exam grader (from a transcript), score /20 | strict JSON | `apps/exam_prep/tasks.py` |
 

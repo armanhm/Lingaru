@@ -181,7 +181,7 @@ async def chat_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> in
             history.messages, _system_prompt(user.target_language, history)
         )
     except Exception as exc:
-        logger.error("LLM call failed in Telegram chat: %s", exc)
+        logger.error("LLM call failed in Telegram chat: %s", type(exc).__name__)
         await update.message.reply_text(
             "Sorry, the AI assistant is temporarily unavailable. Please try again in a moment."
         )
@@ -247,7 +247,7 @@ async def chat_photo(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
             get_system_prompt(user.target_language, "image_query"),
         )
     except Exception as exc:
-        logger.error("Vision LLM failed in Telegram: %s", exc)
+        logger.error("Vision LLM failed in Telegram: %s", type(exc).__name__)
         await update.message.reply_text("Sorry, image analysis is temporarily unavailable.")
         return CHATTING
 
@@ -304,7 +304,7 @@ async def chat_voice(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     try:
         stt_result = await asyncio.to_thread(_transcribe, bytes(audio_bytes), user.target_language)
     except Exception as exc:
-        logger.error("STT failed in Telegram voice chat: %s", exc)
+        logger.error("STT failed in Telegram voice chat: %s", type(exc).__name__)
         await update.message.reply_text("Sorry, I couldn't understand the audio. Please try again.")
         return CHATTING
 
@@ -321,7 +321,7 @@ async def chat_voice(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
             history.messages, _system_prompt(user.target_language, history)
         )
     except Exception as exc:
-        logger.error("LLM failed in Telegram voice chat: %s", exc)
+        logger.error("LLM failed in Telegram voice chat: %s", type(exc).__name__)
         await update.message.reply_text("Sorry, the AI assistant is temporarily unavailable.")
         return CHATTING
 

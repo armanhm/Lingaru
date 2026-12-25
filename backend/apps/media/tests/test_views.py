@@ -154,7 +154,9 @@ class TestPronunciationCheckView:
 
         assert response.status_code == 503
         assert response.json() == {"detail": "Speech recognition failed. Please try again."}
-        assert "PROVIDER-TEXT" in caplog.text
+        # The log has the error's type and place, never the service's message.
+        assert "Pronunciation STT failed: RuntimeError" in caplog.text
+        assert "PROVIDER-TEXT" not in caplog.text
         assert "Une phrase privée" not in caplog.text
         assert not PronunciationAttempt.objects.exists()
 

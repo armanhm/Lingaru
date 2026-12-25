@@ -1,0 +1,234 @@
+{
+  "section": "CO",
+  "cefr_level": "A1",
+  "items": [
+    {
+      "bank_id": "tcf-co-a1-001",
+      "checked": false,
+      "title": "À la gare",
+      "passage_fr": "Mesdames et messieurs, le train pour Nice part à 10 heures 15, voie 4. Le train pour Marseille, voie 2, a trente minutes de retard. Merci de garder vos bagages avec vous.",
+      "questions": [
+        {
+          "prompt": "Quelle est l'information sur le train de Marseille ?",
+          "options": [
+            "Il est annulé.",
+            "Il est déjà parti.",
+            "Il part de la voie 4.",
+            "Il part plus tard."
+          ],
+          "correct_answer": "Il part plus tard.",
+          "explanation": "Le train pour Marseille a trente minutes de retard : il part donc plus tard. La voie 4, c'est pour le train de Nice."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-a1-002",
+      "checked": false,
+      "title": "Un message de maman",
+      "passage_fr": "Bonjour Léo, c'est maman. Je suis encore au bureau. Il y a de la soupe et du fromage dans le frigo. Mange avec ta sœur et fais tes devoirs. Je rentre à 20 heures. Bisous !",
+      "questions": [
+        {
+          "prompt": "Qu'est-ce que Léo doit faire ?",
+          "options": [
+            "Dîner sans sa mère.",
+            "Acheter du fromage.",
+            "Faire les devoirs de sa sœur.",
+            "Attendre sa mère pour dîner."
+          ],
+          "correct_answer": "Dîner sans sa mère.",
+          "explanation": "Sa mère rentre à 20 heures et dit à Léo de manger avec sa sœur. Le fromage est déjà dans le frigo : il ne doit pas l'acheter."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-a1-003",
+      "checked": false,
+      "title": "Au marché",
+      "passage_fr": "Bonjour madame ! Regardez mes belles tomates : 2 euros le kilo. Les fraises sont à 4 euros. Je n'ai plus de pommes aujourd'hui, mais j'ai des poires très bonnes. Qu'est-ce que vous désirez ?",
+      "questions": [
+        {
+          "prompt": "Quel produit n'y a-t-il pas aujourd'hui ?",
+          "options": [
+            "Les tomates.",
+            "Les fraises.",
+            "Les pommes.",
+            "Les poires."
+          ],
+          "correct_answer": "Les pommes.",
+          "explanation": "On entend : « Je n'ai plus de pommes aujourd'hui. » Il y a des poires à la place."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-a1-004",
+      "checked": false,
+      "title": "Dans le magasin",
+      "passage_fr": "Chers clients, il est 19 heures 45. Notre magasin ferme dans quinze minutes. Merci d'aller à la caisse avec vos achats. Demain, dimanche, nous sommes fermés. À lundi !",
+      "questions": [
+        {
+          "prompt": "Pourquoi parle-t-on aux clients ?",
+          "options": [
+            "Le magasin ouvre dimanche.",
+            "Le magasin va bientôt fermer.",
+            "Il y a des prix spéciaux.",
+            "Une caisse ne marche pas."
+          ],
+          "correct_answer": "Le magasin va bientôt fermer.",
+          "explanation": "Le magasin ferme dans quinze minutes et les clients doivent aller payer. Dimanche, il est fermé, pas ouvert."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-a1-005",
+      "checked": false,
+      "title": "Un appel du cabinet",
+      "passage_fr": "Bonjour, ici le cabinet du docteur Diallo. Vous avez rendez-vous jeudi, mais le docteur est absent ce jour-là. Pouvez-vous venir vendredi à 11 heures ? Appelez-nous, s'il vous plaît. Merci !",
+      "questions": [
+        {
+          "prompt": "Quand est-ce que le docteur est absent ?",
+          "options": [
+            "Le mercredi.",
+            "Le jeudi.",
+            "Le vendredi.",
+            "Le samedi."
+          ],
+          "correct_answer": "Le jeudi.",
+          "explanation": "Le docteur n'est pas là jeudi. Le cabinet propose de venir vendredi : ce jour-là, le docteur est là."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-a1-006",
+      "checked": false,
+      "title": "Une nouvelle amie",
+      "passage_fr": "Aujourd'hui, à l'école, il y a une nouvelle élève. Elle s'appelle Yuna. Elle a dix ans et elle vient du Canada. Elle parle français et anglais. Elle a deux chiens et elle adore la natation, comme moi !",
+      "questions": [
+        {
+          "prompt": "Qu'est-ce que Yuna aime beaucoup ?",
+          "options": [
+            "Nager.",
+            "Voyager.",
+            "L'école.",
+            "Les langues."
+          ],
+          "correct_answer": "Nager.",
+          "explanation": "On dit que Yuna « adore la natation » : elle aime nager. Elle parle deux langues, mais on ne dit pas qu'elle aime cela."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-a1-007",
+      "checked": false,
+      "title": "Le chemin de la poste",
+      "passage_fr": "La poste ? Ce n'est pas loin. Allez tout droit, passez devant l'église, puis prenez la première rue à gauche. La poste est là, en face du cinéma. C'est à cinq minutes à pied.",
+      "questions": [
+        {
+          "prompt": "Où est la poste ?",
+          "options": [
+            "Derrière le cinéma.",
+            "Dans une rue à droite.",
+            "Dans une rue à gauche.",
+            "À côté de l'église."
+          ],
+          "correct_answer": "Dans une rue à gauche.",
+          "explanation": "Il faut prendre la première rue à gauche. La poste est en face du cinéma, et non derrière."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-a1-008",
+      "checked": false,
+      "title": "La météo",
+      "passage_fr": "Bonjour à tous ! Aujourd'hui, prenez votre parapluie : il pleut toute la journée à Bruxelles. Il fait 9 degrés. Demain, il y a du soleil, mais il fait encore froid. Bonne journée !",
+      "questions": [
+        {
+          "prompt": "Quel temps fait-il demain ?",
+          "options": [
+            "Il pleut et il fait froid.",
+            "Il y a du soleil et il fait chaud.",
+            "Il neige toute la journée.",
+            "Il fait beau, mais froid."
+          ],
+          "correct_answer": "Il fait beau, mais froid.",
+          "explanation": "Demain, il y a du soleil, mais il fait encore froid. La pluie, c'est aujourd'hui."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-a1-009",
+      "checked": false,
+      "title": "Au restaurant",
+      "passage_fr": "Bonsoir ! Vous êtes quatre ? J'ai une table près de la fenêtre. Ce soir, nous avons du poisson avec des légumes. Attention, il n'y a plus de pizza. Voici la carte. Vous voulez boire quelque chose ?",
+      "questions": [
+        {
+          "prompt": "Quel est le problème, ce soir ?",
+          "options": [
+            "Le poisson n'est pas frais.",
+            "Il manque un plat.",
+            "La carte n'est pas prête.",
+            "Il n'y a plus de table."
+          ],
+          "correct_answer": "Il manque un plat.",
+          "explanation": "Il n'y a plus de pizza ce soir. Il y a une table libre, et on donne la carte aux clients."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-a1-010",
+      "checked": false,
+      "title": "Une invitation",
+      "passage_fr": "Salut Mehdi, c'est Chloé. Samedi, je vais au cinéma avec Lucas. Tu viens avec nous ? Le film commence à 18 heures. Après, on mange une crêpe. J'ai déjà les billets. Appelle-moi !",
+      "questions": [
+        {
+          "prompt": "Qu'est-ce que Mehdi doit faire ?",
+          "options": [
+            "Acheter des billets.",
+            "Préparer des crêpes.",
+            "Choisir le film.",
+            "Téléphoner à Chloé."
+          ],
+          "correct_answer": "Téléphoner à Chloé.",
+          "explanation": "Chloé dit à la fin : « Appelle-moi ! » Elle a déjà les billets : Mehdi ne doit pas les acheter."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-a1-011",
+      "checked": false,
+      "title": "En classe",
+      "passage_fr": "Bonjour à tous. Ouvrez votre livre à la page 20. Lisez le texte, mais n'écrivez pas. Après, on parle ensemble de l'histoire. Pour lundi, apprenez les dix mots de la leçon.",
+      "questions": [
+        {
+          "prompt": "Que doivent faire les élèves pour lundi ?",
+          "options": [
+            "Apprendre du vocabulaire.",
+            "Parler de leur livre.",
+            "Lire un texte.",
+            "Écrire une histoire."
+          ],
+          "correct_answer": "Apprendre du vocabulaire.",
+          "explanation": "Pour lundi, il faut apprendre les dix mots de la leçon. Le texte, les élèves le lisent maintenant, en classe."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-a1-012",
+      "checked": false,
+      "title": "Ma journée",
+      "passage_fr": "Je suis boulanger. Je me lève à 3 heures du matin et je travaille jusqu'à 11 heures. L'après-midi, je dors un peu, puis je vais chercher mes enfants à l'école. Le soir, je me couche tôt.",
+      "questions": [
+        {
+          "prompt": "Que fait le boulanger l'après-midi ?",
+          "options": [
+            "Il travaille à l'école.",
+            "Il joue avec ses enfants.",
+            "Il se repose.",
+            "Il fait du pain."
+          ],
+          "correct_answer": "Il se repose.",
+          "explanation": "L'après-midi, il dort un peu, puis il va à l'école chercher ses enfants. Il fait du pain la nuit et le matin."
+        }
+      ]
+    }
+  ]
+}

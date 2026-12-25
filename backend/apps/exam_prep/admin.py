@@ -5,9 +5,23 @@ from .models import ExamExercise, ExamProgress, ExamResponse, ExamSession
 
 @admin.register(ExamExercise)
 class ExamExerciseAdmin(admin.ModelAdmin):
-    list_display = ("title", "section", "cefr_level", "is_active", "order")
-    list_filter = ("section", "cefr_level", "is_active")
-    search_fields = ("title",)
+    list_display = (
+        "title",
+        "section",
+        "cefr_level",
+        "bank_id",
+        "checked",
+        "is_active",
+        "order",
+    )
+    list_filter = (
+        "section",
+        "cefr_level",
+        "checked",
+        "is_active",
+        ("bank_id", admin.EmptyFieldListFilter),
+    )
+    search_fields = ("title", "bank_id")
     ordering = ("section", "cefr_level", "order")
 
 

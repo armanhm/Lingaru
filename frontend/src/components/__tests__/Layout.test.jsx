@@ -57,6 +57,13 @@ function renderAt(path = "/today") {
 const sheet = () => screen.getByRole("main").querySelector(".page-sheet");
 
 describe("Layout shell", () => {
+  it("only main scrolls: the shell around it clips, so a script can never scroll the header away", () => {
+    const { container } = renderAt("/today");
+    const shell = container.querySelector("[data-shell]");
+    expect(shell).toHaveClass("overflow-clip");
+    expect(shell).toContainElement(screen.getByRole("main"));
+  });
+
   it("pages that declare a plain Surface sit on the glass sheet", () => {
     for (const path of ["/progress", "/topics", "/today/review"]) {
       const { unmount } = renderAt(path);

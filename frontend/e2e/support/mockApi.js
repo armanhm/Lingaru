@@ -292,7 +292,12 @@ export function createMockApi({ now = new Date() } = {}) {
       return ok({ saved: body.mistakes.length }, 201);
     }],
 
-    ["GET", "/progress/conjugation/verbs/", () => ok({ verbs: ["parler"], tenses: ["present"] })],
+    ["GET", "/progress/conjugation/verbs/", () => ok({
+      verbs: ["parler"],
+      tenses: ["present"],
+      conjugations: { parler: { present: Object.keys(PARLER) } },
+      labels: {},
+    })],
     ["POST", "/progress/conjugation/check/", ({ body: { verb, tense, subject, answer: given } }) => {
       if ([verb, tense, subject, given].some(blank)) {
         return refuse(400, "verb, tense, subject, and answer are all required.");

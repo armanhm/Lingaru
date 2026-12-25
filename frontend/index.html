@@ -10,13 +10,13 @@
     <title>Lingaru</title>
     <script>
       // First paint: the stored sky choice, the cached sky body (when a learner is
-      // signed in; an older one gives its sun alone, at this hour of its own day) or the
-      // clock (07:00 and 19:00 sun times) set the phase, the weather and .dark before the
-      // bundle runs. A theme of one colour (1: dark) takes the place of the phase and has
-      // no weather; so does a painted scene (2), with its picture by day or by night, as
-      // the clock or the learner says ("scene-time"). Keep in step with lib/sky.js,
-      // design/themes.js and contexts/SkyContext.jsx (withTheme, withBody); a test runs
-      // both side by side.
+      // signed in; one of the last two weeks gives its sun alone, at this hour of its
+      // own day) or the clock (07:00 and 19:00 sun times) set the phase, the weather and
+      // .dark before the bundle runs. A theme of one colour (1: dark) takes the place of
+      // the phase and has no weather; so does a painted scene (2), with its picture by
+      // day or by night, as the clock or the learner says ("scene-time"). Keep in step
+      // with lib/sky.js, design/themes.js and contexts/SkyContext.jsx (withTheme,
+      // withBody); a test runs both side by side.
       (function () {
         try {
           var ls = localStorage;
@@ -33,7 +33,7 @@
               var date = c.key.split("|")[0], p = date.split("-"), then = new Date(now);
               then.setFullYear(p[0], p[1] - 1, p[2]);
               if (date === today) body = c.data;
-              else if (isFinite(then.getTime())) {
+              else if (Math.abs(now - then.getTime()) < 14.5 * 864e5) {
                 d = then; now = d.getTime();
                 body = { sunrise: c.data.sunrise, sunset: c.data.sunset, polar: c.data.polar };
               }

@@ -95,17 +95,19 @@ export function applyInitialSky() {
 }
 
 // What a cached body says about now, as skyFor takes it: all of it when it is
-// today's. Until today's arrives an older one gives its sun alone, no weather: the
-// phase its own day had at this hour. Before the learner is loaded it counts whatever
-// the city in its key, if someone is signed in on this device. index.html makes the
-// same choice before the bundle runs.
+// today's. Until today's arrives an older one, of the last two weeks, gives its sun
+// alone, no weather: the phase its own day had at this hour. Before the learner is
+// loaded it counts whatever the city in its key, if someone is signed in on this
+// device. index.html makes the same choice before the bundle runs.
 function withBody(cached, nowMs) {
   const [date] = cached ? cached.key.split("|") : [];
   if (date === localDate(nowMs)) return { nowMs, sky: cached.data };
   const [year, month, day] = date ? date.split("-") : [];
   const then = new Date(nowMs);
   then.setFullYear(year, month - 1, day);
-  if (Number.isNaN(then.getTime())) return { nowMs, sky: null };
+  // Half a day more, for a change of the clocks. False too when the key has no date.
+  const near = Math.abs(nowMs - then.getTime()) < 14.5 * 864e5;
+  if (!near) return { nowMs, sky: null };
   return { nowMs: then.getTime(), sky: { ...cached.data, hourly: [] } };
 }
 

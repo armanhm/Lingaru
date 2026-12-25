@@ -265,6 +265,19 @@ describe("SkyBackdrop on a painted theme", () => {
     expect(img(show(scene("japanese-garden", "day")).container)).toHaveClass("opacity-0");
   });
 
+  it("the shape a turned screen has loaded is remembered as well", () => {
+    const { container, rerender, unmount } = show(scene("mountains", "night"));
+    load(container);
+    vi.stubGlobal("matchMedia", (query) => ({ matches: query === "(max-aspect-ratio: 3/4)" }));
+    load(container);
+    pass(1000);
+    // It leaves as it is, sharp, and comes back in the same frame.
+    go(rerender, plain("garden"), "#040506");
+    expect(img(layers(container)[1])).toHaveClass("scene-appear");
+    unmount();
+    expect(img(show(scene("mountains", "night")).container)).not.toHaveClass("opacity-0");
+  });
+
   // Its words change at once, so the day must not linger under the night's.
   it("the clock moves on: the day fades quickly over the night, with its own picture", () => {
     const { container, rerender } = show(scene("mountains", "day"));

@@ -607,7 +607,7 @@ describe("first-paint script in index.html", () => {
 
   it("an older body gives the same sky in the script and in the provider, for every theme that follows the clock", () => {
     const bodies = [
-      older(1), older(3), older(40),
+      older(1), older(3), older(14), older(15), older(180),
       older(2, { available: true, sunrise: null, sunset: null, polar: "night", hourly: [] }),
       older(2, { available: true, sunrise: null, sunset: null, polar: "day", hourly: [] }),
       { ...older(1), data: { available: false } },
@@ -632,7 +632,9 @@ describe("first-paint script in index.html", () => {
           applyInitialSky();
           expect(script, `${i} ${theme} ${h}:${m}`).toEqual(page());
           expect(script.weather).toBe("clear");
-          if (i < 3 && h === 18) expect(script.phase).toBe(theme === "sky" ? "night" : "mountains-night");
+          // At 18:00, long after its sunset, up to two weeks later. Then 07:00 and 19:00 again.
+          const phase = i < 3 ? "night" : "day";
+          if (i < 5 && h === 18) expect(script.phase, `${i}`).toBe(theme === "sky" ? phase : `mountains-${phase}`);
         }
       }
     }

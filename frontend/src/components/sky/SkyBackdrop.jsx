@@ -94,9 +94,9 @@ function ScenePicture({ files }) {
   const [known] = useState(() => loaded.has(fitting(files)));
   const [since, setSince] = useState(() => (known ? appearingFor(files) : null));
   const onLoad = () => {
-    if (since !== null) return;
-    loaded.set(fitting(files), Date.now());
-    setSince(0);
+    // Also the other shape, after the screen was turned: that one is there at once.
+    if (!loaded.has(fitting(files))) loaded.set(fitting(files), Date.now());
+    if (since === null) setSince(0);
   };
   return (
     <picture data-scene-picture="">

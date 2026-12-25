@@ -1,0 +1,70 @@
+{
+  "slug": "si-plus-que-parfait",
+  "title": "« Si j'avais su, je serais venue »",
+  "level": "B2",
+  "lesson": "si-plus-que-parfait-conditionnel-passe",
+  "ideas": [
+    { "id": "imagine", "label": "passé imaginé", "sign": "imagined" },
+    { "id": "reel", "label": "passé réel", "sign": "open" }
+  ],
+  "scenes": [
+    {
+      "type": "hook",
+      "lines": ["Je ne suis pas venue, ou je serais venue ?"],
+      "options": ["Je ne [suis|reel] pas [venue|reel]", "Je [serais venue|imagine]"]
+    },
+    {
+      "type": "rule",
+      "idea": "reel",
+      "lines": ["Le passé réel : les faits."]
+    },
+    {
+      "type": "example",
+      "idea": "reel",
+      "lines": ["Je ne suis pas venue."],
+      "show": "Je ne [suis] pas [venue].",
+      "translation": "I didn’t come."
+    },
+    {
+      "type": "rule",
+      "idea": "imagine",
+      "lines": [
+        "Le passé imaginé : le contraire des faits.",
+        "Si avec le plus-que-parfait, puis souvent le conditionnel passé."
+      ]
+    },
+    {
+      "type": "example",
+      "idea": "imagine",
+      "lines": ["Si j'avais su, je serais venue."],
+      "show": "Si j'[avais su], je [serais venue].",
+      "translation": "If I had known, I would have come."
+    },
+    {
+      "type": "both",
+      "lines": ["Tu n'as pas appelé.", "Si tu avais appelé, j'aurais répondu."],
+      "show": "Tu n'[as|reel] pas [appelé|reel]. Si tu [avais appelé|imagine], j'[aurais répondu|imagine]."
+    },
+    {
+      "type": "mistake",
+      "idea": "imagine",
+      "lines": ["On ne dit pas : si j'aurais su.", "On dit : si j'avais su."],
+      "wrong": "si j'aurais su",
+      "right": "si j'[avais su]"
+    },
+    {
+      "type": "question",
+      "lines": ["À toi. Si on avait couru, on a eu le bus, ou on aurait eu le bus ?"],
+      "context": "Si on avait couru…",
+      "options": ["On a eu le bus", "On aurait eu le bus"],
+      "answer": 1,
+      "answerIdea": "imagine",
+      "think": 3,
+      "answerLines": ["On aurait eu le bus, mais on l'a raté."]
+    },
+    {
+      "type": "outro",
+      "lines": ["Retrouve la leçon et les exercices sur Lingaru."]
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "slug": "plus-que-parfait",
+  "title": "« Avait commencé » ou « a commencé » ?",
+  "level": "B1",
+  "lesson": "plus-que-parfait",
+  "ideas": [
+    { "id": "plus-que-parfait", "label": "plus-que-parfait", "sign": "earlier" },
+    { "id": "passe-compose", "label": "passé composé", "sign": "next" }
+  ],
+  "scenes": [
+    {
+      "type": "hook",
+      "lines": ["Le film avait commencé, ou le film a commencé ?"],
+      "options": ["Le film [avait commencé|plus-que-parfait]", "Le film [a commencé|passe-compose]"]
+    },
+    {
+      "type": "rule",
+      "idea": "plus-que-parfait",
+      "lines": [
+        "Le plus-que-parfait : avant un autre moment du passé.",
+        "Avoir ou être à l'imparfait, et le participe passé."
+      ]
+    },
+    {
+      "type": "example",
+      "idea": "plus-que-parfait",
+      "lines": ["Paul est rentré. Claire était partie."],
+      "show": "Paul est rentré. Claire [était partie].",
+      "translation": "Paul came home. Claire had left."
+    },
+    {
+      "type": "rule",
+      "idea": "passe-compose",
+      "lines": ["Le passé composé, ici : ce qui suit."]
+    },
+    {
+      "type": "example",
+      "idea": "passe-compose",
+      "lines": ["Paul est rentré. Claire est partie."],
+      "show": "Paul est rentré. Claire [est partie].",
+      "translation": "Paul came home. Claire left."
+    },
+    {
+      "type": "both",
+      "lines": ["Quand je suis arrivée, le film avait commencé.", "Quand je suis arrivée, le film a commencé."],
+      "show": "Quand je suis arrivée, le film [avait commencé|plus-que-parfait]. Quand je suis arrivée, le film [a commencé|passe-compose]."
+    },
+    {
+      "type": "question",
+      "lines": ["À toi. Paul n'avait plus faim.", "Il a déjà mangé, ou il avait déjà mangé ?"],
+      "context": "Paul n'avait plus faim.",
+      "options": ["Il a déjà mangé", "Il avait déjà mangé"],
+      "answer": 1,
+      "answerIdea": "plus-que-parfait",
+      "think": 3,
+      "answerLines": ["Il avait déjà mangé : c'était avant."]
+    },
+    {
+      "type": "outro",
+      "lines": ["Retrouve la leçon et les exercices sur Lingaru."]
+    }
+  ]
+}

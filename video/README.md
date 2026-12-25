@@ -86,9 +86,14 @@ Every scene has a `type` and `lines`: what the voice says, one recording per lin
 | `bar` and `point` | On a line of time: what was going on, what happened | imparfait, passé composé |
 | `in` and `out` | Something goes to a place, something comes out of it | y, en |
 | `act` and `move` | The one who acts reaches a thing, the one who acts moves | avoir, être |
-| `open` and `imagined` | A road that is there, a road that is only imagined | si + présent, si + imparfait |
+| `open` and `imagined` | A road that is there, a road that is only imagined | si + présent, si + imparfait; indicatif, subjonctif; the real past, the imagined past |
+| `act` and `via` | The one who acts reaches a thing straight away, or through a small word in between | le, lui |
+| `act` and `acted` | The one who acts, the thing someone acts on: the coloured one is the one we speak of | qui, que |
+| `after` and `before` | The thing comes afterwards and changes nothing, the thing comes first and passes something on | the participle with avoir |
+| `some` and `none` | Some of a thing, only its empty places | du, pas de |
+| `earlier` and `next` | On a line of time, what had happened before a moment, what happened after it | plus-que-parfait, passé composé |
 
-The last three pairs share one alphabet: a disc moves or acts, a ring is a place, a square is a thing, dashes are only imagined.
+All pairs but the first share one alphabet: a disc moves, acts or happens, a ring is a place, a square is a thing, an upright mark is a small word in between or another moment, dashes are only imagined or not there.
 
 **Marks.** In `show`, and in the `options` of a hook, put the key words in brackets: `Il pleuv[ait].` takes the idea of the scene, `Je [lisais|imparfait]` names its own. Without its brackets, `show` must be exactly the lines joined by a space, and an option must be part of what is said.
 
@@ -112,7 +117,7 @@ The last three pairs share one alphabet: a disc moves or acts, a ring is a place
 - `example`, `swap`, `both` and `mistake` have no caption, because the big sentence is the caption. (`OWN_CAPTION` in `src/theme.mjs`; `backend/apps/grammar/lesson_videos.py` has the same list for the transcript.)
 - No quotation marks in what is said: the voice may read them.
 - A wrong sentence is only ever shown in `mistake`, or as an option of a question.
-- Colour is never the only sign of an idea. Marked words are underlined, in dashes when they are only imagined. The words of a point are not underlined: a small one under a letter reads as an accent, so it is only drawn big, on the line of time.
+- Colour is never the only sign of an idea. Marked words are underlined, in dashes when they are only imagined or not there. The words of a point are not underlined: a small one under a letter reads as an accent, so it is only drawn big, on the line of time.
 - Motion explains something (the bar grows, the point lands, the words move to the one that replaces them) or it is not there.
 - Text is at least 44 px. In portrait, nothing goes in the top 12% or the bottom 22%, where the social apps put their own text and buttons, nor within 64 px of the sides. In landscape, 5% stays free on every side. The boxes are in `src/theme.mjs`, with tests.
 

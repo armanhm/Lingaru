@@ -149,7 +149,7 @@ def start_check_thread(message_id: int) -> Thread:
 
 
 def queue_check(message: Message) -> None:
-    """Queue the check once the message is committed, so it runs beside the reply: on a worker,
+    """Queue the check once the message is committed with its reply: on a worker,
     or in a thread of its own where Celery runs eagerly (ASSISTANT_CHECK_IN_THREAD). A queue
     that is down leaves the message pending; the chat reply is never affected."""
     message_id = message.pk

@@ -160,7 +160,7 @@ export function DailyPickWidget({ pick }) {
               {t(tipOpen ? "today.dailyPick.hideTip" : "today.dailyPick.compare")}
             </button>
           )}
-          <Link to={askUrl} className={ACTION}>
+          <Link to={askUrl} state={{ sendPrompt: true }} className={ACTION}>
             {t("today.dailyPick.ask")}
           </Link>
         </div>

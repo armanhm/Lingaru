@@ -7,6 +7,7 @@ import { splitChatMessage } from "../../lib/quizMarkdown";
 import MessageBlocks from "../../components/blocks/MessageBlocks";
 import { Bubble, Correction } from "../../components/patterns/chat";
 import { AGENTS_BY_KEY, PROSE, TUTOR, plainText } from "./content";
+import { FileImage } from "./FileImage";
 
 /*
  * One message of the Assistant's thread, in the Chat pattern's Bubble
@@ -174,8 +175,8 @@ export function AssistantMessage({ msg, onUndoMemorySave, onDismissCorrection, d
       }
       footer={footer}
     >
-      {msg.imagePreview && (
-        <img src={msg.imagePreview} alt="Uploaded" className="mb-2 max-h-48 max-w-full rounded-xl sm:max-w-[280px]" />
+      {msg.picture && (
+        <FileImage file={msg.picture} alt="Uploaded" className="mb-2 max-h-48 max-w-full rounded-xl sm:max-w-[280px]" />
       )}
       {isUser ? (
         <p className="whitespace-pre-wrap">

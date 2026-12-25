@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { act, render, screen, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import i18n from "../../../i18n";
 
 const authValue = { user: { username: "camille", target_language: "fr", tcf_exam_date: null } };
@@ -392,6 +392,23 @@ describe("Interactive PlanPanel and MobilePlanBar", () => {
 });
 
 describe("Interactive FocusPanel", () => {
+  it("Ask the assistant asks for its question to be sent", async () => {
+    const user = userEvent.setup();
+    function Where() {
+      const { pathname, state } = useLocation();
+      return <p>{`at ${pathname}, send: ${state?.sendPrompt}`}</p>;
+    }
+    wrap(
+      <>
+        <FocusPanel targets={[{ ...TARGETS[0], attempts: 2, strength: 0.4, reason: "came_back" }]} />
+        <Where />
+      </>,
+    );
+    await user.click(screen.getByRole("button", { name: "le subjonctif présent" }));
+    await user.click(screen.getByRole("link", { name: "Ask the assistant" }));
+    expect(screen.getByText("at /assistant, send: true")).toBeInTheDocument();
+  });
+
   it("opens inline details with reason, mastery and contextual links, and closes on toggle or Escape", async () => {
     const user = userEvent.setup();
     const targets = [

@@ -31,9 +31,9 @@
           "prompt": "Qu'est-ce que Léo doit faire ?",
           "options": [
             "Dîner sans sa mère.",
-            "Acheter du fromage.",
-            "Aller au bureau de sa mère.",
-            "Préparer une soupe."
+            "Aller chercher du fromage.",
+            "Faire les devoirs de sa sœur.",
+            "Attendre sa mère pour dîner."
           ],
           "correct_answer": "Dîner sans sa mère.",
           "explanation": "Sa mère rentre à 20 heures et dit à Léo de manger avec sa sœur. La soupe est déjà dans le frigo : il ne doit pas la préparer."
@@ -50,8 +50,8 @@
           "prompt": "Quel produit n'y a-t-il pas aujourd'hui ?",
           "options": [
             "Les tomates.",
-            "Les pommes.",
             "Les fraises.",
+            "Les pommes.",
             "Les poires."
           ],
           "correct_answer": "Les pommes.",
@@ -69,8 +69,8 @@
           "prompt": "Pourquoi parle-t-on aux clients ?",
           "options": [
             "Le magasin ouvre dimanche.",
-            "Il y a des prix spéciaux.",
             "Le magasin va bientôt fermer.",
+            "Il y a des prix spéciaux.",
             "Une caisse ne marche pas."
           ],
           "correct_answer": "Le magasin va bientôt fermer.",
@@ -85,15 +85,15 @@
       "passage_fr": "Bonjour, ici le cabinet du docteur Diallo. Vous avez rendez-vous jeudi, mais le docteur est absent ce jour-là. Pouvez-vous venir vendredi à 11 heures ? Appelez-nous, s'il vous plaît. Merci !",
       "questions": [
         {
-          "prompt": "Pourquoi le cabinet téléphone-t-il ?",
+          "prompt": "Quand est-ce que le docteur est absent ?",
           "options": [
-            "Pour demander une adresse.",
-            "Pour dire merci au docteur.",
-            "Pour changer le jour d'un rendez-vous.",
-            "Pour donner un médicament."
+            "Le mercredi.",
+            "Le jeudi.",
+            "Le vendredi.",
+            "Le samedi."
           ],
-          "correct_answer": "Pour changer le jour d'un rendez-vous.",
-          "explanation": "Le docteur n'est pas là jeudi. Le cabinet propose de venir vendredi."
+          "correct_answer": "Le jeudi.",
+          "explanation": "Le docteur n'est pas là jeudi. Le cabinet propose de venir vendredi : ce jour-là, le docteur est là."
         }
       ]
     },
@@ -125,13 +125,13 @@
         {
           "prompt": "Où est la poste ?",
           "options": [
-            "Très loin, il faut prendre le bus.",
-            "De l'autre côté de la rue, devant le cinéma.",
-            "À côté de l'église.",
-            "Derrière un cinéma."
+            "Derrière le cinéma.",
+            "Dans une rue à droite.",
+            "Dans une rue à gauche.",
+            "À côté de l'église."
           ],
-          "correct_answer": "De l'autre côté de la rue, devant le cinéma.",
-          "explanation": "La poste est « en face du cinéma ». On passe devant l'église, mais la poste n'est pas là."
+          "correct_answer": "Dans une rue à gauche.",
+          "explanation": "Il faut prendre la première rue à gauche. La poste est en face du cinéma, et non derrière."
         }
       ]
     },
@@ -161,15 +161,15 @@
       "passage_fr": "Bonsoir ! Vous êtes quatre ? J'ai une table près de la fenêtre. Ce soir, nous avons du poisson avec des légumes. Attention, il n'y a plus de pizza. Voici la carte. Vous voulez boire quelque chose ?",
       "questions": [
         {
-          "prompt": "Qui parle ?",
+          "prompt": "Quel est le problème, ce soir ?",
           "options": [
-            "Un vendeur de poisson.",
-            "Un serveur.",
-            "Un client.",
-            "Un cuisinier."
+            "Il n'y a plus de table.",
+            "Le poisson n'est pas frais.",
+            "La carte n'est pas prête.",
+            "Un plat est fini."
           ],
-          "correct_answer": "Un serveur.",
-          "explanation": "Cette personne donne une table et la carte, puis propose une boisson : c'est un serveur. Le poisson est un plat du soir, il n'est pas à vendre au marché."
+          "correct_answer": "Un plat est fini.",
+          "explanation": "Le serveur dit qu'il n'y a plus de pizza. Il y a une table, et il donne la carte."
         }
       ]
     },
@@ -180,15 +180,15 @@
       "passage_fr": "Salut Mehdi, c'est Chloé. Samedi, je vais au cinéma avec Lucas. Tu viens avec nous ? Le film commence à 18 heures. Après, on mange une crêpe. J'ai déjà les billets. Appelle-moi !",
       "questions": [
         {
-          "prompt": "Qu'est-ce que Chloé propose à Mehdi ?",
+          "prompt": "Qu'est-ce que Mehdi doit faire ?",
           "options": [
-            "De voir un film.",
-            "D'acheter des billets.",
-            "De préparer des crêpes.",
-            "De téléphoner à Lucas."
+            "Téléphoner à Chloé.",
+            "Acheter des billets.",
+            "Préparer des crêpes.",
+            "Venir avec Lucas."
           ],
-          "correct_answer": "De voir un film.",
-          "explanation": "Chloé invite Mehdi au cinéma samedi. Elle a déjà les billets : il ne doit pas les acheter."
+          "correct_answer": "Téléphoner à Chloé.",
+          "explanation": "Chloé dit à la fin : « Appelle-moi ! » Elle a déjà les billets, et Lucas vient avec elle."
         }
       ]
     },
@@ -202,8 +202,8 @@
           "prompt": "Que doivent faire les élèves pour lundi ?",
           "options": [
             "Parler de leur livre.",
-            "Lire un texte.",
             "Apprendre du vocabulaire.",
+            "Lire un texte.",
             "Écrire une histoire."
           ],
           "correct_answer": "Apprendre du vocabulaire.",
@@ -222,8 +222,8 @@
           "options": [
             "Il travaille à l'école.",
             "Il joue avec ses enfants.",
-            "Il fait du pain.",
-            "Il se repose."
+            "Il se repose.",
+            "Il fait du pain."
           ],
           "correct_answer": "Il se repose.",
           "explanation": "L'après-midi, il dort un peu, puis il va à l'école chercher ses enfants. Il fait du pain la nuit et le matin."

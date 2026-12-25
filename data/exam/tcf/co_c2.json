@@ -5,94 +5,94 @@
     {
       "bank_id": "tcf-co-c2-001",
       "checked": false,
-      "title": "Éloge funèbre d'un ami difficile",
+      "title": "Pour Barnabé",
       "passage_fr": "Vous attendez que je dise du bien de Barnabé, et je vais m'y employer, encore qu'il m'ait formellement interdit de venir. Il était de mauvaise foi, il était en retard, il empruntait des livres comme d'autres font des conquêtes, sans intention de les rendre. Trente ans durant, il m'a démontré que j'avais tort, y compris les jours où je lui donnais raison, ce qui l'agaçait prodigieusement. Je l'ai entendu se brouiller avec un ami au motif qu'on ne pouvait pas compter sur lui pour une vraie dispute. On me dit qu'il repose en paix. Permettez-moi d'en douter : il doit être en train de contester les conditions. Quant à moi, depuis mardi, j'ai raison sur tout, et je ne souhaite cela à personne.",
       "questions": [
         {
-          "prompt": "Que révèle la dernière phrase de l'orateur ?",
+          "prompt": "Pourquoi l'orateur dit-il qu'il ne souhaite cela à personne ?",
           "options": [
-            "Il reproche à son ami de l'avoir souvent humilié.",
-            "Il admet que son ami avait toujours raison.",
-            "Il se réjouit d'avoir enfin le dernier mot.",
-            "Il souffre de l'absence de celui qui le contredisait."
+            "Il pense que Barnabé méritait un meilleur ami.",
+            "Il découvre que Barnabé avait raison.",
+            "Il n'a plus personne pour le contredire.",
+            "Il se reproche d'avoir manqué de patience."
           ],
-          "correct_answer": "Il souffre de l'absence de celui qui le contredisait.",
-          "explanation": "Depuis la mort de Barnabé, plus personne ne le contredit, et cela lui manque : « je ne souhaite cela à personne ». Les reproches du discours sont une façon pudique de dire son affection."
+          "correct_answer": "Il n'a plus personne pour le contredire.",
+          "explanation": "Depuis mardi, il a « raison sur tout », et cela le rend malheureux. Les reproches du discours sont une façon pudique de dire son affection."
         }
       ]
     },
     {
       "bank_id": "tcf-co-c2-002",
       "checked": false,
-      "title": "La beauté des ratures",
+      "title": "Un manuscrit très propre",
       "passage_fr": "On me félicite pour l'acquisition de ce manuscrit, et l'on s'extasie sur sa propreté : pas une rature, une écriture de premier communiant. Je n'ai pas le cœur de détromper les donateurs, mais entre nous, c'est ce qui le rend si pauvre. Il s'agit d'une mise au net, d'un texte en habit du dimanche. J'aurais donné dix pages de cette calligraphie pour un seul brouillon, une seule de ces feuilles où la phrase boite, revient sur ses pas, essaie trois adjectifs et les congédie. La rature, c'est la pensée prise sur le fait. Aujourd'hui, l'écran ne garde rien de ces repentirs ; il nous livre des œuvres sans enfance. Nos successeurs croiront que nous écrivions d'un seul jet. Quelle réputation imméritée nous allons avoir !",
       "questions": [
         {
-          "prompt": "Que déplore ce conservateur à propos de l'écriture sur écran ?",
+          "prompt": "Pourquoi ce manuscrit déçoit-il le conservateur ?",
           "options": [
-            "Elle efface les traces du travail de création.",
-            "Elle appauvrit le vocabulaire des écrivains.",
-            "Elle rend les manuscrits trop faciles à falsifier.",
-            "Elle encourage les auteurs à publier trop vite."
+            "Il le trouve moins bien écrit que les autres.",
+            "Il pense qu'on l'a payé beaucoup trop cher.",
+            "Il doute qu'il soit de la main de l'auteur.",
+            "Il n'y voit pas comment le texte est né."
           ],
-          "correct_answer": "Elle efface les traces du travail de création.",
-          "explanation": "L'écran « ne garde rien de ces repentirs », c'est-à-dire des essais et des corrections. Il ne dit pas que les auteurs écrivent moins bien, mais que l'on croira à tort qu'ils écrivaient d'un seul jet."
+          "correct_answer": "Il n'y voit pas comment le texte est né.",
+          "explanation": "C'est une « mise au net », sans rature, alors que la rature montre la pensée en train de se faire. Il ne met en doute ni l'auteur ni la qualité du texte."
         }
       ]
     },
     {
       "bank_id": "tcf-co-c2-003",
       "checked": false,
-      "title": "Le bon usage de l'indignation",
+      "title": "L'allumette",
       "passage_fr": "Je me suis beaucoup indigné, dans ma jeunesse, et je dois à la vérité de dire que cela me réussissait. L'indignation donne bonne mine. Elle dispense de lire le dossier en entier, elle vous fait des amis dans l'heure et vous épargne cette chose pénible entre toutes, l'hésitation. N'allez pas croire que je prêche la tiédeur : il est des colères sans lesquelles rien n'aurait bougé, et j'ai pour les gens toujours calmes une méfiance de vétérinaire. Mais les colères qui ont changé quelque chose avaient ceci de particulier qu'elles survivaient au dîner. Elles prenaient des notes, elles apprenaient le droit, elles revenaient le lendemain, et le surlendemain, fort ennuyeuses, avec des chiffres. L'indignation est une allumette. Encore faut-il avoir rentré du bois.",
       "questions": [
         {
-          "prompt": "Quelle colère l'orateur juge-t-il efficace ?",
+          "prompt": "Que reproche l'orateur à l'indignation de sa jeunesse ?",
           "options": [
-            "Celle qui naît spontanément dans la jeunesse.",
-            "Celle qui rassemble très vite beaucoup de monde.",
-            "Celle qui se prolonge dans un travail patient.",
-            "Celle qui s'exprime avec élégance et modération."
+            "Elle visait des personnes innocentes.",
+            "Elle lui évitait un effort de réflexion.",
+            "Elle le rendait triste et fatigué.",
+            "Elle lui a fait perdre plusieurs amis."
           ],
-          "correct_answer": "Celle qui se prolonge dans un travail patient.",
-          "explanation": "Les colères utiles « survivaient au dîner » : elles prenaient des notes et revenaient avec des chiffres. L'image de l'allumette et du bois dit la même chose. Se faire vite des amis est, au contraire, un plaisir facile."
+          "correct_answer": "Elle lui évitait un effort de réflexion.",
+          "explanation": "L'indignation « dispense de lire le dossier en entier » et évite d'hésiter. Elle lui donnait au contraire bonne mine et beaucoup d'amis."
         }
       ]
     },
     {
       "bank_id": "tcf-co-c2-004",
       "checked": false,
-      "title": "Traduire l'humour",
-      "passage_fr": "On traduit une plaisanterie comme on déménage un piano : tout le monde admire l'instrument, personne ne regarde l'escalier. Prenez le roman sur lequel je viens de perdre mes cheveux. L'héroïne y fait, page douze, un jeu de mots sur une variété de poire, parfaitement intransportable. J'avais trois solutions. La note en bas de page, qui est à l'humour ce que l'autopsie est à la danse. La suppression, honorable et lâche. Ou la trahison : j'ai déplacé la plaisanterie page quatorze, et la poire est devenue une andouille. L'auteur, consulté, m'a écrit que c'était inadmissible, et bien meilleur. Un lecteur scrupuleux m'a dénoncée depuis à l'éditeur. Il a raison sur la lettre. Seulement, lui, il n'a pas ri à la page douze, puisqu'il n'y avait plus rien ; il a ri à la quatorze, et il ne me l'a pas pardonné.",
+      "title": "La poire et l'andouille",
+      "passage_fr": "On traduit une plaisanterie comme on déménage un piano : tout le monde admire l'instrument, personne ne regarde l'escalier. Prenez le roman sur lequel je viens de m'arracher les cheveux. L'héroïne y fait, page douze, un jeu de mots sur une variété de poire, parfaitement intransportable. J'avais trois solutions. La note en bas de page, qui est à l'humour ce que l'autopsie est à la danse. La suppression, honorable et lâche. Ou la trahison : j'ai déplacé la plaisanterie page quatorze, et la poire est devenue une andouille. L'auteur, consulté, m'a écrit que c'était inadmissible, et bien meilleur. Un lecteur scrupuleux m'a dénoncée depuis à l'éditeur. Il a raison sur la lettre. Seulement, lui, il n'a pas ri à la page douze, puisqu'il n'y avait plus rien ; il a ri à la quatorze, et il ne me l'a pas pardonné.",
       "questions": [
         {
-          "prompt": "Quelle conception de la fidélité cette traductrice défend-elle ?",
+          "prompt": "Que pense l'auteur du roman de la solution choisie ?",
           "options": [
-            "Il faut suivre l'original mot à mot, même sans faire rire.",
-            "Il faut préserver l'effet, au prix d'un écart avec le texte.",
-            "Il faut expliquer au lecteur ce qui ne se traduit pas.",
-            "Il faut supprimer les passages qui résistent à la traduction."
+            "Il la condamne et l'admire en même temps.",
+            "Il la refuse au nom du respect de son texte.",
+            "Il la trouve trop éloignée de son humour.",
+            "Il l'accepte faute d'une meilleure idée."
           ],
-          "correct_answer": "Il faut préserver l'effet, au prix d'un écart avec le texte.",
-          "explanation": "Elle a changé et déplacé la plaisanterie pour que le lecteur rie quand même. Elle se moque de la note en bas de page et juge la suppression « lâche »."
+          "correct_answer": "Il la condamne et l'admire en même temps.",
+          "explanation": "Il écrit que c'est « inadmissible, et bien meilleur » : il proteste, mais il est séduit. Celui qui s'est plaint à l'éditeur est un lecteur."
         }
       ]
     },
     {
       "bank_id": "tcf-co-c2-005",
       "checked": false,
-      "title": "Un héritier embarrassé",
+      "title": "Le nom d'une rue",
       "passage_fr": "Mon arrière-grand-père a donné son nom à une rue, à un lycée et à une variété de rose. Il a aussi signé, en 1911, un rapport sur les ouvriers de ses filatures que je vous déconseille de lire à table. Quand la municipalité m'a consulté, chacun attendait de moi soit une défense, soit un reniement, et l'on m'avait même préparé les deux communiqués. J'ai déçu. Débaptiser la rue, c'est commode : on dévisse la plaque, et avec elle l'obligation d'expliquer. La garder telle quelle, c'est saluer sans avoir lu. J'ai demandé qu'on laisse le nom, et qu'on grave dessous trois lignes du rapport, choisies par le syndicat. Les roses, je le précise, ne sont pas en cause.",
       "questions": [
         {
-          "prompt": "Pourquoi l'orateur refuse-t-il que l'on change le nom de la rue ?",
+          "prompt": "Pourquoi l'orateur ne veut-il pas que la rue change de nom ?",
           "options": [
-            "Il pense qu'on supprimerait aussi l'occasion de dire la vérité.",
-            "Il craint les réactions du syndicat et des habitants.",
-            "Il souhaite défendre l'honneur de sa famille.",
-            "Il estime que les fautes de son ancêtre sont trop anciennes."
+            "Il craint que les habitants ne perdent leurs repères.",
+            "Il juge que l'on condamne trop vite les morts.",
+            "Il trouve que ce serait une façon de se taire.",
+            "Il pense que les bienfaits de son ancêtre l'emportent."
           ],
-          "correct_answer": "Il pense qu'on supprimerait aussi l'occasion de dire la vérité.",
+          "correct_answer": "Il trouve que ce serait une façon de se taire.",
           "explanation": "Enlever la plaque, c'est enlever « l'obligation d'expliquer ». Il ne défend pas son ancêtre, puisqu'il fait graver des lignes gênantes de son rapport."
         }
       ]
@@ -104,72 +104,72 @@
       "passage_fr": "Nos aïeux tenaient salon, nous tenons des positions. Je le constate sans aigreur, et d'abord sur moi-même : dans une discussion, j'écoute rarement l'autre, je guette la fin de sa phrase comme on guette une place de stationnement. La conversation, la vraie, suppose une chose presque scandaleuse aujourd'hui, à savoir que l'on puisse en sortir avec une idée que l'on n'avait pas en entrant, et que l'on ne sache plus très bien à qui elle appartient. Il ne s'agit pas d'être d'accord ; les gens d'accord n'ont rien à se dire, ils se récitent. Il s'agit de consentir à être dérangé. On me demande parfois quel est le secret des bons causeurs. Je n'en ai connu que trois ou quatre. À la réflexion, je serais bien en peine de citer un seul de leurs mots. Je me souviens seulement des miens.",
       "questions": [
         {
-          "prompt": "Que suggère l'oratrice à propos des bons causeurs qu'elle a connus ?",
+          "prompt": "Que sous-entend la dernière phrase de l'oratrice ?",
           "options": [
-            "Ils parlaient de sujets sans grande importance.",
-            "Ils préféraient réciter des phrases préparées.",
-            "Ils donnaient aux autres l'occasion d'être brillants.",
-            "Ils savaient imposer leurs idées avec douceur."
+            "Elle a perdu la mémoire de ces conversations.",
+            "Les bons causeurs l'ont empêchée de s'exprimer.",
+            "Les bons causeurs disaient souvent la même chose.",
+            "Elle parlait mieux en compagnie de ces personnes."
           ],
-          "correct_answer": "Ils donnaient aux autres l'occasion d'être brillants.",
-          "explanation": "Elle ne se rappelle aucun de leurs mots, « seulement les miens » : près d'eux, c'est elle qui parlait bien. Leur talent était donc d'écouter, et non de briller ou de convaincre."
+          "correct_answer": "Elle parlait mieux en compagnie de ces personnes.",
+          "explanation": "Elle ne se souvient que de ses propres mots : près d'eux, c'est elle qui était brillante. Leur secret était donc de donner la parole, pas de la prendre."
         }
       ]
     },
     {
       "bank_id": "tcf-co-c2-007",
       "checked": false,
-      "title": "Le progrès et les escaliers",
+      "title": "Quarante étages",
       "passage_fr": "On inaugurait hier, dans ma tour de quarante étages, des ascenseurs dits intelligents. Vous indiquez votre destination, un algorithme vous regroupe, vous montez plus vite. C'est vrai, je l'ai chronométré : on gagne vingt secondes. J'ai demandé à l'ingénieur ce que l'on perdait. Il a cru à une question sur l'électricité. Or, dans l'ancien ascenseur, bête comme ses pieds, on tombait sur la comptabilité, sur les cuisines, sur ce monsieur du trente-deuxième qui siffle des opéras. Dorénavant, chacun voyage avec son étage. Je ne vais pas verser une larme sur une cabine, rassurez-vous. J'observe seulement qu'à force d'écarter les détours, on écarte aussi ceux qu'on y croisait, et qu'aucun tableau de bord n'affiche jamais ce genre de perte, pour la bonne raison qu'il faudrait d'abord y avoir pensé.",
       "questions": [
         {
-          "prompt": "Que critique l'auteur de cette chronique ?",
+          "prompt": "Que perd-on, selon l'auteur, avec les nouveaux ascenseurs ?",
           "options": [
-            "Le manque de politesse des employés de la tour.",
-            "L'oubli de ce que l'efficacité fait disparaître.",
-            "La lenteur réelle d'un système annoncé comme rapide.",
-            "La consommation électrique des nouvelles machines."
+            "Le temps que l'on passe à attendre les autres.",
+            "Le hasard de certaines rencontres.",
+            "Un certain sentiment de sécurité.",
+            "La possibilité de changer d'avis en route."
           ],
-          "correct_answer": "L'oubli de ce que l'efficacité fait disparaître.",
-          "explanation": "On gagne vingt secondes, mais on ne rencontre plus les gens des autres étages, et personne ne mesure cette perte. Le gain de temps, lui, est réel : il l'a chronométré."
+          "correct_answer": "Le hasard de certaines rencontres.",
+          "explanation": "Avant, on « tombait sur » la comptabilité ou les cuisines ; maintenant, « chacun voyage avec son étage ». On gagne vingt secondes, et cela, il ne le nie pas."
         }
       ]
     },
     {
       "bank_id": "tcf-co-c2-008",
       "checked": false,
-      "title": "La leçon du luthier",
-      "passage_fr": "J'ai fait mon apprentissage à Mirecourt, chez un homme qui parlait peu et soupirait avec précision. La première année, il ne m'a laissé toucher à rien. La deuxième, il m'a confié une planche d'épicéa, en me priant de l'écouter. J'ai cru à de la poésie, ce dont je me défiais. J'ai tapoté, par politesse. « Alors ? » « Elle sonne bien », ai-je risqué. Il a repris la planche et l'a mise au feu, sans colère, comme on corrige une addition. Il m'a fallu quatre ans pour comprendre qu'elle ne valait rien, et dix de plus pour comprendre qu'il le savait en me la donnant. À présent, j'ai des apprentis. Je garde toujours au fond de l'atelier deux ou trois belles planches tout à fait médiocres. Elles me coûtent une fortune en réponses polies.",
+      "title": "À Mirecourt",
+      "passage_fr": "J'ai fait mon apprentissage à Mirecourt, chez un homme qui parlait peu et soupirait avec précision. La première année, il ne m'a laissé toucher à rien. La deuxième, il m'a confié une planche d'épicéa, en me priant de l'écouter. J'ai cru à de la poésie, ce dont je me défiais. J'ai tapoté, par politesse. « Alors ? » « Elle sonne bien », ai-je risqué. Il a repris la planche et l'a mise au feu, sans colère, comme on corrige une addition. Il m'a fallu quatre ans pour comprendre qu'elle ne valait rien, et dix de plus pour comprendre qu'il le savait en me la donnant. À présent, j'ai des apprentis. Je garde toujours au fond de l'atelier deux ou trois belles planches tout à fait médiocres. Elles me valent, chaque année, une belle collection de réponses polies.",
       "questions": [
         {
-          "prompt": "À quoi servent les planches médiocres que garde le luthier ?",
+          "prompt": "Pourquoi le maître a-t-il donné une mauvaise planche à son apprenti ?",
           "options": [
-            "À rappeler le souvenir douloureux de son maître.",
-            "À fabriquer des instruments bon marché pour les débutants.",
-            "À chauffer l'atelier pendant les mois d'hiver.",
-            "À vérifier si ses apprentis osent juger par eux-mêmes."
+            "Il voulait voir s'il oserait la critiquer.",
+            "Il voulait garder les meilleures pour lui.",
+            "Il ne s'était pas aperçu de son défaut.",
+            "Il souhaitait qu'il s'entraîne sans rien gâcher."
           ],
-          "correct_answer": "À vérifier si ses apprentis osent juger par eux-mêmes.",
-          "explanation": "Comme son maître, il donne une mauvaise planche pour voir si l'apprenti écoute vraiment. Les « réponses polies » sont celles des élèves qui disent, comme lui autrefois, qu'elle sonne bien."
+          "correct_answer": "Il voulait voir s'il oserait la critiquer.",
+          "explanation": "Le maître savait que la planche ne valait rien et attendait que l'apprenti le dise. L'homme fait maintenant la même chose avec ses apprentis et reçoit, lui aussi, des « réponses polies »."
         }
       ]
     },
     {
       "bank_id": "tcf-co-c2-009",
       "checked": false,
-      "title": "Une académicienne et les fautes",
+      "title": "La gendarme de la langue",
       "passage_fr": "On m'a surnommée la gendarme de la langue, ce qui flatte la gendarmerie. La vérité est que j'aime les fautes ; j'entends, les bonnes. Il y a la faute paresseuse, qui ne m'intéresse pas plus qu'une vitre sale. Et puis il y a celle de l'enfant qui dit « ils sontaient », et qui, ce faisant, prouve qu'il a compris tout le système, mieux que le système lui-même. La langue n'est au fond qu'une longue suite de fautes qui ont réussi. Dois-je pour autant approuver tout ce qui s'invente ? Point du tout. Mon rôle est de freiner, et un frein n'a jamais prétendu choisir la route. Je refuse donc chaque année une cinquantaine de mots avec la dernière énergie. Mes petites-filles les emploient à table. Je les trouve, ma foi, bien commodes.",
       "questions": [
         {
-          "prompt": "Comment cette femme conçoit-elle son rôle ?",
+          "prompt": "Que révèle la phrase sur ses petites-filles ?",
           "options": [
-            "Elle décide quels mots nouveaux méritent de s'imposer.",
-            "Elle encourage les enfants à parler sans se tromper.",
-            "Elle protège la langue contre toute transformation.",
-            "Elle ralentit une évolution qu'elle sait inévitable."
+            "Elle apprécie en privé ce qu'elle refuse en public.",
+            "Elle regrette de ne pas leur avoir transmis son savoir.",
+            "Elle s'inquiète de la pauvreté de leur langage.",
+            "Elle les encourage à inventer des mots nouveaux."
           ],
-          "correct_answer": "Elle ralentit une évolution qu'elle sait inévitable.",
-          "explanation": "Elle freine, mais « un frein n'a jamais prétendu choisir la route ». Elle sait que les fautes d'hier font la langue d'aujourd'hui, et elle trouve commodes les mots qu'elle a refusés."
+          "correct_answer": "Elle apprécie en privé ce qu'elle refuse en public.",
+          "explanation": "Ses petites-filles emploient les mots qu'elle a refusés, et elle les trouve « bien commodes ». Elle freine l'évolution, mais ne croit pas pouvoir l'arrêter."
         }
       ]
     }

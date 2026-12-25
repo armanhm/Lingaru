@@ -11,13 +11,13 @@
         {
           "prompt": "Pourquoi Fatou veut-elle changer son rendez-vous ?",
           "options": [
-            "Elle préfère un autre dentiste.",
-            "Elle n'a plus mal aux dents.",
-            "Elle est malade ce jour-là.",
+            "Elle doit garder ses enfants.",
+            "Elle part en voyage ce matin-là.",
+            "Elle est malade depuis lundi.",
             "Elle a une obligation au travail."
           ],
           "correct_answer": "Elle a une obligation au travail.",
-          "explanation": "Fatou a une réunion mardi matin : elle doit être au travail. Elle ne dit pas que ses dents vont mieux."
+          "explanation": "Fatou a une réunion mardi matin : elle doit être au travail. Elle ne parle ni de maladie ni d'enfants."
         }
       ]
     },
@@ -30,32 +30,32 @@
         {
           "prompt": "Que doivent faire les personnes qui veulent vendre des objets ?",
           "options": [
-            "Prendre une place quelques jours avant.",
-            "Venir le jour même avec 5 euros.",
-            "Donner une partie de leur argent à l'école.",
-            "Laisser leurs objets au gymnase."
+            "S'installer dans le gymnase.",
+            "Payer leur place le jour même.",
+            "Réserver une place à l'avance.",
+            "Montrer leurs objets à l'école."
           ],
-          "correct_answer": "Prendre une place quelques jours avant.",
-          "explanation": "Les vendeurs doivent réserver leur place avant le 10 avril. Venir seulement le jour même ne suffit pas."
+          "correct_answer": "Réserver une place à l'avance.",
+          "explanation": "Les vendeurs doivent réserver leur place avant le 10 avril. Tout le monde va au gymnase seulement s'il pleut."
         }
       ]
     },
     {
       "bank_id": "tcf-ce-a2-003",
       "checked": false,
-      "title": "Le potager des voisins",
+      "title": "Une idée pour la cour",
       "text_fr": "Bonjour à tous,\nDans notre immeuble, il y a une grande cour, mais personne ne l'utilise. J'ai une idée : nous pouvons y faire un petit potager ! Chacun plante ce qu'il aime, et nous partageons les légumes. J'ai déjà des outils et ma sœur, qui est jardinière, peut nous donner des conseils. Vous êtes intéressés ? Venez en parler chez moi, jeudi à 19 h, troisième étage à gauche.\nYoussef",
       "questions": [
         {
           "prompt": "Que propose Youssef à ses voisins ?",
           "options": [
-            "De prêter leurs outils de jardin.",
             "De cultiver des légumes ensemble.",
-            "D'acheter les légumes de sa sœur.",
-            "De nettoyer la cour chaque jeudi."
+            "De planter des fleurs et des arbres.",
+            "D'installer des jeux pour les enfants.",
+            "D'organiser un repas chaque jeudi."
           ],
           "correct_answer": "De cultiver des légumes ensemble.",
-          "explanation": "Youssef veut faire un potager dans la cour et partager les légumes. Jeudi est le jour de la réunion, pas du ménage."
+          "explanation": "Youssef veut faire un potager dans la cour et partager les légumes. Jeudi est le jour de la réunion, pas d'un repas."
         }
       ]
     },
@@ -68,13 +68,13 @@
         {
           "prompt": "Qu'est-ce que le client doit laisser au magasin ?",
           "options": [
-            "Son casque.",
-            "Six dollars.",
+            "Une somme d'argent.",
             "Un document officiel.",
-            "Une clé de voiture."
+            "Sa carte bancaire.",
+            "Son numéro de téléphone."
           ],
           "correct_answer": "Un document officiel.",
-          "explanation": "Le magasin garde la pièce d'identité jusqu'au retour du vélo. Les 6 dollars sont seulement pour les clients en retard."
+          "explanation": "Le magasin garde la pièce d'identité jusqu'au retour du vélo. Le client paie 6 dollars de plus seulement s'il est en retard."
         }
       ]
     },
@@ -138,7 +138,7 @@
     {
       "bank_id": "tcf-ce-a2-008",
       "checked": false,
-      "title": "Cherche garde d'enfants",
+      "title": "Petite annonce d'une famille",
       "text_fr": "Famille avec deux filles (4 et 7 ans) cherche une personne sérieuse pour aller les chercher à l'école le lundi et le jeudi à 16 h 30, leur donner le goûter et jouer avec elles jusqu'à 19 h. Pas de cuisine ni de ménage. Nous habitons à côté de l'école, une voiture n'est pas nécessaire. Vous parlez espagnol ? C'est un plus pour nous !",
       "questions": [
         {
@@ -146,8 +146,8 @@
           "options": [
             "Conduire deux enfants à l'école le matin.",
             "S'occuper de deux enfants après la classe.",
-            "Préparer les repas d'une famille.",
-            "Aider deux élèves à apprendre l'espagnol."
+            "Préparer le repas du soir pour une famille.",
+            "Donner des cours d'espagnol à deux filles."
           ],
           "correct_answer": "S'occuper de deux enfants après la classe.",
           "explanation": "La personne va chercher les filles à 16 h 30 et reste avec elles jusqu'à 19 h. Parler espagnol est un plus, mais ce n'est pas le travail."
@@ -163,9 +163,9 @@
         {
           "prompt": "Quel conseil donne-t-on aux visiteurs ?",
           "options": [
-            "D'apporter leur repas.",
-            "D'arriver avant 10 heures.",
-            "De payer le concert à l'avance.",
+            "De réserver une place pour le concert.",
+            "D'arriver tôt pour trouver une place de parking.",
+            "D'apporter leur propre repas.",
             "De ne pas venir en voiture."
           ],
           "correct_answer": "De ne pas venir en voiture.",
@@ -183,9 +183,9 @@
           "prompt": "Qu'est-ce que Madame Tran doit faire ?",
           "options": [
             "Donner de l'eau aux plantes.",
-            "Aller chercher du miel.",
-            "Nourrir le chat d'Adrien.",
-            "Donner la clé au frère d'Adrien."
+            "Laisser la clé chez le gardien.",
+            "Ouvrir la porte au frère d'Adrien.",
+            "Garder le chat d'Adrien."
           ],
           "correct_answer": "Donner de l'eau aux plantes.",
           "explanation": "Adrien demande de prendre le courrier et d'arroser les plantes. Le chat part ce soir chez son frère."
@@ -237,15 +237,15 @@
       "text_fr": "Vous aimez marcher ? Notre club propose une sortie chaque dimanche dans les Vosges. Le groupe facile fait 8 kilomètres, le groupe sportif en fait 20. Nous partons en car à 8 h devant la gare et nous rentrons vers 18 h. Prenez un pique-nique, de l'eau et de bonnes chaussures. La première sortie est offerte. Après, l'inscription coûte 60 euros pour l'année.",
       "questions": [
         {
-          "prompt": "Que peut faire une personne qui veut découvrir ce club ?",
+          "prompt": "Que propose le club aux personnes qui viennent pour la première fois ?",
           "options": [
-            "Marcher 20 kilomètres pour s'entraîner.",
-            "Rejoindre le groupe en montagne avec sa voiture.",
+            "Commencer par le groupe facile.",
             "Louer des chaussures de marche.",
-            "Participer une fois sans payer."
+            "Participer une fois sans payer.",
+            "Payer seulement le voyage en car."
           ],
           "correct_answer": "Participer une fois sans payer.",
-          "explanation": "« La première sortie est offerte » : on ne paie rien la première fois. Après, il faut payer 60 euros pour l'année."
+          "explanation": "« La première sortie est offerte » : on ne paie rien la première fois. Les nouveaux peuvent choisir leur groupe, facile ou sportif."
         }
       ]
     },
@@ -256,14 +256,14 @@
       "text_fr": "L'école de musique de Rimouski accueille les élèves dès 6 ans. Vous pouvez apprendre le piano, la guitare, le violon ou le chant. Les cours durent 45 minutes et ont lieu une fois par semaine. Vous n'avez pas d'instrument ? L'école peut vous en prêter un pendant la première année, sauf pour le piano. En juin, tous les élèves jouent devant leurs familles.",
       "questions": [
         {
-          "prompt": "Qu'est-ce que l'école offre aux débutants ?",
+          "prompt": "Que propose l'école aux nouveaux élèves ?",
           "options": [
-            "Des places pour un concert en ville.",
-            "Un piano pour s'entraîner chez eux.",
-            "Un instrument pour quelques mois.",
+            "Des places pour un concert.",
+            "Le prêt d'un instrument.",
+            "Un premier cours gratuit.",
             "Deux cours par semaine."
           ],
-          "correct_answer": "Un instrument pour quelques mois.",
+          "correct_answer": "Le prêt d'un instrument.",
           "explanation": "L'école prête un instrument pendant la première année. Mais cela ne marche pas pour le piano."
         }
       ]
@@ -271,16 +271,16 @@
     {
       "bank_id": "tcf-ce-a2-015",
       "checked": false,
-      "title": "Trop de courriels",
+      "title": "Un message au magasin",
       "text_fr": "Bonjour,\nJe reçois chaque jour trois ou quatre messages de votre magasin de sport. Je suis cliente chez vous depuis longtemps et j'aime bien vos produits, mais ces publicités m'énervent ! J'ai cliqué deux fois sur « Ne plus recevoir nos offres », et rien n'a changé. Merci d'enlever mon adresse de votre liste.\nSofia Marques",
       "questions": [
         {
           "prompt": "Pourquoi Sofia écrit-elle au magasin ?",
           "options": [
-            "Pour ne plus recevoir de publicité.",
-            "Pour donner sa nouvelle adresse.",
-            "Pour demander une offre spéciale.",
-            "Pour se plaindre d'un article de sport."
+            "Pour changer une commande.",
+            "Pour demander une réduction.",
+            "Pour se plaindre d'un article acheté.",
+            "Pour ne plus recevoir de publicité."
           ],
           "correct_answer": "Pour ne plus recevoir de publicité.",
           "explanation": "Sofia demande d'enlever son adresse de la liste des publicités. Elle aime bien les produits du magasin."
@@ -296,8 +296,8 @@
         {
           "prompt": "Qu'est-ce qui n'est pas compris dans le billet ?",
           "options": [
-            "La couverture.",
             "Le petit déjeuner.",
+            "La couverture.",
             "La bouteille d'eau.",
             "Le lit."
           ],
@@ -328,16 +328,16 @@
     {
       "bank_id": "tcf-ce-a2-018",
       "checked": false,
-      "title": "Mon père et la télévision",
-      "text_fr": "Mon père a 72 ans. Avant, il regardait la télévision tous les soirs. L'année dernière, elle est tombée en panne et il n'en a pas acheté une nouvelle. Au début, il s'ennuyait. Puis il a commencé à jouer aux cartes avec ses voisins. Maintenant, il a des amis dans tout l'immeuble et il dit qu'il dort mieux !",
+      "title": "Les soirées de mon père",
+      "text_fr": "Mon père a 72 ans. Avant, il regardait la télévision tous les soirs. L'année dernière, elle est tombée en panne et il n'en a pas acheté de nouvelle. Au début, il s'ennuyait. Puis il a commencé à jouer aux cartes avec ses voisins. Maintenant, il a des amis dans tout l'immeuble et il dit qu'il dort mieux !",
       "questions": [
         {
           "prompt": "Qu'est-ce qui a changé dans la vie du père ?",
           "options": [
-            "Il passe ses soirées tout seul.",
-            "Il a acheté une meilleure télévision.",
+            "Il sort moins souvent le soir.",
+            "Il a déménagé près de ses amis.",
             "Il voit plus de monde qu'avant.",
-            "Il a trouvé un nouveau logement."
+            "Il regarde plus de films qu'avant."
           ],
           "correct_answer": "Il voit plus de monde qu'avant.",
           "explanation": "Il joue aux cartes avec ses voisins et a maintenant beaucoup d'amis. Il s'ennuyait seulement au début."
@@ -351,15 +351,15 @@
       "text_fr": "STAGE DE THÉÂTRE POUR ADOLESCENTS (12 à 16 ans)\nDu 20 au 24 février, de 10 h à 16 h, au centre culturel de Pully\nJouer, improviser, créer des costumes : aucune expérience n'est demandée. Le vendredi soir, les jeunes montrent leur travail aux parents. Prix : 120 francs, repas de midi compris. Il reste six places. Inscriptions au bureau du centre, avec un parent.",
       "questions": [
         {
-          "prompt": "Que se passe-t-il à la fin du stage ?",
+          "prompt": "Que faut-il faire pour s'inscrire à ce stage ?",
           "options": [
-            "Les meilleurs acteurs reçoivent un prix.",
-            "Les jeunes jouent devant leurs familles.",
-            "Les parents aident à faire les costumes.",
-            "Les jeunes partagent un repas au centre."
+            "Se présenter au centre avec un adulte.",
+            "Payer la moitié du prix à l'avance.",
+            "Envoyer un courriel au professeur.",
+            "Jouer une petite scène devant le groupe."
           ],
-          "correct_answer": "Les jeunes jouent devant leurs familles.",
-          "explanation": "Le vendredi soir, les jeunes montrent leur travail aux parents. Le repas de midi, lui, a lieu chaque jour."
+          "correct_answer": "Se présenter au centre avec un adulte.",
+          "explanation": "Les inscriptions se font « au bureau du centre, avec un parent ». Aucune expérience n'est demandée, donc il n'y a pas de scène à jouer."
         }
       ]
     },
@@ -372,8 +372,8 @@
         {
           "prompt": "Qu'est-ce qui est vrai pour ce canapé ?",
           "options": [
-            "Il ne coûte rien.",
             "On peut le prendre en octobre.",
+            "Il ne coûte rien.",
             "Il est presque neuf.",
             "On l'apporte chez vous."
           ],
@@ -391,13 +391,13 @@
         {
           "prompt": "Quel est le but de ce message ?",
           "options": [
-            "Demander de nettoyer la salle de repos.",
-            "Rappeler qu'il faut boire beaucoup d'eau.",
-            "Vendre des gourdes aux employés.",
+            "Demander de l'argent pour acheter des gourdes.",
+            "Inviter les employés à boire plus d'eau.",
+            "Expliquer une panne des fontaines d'eau.",
             "Annoncer un changement pour réduire les déchets."
           ],
           "correct_answer": "Annoncer un changement pour réduire les déchets.",
-          "explanation": "Karim annonce la fin des bouteilles en plastique, parce que l'entreprise en jette trop. Les gourdes sont offertes, elles ne sont pas à vendre."
+          "explanation": "Karim annonce la fin des bouteilles en plastique, parce que l'entreprise en jette trop. Les gourdes sont offertes : il ne demande pas d'argent."
         }
       ]
     },
@@ -405,18 +405,18 @@
       "bank_id": "tcf-ce-a2-022",
       "checked": false,
       "title": "Visite au musée",
-      "text_fr": "Samedi, j'ai visité le musée de la Mer avec mon neveu. Je pensais qu'il allait s'ennuyer, parce qu'il n'aime pas beaucoup les musées. Mais il a adoré ! On peut toucher des coquillages, écouter les baleines et entrer dans un vrai bateau. Nous sommes restés quatre heures. Mon neveu veut déjà y revenir avec sa classe.",
+      "text_fr": "Samedi, j'ai visité le musée de la Mer avec mon neveu. Je pensais qu'il allait s'ennuyer, parce qu'il n'aime pas beaucoup les musées. Mais il a adoré ! On peut toucher des coquillages, écouter les baleines et entrer dans un vrai bateau. Nous sommes restés quatre heures. Mon neveu veut déjà y retourner avec sa classe.",
       "questions": [
         {
           "prompt": "Qu'est-ce qui a surpris l'auteur ?",
           "options": [
             "Le plaisir de l'enfant.",
-            "Le nombre de visiteurs.",
-            "Le prix de la visite.",
-            "La taille des baleines."
+            "La visite trop courte.",
+            "L'ennui de l'enfant.",
+            "Le petit nombre de visiteurs."
           ],
           "correct_answer": "Le plaisir de l'enfant.",
-          "explanation": "L'auteur pensait que son neveu allait s'ennuyer, mais il a adoré. On écoute les baleines au musée, mais on ne parle pas de leur taille."
+          "explanation": "L'auteur pensait que son neveu allait s'ennuyer, mais il a adoré. La visite n'était pas courte : ils sont restés quatre heures."
         }
       ]
     },
@@ -427,15 +427,15 @@
       "text_fr": "SALADE D'ORANGES À LA CANNELLE\nPrenez quatre oranges. Enlevez la peau et coupez les fruits en tranches fines. Mettez les tranches dans un grand plat. Ajoutez une cuillère de miel, un peu de cannelle et quelques feuilles de menthe. Laissez le plat deux heures au réfrigérateur. Servez bien frais, avec des petits gâteaux secs et du thé.",
       "questions": [
         {
-          "prompt": "Que faut-il faire juste avant de servir ?",
+          "prompt": "Quelle est la dernière étape avant de servir ?",
           "options": [
-            "Préparer des gâteaux au miel.",
-            "Faire cuire les oranges.",
-            "Laisser refroidir la salade.",
-            "Couper les fruits en morceaux."
+            "Couper les oranges en tranches.",
+            "Mettre la salade au frais.",
+            "Préparer le thé à la menthe.",
+            "Ajouter le miel et la cannelle."
           ],
-          "correct_answer": "Laisser refroidir la salade.",
-          "explanation": "Le plat reste deux heures au réfrigérateur, puis on le sert. On coupe les fruits au début de la recette, et rien ne cuit."
+          "correct_answer": "Mettre la salade au frais.",
+          "explanation": "Le plat reste deux heures au réfrigérateur, puis on le sert. On ajoute le miel et la cannelle avant cette étape."
         }
       ]
     },
@@ -448,13 +448,13 @@
         {
           "prompt": "Pourquoi Clara préfère-t-elle maintenant le vélo ?",
           "options": [
-            "Sa voiture ne marchait plus.",
+            "Elle voulait faire plus de sport.",
+            "Elle dépense beaucoup moins d'argent.",
             "Elle arrive plus vite au travail.",
-            "Elle veut faire du sport avec Binta.",
-            "Le tramway est trop cher pour elle."
+            "Elle pense à la santé de la planète."
           ],
           "correct_answer": "Elle arrive plus vite au travail.",
-          "explanation": "Avec le vélo, Clara met 25 minutes et non 40. Binta a prêté le vélo, mais le texte ne parle pas de sport."
+          "explanation": "Avec le vélo, Clara met 25 minutes et non 40. Le texte ne parle ni d'argent ni de sport."
         }
       ]
     }

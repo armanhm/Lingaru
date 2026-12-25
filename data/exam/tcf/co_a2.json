@@ -5,7 +5,7 @@
     {
       "bank_id": "tcf-co-a2-001",
       "checked": false,
-      "title": "Un colis chez le voisin",
+      "title": "Un message du livreur",
       "passage_fr": "Bonjour Monsieur Garnier, c'est le livreur. Je suis devant chez vous, mais personne ne répond. Votre colis est trop grand pour la boîte aux lettres, alors je l'ai laissé chez votre voisine du premier étage, Madame Silva. Elle est là jusqu'à 18 heures. Bonne journée !",
       "questions": [
         {
@@ -24,19 +24,19 @@
     {
       "bank_id": "tcf-co-a2-002",
       "checked": false,
-      "title": "Visite du château",
+      "title": "Avant la visite",
       "passage_fr": "Bienvenue au château de Montfleur ! La visite dure une heure et demie. Nous allons d'abord voir la cuisine et les grands salons, puis nous finirons par le jardin. Vous pouvez prendre des photos dehors, mais pas à l'intérieur, s'il vous plaît. Laissez vos sacs à l'entrée. Vous me suivez ?",
       "questions": [
         {
-          "prompt": "Où les visiteurs peuvent-ils prendre des photos ?",
+          "prompt": "Que doivent faire les visiteurs avant de commencer ?",
           "options": [
-            "Dans la cuisine.",
-            "Dans le jardin.",
-            "Dans les grands salons.",
-            "À l'entrée, près des sacs."
+            "Déposer leurs affaires.",
+            "Éteindre leur téléphone.",
+            "Prendre une photo du groupe.",
+            "Aller voir le jardin."
           ],
-          "correct_answer": "Dans le jardin.",
-          "explanation": "Les photos sont permises dehors, donc dans le jardin. La cuisine et les salons sont à l'intérieur."
+          "correct_answer": "Déposer leurs affaires.",
+          "explanation": "Le guide dit : « Laissez vos sacs à l'entrée. » Le jardin, c'est à la fin de la visite."
         }
       ]
     },
@@ -68,13 +68,13 @@
         {
           "prompt": "Quel est le problème avec ce téléphone ?",
           "options": [
-            "Il ne donne pas de son.",
-            "Il ne s'allume plus.",
-            "Il n'envoie pas les messages.",
-            "Il a été perdu par le fils."
+            "La sonnerie est trop faible.",
+            "On n'entend pas la personne qui appelle.",
+            "On ne peut pas envoyer de messages.",
+            "Il s'éteint pendant les appels."
           ],
-          "correct_answer": "Il ne donne pas de son.",
-          "explanation": "La personne n'entend rien quand quelqu'un l'appelle. Le téléphone s'allume et les messages partent bien."
+          "correct_answer": "On n'entend pas la personne qui appelle.",
+          "explanation": "Quand quelqu'un appelle, la cliente n'entend rien du tout. Le téléphone s'allume et les messages partent bien."
         }
       ]
     },
@@ -108,10 +108,10 @@
           "options": [
             "Des boissons et du pain.",
             "Un gâteau et du fromage.",
-            "Une salade et du fromage.",
+            "Du fromage et une salade.",
             "Du pain et une salade."
           ],
-          "correct_answer": "Une salade et du fromage.",
+          "correct_answer": "Du fromage et une salade.",
           "explanation": "Inès dit qu'il manque seulement une salade et du fromage. Elle a déjà le pain, et Karim apporte le gâteau."
         }
       ]
@@ -142,15 +142,15 @@
       "passage_fr": "Hier, c'était mon premier jour à l'hôpital. J'étais très stressée et j'ai mal dormi. Le matin, je me suis perdue deux fois dans les couloirs ! Heureusement, une collègue, Awa, m'a tout expliqué et nous avons déjeuné ensemble. Le soir, j'étais fatiguée, mais vraiment contente.",
       "questions": [
         {
-          "prompt": "Comment s'est passée cette journée ?",
+          "prompt": "Que s'est-il passé le matin ?",
           "options": [
-            "Mieux que prévu, grâce à une collègue.",
-            "Bien, mais elle a déjeuné toute seule.",
-            "Très mal, du début à la fin.",
-            "Sans aucun problème le matin."
+            "Elle n'a pas trouvé son chemin.",
+            "Elle est arrivée en retard.",
+            "Elle a aidé une nouvelle collègue.",
+            "Elle a oublié son déjeuner."
           ],
-          "correct_answer": "Mieux que prévu, grâce à une collègue.",
-          "explanation": "Elle était stressée et s'est perdue, mais Awa l'a aidée, et elle a fini la journée contente. Elle a déjeuné avec Awa."
+          "correct_answer": "Elle n'a pas trouvé son chemin.",
+          "explanation": "Le matin, elle s'est perdue deux fois dans les couloirs. C'est Awa qui l'a aidée, et non le contraire."
         }
       ]
     },
@@ -163,10 +163,10 @@
         {
           "prompt": "Que conseille la radio aux personnes qui veulent voir la course ?",
           "options": [
-            "D'arriver après 13 heures.",
+            "De regarder la course à la télévision.",
             "De laisser leur voiture à la maison.",
-            "De regarder la course chez eux.",
-            "D'acheter leur billet d'autobus avant."
+            "D'arriver avant 7 heures.",
+            "De rester chez elles à cause du vent."
           ],
           "correct_answer": "De laisser leur voiture à la maison.",
           "explanation": "Des rues sont fermées aux voitures : il faut venir à pied ou en autobus. L'autobus est gratuit, donc il n'y a pas de billet à acheter."
@@ -214,7 +214,7 @@
     {
       "bank_id": "tcf-co-a2-012",
       "checked": false,
-      "title": "Le bus scolaire",
+      "title": "Un message de l'école",
       "passage_fr": "Bonjour, c'est un message de l'école Les Érables. À cause de la neige, les bus ne roulent pas demain matin. L'école reste ouverte et la cantine aussi. Si vous ne pouvez pas amener votre enfant, envoyez un message à la secrétaire avant 8 heures 30. Merci et soyez prudents sur la route.",
       "questions": [
         {
@@ -239,13 +239,13 @@
         {
           "prompt": "Pourquoi cette personne veut-elle un ascenseur ?",
           "options": [
-            "Elle rentre tard le soir.",
+            "Elle s'est blessée à la jambe.",
+            "Elle va bientôt avoir un bébé.",
             "Elle a beaucoup de meubles.",
-            "L'appartement est trop cher sans ascenseur.",
             "Sa mère a du mal à marcher."
           ],
           "correct_answer": "Sa mère a du mal à marcher.",
-          "explanation": "Sa mère vit avec elle et marche difficilement. Le prix lui convient, ce n'est donc pas un problème d'argent."
+          "explanation": "Sa mère vit avec elle et marche difficilement. Ce n'est donc pas elle qui a un problème de santé."
         }
       ]
     },
@@ -309,7 +309,7 @@
     {
       "bank_id": "tcf-co-a2-017",
       "checked": false,
-      "title": "Bricolage au téléphone",
+      "title": "Un service au téléphone",
       "passage_fr": "Bonjour, vous êtes bien au service client Maison Facile. Pour suivre une commande, tapez 1. Pour un problème avec un meuble livré, tapez 2. Pour les horaires de nos magasins, tapez 3. Pour parler à un conseiller, restez en ligne. L'attente est d'environ douze minutes.",
       "questions": [
         {
@@ -351,15 +351,15 @@
       "passage_fr": "Bonjour à tous, je suis Diego, votre professeur d'espagnol. Dans ce cours, on parle beaucoup et on écrit peu. Vous allez faire des erreurs, et c'est normal ! Chaque semaine, vous allez préparer une petite conversation avec un partenaire. Il n'y a pas d'examen à la fin, seulement une fête avec un repas.",
       "questions": [
         {
-          "prompt": "Qu'est-ce qui est important dans le cours de Diego ?",
+          "prompt": "Que se passe-t-il à la fin du cours de Diego ?",
           "options": [
-            "S'entraîner à l'oral.",
-            "Réussir un examen.",
-            "Apprendre à cuisiner.",
-            "Écrire sans fautes."
+            "On passe un examen écrit.",
+            "On prépare une conversation.",
+            "On mange ensemble.",
+            "On reçoit un diplôme."
           ],
-          "correct_answer": "S'entraîner à l'oral.",
-          "explanation": "Dans ce cours, on parle beaucoup et on prépare des conversations. Il n'y a pas d'examen, et les erreurs sont normales."
+          "correct_answer": "On mange ensemble.",
+          "explanation": "Diego annonce « une fête avec un repas » et pas d'examen. Les conversations, on les prépare chaque semaine."
         }
       ]
     },
@@ -370,15 +370,15 @@
       "passage_fr": "Voilà vos médicaments. Le sirop, c'est trois fois par jour, après les repas. Les comprimés, un seul le soir, avant de dormir, parce qu'ils donnent sommeil. Ne conduisez pas après ! Si vous toussez encore dans cinq jours, retournez voir votre médecin.",
       "questions": [
         {
-          "prompt": "Pourquoi faut-il prendre les comprimés le soir ?",
+          "prompt": "Quand faut-il prendre le sirop ?",
           "options": [
-            "Ils sont mauvais avec un repas.",
-            "Ils empêchent de tousser la nuit.",
-            "Ils donnent envie de dormir.",
-            "Ils ont un goût désagréable."
+            "Après avoir mangé.",
+            "Avant de se coucher.",
+            "Le matin seulement.",
+            "Quand on tousse beaucoup."
           ],
-          "correct_answer": "Ils donnent envie de dormir.",
-          "explanation": "La pharmacienne dit que les comprimés « donnent sommeil ». C'est le sirop qu'il faut prendre après les repas."
+          "correct_answer": "Après avoir mangé.",
+          "explanation": "Le sirop se prend trois fois par jour, après les repas. Ce sont les comprimés que l'on prend avant de dormir."
         }
       ]
     },
@@ -424,18 +424,18 @@
       "bank_id": "tcf-co-a2-023",
       "checked": false,
       "title": "Au guichet du musée",
-      "passage_fr": "Bonjour, deux adultes et un enfant ? Pour les adultes, c'est 12 euros chacun. Pour votre fille, c'est gratuit, elle a moins de 12 ans. Si vous revenez ce soir après 17 heures, tout le monde paie moitié prix. Mais attention, une partie du musée ferme à 18 heures.",
+      "passage_fr": "Bonjour, deux adultes et un enfant ? Pour les adultes, c'est 12 euros chacun. Pour votre fille, c'est gratuit, elle a moins de 12 ans. Si vous revenez ce soir après 17 heures, les adultes paient moitié prix. Mais attention, une partie du musée ferme à 18 heures.",
       "questions": [
         {
           "prompt": "Pourquoi peut-on préférer venir après 17 heures ?",
           "options": [
-            "Les enfants entrent sans payer.",
-            "Il y a moins de visiteurs.",
+            "On peut rester plus longtemps.",
+            "L'enfant reçoit un cadeau.",
             "L'entrée coûte moins cher.",
-            "Tout le musée est encore ouvert."
+            "Il y a une visite avec un guide."
           ],
           "correct_answer": "L'entrée coûte moins cher.",
-          "explanation": "Après 17 heures, on paie la moitié du prix. Pour l'enfant, c'est gratuit toute la journée."
+          "explanation": "Après 17 heures, les adultes paient la moitié du prix. Mais une partie du musée ferme à 18 heures : on a donc moins de temps."
         }
       ]
     },
@@ -448,12 +448,12 @@
         {
           "prompt": "Qu'est-ce que Thomas demande ?",
           "options": [
-            "De changer de chaussures.",
-            "De garder son bébé.",
-            "De parler moins fort.",
-            "De baisser la musique."
+            "De faire moins de bruit en marchant.",
+            "De baisser la musique le soir.",
+            "De ne plus recevoir d'amis la nuit.",
+            "De parler moins fort dans l'escalier."
           ],
-          "correct_answer": "De changer de chaussures.",
+          "correct_answer": "De faire moins de bruit en marchant.",
           "explanation": "Thomas voudrait que son voisin mette des chaussons, car il entend ses pas. La musique, dit-il, « ce n'est pas grave »."
         }
       ]

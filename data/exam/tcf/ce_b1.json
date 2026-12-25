@@ -11,12 +11,12 @@
         {
           "prompt": "Que dit l'auteur des habitants qui étaient contre le projet ?",
           "options": [
-            "Ils refusent encore d'y participer.",
-            "Ils ont changé d'avis avec le temps.",
-            "Ils ont obtenu un nouveau parking.",
-            "Ils ont fini par déménager."
+            "Ils trouvent que la ruelle est devenue trop bruyante.",
+            "Ils ont obtenu des places de parking ailleurs.",
+            "Ils prennent maintenant soin des plantes.",
+            "Ils acceptent le projet, mais n'y participent pas."
           ],
-          "correct_answer": "Ils ont changé d'avis avec le temps.",
+          "correct_answer": "Ils prennent maintenant soin des plantes.",
           "explanation": "Les personnes qui avaient peur de perdre leur place sont souvent celles qui arrosent les plantes aujourd'hui. Elles participent donc au projet."
         }
       ]
@@ -24,19 +24,19 @@
     {
       "bank_id": "tcf-ce-b1-002",
       "checked": false,
-      "title": "Un échange de services",
+      "title": "L'association Coup de pouce",
       "text_fr": "Vous savez réparer un robinet, mais vous détestez repasser ? L'association Coup de pouce est faite pour vous. Son principe est simple : on n'y échange pas d'argent, mais du temps. Une heure de bricolage vaut une heure de cours de guitare ou de garde d'enfants. Chaque membre possède un petit carnet où l'on note les heures données et les heures reçues. Pour s'inscrire, il suffit de venir à une réunion d'accueil, le premier mardi du mois. On vous demandera de proposer au moins un service. Si vous pensez ne rien savoir faire, rassurez-vous : faire les courses d'un voisin ou lui tenir compagnie compte aussi !",
       "questions": [
         {
           "prompt": "Comment fonctionne cette association ?",
           "options": [
-            "Seuls les bricoleurs peuvent s'y inscrire.",
-            "Les services difficiles rapportent plus d'heures.",
-            "Tous les services ont la même valeur.",
-            "Les membres paient une petite somme par heure."
+            "Une petite somme est demandée pour chaque service.",
+            "Une heure donnée vaut toujours une heure reçue.",
+            "Deux membres échangent toujours directement entre eux.",
+            "Un service difficile donne droit à plus d'heures."
           ],
-          "correct_answer": "Tous les services ont la même valeur.",
-          "explanation": "Une heure de bricolage vaut une heure de guitare ou de garde d'enfants : c'est le temps qui compte. Il n'y a pas d'argent entre les membres."
+          "correct_answer": "Une heure donnée vaut toujours une heure reçue.",
+          "explanation": "Une heure de bricolage vaut une heure de guitare ou de garde d'enfants : c'est le temps qui compte, même si le service est difficile. On n'y échange pas d'argent."
         }
       ]
     },
@@ -49,12 +49,12 @@
         {
           "prompt": "De quoi Claire se plaint-elle ?",
           "options": [
-            "Du prix trop élevé de l'inscription.",
-            "Des horaires des cours du soir.",
-            "Du manque de patience du professeur.",
-            "Du trop grand nombre d'élèves."
+            "D'un groupe plus grand que prévu.",
+            "D'une erreur dans le prix du cours.",
+            "D'un cours annulé sans explication.",
+            "D'un professeur souvent absent."
           ],
-          "correct_answer": "Du trop grand nombre d'élèves.",
+          "correct_answer": "D'un groupe plus grand que prévu.",
           "explanation": "L'école annonçait douze élèves, mais ils étaient vingt-deux. Claire est contente du professeur, qu'elle trouve patient."
         }
       ]
@@ -62,19 +62,19 @@
     {
       "bank_id": "tcf-ce-b1-004",
       "checked": false,
-      "title": "Le retour des consignes",
+      "title": "Des bouteilles qui reviennent",
       "text_fr": "Dans plusieurs magasins de la région de Nantes, les clients peuvent de nouveau rapporter leurs bouteilles en verre vides. Pour chaque bouteille, ils reçoivent vingt centimes. Les bouteilles sont ensuite lavées dans une usine à quinze kilomètres de là, puis remplies à nouveau. « Beaucoup de personnes âgées nous disent que cela leur rappelle leur enfance », raconte la responsable du projet. Le système plaît, mais il a une limite : les bouteilles doivent toutes avoir la même forme, et certains producteurs ne veulent pas abandonner leur modèle. Le projet cherche donc à les convaincre avant de s'étendre à d'autres villes.",
       "questions": [
         {
           "prompt": "Quelle difficulté le projet rencontre-t-il ?",
           "options": [
-            "Des producteurs tiennent à leurs propres bouteilles.",
-            "L'usine de lavage est trop loin des magasins.",
-            "Les personnes âgées trouvent le système compliqué.",
-            "Les clients oublient de rapporter leurs bouteilles."
+            "Peu de clients pensent à rapporter leurs bouteilles.",
+            "Les magasins manquent de place pour les bouteilles.",
+            "Le lavage des bouteilles coûte trop cher.",
+            "Des producteurs tiennent à leurs propres bouteilles."
           ],
           "correct_answer": "Des producteurs tiennent à leurs propres bouteilles.",
-          "explanation": "Certains producteurs ne veulent pas changer la forme de leurs bouteilles. Les personnes âgées, elles, aiment ce système, et l'usine est assez proche."
+          "explanation": "Certains producteurs ne veulent pas changer la forme de leurs bouteilles. Les clients, eux, aiment ce système."
         }
       ]
     },
@@ -87,13 +87,13 @@
         {
           "prompt": "Pourquoi l'auteur a-t-il nagé pendant sa préparation ?",
           "options": [
-            "La pluie l'empêchait de courir dehors.",
-            "Son voisin préférait la natation.",
+            "Il pouvait progresser plus vite de cette façon.",
+            "Il voulait préparer aussi une course dans l'eau.",
             "Il devait se remettre d'une blessure.",
-            "Il voulait participer à une autre course."
+            "Il s'entraînait ainsi avec son voisin."
           ],
           "correct_answer": "Il devait se remettre d'une blessure.",
-          "explanation": "Il s'est blessé au genou et son médecin lui a conseillé de nager avant de recourir. Il a plu seulement le jour de la course."
+          "explanation": "Il s'est blessé au genou et son médecin lui a conseillé de nager avant de recourir. Avec son voisin, il courait."
         }
       ]
     },
@@ -106,13 +106,13 @@
         {
           "prompt": "Quelle personne a le plus de chances d'obtenir ce travail ?",
           "options": [
-            "Une sportive bavarde qui parle bien allemand.",
-            "Un comédien qui a du mal à monter les escaliers.",
-            "Un géologue timide qui parle seulement français.",
-            "Une étudiante libre uniquement en juillet."
+            "Un étudiant en géologie, à l'aise à l'oral, qui parle seulement français.",
+            "Une étudiante bilingue et sportive, libre seulement en juillet.",
+            "Un ancien guide, bilingue, qui a du mal à monter les escaliers.",
+            "Une vendeuse sportive, sans formation, qui parle bien allemand."
           ],
-          "correct_answer": "Une sportive bavarde qui parle bien allemand.",
-          "explanation": "Il faut être à l'aise devant un public, parler une langue étrangère et être en bonne forme. Les connaissances en géologie ne sont pas demandées."
+          "correct_answer": "Une vendeuse sportive, sans formation, qui parle bien allemand.",
+          "explanation": "Il faut parler une langue étrangère, être en forme et être libre tout l'été, du 15 juin au 15 septembre. Aucune connaissance en géologie n'est exigée : l'équipe forme les guides."
         }
       ]
     },
@@ -125,10 +125,10 @@
         {
           "prompt": "Comment l'université veut-elle réduire l'attente ?",
           "options": [
-            "En servant seulement les étudiants boursiers.",
-            "En augmentant un peu le prix du repas.",
-            "En engageant de nouveaux employés.",
-            "En ouvrant la cantine plus longtemps."
+            "En ouvrant la cantine plus longtemps.",
+            "En réservant certains horaires aux étudiants boursiers.",
+            "En ouvrant une deuxième salle à l'université.",
+            "En engageant du personnel pour le service de midi."
           ],
           "correct_answer": "En ouvrant la cantine plus longtemps.",
           "explanation": "La cantine ouvre maintenant une demi-heure plus tôt. Le texte dit qu'aucune embauche n'est prévue, et le prix ne change pas."
@@ -144,10 +144,10 @@
         {
           "prompt": "Que doit faire Monsieur Kaboré s'il est absent jeudi ?",
           "options": [
-            "Laisser sa clé à la gardienne.",
+            "Choisir une autre date avec le technicien.",
             "Donner une autorisation par écrit.",
-            "Payer d'abord la réparation.",
-            "Appeler lui-même le technicien."
+            "Prévenir la gardienne par téléphone.",
+            "Laisser sa clé à la gardienne."
           ],
           "correct_answer": "Donner une autorisation par écrit.",
           "explanation": "La propriétaire a besoin de l'accord écrit de son locataire pour que la gardienne ouvre. C'est elle qui a appelé le technicien et qui paiera."
@@ -157,19 +157,19 @@
     {
       "bank_id": "tcf-ce-b1-009",
       "checked": false,
-      "title": "Le musée sans étiquettes",
+      "title": "Un hiver au musée d'Arville",
       "text_fr": "Dans la grande salle, aucun tableau n'a d'étiquette : ni titre, ni date, ni nom d'artiste. Ce choix du musée d'Arville a surpris les visiteurs pendant tout l'hiver. « Les gens passent souvent plus de temps à lire qu'à regarder », explique la directrice, Ingrid Solberg. « Nous voulions renverser cette habitude. » Les curieux pouvaient tout de même trouver les informations dans un livret remis à la sortie. Certains visiteurs se sont sentis perdus, mais la plupart sont restés deux fois plus longtemps que d'habitude devant les œuvres. Au printemps, le musée remettra les étiquettes, plus petites et placées un peu plus loin.",
       "questions": [
         {
           "prompt": "Quel était l'objectif du musée ?",
           "options": [
-            "Faire acheter davantage de livrets à la sortie.",
-            "Permettre à plus de monde d'entrer dans la salle.",
-            "Protéger l'identité des artistes exposés.",
-            "Pousser les visiteurs à mieux observer les tableaux."
+            "Surprendre un public plus jeune.",
+            "Obtenir que les visiteurs regardent davantage.",
+            "Encourager la visite avec un guide.",
+            "Rendre les salles plus belles et plus claires."
           ],
-          "correct_answer": "Pousser les visiteurs à mieux observer les tableaux.",
-          "explanation": "La directrice trouve que les gens lisent trop et ne regardent pas assez. Le livret était remis à la sortie seulement pour les curieux."
+          "correct_answer": "Obtenir que les visiteurs regardent davantage.",
+          "explanation": "La directrice trouve que les gens lisent trop et ne regardent pas assez. Les visiteurs ont été surpris, mais ce n'était pas le but."
         }
       ]
     },
@@ -182,13 +182,13 @@
         {
           "prompt": "Pourquoi l'auteur continue-t-il à écrire des lettres ?",
           "options": [
-            "Une lettre demande du soin et se conserve.",
-            "Ses petits-enfants le lui ont demandé.",
-            "Une lettre arrive plus sûrement qu'un message.",
-            "Il ne sait pas utiliser un téléphone."
+            "Il se méfie des messages électroniques.",
+            "Son amie n'a pas de téléphone.",
+            "Il aime prendre le temps de choisir ses mots.",
+            "Il veut donner l'exemple à ses petits-enfants."
           ],
-          "correct_answer": "Une lettre demande du soin et se conserve.",
-          "explanation": "L'auteur prend le temps de choisir ses mots, et son amie garde ses lettres pour les relire. Il dit qu'il sait très bien utiliser un téléphone."
+          "correct_answer": "Il aime prendre le temps de choisir ses mots.",
+          "explanation": "Pour écrire, l'auteur s'assoit, réfléchit et choisit ses mots. Il répond aussi aux messages sur son téléphone : il ne s'en méfie donc pas."
         }
       ]
     },
@@ -201,12 +201,12 @@
         {
           "prompt": "Qu'est-ce qui a surpris Coumba Sarr ?",
           "options": [
-            "Le mauvais état des routes.",
-            "L'intérêt des femmes pour les livres.",
-            "Le nombre d'oiseaux dans les îles.",
-            "Le manque de bénévoles dans les villages."
+            "La fatigue des bénévoles.",
+            "Le succès des romans auprès des élèves.",
+            "Le nombre de villages sans école.",
+            "L'intérêt des mères pour les livres."
           ],
-          "correct_answer": "L'intérêt des femmes pour les livres.",
+          "correct_answer": "L'intérêt des mères pour les livres.",
           "explanation": "Elle pensait surtout aux élèves, mais les mères montent souvent les premières. C'est pourquoi elle a ajouté des livres pour adultes."
         }
       ]
@@ -220,32 +220,32 @@
         {
           "prompt": "Quelle est la position de l'auteur ?",
           "options": [
-            "Il aimerait venir avec ses deux chats.",
-            "Il trouve que la règle actuelle est parfaite.",
-            "Il accepterait les chiens de temps en temps.",
-            "Il veut interdire complètement les chiens au bureau."
+            "Il accepterait cette présence une fois par mois.",
+            "Il demande que les chiens restent dans une seule pièce.",
+            "Il souhaite que chaque équipe décide elle-même.",
+            "Il trouve que les avantages l'emportent sur les problèmes."
           ],
-          "correct_answer": "Il accepterait les chiens de temps en temps.",
-          "explanation": "L'auteur propose un jour par mois avec les chiens, mais pas tous les jours. Il ne demande donc pas une interdiction complète."
+          "correct_answer": "Il accepterait cette présence une fois par mois.",
+          "explanation": "L'auteur propose un jour par mois avec les chiens, mais pas tous les jours. Il reconnaît que les pauses sont plus joyeuses, mais pour lui, « c'est trop »."
         }
       ]
     },
     {
       "bank_id": "tcf-ce-b1-013",
       "checked": false,
-      "title": "Le marché de nuit",
+      "title": "Un marché à La Réunion",
       "text_fr": "Pour la troisième année, une petite ville du sud de La Réunion organise un marché de nuit pendant les vacances d'été austral. De 18 h à minuit, une centaine de vendeurs proposent des fruits, des épices, des bijoux et des plats à emporter. L'idée est née d'un constat simple : en janvier, la chaleur est telle que les habitants évitent de sortir l'après-midi. Les commerçants, qui craignaient d'abord de travailler tard, en redemandent. Cette année, la municipalité ajoute un service de bus gratuits et interdit les sacs en plastique. Les artisans qui souhaitent un emplacement peuvent encore s'inscrire jusqu'à vendredi.",
       "questions": [
         {
           "prompt": "Pourquoi ce marché a-t-il lieu la nuit ?",
           "options": [
-            "Les bus ne sont gratuits que le soir.",
+            "Les touristes préfèrent sortir après le dîner.",
             "Il fait trop chaud pendant la journée.",
-            "Les touristes arrivent en fin de journée.",
-            "Les vendeurs ont un autre travail en journée."
+            "La place est occupée par les bus en journée.",
+            "Les producteurs travaillent aux champs pendant la journée."
           ],
           "correct_answer": "Il fait trop chaud pendant la journée.",
-          "explanation": "En janvier, à La Réunion, la chaleur empêche les gens de sortir l'après-midi. Les bus gratuits sont une nouveauté, pas la raison du marché de nuit."
+          "explanation": "En janvier, à La Réunion, la chaleur empêche les gens de sortir l'après-midi. Le texte ne parle pas des goûts des touristes."
         }
       ]
     },
@@ -258,32 +258,32 @@
         {
           "prompt": "Que conseille l'auteur aux candidats ?",
           "options": [
-            "De parler de situations qu'ils ont vécues.",
-            "D'éviter de poser des questions au recruteur.",
-            "D'apprendre leurs réponses par cœur.",
-            "De cacher les moments difficiles de leur parcours."
+            "De montrer surtout leurs réussites.",
+            "De bien s'informer sur l'entreprise avant de venir.",
+            "De répéter leur présentation avec un proche.",
+            "De raconter aussi un moment où ils ont échoué."
           ],
-          "correct_answer": "De parler de situations qu'ils ont vécues.",
-          "explanation": "L'auteur conseille de préparer trois exemples de son expérience, même un échec. Réciter un texte appris par cœur est justement l'erreur à éviter."
+          "correct_answer": "De raconter aussi un moment où ils ont échoué.",
+          "explanation": "L'auteur conseille de préparer un succès, un échec et un problème résolu en équipe. Il ne faut donc pas parler seulement de ses réussites."
         }
       ]
     },
     {
       "bank_id": "tcf-ce-b1-015",
       "checked": false,
-      "title": "Une panne utile",
+      "title": "Sept heures sans courant",
       "text_fr": "Mardi dernier, une panne de courant a touché tout notre quartier de Charleroi pendant sept heures. Plus de lumière, plus d'internet, plus d'ascenseur. J'étais furieuse, car je devais envoyer un rapport urgent. Puis on a frappé à ma porte : c'était le voisin du dessous, avec des bougies. Un autre a apporté un réchaud à gaz, et nous avons fini à dix dans l'escalier, à partager une soupe. J'habite ici depuis quatre ans et je n'avais jamais parlé à la moitié d'entre eux. Mon rapport est parti le lendemain, et mon chef n'a rien remarqué.",
       "questions": [
         {
-          "prompt": "Comment les sentiments de l'auteure ont-ils changé ?",
+          "prompt": "Que s'est-il passé pendant la panne ?",
           "options": [
-            "Sa peur du noir est devenue plus forte.",
-            "Sa tristesse a duré jusqu'au lendemain.",
-            "Sa colère a laissé place au plaisir.",
-            "Sa joie s'est transformée en inquiétude."
+            "L'auteure a dîné avec des voisins peu connus d'elle.",
+            "L'auteure est restée bloquée dans l'ascenseur.",
+            "L'auteure a fini son travail à la bougie.",
+            "Le chef de l'auteure s'est fâché contre elle."
           ],
-          "correct_answer": "Sa colère a laissé place au plaisir.",
-          "explanation": "Au début, elle est furieuse à cause de son rapport. Ensuite, elle passe une bonne soirée avec ses voisins autour d'une soupe."
+          "correct_answer": "L'auteure a dîné avec des voisins peu connus d'elle.",
+          "explanation": "Les voisins ont partagé une soupe dans l'escalier, et l'auteure n'avait jamais parlé à la moitié d'entre eux. Son rapport est parti seulement le lendemain, et son chef n'a rien remarqué."
         }
       ]
     },
@@ -296,13 +296,13 @@
         {
           "prompt": "De quoi le magasin a-t-il besoin ?",
           "options": [
-            "D'un local plus grand.",
-            "D'outils en meilleur état à vendre.",
-            "De nouveaux abonnés.",
-            "D'une personne pour l'entretien des objets."
+            "D'un local plus grand pour ranger les objets.",
+            "D'habitants prêts à donner leurs outils.",
+            "D'une personne pour remettre les objets en état.",
+            "D'argent pour acheter de nouveaux appareils."
           ],
-          "correct_answer": "D'une personne pour l'entretien des objets.",
-          "explanation": "Le magasin cherche un bricoleur bénévole pour réparer les objets abîmés. Trouver des clients n'est pas un problème, et on n'y vend rien."
+          "correct_answer": "D'une personne pour remettre les objets en état.",
+          "explanation": "Le magasin cherche un bricoleur bénévole pour réparer les objets abîmés. Il ne demande ni argent ni outils."
         }
       ]
     },
@@ -310,18 +310,18 @@
       "bank_id": "tcf-ce-b1-017",
       "checked": false,
       "title": "La sieste à l'école",
-      "text_fr": "Dans une école primaire de Genève, les élèves de dix ans font maintenant une pause de quinze minutes après le repas. Lumières baissées, tête posée sur les bras, ils peuvent dormir, rêver ou écouter une musique douce. L'enseignant, Matteo Keller, a proposé ce temps calme après avoir remarqué que ses élèves n'écoutaient plus en début d'après-midi. « Je perdais une demi-heure à demander le silence. Maintenant, j'en perds quinze à le leur offrir », plaisante-t-il. Des parents craignaient que leurs enfants ne dorment moins bien le soir. Après trois mois, aucun n'a signalé ce problème, et deux autres classes veulent essayer.",
+      "text_fr": "Dans une école primaire de Genève, les élèves de dix ans font maintenant une pause de quinze minutes après le repas. Lumières baissées, tête posée sur les bras, ils peuvent dormir, rêver ou écouter une musique douce. L'enseignant, Matteo Keller, a proposé ce temps calme après avoir remarqué que ses élèves n'écoutaient plus en début d'après-midi. « Je perdais trente minutes à demander le silence. Maintenant, j'en perds quinze à le leur offrir », plaisante-t-il. Des parents craignaient que leurs enfants ne dorment moins bien le soir. Après trois mois, aucun n'a signalé ce problème, et deux autres classes veulent essayer.",
       "questions": [
         {
           "prompt": "Pourquoi l'enseignant a-t-il créé cette pause ?",
           "options": [
-            "Les élèves dormaient déjà pendant les cours.",
+            "L'école voulait raccourcir la pause du repas.",
             "Les élèves manquaient d'attention après le repas.",
-            "Les parents trouvaient leurs enfants fatigués le soir.",
-            "Une autre classe avait déjà réussi l'expérience."
+            "Des parents trouvaient leurs enfants trop fatigués.",
+            "Les élèves dormaient mal pendant la nuit."
           ],
           "correct_answer": "Les élèves manquaient d'attention après le repas.",
-          "explanation": "L'enseignant avait remarqué que ses élèves n'écoutaient plus en début d'après-midi. Les autres classes veulent essayer après lui, pas avant."
+          "explanation": "L'enseignant avait remarqué que ses élèves n'écoutaient plus en début d'après-midi. Les parents, eux, craignaient que cette pause ne gêne le sommeil du soir."
         }
       ]
     },
@@ -334,10 +334,10 @@
         {
           "prompt": "Que reproche le client à cet hôtel ?",
           "options": [
-            "Un accueil peu chaleureux.",
-            "Un petit déjeuner trop simple.",
+            "Une chambre moins belle que sur les photos.",
+            "Un petit déjeuner servi trop tôt.",
             "Une mauvaise isolation.",
-            "Des photos trompeuses."
+            "Un personnel trop peu nombreux."
           ],
           "correct_answer": "Une mauvaise isolation.",
           "explanation": "On entend la télévision du voisin à travers les murs : l'hôtel est mal isolé du bruit. La vue est encore plus belle que sur les photos."
@@ -347,15 +347,15 @@
     {
       "bank_id": "tcf-ce-b1-019",
       "checked": false,
-      "title": "Apprendre à dire non",
+      "title": "Une règle simple",
       "text_fr": "Pendant longtemps, j'ai accepté toutes les demandes : garder les enfants de ma sœur, aider un collègue à finir son travail, organiser la fête du club. J'étais épuisée, mais je me sentais utile. Un jour, une amie m'a demandé : « Et toi, qui t'aide ? » Je n'ai pas su répondre. Depuis, j'applique une règle simple : je ne réponds jamais tout de suite. Je dis que je vais réfléchir, et je donne ma réponse le lendemain. Dans la moitié des cas, c'est non. À ma grande surprise, personne ne s'est fâché. Et quand je dis oui, je le fais avec plaisir.",
       "questions": [
         {
           "prompt": "Quelle méthode l'auteure utilise-t-elle maintenant ?",
           "options": [
-            "Elle aide seulement sa famille.",
-            "Elle demande conseil à une amie.",
-            "Elle refuse toutes les demandes.",
+            "Elle explique franchement qu'elle est fatiguée.",
+            "Elle propose une autre personne à sa place.",
+            "Elle accepte seulement les demandes de sa famille.",
             "Elle prend du temps avant de répondre."
           ],
           "correct_answer": "Elle prend du temps avant de répondre.",
@@ -366,16 +366,16 @@
     {
       "bank_id": "tcf-ce-b1-020",
       "checked": false,
-      "title": "Les abeilles de l'opéra",
+      "title": "Les abeilles du théâtre",
       "text_fr": "On trouve des ruches sur les toits de nombreuses villes. À Valmont, elles sont installées depuis avril sur le théâtre municipal. L'apicultrice, Leïla Mansouri, y monte chaque semaine par une petite échelle. Selon elle, les abeilles se portent souvent mieux ici que dans certaines campagnes, où l'on cultive une seule plante sur de grandes surfaces. En ville, elles trouvent des fleurs variées du printemps à l'automne, dans les parcs et sur les balcons. Leïla met pourtant en garde les amateurs : « Une ruche demande des connaissances et du temps. Si vous voulez aider les abeilles, plantez d'abord des fleurs. »",
       "questions": [
         {
           "prompt": "Quel conseil Leïla donne-t-elle aux habitants ?",
           "options": [
             "De commencer par fleurir leurs balcons ou jardins.",
-            "De ne pas s'approcher des parcs en été.",
-            "D'installer une ruche sur leur toit.",
-            "D'aller voir les abeilles à la campagne."
+            "De demander aux agriculteurs de changer leurs cultures.",
+            "De suivre une formation avant d'installer une ruche.",
+            "D'acheter le miel des apicultrices de la ville."
           ],
           "correct_answer": "De commencer par fleurir leurs balcons ou jardins.",
           "explanation": "Leïla dit : « plantez d'abord des fleurs. » Elle prévient les amateurs qu'une ruche demande du temps et des connaissances."
@@ -391,13 +391,13 @@
         {
           "prompt": "Dans quel cas un jardinier peut-il perdre sa parcelle ?",
           "options": [
-            "S'il est malade et prévient le bureau.",
-            "S'il donne ses légumes à ses voisins.",
-            "S'il ne s'en occupe plus sans le dire.",
-            "S'il prend de l'eau de pluie en été."
+            "S'il offre une partie de ses récoltes à des amis.",
+            "S'il laisse sa parcelle sans soin et ne dit rien.",
+            "S'il oublie une fois de nettoyer les outils communs.",
+            "S'il s'absente pendant deux mois et prévient le bureau."
           ],
-          "correct_answer": "S'il ne s'en occupe plus sans le dire.",
-          "explanation": "Une parcelle abandonnée plus de deux mois est donnée à quelqu'un d'autre. Un jardinier malade qui prévient est seulement remplacé pour un temps."
+          "correct_answer": "S'il laisse sa parcelle sans soin et ne dit rien.",
+          "explanation": "Une parcelle abandonnée plus de deux mois est donnée à quelqu'un d'autre. En cas d'absence, un jardinier qui prévient est seulement remplacé pour un temps."
         }
       ]
     },
@@ -408,34 +408,34 @@
       "text_fr": "On imagine souvent que je passe mes journées dans les livres. En réalité, je traduis surtout des modes d'emploi : des machines à laver, des lits pour enfants, des tondeuses. Ce n'est pas très poétique, mais une erreur peut être dangereuse. Un jour, j'ai téléphoné au fabricant parce qu'une phrase me semblait bizarre. Résultat : le texte d'origine était faux, et il a été corrigé dans huit langues ! Ce travail m'a appris à lire lentement. Le soir, je traduis des poèmes roumains, pour moi. Personne ne les publiera, sans doute, mais ce sont mes vraies récréations.",
       "questions": [
         {
-          "prompt": "Que montre l'histoire de l'appel au fabricant ?",
+          "prompt": "Pourquoi l'auteure a-t-elle téléphoné au fabricant ?",
           "options": [
-            "Les fabricants refusent d'écouter les traducteurs.",
-            "Le métier exige beaucoup d'attention.",
-            "Les modes d'emploi sont rarement traduits.",
-            "La traductrice avait mal compris une phrase."
+            "Elle avait un doute sur le texte à traduire.",
+            "Elle avait besoin de plus de temps pour finir.",
+            "Elle ne connaissait pas un mot technique.",
+            "Elle voulait signaler un appareil dangereux."
           ],
-          "correct_answer": "Le métier exige beaucoup d'attention.",
-          "explanation": "Grâce à sa lecture attentive, elle a trouvé une erreur dans le texte d'origine. Ce n'est pas elle qui s'était trompée."
+          "correct_answer": "Elle avait un doute sur le texte à traduire.",
+          "explanation": "Une phrase lui semblait bizarre, et le texte d'origine était vraiment faux. Le problème était dans le texte, pas dans l'appareil."
         }
       ]
     },
     {
       "bank_id": "tcf-ce-b1-023",
       "checked": false,
-      "title": "Des cours pour réparer son vélo",
+      "title": "Le samedi au garage municipal",
       "text_fr": "Le samedi matin, le garage municipal de Louvain se transforme en école. Des mécaniciens à la retraite y apprennent aux habitants à changer une roue, à régler des freins ou à remplacer une chaîne. « On ne répare pas à leur place », précise Bart, soixante-sept ans. « On leur montre une fois, puis ils essaient. » Les pièces sont vendues à prix coûtant et les outils sont prêtés sur place. En un an, plus de six cents vélos sont repartis en bon état. Beaucoup de participants reviennent ensuite sans vélo à réparer : ils ont pris goût à l'ambiance et viennent aider à leur tour.",
       "questions": [
         {
           "prompt": "Quel est le principe de cet atelier ?",
           "options": [
-            "Les retraités réparent gratuitement les vélos.",
-            "Les outils sont vendus à un prix très bas.",
-            "Les vieux vélos sont échangés contre des neufs.",
-            "Les participants font eux-mêmes les réparations."
+            "Des mécaniciens réparent les vélos à petit prix.",
+            "Des habitants vendent les vélos qu'ils ont réparés.",
+            "Des retraités apprennent un nouveau métier.",
+            "Des habitants réparent leur vélo avec de l'aide."
           ],
-          "correct_answer": "Les participants font eux-mêmes les réparations.",
-          "explanation": "Les mécaniciens montrent une fois, puis les habitants essaient. Ce sont les pièces qui sont vendues ; les outils sont seulement prêtés."
+          "correct_answer": "Des habitants réparent leur vélo avec de l'aide.",
+          "explanation": "Les mécaniciens montrent une fois, puis les habitants essaient. « On ne répare pas à leur place », dit Bart."
         }
       ]
     },
@@ -448,12 +448,12 @@
         {
           "prompt": "Pourquoi l'auteure a-t-elle appris à conduire ?",
           "options": [
-            "Elle s'est installée loin des magasins.",
-            "Sa fille n'avait pas le temps de l'accompagner.",
-            "Son mari ne voulait plus prendre le volant.",
-            "Elle en avait besoin pour son nouveau travail."
+            "Son mari n'avait pas le permis.",
+            "Sa fille l'a encouragée à essayer.",
+            "Son nouveau domicile est loin des magasins.",
+            "Son nouveau travail était loin de chez elle."
           ],
-          "correct_answer": "Elle s'est installée loin des magasins.",
+          "correct_answer": "Son nouveau domicile est loin des magasins.",
           "explanation": "Le couple est parti en Ardèche, où le supermarché est à 18 kilomètres. C'est le mari qui a trouvé un nouveau poste, pas elle."
         }
       ]
@@ -468,8 +468,8 @@
           "prompt": "Que doit faire une personne qui veut venir le 12 septembre ?",
           "options": [
             "Garder le billet qu'elle a déjà.",
-            "Confirmer sa présence avant le 31 août.",
-            "Choisir une place dans la nouvelle salle.",
+            "Confirmer sa venue avant le 31 août.",
+            "Demander une place dans la nouvelle salle.",
             "Échanger son billet sur le site."
           ],
           "correct_answer": "Garder le billet qu'elle a déjà.",
@@ -480,38 +480,38 @@
     {
       "bank_id": "tcf-ce-b1-026",
       "checked": false,
-      "title": "Les jeunes et la radio",
+      "title": "Une émission au lycée",
       "text_fr": "On dit souvent que les jeunes n'écoutent plus la radio. C'est vrai si l'on parle du poste de la cuisine, allumé à heure fixe. Mais au lycée de Tournai, une vingtaine d'élèves préparent chaque semaine leur propre émission. Ils choisissent les sujets, mènent les interviews et s'occupent du son. L'émission s'écoute ensuite sur internet, quand on veut. « Ma grand-mère n'en rate pas une », sourit Yanis, seize ans. Leur professeure de français y voit surtout un avantage : pour être compris à l'oral, il faut écrire des phrases claires. Même les élèves les plus timides ont fini par prendre le micro.",
       "questions": [
         {
           "prompt": "Quelle idée le texte défend-il ?",
           "options": [
-            "La radio est surtout utile aux élèves timides.",
-            "Les grands-parents n'aiment pas la radio sur internet.",
-            "La radio attire encore les jeunes, sous une autre forme.",
-            "Les jeunes ont abandonné la radio pour toujours."
+            "La radio attire surtout les personnes âgées.",
+            "L'école devrait mieux former les futurs journalistes.",
+            "Les élèves timides évitent ce genre d'activité.",
+            "Les jeunes n'ont pas abandonné la radio."
           ],
-          "correct_answer": "La radio attire encore les jeunes, sous une autre forme.",
-          "explanation": "Les lycéens préparent une émission que l'on écoute sur internet, quand on veut. La grand-mère de Yanis, elle aussi, écoute toutes les émissions."
+          "correct_answer": "Les jeunes n'ont pas abandonné la radio.",
+          "explanation": "Les lycéens préparent une émission que l'on écoute sur internet, quand on veut. Même les élèves timides ont pris le micro."
         }
       ]
     },
     {
       "bank_id": "tcf-ce-b1-027",
       "checked": false,
-      "title": "Un voyage sans avion",
-      "text_fr": "Pour rejoindre notre fils à Lisbonne, nous avons décidé de ne pas prendre l'avion. Depuis Strasbourg, il nous a fallu trois jours : quatre trains, un car et deux nuits à l'hôtel. Évidemment, c'est long, et cela nous a coûté presque deux fois plus cher. Mais nous avons découvert Bordeaux sous le soleil et rencontré, dans le car, un couple de musiciens avec qui nous sommes restés en contact. Le voyage a commencé dès la gare de départ, pas à l'arrivée. Au retour, faute de temps, nous avons pris l'avion. En deux heures et demie, nous étions rentrés, et nous n'avions rien à raconter.",
+      "title": "De Strasbourg à Lisbonne",
+      "text_fr": "Pour rejoindre notre fils à Lisbonne, nous avons décidé de ne pas prendre l'avion. Depuis Strasbourg, il nous a fallu trois jours : quatre trains, un car et deux nuits à l'hôtel. Évidemment, c'est long, et cela nous a coûté presque deux fois plus cher. Mais nous avons découvert Bordeaux sous le soleil et rencontré, dans le car, un couple de musiciens avec qui nous sommes restés en contact. Le voyage a commencé dès la gare de départ, pas à l'arrivée. Au retour, faute de temps, nous avons pris l'avion. En trois heures, nous étions rentrés, et nous n'avions rien à raconter.",
       "questions": [
         {
           "prompt": "Que pense l'auteur du voyage en train et en car ?",
           "options": [
-            "Il est agréable, mais ils ne veulent plus le refaire.",
-            "Il est moins cher, mais trop fatigant.",
-            "Il est réservé aux gens qui ont peur de l'avion.",
-            "Il est plus long, mais plus riche en souvenirs."
+            "Il était agréable, mais les correspondances étaient difficiles.",
+            "Il était cher, mais il leur laisse des souvenirs.",
+            "Il était bon pour la planète, mais trop long.",
+            "Il était plus économique, mais très fatigant."
           ],
-          "correct_answer": "Il est plus long, mais plus riche en souvenirs.",
-          "explanation": "Le voyage a pris trois jours, mais il leur a offert des découvertes et des rencontres. Il a coûté plus cher que l'avion, et non moins cher."
+          "correct_answer": "Il était cher, mais il leur laisse des souvenirs.",
+          "explanation": "Le voyage a coûté presque deux fois plus cher que l'avion, mais il a été riche en rencontres. Après l'avion, au contraire, ils n'avaient « rien à raconter »."
         }
       ]
     },
@@ -522,34 +522,34 @@
       "text_fr": "Bonjour à toutes et à tous,\nIl y a un mois, nous avons placé une boîte à idées à l'entrée de l'atelier. Vous avez été 47 à y participer, merci ! L'idée la plus demandée était de commencer le travail plus tôt en été, pour éviter la chaleur. Nous l'acceptons : de juin à août, la journée commencera à 6 h et finira à 14 h. Vous avez aussi demandé une salle de sport. Ce projet est trop coûteux cette année, mais nous allons négocier des tarifs réduits avec le club voisin. Enfin, à la personne qui propose de supprimer les lundis : nous y réfléchissons encore !\nLa direction",
       "questions": [
         {
-          "prompt": "Quel est le ton de la dernière phrase ?",
+          "prompt": "Que fait la direction dans la dernière phrase ?",
           "options": [
-            "Elle donne un ordre.",
-            "Elle fait une plaisanterie.",
-            "Elle présente des excuses.",
-            "Elle exprime de la colère."
+            "Elle critique une personne qui travaille peu.",
+            "Elle promet d'étudier une demande importante.",
+            "Elle répond avec humour à une idée peu sérieuse.",
+            "Elle regrette de devoir refuser une demande."
           ],
-          "correct_answer": "Elle fait une plaisanterie.",
-          "explanation": "Supprimer les lundis n'est pas une demande sérieuse, et la direction répond avec humour. Elle ne se fâche pas et ne s'excuse pas."
+          "correct_answer": "Elle répond avec humour à une idée peu sérieuse.",
+          "explanation": "Supprimer les lundis n'est pas une demande sérieuse, et la direction répond en plaisantant. Elle n'étudie pas vraiment cette idée et ne se fâche pas."
         }
       ]
     },
     {
       "bank_id": "tcf-ce-b1-029",
       "checked": false,
-      "title": "Le retour au village",
+      "title": "L'épicerie de Saint-Aubert",
       "text_fr": "Quand Baptiste a repris l'épicerie de Saint-Aubert, tout le monde lui a dit qu'il était fou. Le village compte à peine quatre cents habitants, et les deux commerçants précédents avaient abandonné. Baptiste a donc fait autrement. Dans son épicerie, on peut aussi boire un café, envoyer un colis, faire réparer une montre ou emprunter un livre. Le mercredi, une coiffeuse s'installe au fond du magasin. « Si je ne vendais que des pâtes et du savon, je fermerais demain », dit-il. Après deux ans, il ne gagne pas une fortune, mais il a engagé une employée, et les habitants ont retrouvé un endroit pour se parler.",
       "questions": [
         {
           "prompt": "Comment Baptiste a-t-il réussi ?",
           "options": [
-            "En vendant ses produits moins cher qu'ailleurs.",
-            "En proposant de nombreux services différents.",
-            "En suivant les conseils des anciens commerçants.",
-            "En ouvrant un deuxième magasin dans la région."
+            "En vendant surtout des produits de la région.",
+            "En baissant ses prix pour attirer les villages voisins.",
+            "En ajoutant d'autres activités à son commerce.",
+            "En livrant les courses à domicile."
           ],
-          "correct_answer": "En proposant de nombreux services différents.",
-          "explanation": "On trouve dans son épicerie un café, des colis, des livres et même une coiffeuse. Les anciens commerçants, eux, avaient échoué."
+          "correct_answer": "En ajoutant d'autres activités à son commerce.",
+          "explanation": "On trouve dans son épicerie un café, des colis, des livres et même une coiffeuse. Le texte ne parle ni de prix bas ni de livraison."
         }
       ]
     },
@@ -562,13 +562,13 @@
         {
           "prompt": "Pourquoi les parents de l'auteur parlaient-ils français à leurs enfants ?",
           "options": [
-            "Ils croyaient les aider dans leurs études.",
-            "Ils avaient oublié leur langue d'origine.",
-            "Leurs enfants refusaient d'apprendre le vietnamien.",
-            "La grand-mère préférait parler français."
+            "Ils craignaient des difficultés à l'école.",
+            "Ils voulaient eux-mêmes progresser en français.",
+            "Ils parlaient chacun un vietnamien différent.",
+            "Ils pensaient que leurs enfants l'apprendraient plus tard."
           ],
-          "correct_answer": "Ils croyaient les aider dans leurs études.",
-          "explanation": "Ils pensaient que le vietnamien gênerait leurs enfants à l'école. Rien ne dit que les enfants refusaient de l'apprendre."
+          "correct_answer": "Ils craignaient des difficultés à l'école.",
+          "explanation": "Ils pensaient que leur langue gênerait leurs enfants à l'école. C'est l'auteur, devenu père, qui apprend le vietnamien plus tard."
         }
       ]
     }

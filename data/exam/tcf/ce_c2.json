@@ -5,29 +5,29 @@
     {
       "bank_id": "tcf-ce-c2-001",
       "checked": false,
-      "title": "De la modestie considérée comme une ruse",
+      "title": "Les gens modestes",
       "text_fr": "On ne se méfie jamais assez des gens modestes. Je ne parle pas des timides, que leur embarras suffit à disculper, ni de ces êtres rares qui, sincèrement, ne pensent pas à eux ; je parle des professionnels de l'effacement, de ceux qui ne prennent la parole que pour s'excuser de la prendre, et qui commencent leurs phrases par « je ne suis pas spécialiste, mais » avec la gourmandise du chat qui feint de regarder ailleurs.\nLa vantardise, au moins, joue cartes sur table. Le fanfaron réclame notre admiration comme un commerçant réclame son dû ; libre à nous de refuser la marchandise. Le faux modeste, lui, nous extorque un démenti. « Oh, ce n'est qu'un petit texte », soupire-t-il en nous tendant quatre cents pages, et nous voilà sommés de protester, de renchérir, de payer enfin en éloges une créance que nous n'avions jamais contractée. Refuse-t-on de jouer le jeu ? Acquiesce-t-on, par malice ou par distraction : « En effet, c'est assez mince » ? On voit alors, l'espace d'une seconde, passer dans son regard une lueur qui n'a rien de contrit.\nDira-t-on que je noircis le tableau, qu'il entre dans ces manières plus de politesse que de calcul ? J'y consens volontiers, d'autant que la politesse n'est, à tout prendre, qu'un calcul que l'on a cessé de remarquer. Qu'on ne se méprenne pas, d'ailleurs, sur l'autorité de ces lignes : je ne suis pas spécialiste, mais il me semble avoir, sur la question, quelques années de pratique.",
       "questions": [
         {
           "prompt": "Pourquoi l'auteur juge-t-il le vantard préférable au faux modeste ?",
           "options": [
-            "Il souffre davantage du regard que l'on porte sur lui.",
-            "Il demande ouvertement ce que l'autre obtient par contrainte.",
-            "Son talent est en général plus facile à vérifier.",
-            "Il se corrige dès qu'on lui refuse des compliments."
+            "Il finit toujours par reconnaître ses limites.",
+            "Il nous laisse libres de ne pas l'admirer.",
+            "Il amuse son public au lieu de l'ennuyer.",
+            "Il croit sincèrement à ce qu'il affirme."
           ],
-          "correct_answer": "Il demande ouvertement ce que l'autre obtient par contrainte.",
-          "explanation": "Le vantard « joue cartes sur table » et l'on peut refuser de l'admirer. Le faux modeste, lui, nous oblige à le contredire, donc à le féliciter."
+          "correct_answer": "Il nous laisse libres de ne pas l'admirer.",
+          "explanation": "Le vantard réclame notre admiration, mais « libre à nous de refuser ». Le faux modeste, lui, nous oblige à le contredire, donc à le féliciter."
         },
         {
           "prompt": "Quel est l'effet de la dernière phrase du texte ?",
           "options": [
-            "L'auteur retire ses accusations par crainte d'avoir blessé.",
-            "L'auteur reconnaît que son sujet exigeait un véritable expert.",
-            "L'auteur invite les lecteurs à devenir plus modestes que lui.",
-            "L'auteur s'avoue coupable du défaut qu'il vient de décrire."
+            "L'auteur se distingue de ceux dont il s'est moqué.",
+            "L'auteur nuance un jugement qu'il trouve trop dur.",
+            "L'auteur rappelle qu'il a étudié la question de près.",
+            "L'auteur se range lui-même parmi les faux modestes."
           ],
-          "correct_answer": "L'auteur s'avoue coupable du défaut qu'il vient de décrire.",
+          "correct_answer": "L'auteur se range lui-même parmi les faux modestes.",
           "explanation": "Il reprend la formule « je ne suis pas spécialiste, mais », dont il s'est moqué au début, et parle de ses « années de pratique ». C'est de l'autodérision, et non un vrai recul."
         }
       ]
@@ -35,29 +35,29 @@
     {
       "bank_id": "tcf-ce-c2-002",
       "checked": false,
-      "title": "L'archive et l'oubli",
+      "title": "Le métier d'archiviste",
       "text_fr": "Que notre époque conserve tout, cela se dit, se répète et finit par passer pour une description, quand ce n'est qu'une angoisse. Nous n'avons jamais autant enregistré, c'est entendu ; mais enregistrer n'est pas transmettre, et la disquette muette au fond d'un tiroir témoigne assez de ce qu'un parchemin mal rangé vaut mieux, parfois, qu'un fichier impeccablement classé que nulle machine ne sait plus ouvrir.\nL'archiviste le sait, dont le métier, contrairement à la légende, consiste moins à garder qu'à détruire. Sur cent mètres de dossiers versés par une administration, elle en retiendra cinq, peut-être dix. Ce tri passe volontiers pour un sacrilège aux yeux du profane, qui voudrait que l'on sauvât tout, au cas où. Mais au cas où quoi ? Une mémoire qui n'écarterait rien ne serait pas une mémoire plus riche : elle serait le double inutile du monde, aussi vaste, aussi confus que lui, et il faudrait une seconde vie pour consulter le relevé de la première.\nReste que choisir, c'est exercer un pouvoir, et que ce pouvoir a longtemps eu ses distractions. Les registres des propriétaires ont été gardés, les plaintes des locataires, beaucoup moins ; on connaît le prix des étoffes et guère le nom des tisserandes. L'honneur de la profession n'est donc pas de prétendre à une neutralité qui n'existe pas, mais de laisser, à côté de ce qu'elle garde, la trace de ce qu'elle élimine et des raisons qu'elle en a eues : afin que ceux qui viendront puissent, à défaut de réparer nos oublis, du moins en dresser la carte.",
       "questions": [
         {
           "prompt": "Quelle idée reçue l'auteur combat-il dans le deuxième paragraphe ?",
           "options": [
-            "Une bonne mémoire serait une mémoire qui garde tout.",
-            "Les archives administratives seraient sans intérêt.",
-            "Les documents anciens résisteraient mieux que les fichiers.",
-            "Le tri des dossiers serait confié à des personnes incompétentes."
+            "Un document ancien vaudrait plus qu'un document récent.",
+            "Une archive bien rangée serait toujours facile à lire.",
+            "Il faudrait tout garder par précaution.",
+            "Un bon archiviste n'aurait pas d'opinion personnelle."
           ],
-          "correct_answer": "Une bonne mémoire serait une mémoire qui garde tout.",
-          "explanation": "Le profane voudrait tout sauver ; l'auteur répond qu'une mémoire sans tri serait aussi confuse que le monde. La fragilité des fichiers est traitée avant, et l'auteur ne la conteste pas."
+          "correct_answer": "Il faudrait tout garder par précaution.",
+          "explanation": "Le profane voudrait tout sauver, « au cas où » ; l'auteur répond qu'une mémoire sans tri serait aussi confuse que le monde. La question de la neutralité vient seulement dans le paragraphe suivant."
         },
         {
           "prompt": "Que demande l'auteur aux archivistes ?",
           "options": [
-            "De reconstituer les documents que l'on a détruits autrefois.",
-            "De donner la priorité aux papiers des propriétaires.",
-            "De rendre compte des choix qu'ils font et de leurs motifs.",
-            "De renoncer à tout jugement personnel lors du tri."
+            "De noter ce qu'ils éliminent et pourquoi.",
+            "De corriger les oublis de leurs prédécesseurs.",
+            "De garder une part égale pour chaque groupe social.",
+            "De confier le tri à plusieurs personnes à la fois."
           ],
-          "correct_answer": "De rendre compte des choix qu'ils font et de leurs motifs.",
+          "correct_answer": "De noter ce qu'ils éliminent et pourquoi.",
           "explanation": "Ils doivent laisser une trace de ce qu'ils éliminent et de leurs raisons. L'auteur dit que la neutralité n'existe pas, et que l'on ne peut pas toujours réparer les oublis."
         }
       ]
@@ -65,29 +65,29 @@
     {
       "bank_id": "tcf-ce-c2-003",
       "checked": false,
-      "title": "Le dernier passeur",
+      "title": "Firmin",
       "text_fr": "Il n'y avait plus de raison, depuis le pont, que Firmin restât. Le pont enjambait le fleuve à deux cents mètres en aval, large, insolent, éclairé la nuit comme un paquebot ; on le franchissait en trente secondes, et les vieux eux-mêmes, qui avaient juré leurs grands dieux de n'y jamais poser le pied, y posaient les quatre roues de leur gendre. La commune avait remercié Firmin par une médaille et un discours. Il avait rangé la médaille avec les hameçons et, le lendemain, à six heures, il était à son poste, la perche en travers des genoux.\nOn crut d'abord à de l'entêtement, puis à un commencement de gâtisme. Le maire, qui avait du cœur et des administrés, vint lui représenter avec ménagement que le service était supprimé. « Je sais bien », dit Firmin. « Alors qu'est-ce que vous attendez ? » Firmin considéra l'eau, longuement, comme on relit une lettre dont on connaît la fin. « Qu'on ne soit pas pressé », dit-il.\nIl attendit tout avril. En mai se présenta une femme qui venait d'enterrer quelqu'un, et qui avait vu, de la berge, combien le pont était court. Il ne lui posa pas de question. Il mit à traverser le temps qu'il fallait, et même un peu davantage, car le courant, ce jour-là, était d'une complaisance remarquable. Elle voulut payer. Il répondit que le service était supprimé.",
       "questions": [
         {
           "prompt": "Pourquoi la femme choisit-elle la barque de Firmin ?",
           "options": [
-            "Le pont lui paraît trop dangereux à franchir.",
-            "Elle a besoin d'un passage qui prenne du temps.",
-            "Elle veut aider un vieil homme privé de son travail.",
-            "Elle ignore que le service n'existe plus."
+            "Elle ne souhaite pas arriver trop vite.",
+            "Elle veut remercier Firmin d'être resté.",
+            "Elle garde un bon souvenir de l'ancien passage.",
+            "Elle a peur d'être vue par les gens du village."
           ],
-          "correct_answer": "Elle a besoin d'un passage qui prenne du temps.",
+          "correct_answer": "Elle ne souhaite pas arriver trop vite.",
           "explanation": "Elle vient d'enterrer quelqu'un et trouve le pont « court » : elle ne veut pas aller vite. Firmin l'a compris et traverse encore plus lentement."
         },
         {
           "prompt": "Comment faut-il comprendre ce que Firmin répond à la fin ?",
           "options": [
-            "Il annonce à la femme que c'était son dernier voyage.",
-            "Il exprime sa rancune envers la décision de la commune.",
-            "Il craint d'être puni pour avoir travaillé sans autorisation.",
-            "Il offre la traversée sous couvert d'une règle officielle."
+            "Il laisse entendre qu'il ne recommencera pas.",
+            "Il trouve un prétexte pour ne rien faire payer.",
+            "Il refuse de reconnaître qu'il a rendu un service.",
+            "Il rappelle avec amertume la décision de la commune."
           ],
-          "correct_answer": "Il offre la traversée sous couvert d'une règle officielle.",
+          "correct_answer": "Il trouve un prétexte pour ne rien faire payer.",
           "explanation": "Puisque le service est « supprimé », il n'y a rien à payer : c'est une manière pudique de lui faire un cadeau. Rien dans la scène n'indique de la colère ou de la peur."
         }
       ]
@@ -95,19 +95,19 @@
     {
       "bank_id": "tcf-ce-c2-004",
       "checked": false,
-      "title": "Contre la transparence",
+      "title": "Le café d'à côté",
       "text_fr": "La transparence a ceci de commode qu'on ne saurait s'y opposer sans avoir l'air de cacher quelque chose. Exigez-la des autres, vous voilà vertueux ; émettez une réserve, vous voilà suspect. J'accepte donc le soupçon, faute de mieux, et j'avance ma réserve.\nQue les comptes publics soient ouverts, que les intérêts des décideurs soient déclarés, que l'on puisse remonter d'une loi à ceux qui l'ont inspirée : nul démocrate n'en disconviendra. Mais, de ce que la lumière convient aux coffres, on a conclu un peu vite qu'elle convenait aussi aux délibérations, et bientôt aux hésitations. Un conseil municipal que je connais bien retransmet désormais chacune de ses réunions, y compris préparatoires. Les élus y sont devenus irréprochables. Ils ne tâtonnent plus, ne se contredisent plus, ne disent plus à un adversaire « vous m'avez ébranlé », car la phrase, isolée, ferait le tour de la ville avant le dessert. Les véritables discussions ont émigré vers un café voisin, où il n'y a ni caméra ni procès-verbal.\nOn voulait éclairer la décision ; on n'en éclaire plus que la mise en scène. Je ne propose pas d'éteindre. Je propose qu'on distingue ce qui doit être vu pendant de ce qui gagne à n'être vu qu'après, et que l'on rende à ceux qui délibèrent, contre l'engagement d'un compte rendu fidèle, le droit d'avoir tort à huis clos pendant une heure.",
       "questions": [
         {
           "prompt": "Quelle conséquence imprévue la retransmission des réunions a-t-elle eue ?",
           "options": [
-            "Les habitants se désintéressent des comptes de la commune.",
-            "Les adversaires politiques se critiquent plus violemment.",
-            "Les débats sincères se tiennent désormais hors de portée du public.",
-            "Les élus prennent des décisions que la population conteste."
+            "Les habitants réagissent à chaque phrase des élus.",
+            "Les réunions durent plus longtemps sans rien décider.",
+            "Les élus discutent vraiment ailleurs qu'en réunion.",
+            "Les élus de l'opposition ne viennent plus aux réunions."
           ],
-          "correct_answer": "Les débats sincères se tiennent désormais hors de portée du public.",
-          "explanation": "Les vraies discussions ont lieu dans un café, sans caméra ni procès-verbal. En réunion, au contraire, les élus ne se contredisent plus."
+          "correct_answer": "Les élus discutent vraiment ailleurs qu'en réunion.",
+          "explanation": "Les vraies discussions ont lieu dans un café, sans caméra ni procès-verbal. La réaction de la ville à une phrase isolée est une crainte des élus, pas ce qui se passe chaque fois."
         }
       ]
     },
@@ -120,13 +120,13 @@
         {
           "prompt": "Selon l'auteur, pourquoi les ruines antiques nous émeuvent-elles si agréablement ?",
           "options": [
-            "Elles évoquent un malheur dont personne ne peut plus nous parler.",
-            "Elles témoignent d'un savoir-faire supérieur à celui des usines.",
-            "Elles sont restées telles que le temps les avait laissées.",
-            "Elles nous rappellent que notre propre monde va disparaître."
+            "Elles nous font mesurer la fragilité de notre époque.",
+            "Elles laissent notre imagination compléter ce qui manque.",
+            "Elles gardent la trace visible d'un travail admirable.",
+            "Elles rappellent un malheur qui ne concerne plus personne."
           ],
-          "correct_answer": "Elles évoquent un malheur dont personne ne peut plus nous parler.",
-          "explanation": "Les responsables sont morts et les victimes sont inconnues : on peut être triste sans se sentir concerné. L'auteur montre d'ailleurs que ces ruines ont été réparées et arrangées."
+          "correct_answer": "Elles rappellent un malheur qui ne concerne plus personne.",
+          "explanation": "Les responsables sont morts et les victimes sont inconnues : on peut être triste sans se sentir concerné. La chute évoquée « n'est pas la nôtre », dit l'auteur."
         }
       ]
     },
@@ -139,13 +139,13 @@
         {
           "prompt": "Que reconnaît le critique à propos de son ancien article ?",
           "options": [
-            "Il avait attaqué l'auteure pour des raisons personnelles.",
-            "Il avait pris une retenue délibérée pour un manque de contenu.",
-            "Il avait condamné un roman sans l'avoir vraiment lu.",
-            "Il avait sous-estimé un livre qu'il tient désormais pour parfait."
+            "Il avait suivi l'opinion des autres critiques.",
+            "Il avait pris pour un défaut ce qui était un choix.",
+            "Il avait jugé l'auteure trop jeune pour ce sujet.",
+            "Il avait cédé au plaisir d'une formule contre un grand livre."
           ],
-          "correct_answer": "Il avait pris une retenue délibérée pour un manque de contenu.",
-          "explanation": "Il comprend que la « pâleur » du style était voulue : on parlait bas, et il a cru qu'on n'avait rien à dire. Il refuse pourtant de crier au chef-d'œuvre, car le livre garde des défauts."
+          "correct_answer": "Il avait pris pour un défaut ce qui était un choix.",
+          "explanation": "Il comprend que la « pâleur » du style était voulue : on parlait bas, et il a cru qu'on n'avait rien à dire. Il était fier de sa formule, mais il refuse de parler d'un chef-d'œuvre."
         }
       ]
     }

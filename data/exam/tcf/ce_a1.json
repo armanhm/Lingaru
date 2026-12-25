@@ -11,9 +11,9 @@
         {
           "prompt": "Que doivent faire les clients pendant cette période ?",
           "options": [
-            "Attendre Paul devant la porte du magasin.",
+            "Demander leur pain chez un voisin.",
             "Venir à la boulangerie seulement le matin.",
-            "Téléphoner à Mariama pour commander du pain.",
+            "Commander leur pain par téléphone.",
             "Acheter leur pain dans un autre lieu."
           ],
           "correct_answer": "Acheter leur pain dans un autre lieu.",
@@ -31,12 +31,12 @@
           "prompt": "Qu'est-ce que Lina demande à Hugo ?",
           "options": [
             "De chercher un objet à l'école.",
-            "D'écrire au professeur.",
-            "D'apporter des médicaments.",
-            "De rester avec elle à la maison."
+            "De parler au professeur.",
+            "De lui expliquer la leçon.",
+            "De lui prêter un livre."
           ],
           "correct_answer": "De chercher un objet à l'école.",
-          "explanation": "Lina veut son livre de français, qui est dans la salle 12. Elle est malade, mais elle ne demande pas de médicaments."
+          "explanation": "Lina veut son livre de français, qui est dans la salle 12. Elle ne demande pas le livre d'Hugo : elle a déjà un livre, mais il est à l'école."
         }
       ]
     },
@@ -68,12 +68,12 @@
         {
           "prompt": "Qu'est-ce qui est vrai pour cette chambre ?",
           "options": [
-            "On peut y venir avec son chat.",
-            "Elle est vide, sans meubles.",
-            "Elle est très loin de la gare.",
-            "On n'y a pas sa propre cuisine."
+            "On habite avec une famille et ses enfants.",
+            "On doit acheter un lit et un bureau.",
+            "On partage la cuisine avec d'autres personnes.",
+            "On peut venir avec un petit animal."
           ],
-          "correct_answer": "On n'y a pas sa propre cuisine.",
+          "correct_answer": "On partage la cuisine avec d'autres personnes.",
           "explanation": "La cuisine est à partager avec deux étudiantes. La chambre n'est pas vide : il y a un lit, un bureau et une armoire."
         }
       ]
@@ -108,8 +108,8 @@
           "options": [
             "La soupe.",
             "La boisson.",
-            "Le dessert.",
-            "Le poisson."
+            "Le poisson.",
+            "Le dessert."
           ],
           "correct_answer": "Le dessert.",
           "explanation": "Le menu coûte 14 euros. Pour un dessert, on paie 4 euros de plus. La boisson, elle, est dans le menu."
@@ -161,15 +161,15 @@
       "text_fr": "PERDU !\nNotre chat Biscuit n'est pas rentré depuis mardi. Il est petit et gris, avec une patte blanche. Il est gentil, mais il a peur des chiens. Vous voyez Biscuit ? Sonnez chez nous, au 8, rue du Lac.\nMerci ! La famille Rossi",
       "questions": [
         {
-          "prompt": "Pourquoi la famille Rossi écrit-elle cette affiche ?",
+          "prompt": "Que doit faire une personne qui voit Biscuit ?",
           "options": [
-            "Pour donner un animal.",
-            "Pour soigner un animal.",
-            "Pour retrouver un animal.",
-            "Pour vendre un animal."
+            "Amener le chat chez le docteur.",
+            "Donner du lait au chat.",
+            "Aller chez la famille Rossi.",
+            "Téléphoner à la famille Rossi."
           ],
-          "correct_answer": "Pour retrouver un animal.",
-          "explanation": "La famille Rossi a perdu son chat et demande de l'aide. Biscuit n'est pas à vendre."
+          "correct_answer": "Aller chez la famille Rossi.",
+          "explanation": "L'affiche dit : « Sonnez chez nous, au 8, rue du Lac. » Il n'y a pas de numéro de téléphone."
         }
       ]
     },
@@ -180,15 +180,15 @@
       "text_fr": "Bonjour à tous,\nJe m'appelle Samir Benali. Je suis le nouvel informaticien. Je viens de Genève et j'habite maintenant à Lyon. Je travaille au deuxième étage, à côté de la cafétéria. J'aime le vélo et la musique. À bientôt !",
       "questions": [
         {
-          "prompt": "Pourquoi Samir écrit-il ce message ?",
+          "prompt": "Qu'est-ce qu'on apprend sur Samir ?",
           "options": [
-            "Pour chercher un appartement.",
-            "Pour inviter ses collègues à manger.",
-            "Pour vendre son vélo.",
-            "Pour se présenter."
+            "Il donne des cours de musique.",
+            "Il travaille dans une cafétéria.",
+            "Il étudie l'informatique.",
+            "Il a changé de ville."
           ],
-          "correct_answer": "Pour se présenter.",
-          "explanation": "Samir dit son nom, son travail et ce qu'il aime : il se présente. Il parle de la cafétéria seulement pour dire où est son bureau."
+          "correct_answer": "Il a changé de ville.",
+          "explanation": "Samir vient de Genève et habite maintenant à Lyon. Son bureau est à côté de la cafétéria, mais il est informaticien."
         }
       ]
     },
@@ -199,15 +199,15 @@
       "text_fr": "COURS DE CUISINE POUR DÉBUTANTS\nTous les jeudis, à 18 h 30, à la Maison du quartier\nCette semaine : les crêpes\nPrix : 10 euros. Apportez un tablier, nous avons les fruits, les œufs et la farine.",
       "questions": [
         {
-          "prompt": "Pour qui est ce cours ?",
+          "prompt": "Que doivent apporter les participants ?",
           "options": [
-            "Pour des gens qui ne savent pas bien cuisiner.",
-            "Pour des gens qui veulent vendre des crêpes.",
-            "Pour des enfants qui aiment les fruits.",
-            "Pour des cuisiniers qui cherchent un travail."
+            "Un tablier.",
+            "Les fruits.",
+            "Les œufs.",
+            "La farine."
           ],
-          "correct_answer": "Pour des gens qui ne savent pas bien cuisiner.",
-          "explanation": "C'est un cours « pour débutants » : pour des gens qui commencent. Le texte ne parle pas d'enfants ni de travail."
+          "correct_answer": "Un tablier.",
+          "explanation": "Le texte dit : « Apportez un tablier. » Les fruits, les œufs et la farine sont déjà là."
         }
       ]
     },
@@ -218,12 +218,12 @@
       "text_fr": "INFORMATION\nSamedi 14 mai, il y a une course à pied dans le centre-ville. Le bus 6 ne passe pas à l'arrêt Mairie. Prenez le bus à l'arrêt Théâtre, à 200 mètres. Dimanche, tout est normal.",
       "questions": [
         {
-          "prompt": "Que doit faire une personne qui prend le bus 6 à la mairie le samedi ?",
+          "prompt": "Que doit faire une personne qui prend le bus 6 à la mairie ce samedi ?",
           "options": [
-            "Attendre jusqu'à dimanche.",
+            "Attendre un autre bus à la mairie.",
             "Aller à un autre arrêt.",
             "Prendre un autre numéro de bus.",
-            "Payer un nouveau billet."
+            "Aller à pied au centre-ville."
           ],
           "correct_answer": "Aller à un autre arrêt.",
           "explanation": "Samedi, le bus 6 ne passe pas à la mairie : il faut aller à l'arrêt Théâtre. Le numéro du bus ne change pas."

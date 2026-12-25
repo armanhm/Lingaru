@@ -6,36 +6,36 @@
       "bank_id": "tcf-co-c1-001",
       "checked": false,
       "title": "Le mythe du génie solitaire",
-      "passage_fr": "On adore l'histoire du savant seul dans son grenier, foudroyé par une idée. Elle se raconte bien, elle tient sur une affiche. Le problème, c'est que lorsqu'on ouvre les cahiers de laboratoire, on ne trouve presque jamais cet éclair. On trouve des lettres, des disputes, une technicienne qui remarque un détail que son nom, d'ailleurs, ne suivra pas dans les manuels. Remarquez, je ne cherche pas à déboulonner qui que ce soit : certains esprits voient plus loin que d'autres, c'est un fait. Ce qui me gêne, c'est l'effet de cette légende sur mes étudiants. Ils attendent l'éclair. Et comme il ne vient pas, ils en concluent qu'ils ne sont pas faits pour la recherche, alors qu'ils viennent justement de passer trois mois à en faire.",
+      "passage_fr": "On adore l'histoire du savant seul dans son grenier, foudroyé par une idée. Elle se raconte bien, elle tient sur une affiche. Le problème, c'est que lorsqu'on ouvre les cahiers de laboratoire, on ne trouve presque jamais cet éclair. On trouve des lettres, des disputes, une technicienne qui remarque un détail décisif, et dont le nom, d'ailleurs, ne figurera pas dans les manuels. Remarquez, je ne cherche pas à déboulonner qui que ce soit : certains esprits voient plus loin que d'autres, c'est un fait. Ce qui me gêne, c'est l'effet de cette légende sur mes étudiants. Ils attendent l'éclair. Et comme il ne vient pas, ils en concluent qu'ils ne sont pas faits pour la recherche, alors qu'ils viennent justement de passer trois mois à en faire.",
       "questions": [
         {
           "prompt": "Que reproche surtout cette historienne à la légende du génie ?",
           "options": [
-            "Elle décourage à tort les futurs chercheurs.",
-            "Elle pousse les étudiants à travailler en groupe.",
-            "Elle prive certains savants de leur mérite réel.",
-            "Elle rend l'histoire des sciences ennuyeuse."
+            "Elle diminue la valeur des grands savants.",
+            "Elle fait oublier que la science coûte cher.",
+            "Elle éloigne les femmes des métiers scientifiques.",
+            "Elle fait douter les étudiants d'eux-mêmes."
           ],
-          "correct_answer": "Elle décourage à tort les futurs chercheurs.",
-          "explanation": "Les étudiants attendent « l'éclair », et croient qu'ils ne sont pas faits pour la recherche. Elle ne veut pas « déboulonner » les grands savants : elle reconnaît leur valeur."
+          "correct_answer": "Elle fait douter les étudiants d'eux-mêmes.",
+          "explanation": "Les étudiants attendent « l'éclair », et croient qu'ils ne sont pas faits pour la recherche. La technicienne oubliée est un exemple, mais ce qui « gêne » surtout l'oratrice, c'est l'effet sur ses étudiants."
         }
       ]
     },
     {
       "bank_id": "tcf-co-c1-002",
       "checked": false,
-      "title": "Le chef et la critique",
+      "title": "Un mot de critique",
       "passage_fr": "Un critique a écrit de ma cuisine qu'elle était « honnête ». Honnête ! J'en ai perdu le sommeil. Dans notre jargon, voyez-vous, c'est ce qu'on dit d'une assiette qui ne mérite ni qu'on s'y arrête, ni qu'on s'en plaigne. J'ai d'abord voulu tout changer, ajouter des fumées, des fleurs, des points de suspension partout sur la carte. Ma sous-cheffe m'a laissé m'agiter une semaine, puis elle m'a fait lire le livre d'or. Page après page, le même mot revenait, sous la plume de gens qui n'avaient jamais lu un critique : honnête. Pour eux, cela voulait dire qu'on ne les avait pas trompés. J'ai fait encadrer l'article. Il est dans l'entrée, et je vous assure que ce n'est pas par ironie.",
       "questions": [
         {
           "prompt": "Pourquoi le chef a-t-il finalement encadré l'article ?",
           "options": [
-            "Il veut se moquer de l'auteur devant ses clients.",
-            "Il souhaite se rappeler qu'il doit encore progresser.",
-            "Il a obtenu du critique un texte plus favorable.",
-            "Il a adopté le sens que ses clients donnent au mot."
+            "Il a compris ce mot comme ses clients.",
+            "Il tient à faire plaisir à sa sous-cheffe.",
+            "Il veut montrer qu'il accepte les reproches.",
+            "Il y voit un encouragement à faire mieux."
           ],
-          "correct_answer": "Il a adopté le sens que ses clients donnent au mot.",
+          "correct_answer": "Il a compris ce mot comme ses clients.",
           "explanation": "Pour ses clients, « honnête » veut dire qu'on ne les a pas trompés : c'est un vrai compliment. Il précise que ce n'est pas de l'ironie."
         }
       ]
@@ -43,38 +43,38 @@
     {
       "bank_id": "tcf-co-c1-003",
       "checked": false,
-      "title": "Les langues qui meurent",
+      "title": "Le dernier portrait",
       "passage_fr": "Quand une langue s'éteint, les journaux publient le portrait de sa dernière locutrice, généralement très ridée et très digne. C'est émouvant, et je crains que ce soit une manière élégante de regarder ailleurs. Car une langue ne meurt pas avec sa dernière locutrice. Elle meurt trente ou quarante ans plus tôt, dans une cour d'école, le jour où un enfant comprend qu'on se moquera de lui s'il la parle. Ce jour-là, personne ne prend de photo. Alors, bien sûr, il faut enregistrer les anciens, et j'y ai consacré ma carrière. Mais si nous attendons les derniers mots pour nous émouvoir, nous faisons le travail du notaire et non celui du médecin. Ce sont les cours de récréation que je voudrais voir en première page.",
       "questions": [
         {
-          "prompt": "Que signifie l'image du notaire et du médecin ?",
+          "prompt": "Selon le linguiste, à quel moment une langue commence-t-elle vraiment à mourir ?",
           "options": [
-            "Les enregistrements des anciens n'ont aucune valeur scientifique.",
-            "On constate la perte au lieu d'agir quand il est encore temps.",
-            "La disparition des langues est un phénomène impossible à éviter.",
-            "Les linguistes devraient collaborer avec d'autres professions."
+            "Quand ses derniers locuteurs deviennent trop âgés.",
+            "Quand les enfants ont honte de la parler.",
+            "Quand on cesse de l'enseigner à l'école.",
+            "Quand personne n'a pris soin de l'enregistrer."
           ],
-          "correct_answer": "On constate la perte au lieu d'agir quand il est encore temps.",
-          "explanation": "Le notaire intervient après la mort, le médecin avant : il faut agir quand les enfants cessent de parler la langue. Le linguiste a lui-même enregistré des anciens, il n'en nie donc pas l'utilité."
+          "correct_answer": "Quand les enfants ont honte de la parler.",
+          "explanation": "Elle meurt « le jour où un enfant comprend qu'on se moquera de lui ». La cour d'école est le lieu de cette moquerie : il n'est pas question des cours."
         }
       ]
     },
     {
       "bank_id": "tcf-co-c1-004",
       "checked": false,
-      "title": "La gratuité des transports",
-      "passage_fr": "On me présente souvent comme un adversaire de la gratuité des transports, ce qui est inexact. J'ai simplement le mauvais goût de lire les bilans jusqu'à la dernière page. Que disent-ils ? Que la fréquentation augmente, parfois de moitié, c'est incontestable. Mais d'où viennent ces nouveaux passagers ? Pour l'essentiel, ce sont des piétons, des cyclistes, et des gens qui prenaient déjà le bus et le prennent davantage. Les automobilistes, eux, ne regardent pas le prix du ticket. Ils regardent leur montre. Si vous offrez un bus qui passe toutes les quarante minutes, vous offrez surtout de l'attente. Que l'on défende la gratuité au nom de la justice sociale, je l'entends parfaitement. Qu'on me la vende comme un remède aux embouteillages, non.",
+      "title": "Lire les bilans",
+      "passage_fr": "On me présente souvent comme un adversaire de la gratuité des transports, ce qui est inexact. J'ai simplement le mauvais goût de lire les bilans jusqu'à la dernière page. Que disent-ils ? Que la fréquentation augmente, parfois de moitié, c'est incontestable. Mais d'où vient cette hausse ? Pour l'essentiel, de piétons, de cyclistes, et de gens qui prenaient déjà le bus et le prennent davantage. Les automobilistes, eux, ne regardent pas le prix du ticket. Ils regardent leur montre. Si vous offrez un bus qui passe toutes les quarante minutes, vous offrez surtout de l'attente. Que l'on défende la gratuité au nom de la justice sociale, je l'entends parfaitement. Qu'on me la vende comme un remède aux embouteillages, non.",
       "questions": [
         {
-          "prompt": "Quelle est la position exacte de cet expert ?",
+          "prompt": "Que disent les bilans, selon cet expert ?",
           "options": [
-            "Il s'oppose à la gratuité, qu'il juge toujours inefficace.",
-            "Il la recommande dans les villes où les bus sont fréquents.",
-            "Il admet son intérêt social, mais pas son effet sur le trafic.",
-            "Il conteste la hausse du nombre de passagers."
+            "La gratuité attire surtout des automobilistes.",
+            "La gratuité n'augmente pas le nombre de voyages.",
+            "La gratuité laisse les voitures sur la route.",
+            "La gratuité profite d'abord aux plus aisés."
           ],
-          "correct_answer": "Il admet son intérêt social, mais pas son effet sur le trafic.",
-          "explanation": "Il comprend l'argument de la justice sociale, mais refuse qu'on en fasse « un remède aux embouteillages ». La hausse de la fréquentation, elle, est « incontestable » pour lui."
+          "correct_answer": "La gratuité laisse les voitures sur la route.",
+          "explanation": "Les nouveaux trajets sont faits par des piétons, des cyclistes et des habitués du bus. La hausse de la fréquentation, elle, est « incontestable »."
         }
       ]
     },
@@ -82,56 +82,56 @@
       "bank_id": "tcf-co-c1-005",
       "checked": false,
       "title": "Une actrice et le trac",
-      "passage_fr": "Quarante ans de scène, et j'ai toujours aussi peur. Les jeunes comédiens me demandent quand ça passe. Je leur réponds que ça ne passe pas, et je vois leur visage se décomposer, les pauvres. Alors j'ajoute l'essentiel. Une seule fois, je n'ai pas eu le trac. C'était à Lausanne, une pièce que je jouais pour la deux centième fois. Je suis entrée en scène comme on va chercher son pain. Techniquement, rien à redire, pas un mot de travers. Et la salle, polie, absente, a toussé pendant deux heures. En sortant, l'ouvreuse m'a glissé : « Vous étiez très bien, madame. » Je n'ai jamais rien entendu d'aussi terrible. Le trac, voyez-vous, c'est la preuve qu'il y a quelqu'un en face.",
+      "passage_fr": "Quarante ans de scène, et j'ai toujours aussi peur. Les jeunes comédiens me demandent quand ça passe. Je leur réponds que ça ne passe pas, et je vois leur visage se décomposer, les pauvres. Alors j'ajoute l'essentiel. Une seule fois, je n'ai pas eu le trac. C'était à Lausanne, une pièce que je jouais pour la deux centième fois. Je suis entrée en scène comme on va chercher son pain. Techniquement, rien à redire, pas un mot de travers. Et la salle, polie, absente, a toussé pendant deux heures. À la sortie, l'ouvreuse m'a glissé : « Vous étiez très bien, madame. » Je n'ai jamais rien entendu d'aussi terrible. Le trac, voyez-vous, c'est la preuve qu'il y a quelqu'un en face.",
       "questions": [
         {
           "prompt": "Pourquoi la remarque de l'ouvreuse a-t-elle blessé l'actrice ?",
           "options": [
-            "Elle confirmait que son jeu n'avait touché personne.",
-            "Elle montrait que l'ouvreuse n'avait pas vu la pièce.",
-            "Elle signalait une erreur dans son texte.",
-            "Elle lui rappelait son âge et sa longue carrière."
+            "Elle montrait que rien ne s'était passé.",
+            "Elle montrait que l'ouvreuse n'écoutait pas.",
+            "Elle la comparait à une débutante.",
+            "Elle était dite sur un ton moqueur."
           ],
-          "correct_answer": "Elle confirmait que son jeu n'avait touché personne.",
-          "explanation": "La salle a toussé pendant deux heures : le jeu était correct, mais sans émotion. « Très bien » est donc un compliment vide. L'actrice n'avait fait aucune erreur."
+          "correct_answer": "Elle montrait que rien ne s'était passé.",
+          "explanation": "Le jeu était correct, mais la salle, « absente », a toussé pendant deux heures. « Très bien » est donc un compliment poli et vide, sans moquerie."
         }
       ]
     },
     {
       "bank_id": "tcf-co-c1-006",
       "checked": false,
-      "title": "Le chiffre et le paysan",
+      "title": "Dans la Beauce",
       "passage_fr": "Je cultive soixante hectares dans la Beauce, et je passe désormais plus de temps avec mes capteurs qu'avec mes bottes. Humidité, azote, vigueur des plants, tout remonte sur l'écran. Est-ce que ça marche ? Oui, je consomme un tiers d'eau en moins, et je ne reviendrai pas en arrière. Mais je vais vous confier une chose que je ne dis pas au vendeur. L'an dernier, l'écran affichait tout en vert, et moi, en traversant la parcelle du fond, j'ai trouvé que ça sentait drôle. C'était un champignon, trois jours avant l'alerte. Mon père aurait dit que le nez, c'est gratuit. Ce qui m'inquiète, au fond, ce n'est pas la machine. C'est que mon fils, qui est meilleur que moi sur l'écran, ne traverse plus la parcelle du fond.",
       "questions": [
         {
-          "prompt": "De quoi cet agriculteur s'inquiète-t-il réellement ?",
+          "prompt": "Qu'est-ce qui inquiète le plus cet agriculteur ?",
           "options": [
-            "Du coût des nouvelles technologies agricoles.",
-            "De la fiabilité des appareils qu'on lui a vendus.",
-            "De la disparition d'une connaissance directe du terrain.",
-            "Du manque d'intérêt de son fils pour la ferme."
+            "Son fils ne voudra pas reprendre l'exploitation.",
+            "Ses appareils donnent trop souvent de fausses alertes.",
+            "Son métier dépend de plus en plus des vendeurs.",
+            "Son fils ne va plus voir les champs lui-même."
           ],
-          "correct_answer": "De la disparition d'une connaissance directe du terrain.",
-          "explanation": "Son fils maîtrise l'écran, mais ne marche plus dans les champs : il ne pourra donc pas sentir ce que la machine ne voit pas. L'homme dit lui-même que la machine ne l'inquiète pas."
+          "correct_answer": "Son fils ne va plus voir les champs lui-même.",
+          "explanation": "Son fils est très bon sur l'écran, mais « ne traverse plus la parcelle du fond ». L'homme dit que ce n'est pas la machine qui l'inquiète."
         }
       ]
     },
     {
       "bank_id": "tcf-co-c1-007",
       "checked": false,
-      "title": "Les excuses publiques",
+      "title": "Quatre cents excuses",
       "passage_fr": "Nous vivons l'âge d'or des excuses. Entreprises, vedettes, ministres : pas une semaine sans qu'un visage grave nous dise qu'il est désolé. J'en ai analysé près de quatre cents, et j'en tire une petite grammaire. Il y a l'excuse au conditionnel, « si j'ai pu blesser », qui suggère que la blessure reste à prouver. Il y a l'excuse sans auteur, « des erreurs ont été commises », on se demande bien par qui. Et puis il y a la plus habile, celle qui porte sur vos sentiments, « je regrette que vous l'ayez mal pris ». Autrement dit : c'est vous, le problème. Une excuse véritable est courte, elle est au présent, elle dit « je », et surtout, elle annonce ce qui va changer. Dans ma collection, il y en a onze.",
       "questions": [
         {
-          "prompt": "Que suggère la dernière phrase de la chercheuse ?",
+          "prompt": "Selon la chercheuse, quelle excuse est la plus habile ?",
           "options": [
-            "Les excuses courtes sont passées de mode.",
-            "Onze personnes ont refusé de participer à son étude.",
-            "Sa collection est encore loin d'être complète.",
-            "Les excuses sincères sont extrêmement rares."
+            "Celle qui met en doute l'existence de la blessure.",
+            "Celle qui fait porter la faute à la victime.",
+            "Celle qui ne dit pas qui a commis l'erreur.",
+            "Celle qui promet un changement rapide."
           ],
-          "correct_answer": "Les excuses sincères sont extrêmement rares.",
-          "explanation": "Sur près de quatre cents excuses, onze seulement remplissent ses critères. Ce chiffre dit donc, avec humour, combien une vraie excuse est rare."
+          "correct_answer": "Celle qui fait porter la faute à la victime.",
+          "explanation": "« Je regrette que vous l'ayez mal pris » veut dire : « c'est vous, le problème ». Les deux premières formes existent aussi, mais elle appelle celle-ci « la plus habile »."
         }
       ]
     },
@@ -139,56 +139,56 @@
       "bank_id": "tcf-co-c1-008",
       "checked": false,
       "title": "L'architecte des prisons",
-      "passage_fr": "Personne ne se vante, dans un dîner, de dessiner des prisons. Moi, j'ai cessé de mentir le jour où j'ai compris ce qui gênait mes interlocuteurs. Ce n'est pas le béton. C'est l'idée qu'on puisse y soigner la lumière. « Ils ne sont pas à l'hôtel », me dit-on. Certes. Mais neuf détenus sur dix sortiront un jour, et ils iront habiter à côté de chez quelqu'un, peut-être de chez vous. Je dessine donc des fenêtres pour leurs futurs voisins. Dans l'établissement que nous avons livré au Nord, on a remplacé les longs couloirs par des petites unités où l'on cuisine soi-même. Les agressions contre les gardiens ont diminué d'un tiers. Appelez cela de la bonté si vous voulez. J'appelle cela du calcul.",
+      "passage_fr": "Personne ne se vante, dans un dîner, de dessiner des prisons. Moi, j'ai cessé de mentir le jour où j'ai compris ce qui gênait mes interlocuteurs. Ce n'est pas le béton. C'est l'idée qu'on puisse y soigner la lumière. « Ils ne sont pas à l'hôtel », me dit-on. Certes. Mais neuf détenus sur dix sortiront un jour, et ils iront habiter à côté de chez quelqu'un, peut-être de chez vous. Je dessine donc des fenêtres pour leurs futurs voisins. Dans l'établissement que nous avons livré dans le Nord, on a remplacé les longs couloirs par de petites unités où l'on cuisine soi-même. Les agressions contre les gardiens ont diminué d'un tiers. Appelez cela de la bonté si vous voulez. J'appelle cela du calcul.",
       "questions": [
         {
           "prompt": "Comment l'architecte justifie-t-elle son travail ?",
           "options": [
-            "Par le souhait des gardiens de travailler en paix.",
-            "Par l'intérêt de la société tout entière.",
-            "Par la compassion qu'elle éprouve pour les détenus.",
-            "Par la volonté de rendre ces lieux plus économiques."
+            "Elle croit que la beauté rend les gens meilleurs.",
+            "Elle estime que tout détenu mérite le même respect.",
+            "Elle pense à la vie qui suivra la prison.",
+            "Elle veut améliorer les conditions de travail des gardiens."
           ],
-          "correct_answer": "Par l'intérêt de la société tout entière.",
-          "explanation": "Elle dit dessiner « pour leurs futurs voisins », car la plupart des détenus sortiront. Elle parle de « calcul » et refuse le mot de bonté ; les gardiens ne sont qu'un exemple."
+          "correct_answer": "Elle pense à la vie qui suivra la prison.",
+          "explanation": "Neuf détenus sur dix sortiront, et elle dessine « pour leurs futurs voisins ». Elle refuse qu'on parle de bonté ; la sécurité des gardiens n'est qu'un résultat."
         }
       ]
     },
     {
       "bank_id": "tcf-co-c1-009",
       "checked": false,
-      "title": "Les vertus de la lenteur en médecine",
+      "title": "Deux minutes",
       "passage_fr": "Un patient qui expose son problème est souvent interrompu en moins d'une demi-minute. J'ai voulu savoir, avec mes internes, ce qui se passerait si l'on se taisait. Nous craignions des monologues interminables. Or, chez nous, la plupart des patients s'arrêtaient d'eux-mêmes avant deux minutes. Deux minutes ! Et c'est très souvent dans la dernière phrase, celle que nous n'entendions jamais, que se trouvait l'essentiel : « Au fait, docteur, j'ai arrêté le traitement. » On me dit que l'hôpital n'a pas les moyens de cette lenteur. Je réponds que nous payons déjà la vitesse, en examens inutiles et en patients qui reviennent trois fois. Simplement, cette facture-là arrive dans un autre service, et personne ne fait l'addition.",
       "questions": [
         {
-          "prompt": "Quel argument le médecin oppose-t-il au manque de moyens ?",
+          "prompt": "Que se passait-il quand les médecins se taisaient ?",
           "options": [
-            "Les patients acceptent volontiers d'attendre plus longtemps.",
-            "Les examens permettent de gagner du temps sur l'écoute.",
-            "L'hôpital pourrait facilement engager plus d'internes.",
-            "La précipitation entraîne des dépenses que l'on ne voit pas."
+            "Les patients parlaient longtemps de leur vie privée.",
+            "Les patients attendaient les questions du médecin.",
+            "Les patients disaient à la fin une chose importante.",
+            "Les patients répétaient plusieurs fois le même problème."
           ],
-          "correct_answer": "La précipitation entraîne des dépenses que l'on ne voit pas.",
-          "explanation": "Aller vite coûte cher en examens inutiles et en retours, mais « personne ne fait l'addition ». Pour lui, ces examens sont un gaspillage et non un gain de temps."
+          "correct_answer": "Les patients disaient à la fin une chose importante.",
+          "explanation": "L'essentiel se trouvait souvent « dans la dernière phrase ». Les médecins craignaient de longs monologues, mais la plupart des patients s'arrêtaient avant deux minutes."
         }
       ]
     },
     {
       "bank_id": "tcf-co-c1-010",
       "checked": false,
-      "title": "La nostalgie du village",
+      "title": "Le village de mon enfance",
       "passage_fr": "Mes voisins de la ville rêvent tous d'un village. Ils me le décrivent : la place, le banc, les gens qui se connaissent. Moi, j'y suis née, dans ce village, et je les écoute avec tendresse. Car oui, on se connaissait. On savait que j'étais sortie, avec qui, et à quelle heure j'étais rentrée. Quand mon père est mort, il y a eu de la soupe devant la porte pendant un mois. Et quand ma tante a divorcé, il y a eu du silence pendant dix ans. C'étaient les mêmes personnes, comprenez-vous, et c'était le même regard. On ne peut pas commander l'un sans l'autre. En ville, on m'a rendu mon secret. Certains soirs, il est un peu lourd, je le reconnais. Mais il est à moi.",
       "questions": [
         {
-          "prompt": "Quelle vision du village cette femme défend-elle ?",
+          "prompt": "Que veut montrer cette femme avec la soupe et le silence ?",
           "options": [
-            "On y était jugé, sans jamais recevoir de véritable aide.",
-            "On y recevait un soutien inséparable d'une surveillance.",
-            "On y trouvait une solidarité qu'elle regrette chaque jour.",
-            "On y vivait dans une indifférence comparable à celle des villes."
+            "Les habitants avaient du mal à exprimer leur peine.",
+            "Les habitants soutenaient et jugeaient à la fois.",
+            "Les habitants avaient changé en quelques années.",
+            "Les habitants aidaient seulement les familles anciennes."
           ],
-          "correct_answer": "On y recevait un soutien inséparable d'une surveillance.",
-          "explanation": "La soupe après le décès et le silence après le divorce viennent « des mêmes personnes ». L'aide existait donc bien, mais on ne pouvait pas l'avoir sans le jugement."
+          "correct_answer": "Les habitants soutenaient et jugeaient à la fois.",
+          "explanation": "La soupe après le décès et le silence après le divorce viennent des « mêmes personnes ». Ce n'est donc pas un changement dans le temps."
         }
       ]
     },
@@ -199,91 +199,91 @@
       "passage_fr": "Vingt ans que je suis juge des enfants, et l'on me demande encore si je suis sévère ou indulgente. Comme si c'était un réglage, une sorte de thermostat. Je vais vous raconter Dylan. Seize ans, quatorze vols de scooters. J'aurais pu l'envoyer en foyer. Je lui ai demandé ce qu'il faisait des scooters. Il les démontait, il les remontait mieux, et il les abandonnait. Je l'ai placé chez un mécanicien, avec l'obligation de rembourser les victimes, et croyez-moi, il a trouvé cela bien plus dur que le foyer. Il a voulu arrêter deux fois. Est-ce que cela marche toujours ? Non. J'ai aussi des échecs, et ils me réveillent la nuit. Mais une peine que l'on aurait pu prononcer sans avoir rencontré le jeune, pour moi, ce n'est pas de la justice.",
       "questions": [
         {
-          "prompt": "Quelle est la conviction de cette juge ?",
+          "prompt": "Que pensait Dylan de la décision de la juge ?",
           "options": [
-            "Une sanction doit être pensée pour la personne jugée.",
-            "Une peine sévère évite de nouvelles infractions.",
-            "Un adolescent ne devrait jamais être placé en foyer.",
-            "Un métier suffit à régler les problèmes des jeunes."
+            "Il la trouvait injuste envers sa famille.",
+            "Il y voyait enfin une chance d'apprendre.",
+            "Il était soulagé d'éviter le foyer.",
+            "Il la jugeait plus sévère qu'un placement."
           ],
-          "correct_answer": "Une sanction doit être pensée pour la personne jugée.",
-          "explanation": "Pour elle, une peine prononcée sans avoir rencontré le jeune n'est pas de la justice. Elle reconnaît aussi que sa méthode ne marche pas toujours."
+          "correct_answer": "Il la jugeait plus sévère qu'un placement.",
+          "explanation": "Le travail chez le mécanicien, avec le remboursement des victimes, était pour lui « bien plus dur que le foyer ». Il a même voulu arrêter deux fois."
         }
       ]
     },
     {
       "bank_id": "tcf-co-c1-012",
       "checked": false,
-      "title": "Le tourisme spatial",
-      "passage_fr": "Un milliardaire, sorti onze minutes de l'atmosphère, a déclaré à son retour qu'il avait enfin compris la fragilité de la Terre. Je m'en réjouis pour lui. J'aurais pu lui prêter un livre. Ne me faites pas dire que l'espace est un caprice : je dirige un observatoire, je dois aux satellites la moitié de ce que je sais du climat. C'est précisément pour cela que le mélange des genres m'exaspère. On nous explique que ces promenades financeront la science. J'attends les chiffres. Pour l'instant, les seules publications que ces vols ont produites sont des photos de vacances. En revanche, chaque lancement laisse dans la haute atmosphère des particules dont nous, scientifiques, commençons à peine à mesurer les effets. Voilà au moins un sujet d'étude.",
+      "title": "Retour de l'espace",
+      "passage_fr": "Un milliardaire, sorti quelques minutes de l'atmosphère, a déclaré à son retour qu'il avait enfin compris la fragilité de la Terre. Je m'en réjouis pour lui. J'aurais pu lui prêter un livre. Ne me faites pas dire que l'espace est un caprice : je dirige un observatoire, je dois aux satellites la moitié de ce que je sais du climat. C'est précisément pour cela que le mélange des genres m'exaspère. On nous explique que ces promenades financeront la science. J'attends les chiffres. Pour l'instant, les seules publications que ces vols ont produites sont des photos de vacances. En revanche, chaque lancement laisse dans la haute atmosphère des particules dont nous, scientifiques, commençons à peine à mesurer les effets. Voilà au moins un sujet d'étude.",
       "questions": [
         {
-          "prompt": "Quel ton la scientifique emploie-t-elle à propos de ces voyages ?",
+          "prompt": "Selon la scientifique, qu'ont apporté ces vols jusqu'à présent ?",
           "options": [
-            "Admiratif, car ils font avancer la recherche.",
-            "Neutre, car elle manque encore de données.",
-            "Ironique, car elle doute de leur utilité.",
-            "Envieux, car elle aurait aimé y participer."
+            "De la pollution et des images sans valeur scientifique.",
+            "De l'argent pour les laboratoires publics.",
+            "Un nouvel intérêt du public pour la science.",
+            "Des données utiles sur l'état du climat."
           ],
-          "correct_answer": "Ironique, car elle doute de leur utilité.",
-          "explanation": "« J'aurais pu lui prêter un livre », « des photos de vacances » : elle se moque de ces vols et de leurs promesses. Elle admire les satellites, mais pas ces promenades."
+          "correct_answer": "De la pollution et des images sans valeur scientifique.",
+          "explanation": "Elle parle de « photos de vacances » et de particules laissées dans l'atmosphère. Les données sur le climat viennent des satellites, et l'argent promis, elle l'attend encore."
         }
       ]
     },
     {
       "bank_id": "tcf-co-c1-013",
       "checked": false,
-      "title": "Le silence des archives familiales",
+      "title": "La main",
       "passage_fr": "En vidant l'armoire de ma grand-mère, j'ai trouvé une photo coupée aux ciseaux. On y voit ma grand-mère, jeune, à Oran, et sur son épaule, une main. Le reste a disparu. J'ai interrogé tout le monde. Mes oncles ont regardé leurs chaussures, une cousine a changé de sujet avec une maladresse touchante. J'aurais pu enquêter, je suis documentariste, c'est mon métier de tirer les fils. J'ai même commencé. Puis j'ai pensé à ceci : elle aurait pu jeter la photo. Elle aurait pu la garder entière. Elle a choisi de couper, et de laisser la main. Ce n'est pas un secret mal caché, c'est une phrase, et elle s'arrête où elle a voulu. Mon film s'appelle « La Main ». Il ne donne aucune réponse, et l'on me l'a beaucoup reproché.",
       "questions": [
         {
           "prompt": "Pourquoi la documentariste a-t-elle renoncé à son enquête ?",
           "options": [
-            "Elle a découvert à qui appartenait la main.",
-            "Sa famille l'a menacée si elle continuait.",
-            "Elle a voulu respecter ce que sa grand-mère avait décidé de montrer.",
-            "Elle n'a trouvé personne pour financer ses recherches."
+            "Elle a craint de découvrir une histoire douloureuse.",
+            "Sa famille lui a demandé d'arrêter.",
+            "Elle a vu dans la photo un message volontaire.",
+            "Elle a compris qu'elle ne trouverait aucune preuve."
           ],
-          "correct_answer": "Elle a voulu respecter ce que sa grand-mère avait décidé de montrer.",
-          "explanation": "Pour elle, la photo coupée est « une phrase » qui s'arrête où sa grand-mère l'a voulu. Sa famille s'est tue, mais ne l'a pas menacée."
+          "correct_answer": "Elle a vu dans la photo un message volontaire.",
+          "explanation": "Pour elle, la photo coupée est « une phrase » qui s'arrête où sa grand-mère l'a voulu. Sa famille était gênée, mais ne lui a rien interdit."
         }
       ]
     },
     {
       "bank_id": "tcf-co-c1-014",
       "checked": false,
-      "title": "Travailler gratuitement",
+      "title": "Dix minutes",
       "passage_fr": "On me propose régulièrement de venir illustrer un événement « pour la visibilité ». Je suis dessinatrice, j'ai quarante-sept ans, je vois très bien, merci. L'argument mérite cependant qu'on l'examine. On ne paie pas mon dessin parce que, je cite, « cela me prend dix minutes ». C'est vrai. Dix minutes, et vingt-cinq ans pour que ce ne soit plus que dix minutes. Curieusement, personne ne demande au serrurier de baisser son prix parce qu'il ouvre la porte trop vite. Quoique, réflexion faite, si, on le lui demande aussi. Voilà sans doute ce qui nous réunit, lui et moi : plus le savoir est grand, moins l'effort se voit, et moins l'effort se voit, plus on nous soupçonne de l'exagérer. Je songe à dessiner plus lentement, en soupirant beaucoup.",
       "questions": [
         {
-          "prompt": "Que dénonce la dessinatrice ?",
+          "prompt": "Quelle idée la dessinatrice critique-t-elle ?",
           "options": [
-            "Le prix excessif demandé par certains artisans.",
-            "La tendance à mesurer la valeur d'un travail à sa durée.",
-            "Le manque de visibilité des artistes de son âge.",
-            "La concurrence d'artistes qui travaillent sans être payés."
+            "Le manque de respect des clients pour les délais.",
+            "L'habitude de payer les artistes en retard.",
+            "La concurrence entre les métiers manuels.",
+            "L'idée qu'un travail rapide a peu de valeur."
           ],
-          "correct_answer": "La tendance à mesurer la valeur d'un travail à sa durée.",
-          "explanation": "On refuse de payer un dessin fait en dix minutes en oubliant les vingt-cinq ans d'expérience. Le serrurier est victime du même raisonnement : elle ne critique pas ses prix."
+          "correct_answer": "L'idée qu'un travail rapide a peu de valeur.",
+          "explanation": "On refuse de payer un dessin fait en dix minutes en oubliant les vingt-cinq ans d'expérience. Le serrurier est victime du même raisonnement."
         }
       ]
     },
     {
       "bank_id": "tcf-co-c1-015",
       "checked": false,
-      "title": "La fausse neutralité des cartes",
+      "title": "La carte de l'école",
       "passage_fr": "Regardez la carte du monde accrochée dans votre école. Le Groenland y paraît aussi vaste que l'Afrique, qui est pourtant environ quatorze fois plus grande. Est-ce un mensonge ? Pas vraiment. Cette projection a été conçue au seizième siècle pour les marins, auxquels elle permet de garder un cap en traçant une droite. À cette fin, elle est admirable. L'ennui, c'est qu'on l'a décrochée du navire pour la clouer au mur, et qu'on a oublié en route de dire à quoi elle servait. Mes étudiants me réclament alors la carte juste. Je les désole : on ne déplie pas une sphère sans la déchirer quelque part. Il n'existe pas de carte innocente. Il existe des cartes qui avouent ce qu'elles sacrifient, et d'autres qui le taisent.",
       "questions": [
         {
-          "prompt": "Quelle idée le géographe veut-il transmettre ?",
+          "prompt": "Que reproche le géographe à la carte accrochée dans les écoles ?",
           "options": [
-            "Les marins du seizième siècle dessinaient très mal.",
-            "Une carte exacte du monde sera bientôt possible.",
-            "La carte utilisée dans les écoles devrait être interdite.",
-            "Toute carte déforme, et il faut savoir dans quel but."
+            "Elle donne trop d'importance aux océans.",
+            "Elle est utilisée sans que l'on rappelle son but.",
+            "Elle est devenue inutile, même pour les marins.",
+            "Elle a été dessinée avec des mesures inexactes."
           ],
-          "correct_answer": "Toute carte déforme, et il faut savoir dans quel but.",
-          "explanation": "On ne peut pas mettre une sphère à plat sans la déformer : chaque carte sacrifie quelque chose. Celle des marins est « admirable » pour son usage, il ne demande donc pas de l'interdire."
+          "correct_answer": "Elle est utilisée sans que l'on rappelle son but.",
+          "explanation": "Cette carte est « admirable » pour garder un cap en mer, mais on a oublié de dire à quoi elle servait. Aucune carte ne peut être exacte partout."
         }
       ]
     }

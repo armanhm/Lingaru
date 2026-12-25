@@ -15,7 +15,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 | FR-1 | Every XP award is recorded as an `XPTransaction` with an activity type, amount and optional source reference. |
 | FR-2 | `UserStats.total_xp` equals the sum of the user's transactions, and `level` is the highest `LEVEL_THRESHOLDS` index whose minimum XP is reached. |
 | FR-3 | After each award, every not-yet-earned badge is evaluated and newly met badges are granted once per user. |
-| FR-4 | The streak increases by 1 on the first activity of a day that directly follows the last active day, resets to 1 after a gap, and is unchanged for repeated activity on the same day. `longest_streak` never decreases. |
+| FR-4 | The streak increases by 1 on the first practice of a day that directly follows the last active day, resets to 1 after a gap, and is unchanged for more practice on the same day or on an earlier one. A day is the learner's session day, 03:00 to 02:59 in their time zone (section 5, "A day of practice"). `longest_streak` never decreases. Everything that shows the current streak shows 0 once the last active day is before yesterday. |
 | FR-5 | The stats endpoint returns the user's stats with `level_name` and `rank` (1 + number of users with strictly more XP), creating an empty stats row on first access. |
 | FR-6 | The badges endpoint returns the user's earned badges (newest first) and all remaining badges. |
 | FR-7 | The leaderboard lists users with a stats row by `total_xp` descending, 50 per page. |
@@ -122,8 +122,10 @@ DRF pagination envelope, 20 per page: `results: [{id, activity_type, description
 | Function | Contract |
 |----------|----------|
 | `award_xp(user, activity_type, xp_amount, source_id=None) -> (UserStats, XPTransaction, list[UserBadge])` | Atomic. Inserts a transaction, adds to `total_xp`, recomputes `level`, runs `check_badges`. |
-| `check_streak(user, today=None) -> UserStats` | Applies the streak rule (FR-4) for `today` (default `date.today()`). |
-| `check_badges(user) -> list[UserBadge]` | Grants newly met badges. |
+| `check_streak(user, today=None) -> UserStats` | Applies the streak rule (FR-4) for `today` (default: the learner's session day), with the stats row locked. Called after each save of practice, in its transaction. Grants the streak badges the day reaches; never awards XP. |
+| `live_streak(stats, today) -> int` | The streak to show on session day `today`: the stored one, or 0 when the last active day is before yesterday. |
+| `recount_streak(user, today=None, *, save=True) -> (before, after)` | Rebuilds current, longest and last active day from the stored rows (section 6). |
+| `check_badges(user, criteria_types=None) -> list[UserBadge]` | Grants newly met badges, of every type or only the given ones. |
 | `get_level(total_xp) -> (name, index)` | Pure lookup in `LEVEL_THRESHOLDS`. |
 | `get_or_create_stats(user) -> UserStats` | Lazy creation. |
 
@@ -140,13 +142,29 @@ DRF pagination envelope, 20 per page: `results: [{id, activity_type, description
 | 4 | 5000 | Avance |
 | 5 | 10000 | Expert |
 
+### A day of practice (`apps/core/activity.py`)
+
+One definition feeds the streak, the week on Today and the days in a row. A day is the learner's session day, and it is active when at least one of these was made on it:
+
+| Row | Dated by | Left out |
+|-----|----------|----------|
+| `Attempt` | `created_at` | `core_write`, `core_speak`, `core_chat` and `exam`, which background jobs write on their own time |
+| `XPTransaction` | `created_at` | `exam_*`: it comes when the grading ends or the cleanup closes a test |
+| `PracticeAnswer` | `created_at` | skipped items |
+| `ExamResponse` | `answered_at` | empty answers |
+
+So an exam counts on the days it was answered, even if it was never finished, and never on the day it was closed by the cleanup or graded. `check_streak` is called where these rows are saved: the daily session, reviews, follow-ups, writing and speaking answers, quizzes, grammar, conjugation, flashcards, dictation, pronunciation, mini-games, Discover cards, lessons, conversations (at the fifth message) and exams. A finished exam marks the day it ended on.
+
+- `activity.day_counts(user, since, until) -> dict[date, int]`: how many things were done on each session day, days with none left out. Four queries whatever the history. An answer that made both an attempt and XP counts once.
+- `activity.runs(days, today) -> Runs(current, best, best_end)`: `current` is 0 unless today or yesterday was active.
+
 ### Badge criteria (`_evaluate_badge`)
 
 | `criteria_type` | Met when |
 |-----------------|----------|
 | `total_xp` | `total_xp >= value` |
 | `level` | `total_xp >= value` (value is an XP threshold) |
-| `streak_days` | `current_streak >= value` |
+| `streak_days` | `longest_streak >= value` (a run once done keeps its badge; the progress shown is the live streak) |
 | `quizzes_completed` | count of the user's `QuizSession` with `completed_at` set `>= value` |
 | `perfect_quizzes` | count of completed sessions with `score = total_questions` `>= value` |
 | `ai_conversations` | count of the user's assistant `Conversation`s with 5+ messages `>= value` |
@@ -196,11 +214,14 @@ Window: `now - 7 days` to now (UTC). `avg_score_pct = round(avg(score) / avg(tot
 |-----------|--------------|
 | At most one XP award per (user, activity, source) | Not enforced (D-1). |
 | `total_xp` equals the ledger sum under concurrency | Not guaranteed (D-3). |
-| Displayed streak reflects missed days | Not guaranteed (D-4). |
+| Displayed streak reflects missed days | Holds: `live_streak`. |
 
 ## 6. Background jobs
 
-No Celery tasks or beat entries. Management command `seed_badges`: `get_or_create` by `name` for each `DEFAULT_BADGES` entry (existing badges are not updated).
+No Celery tasks or beat entries. Management commands:
+
+- `seed_badges`: `get_or_create` by `name` for each `DEFAULT_BADGES` entry (existing badges are not updated).
+- `recount_streaks [--user USERNAME] [--dry-run]`: rebuilds current, longest and last active day of every learner from `activity.day_counts` and prints a line per change. It never lowers a longest run, and it keeps a streak still going that is longer than the rows can explain (some practice leaves no row, such as a repeated conjugation drill of a learner of English). XP is untouched. A fixed number of queries per learner; safe to run again.
 
 ## 7. Dependencies
 
@@ -217,10 +238,10 @@ No Celery tasks or beat entries. Management command `seed_badges`: `get_or_creat
 |---|------|
 | D-1 | XP awards are not idempotent: `source_id` is neither unique nor checked, so de-duplication depends on each caller (see table above). |
 | D-2 | Mini-game XP is derived from the client-reported `score`, which is not bounded by `total` or capped; non-numeric values produce a server error. |
-| D-3 | `award_xp` updates `total_xp` by read-modify-write without a row lock, and `check_streak` saves the whole stats row, so concurrent activity can lose XP. |
-| D-4 | Streaks are only recomputed on activity; stats, leaderboard and trend show the old streak after missed days. No beat job exists. |
-| D-5 | `check_streak` uses `date.today()` (server local date) rather than `timezone.localdate()` or the learner's time zone. |
-| D-6 | Callers run `award_xp` before `check_streak`, so streak badges are granted one activity late. |
+| D-3 | Resolved: `award_xp` and `check_streak` lock the stats row and write only their own fields. |
+| D-4 | Resolved: the stored streak still changes only on practice, but every place that shows it uses `live_streak`. |
+| D-5 | Resolved: a day is the learner's session day. The 7 days of the trend report's XP chart are still calendar days in the learner's zone. |
+| D-6 | Resolved: `check_streak` grants streak badges itself. |
 | D-7 | `check_badges` issues several count queries on every award; perfect-quiz counting uses `QuerySet.extra()`. |
 | D-8 | Partly resolved (#90): the trend SRS counts and mistakes now read only the learner's `target_language` (same filter as `/api/progress/srs/due/`). XP and lesson counts stay across languages. The view still issues about 13 queries and buckets daily XP in Python. |
 | D-9 | XP amounts are hard-coded at call sites; `XP_VALUES`, `DAILY_STREAK_CAP` and `streak_freeze_available` are unused. |

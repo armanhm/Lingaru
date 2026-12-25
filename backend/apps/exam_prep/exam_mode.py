@@ -1,7 +1,7 @@
 """Exam mode: drawing the short test, timing it, taking answers and closing it."""
 
 import random
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 from django.db import transaction
 
@@ -475,11 +475,22 @@ def complete_exam(
     if xp:
         xp = award_exam_xp(locked, xp)
         if by_learner:
-            check_streak(locked.user)
+            check_streak(locked.user, ended_on(locked))
 
     result = exam_result(locked)
     result["xp_earned"] = xp
     return result
+
+
+def ended_on(session: ExamSession) -> date:
+    """The learner's session day a closed test ended on: when they closed it, or its deadline
+    when that came first (an expired test is closed on the learner's next visit)."""
+    from apps.core.activity import day_of
+
+    ended = session.completed_at
+    if session.deadline_at is not None:
+        ended = min(ended, session.deadline_at)
+    return day_of(session.user, ended)
 
 
 def record_progress(session: ExamSession, pct: float, level: str) -> None:

@@ -134,6 +134,8 @@ class QuizAnswerView(APIView):
             expected_answer=question.correct_answer,
             points=lambda: points_for_question(question),
         )
+        # An unfinished quiz is a day of practice too.
+        check_streak(request.user)
 
         return Response(AnswerResultSerializer(answer).data)
 

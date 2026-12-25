@@ -2,6 +2,8 @@
 
 from django.db import transaction
 
+from apps.gamification.services import check_streak
+
 from ..attempts import record_attempt
 from ..followups.hints import hint_given
 from ..grading import (
@@ -166,4 +168,5 @@ def answer_item(session_id: int, user, item_id: str, given) -> tuple[DailySessio
         )
         session.answers = {**(session.answers or {}), item_id: result}
         session.save(update_fields=["answers"])
+        check_streak(user)
         return session, result

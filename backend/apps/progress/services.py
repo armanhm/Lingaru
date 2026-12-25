@@ -331,6 +331,7 @@ def record_game_mistakes(user, game: str, entries: list[dict]) -> list[MistakeEn
     _GAME_NO_CORE), so the core brings it back in the daily session and in reviews.
     """
     from apps.core.attempts import safe_record_attempt
+    from apps.gamification.services import check_streak
 
     if not game_mistakes_apply(user):
         return []
@@ -375,6 +376,8 @@ def record_game_mistakes(user, game: str, entries: list[dict]) -> list[MistakeEn
                 points=tagged.get(row.vocabulary.id, []),
                 spot=False,
             )
+        if words:
+            check_streak(user)
 
     return _save_mistake_batch(user, rows, then=record_core_attempts)
 

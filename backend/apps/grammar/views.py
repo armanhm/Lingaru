@@ -385,6 +385,7 @@ class SubmitAnswerView(APIView):
             points=lambda: points_for_drill_item(drill),
             spot=spots_drill(drill),
         )
+        check_streak(user)
 
 
 class CompleteSessionView(APIView):

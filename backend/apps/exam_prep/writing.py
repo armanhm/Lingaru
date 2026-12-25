@@ -14,6 +14,7 @@ from django.utils import timezone
 from apps.exam_prep.exam_mode import (
     CLOSE_FIELDS,
     award_exam_xp,
+    ended_on,
     lock_for_close,
     past_deadline,
     record_progress,
@@ -117,6 +118,8 @@ def save_draft(
     changes nothing and is not an error, but is reported not stored, so its
     sender does not take its text as saved.
     """
+    from apps.gamification.services import check_streak
+
     with transaction.atomic():
         locked = ExamSession.objects.select_for_update().get(pk=session.pk)
         if locked.completed_at is not None:
@@ -144,6 +147,8 @@ def save_draft(
         )
         locked.last_activity_at = now
         locked.save(update_fields=["last_activity_at"])
+        if count_words(text) > 0:
+            check_streak(locked.user)
     return DraftSave(saved_seq=seq, stored=True)
 
 
@@ -311,7 +316,8 @@ def finalize_writing(session_id: int) -> bool:
         record_progress(locked, pct, locked.cefr_level)
     award_exam_xp(locked, XP_EXAM_MOCK_COMPLETE + (XP_EXAM_PERFECT if score == MAX_SCORE else 0))
     if locked.closed_by_learner:
-        check_streak(locked.user)
+        # The grading may end on a later day: the day is the one the test ended on.
+        check_streak(locked.user, ended_on(locked))
     return True
 
 

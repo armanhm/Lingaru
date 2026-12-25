@@ -107,7 +107,7 @@ Every authenticated route is nested under `/` → `<ProtectedRoute><Layout/></Pr
 - `components/Layout.jsx` renders the sky backdrop, the page and the floating glass menu (`components/shell/GlassMenu.jsx`), with five places: Today, Practice, Read, Ask and You. There is no sidebar. See [Frontend Design System](Frontend-Design-System.md#the-sky-look).
 - A page declares its surface at its route with `<Surface>` (`components/shell/Surface.jsx`): plain for the page sheet, `sky` for the sky, `sky focus` for an exercise (header, menu and scroll fades step aside), `sky fill` for a chat (fills the scroll area). It replaces the old `REDESIGNED` and `onGlassSheet` path lists and the Layout's `fullHeight`. `focus` and `fill` reach the Layout through `ShellChromeProvider` in a layout effect, so nothing flashes. See [Page patterns](Frontend-Design-System.md#page-patterns).
 - Settings has a section in the URL: `/settings` is the section list on a phone (the first section on a wide screen), and `/settings/:section` opens one.
-- Settings, Appearance, has "Menu position": Bottom (the default), Top or Left. It is saved as `preferences.menu_position` and moves the menu at once. It applies from the `lg` breakpoint only; on a phone the menu stays at the bottom. `hooks/useMenuPosition.js` puts `data-menu` on `<html>`, and the room the menu takes follows it in `index.css`. Left is `components/shell/SideMenu.jsx`, with its state in `hooks/useSideMenu.js`. See [Frontend Design System](Frontend-Design-System.md#the-sky-look).
+- Settings, Appearance, has "Menu position": Bottom (the default), Top or Left. It is saved as `preferences.menu_position` and moves the menu at once. It applies from the `lg` breakpoint only; on a phone the menu stays at the bottom. `hooks/useMenuPosition.js` puts `data-menu` on `<html>`, and the room the menu takes follows it in `index.css`. Left is `components/shell/SideMenu.jsx`, with the pages of a place in a panel beside it (`components/shell/SidePanel.jsx`) and the state of both in `hooks/useSideMenu.js`: the panel belongs to the page it was opened on, so any other page closes it. "Clear glass" under it is `hooks/useMenuGlass.js`. See [Frontend Design System](Frontend-Design-System.md#the-sky-look).
 - `components/shell/places.js` holds `PLACES`, `placeFor(pathname)` (which place a URL belongs to) and `HUB_ITEMS`; `hubItemsFor()` filters a hub by language and TCF target and orders it by mode. `lib/modeConfig.js` keeps the landing route per mode.
 - A dictionary search button (`DictionarySearch`) sits at the top right of every page.
 - One favicon (`/favicon.svg`) serves every mode.
@@ -158,6 +158,7 @@ Client-side storage keys, excluding session credentials:
 | `theme` | local | The theme: `sky` / `day` / `night` or one of the seven of one colour (an old `dark` reads as `night`, `light` and anything unknown as `sky`) |
 | `menu-position` | local | The device's copy of `preferences.menu_position` (`bottom` / `top` / `left`), read before first paint |
 | `menu-side` | local | Whether the left menu is `open` (also when missing) or `closed` on this device, from 80 rem; read before first paint |
+| `menu-glass` | local | `clear` when the learner chose Clear glass for the menu; missing or anything else is the frosted glass |
 | `sky-body` | local | The learner's sky from `GET /api/core/sky/`, kept for the local date and city |
 | `lingaru-ui-language` | local | i18next detector cache |
 | `myNotes:splitPct` | local | Editor/preview split (25-75) |
@@ -230,8 +231,8 @@ npx playwright test   # visual snapshots of /login and /register (needs a build)
 2. Add API functions to the matching `src/api/<app>.js`. Do not call `client` from the page.
 3. Register `<Route path="my-page" element={<MyPage/>} />` inside the protected `<Route path="/">` in `App.jsx`.
 4. To show the page in a hub:
-   - Add `{ to, labelKey, lineKey, icon }` to the place's list in `HUB_ITEMS` in `components/shell/places.js`, and the path to that place in `PLACE_PATHS`.
-   - Add the `nav.*` label and the `shell.lines.*` line to both `locales/en.json` and `locales/fr.json`.
+   - Add `{ to, labelKey, lineKey, hintKey, icon }` to the place's list in `HUB_ITEMS` in `components/shell/places.js`, and the path to that place in `PLACE_PATHS`.
+   - Add the `nav.*` label, the `shell.lines.*` line and the `shell.hints.*` words (the left menu's panel) to both `locales/en.json` and `locales/fr.json`.
 5. Start with `<PageHeader>`. Use `SkeletonCard` for loading and `EmptyState` for empty data.
 6. Use `t()` for every user-visible string (see [Internationalization](Internationalization.md)).
 7. If the feature is language-specific, add it to `lib/featureAvailability.js` and wrap entry points in `ComingSoonBadge`.

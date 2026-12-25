@@ -282,6 +282,16 @@ describe("Settings: every field still saves as before", () => {
     await waitFor(() => expect(refreshUser).toHaveBeenCalled());
   });
 
+  it("profile: an interface language that was not saved goes back", async () => {
+    patch.mockRejectedValueOnce(new Error("offline"));
+    const user = userEvent.setup();
+    renderAt("/settings/profile");
+    await user.click(screen.getByRole("radio", { name: "Français" }));
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith(expect.any(String), "error"));
+    expect(i18n.language).toBe("en");
+    expect(screen.getByRole("radio", { name: "English" })).toBeChecked();
+  });
+
   it("profile: changing the target language asks first, and Cancel keeps it", async () => {
     const user = userEvent.setup();
     renderAt("/settings/profile");

@@ -31,7 +31,7 @@ New accounts are created inactive. A staff member approves them in Django admin,
 |------|---------|
 | `target_language` | The language being learned (`fr` or `en`). Every content query filters on it. |
 | `native_language` | Free-text code of the language the learner thinks in (default `en`). |
-| `ui_language` | Language of the app chrome (`en`/`fr`). `null` means "detect from the browser". |
+| `ui_language` | Language of the app chrome (`en`/`fr`). `null` means "detect from the browser". Changing `target_language` leaves a chosen one alone, see [Internationalization](Internationalization.md#key-concepts). |
 | `mode` | Audience persona: `general`, `exam` (TCF/TEF), `agentic` (assistant first). `null` means not onboarded yet; the frontend shows a picker. |
 | `target_level` | CEFR level the learner wants to reach (A1-C2, default B2). |
 | `proficiency_level` | Self-reported current CEFR level, or `unsure`. |

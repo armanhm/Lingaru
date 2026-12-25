@@ -41,7 +41,7 @@ vi.mock("../../api/client", () => ({
   default: {
     patch: (...a) => patch(...a),
     put: (...a) => put(...a),
-    get: vi.fn(() => Promise.resolve({ data: {} })),
+    get: vi.fn(() => Promise.resolve({ data: authValue.user })),
   },
 }));
 vi.mock("../../api/memory", () => ({
@@ -274,8 +274,22 @@ describe("Settings: every field still saves as before", () => {
     // Each language is named in itself, and marked as such.
     expect(within(group).getByText("Français").closest("label")).toHaveAttribute("lang", "fr");
     await user.click(within(group).getByRole("radio", { name: "Français" }));
-    await waitFor(() => expect(patch).toHaveBeenCalledWith("/users/me/", { ui_language: "fr" }));
+    await waitFor(() => expect(patch).toHaveBeenCalledWith("/users/me/", {
+      ui_language: "fr",
+      // A choice: the interface no longer goes with the language learned.
+      preferences: { ui_language_follows_target: null },
+    }));
     await waitFor(() => expect(refreshUser).toHaveBeenCalled());
+  });
+
+  it("profile: an interface language that was not saved goes back", async () => {
+    patch.mockRejectedValueOnce(new Error("offline"));
+    const user = userEvent.setup();
+    renderAt("/settings/profile");
+    await user.click(screen.getByRole("radio", { name: "Français" }));
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith(expect.any(String), "error"));
+    expect(i18n.language).toBe("en");
+    expect(screen.getByRole("radio", { name: "English" })).toBeChecked();
   });
 
   it("profile: changing the target language asks first, and Cancel keeps it", async () => {
@@ -296,7 +310,7 @@ describe("Settings: every field still saves as before", () => {
     await user.selectOptions(screen.getByLabelText(en.settings.profile.targetLanguage), "en");
     const dialog = await screen.findByRole("dialog");
     await user.click(within(dialog).getByRole("button", { name: en.settings.profile.switchLanguageConfirmYes }));
-    await waitFor(() => expect(patch).toHaveBeenCalledWith("/users/me/", { target_language: "en", ui_language: "en" }));
+    await waitFor(() => expect(patch).toHaveBeenCalledWith("/users/me/", { target_language: "en" }));
     await waitFor(() => expect(showToast).toHaveBeenCalledWith(en.settings.profile.targetLanguageErrorToast, "error"));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });

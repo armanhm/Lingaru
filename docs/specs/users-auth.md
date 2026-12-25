@@ -94,6 +94,8 @@ Base path `/api/users/`. Default auth is JWT Bearer (`Authorization: Bearer <acc
 
 Inside `preferences`, `srs_new_per_day` is also validated: 0, 5, 10 or 20 new flashcards a day, and so is `srs_target`: 85, 90 or 95, the percentage of flashcards to remember when they come back (see [progress-srs.md](progress-srs.md), section 5).
 
+`ui_language_follows_target` (`true`, or absent) is set by Settings and not validated: `ui_language` was set along with the target language, not chosen by the learner (see [frontend.md](frontend.md), FR-23).
+
 ### PUT / PATCH `/api/users/change-password/`
 
 | | |

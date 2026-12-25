@@ -30,7 +30,11 @@ flowchart LR
 | **Native language** | `user.native_language` | default `en` | Stored, not used by the frontend |
 | **Learning content** | n/a | n/a | Vocabulary, lessons, grammar explanations and so on are **never** translated by i18n. They are served in the target language by the API. |
 
-Changing the target language in Settings PATCHes **both** `target_language` and `ui_language` to the new value, then reloads the page. Settings also has a separate interface-language picker that changes only `ui_language`.
+The two are independent once the learner has chosen an interface language:
+
+- **The interface-language picker** in Settings saves `ui_language` at once. That is a choice, and it stays whatever language is learned.
+- **Changing the target language** in Settings PATCHes `target_language`, then reloads the page. For a learner who never chose an interface language (`ui_language` is null) it sets `ui_language` to the same language, with `preferences.ui_language_follows_target: true`, so the next change takes the interface along again. Choosing in the picker removes that preference. An account from before the preference that has a `ui_language` counts as one that chose.
+- **The first questions** (`OnboardingModal`) save only `target_language`; the interface stays in the browser's language.
 
 ## How it works
 
@@ -162,6 +166,5 @@ print('missing in fr:',e-r,'missing in en:',r-e)"
 - Existing locale keys (`auth.*`, `news.*`, `discover.*`, `progress.*`, much of `settings.*`) are not used by the pages they were written for.
 - Hard-coded strings mix English and French regardless of the UI language.
 - Plural suffix keys (`_one`/`_other`) are used only in newer copy (Today, Progress and others); older `{{count}}` strings without them do not pluralise correctly in all cases.
-- The two language settings overlap: changing the target language overwrites `ui_language`, while a separate UI-language picker still exists.
 - Relative-time formatting is implemented separately in six places, some hard-coded in English or French. It should use `Intl.RelativeTimeFormat(i18n.language)`.
 - No lint rule (for example `i18next/no-literal-string`) prevents new hard-coded strings.

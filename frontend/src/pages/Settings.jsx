@@ -26,6 +26,7 @@ import ModePicker from "../components/settings/ModePicker";
 import InterestsGroup from "../components/settings/InterestsGroup";
 import { DeleteAccount } from "../components/settings/DeleteAccount";
 import { DownloadData } from "../components/settings/DownloadData";
+import { useAccountForm } from "../components/settings/useAccountForm";
 import { useDataDownload } from "../components/settings/useDataDownload";
 import { ThemePicker } from "../components/settings/ThemePicker";
 import { cardsADay } from "../lib/flashcardWork";
@@ -45,29 +46,6 @@ const UI_LANGUAGE_OPTIONS = [
 // The CEFR levels (levels.* in the locales); the mode's level also offers
 // "unsure".
 const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
-
-const DEFAULT_PREFS = {
-  srs_new_per_day: 5,
-  srs_target: 90,
-  quiz_questions: 10,
-  conjugation_questions: 15,
-  dictation_rounds: 5,
-  show_pronunciation: true,
-  autoplay_audio: false,
-  show_example_sentences: true,
-  quiz_difficulty: "mixed",
-  coaching_tips: true,
-  daily_reminder: false,
-  missing_letter_rounds: 8,
-  word_scramble_rounds: 8,
-  word_scramble_timer: 30,
-  match_pairs_count: 6,
-  match_pairs_preview: 3,
-  gender_snap_rounds: 10,
-  speed_round_questions: 12,
-  speed_round_timer: 45,
-  listening_challenge_rounds: 8,
-};
 
 // The new flashcards a day the server accepts (SRS_NEW_PER_DAY_CHOICES).
 const NEW_WORDS = [0, 5, 10, 20];
@@ -436,36 +414,30 @@ export default function Settings() {
   const { section } = useParams();
   const location = useLocation();
 
-  // Profile
-  const [username, setUsername] = useState("");
-  const [email, setEmail] = useState("");
-  const [dailyGoal, setDailyGoal] = useState(15);
-  const [targetLevel, setTargetLevel] = useState("B1");
-  const [targetLanguage, setTargetLanguage] = useState("fr");
-  const [pendingLanguage, setPendingLanguage] = useState(null);
+  // Every field that waits for a Save button, in all sections: saving one
+  // section never resets what is typed in another.
+  const { form, saved, edit, editPref, markSaved } = useAccountForm(user);
+  const { username, email, dailyGoal, targetLevel, city, timezone, tcfTarget, tcfDate } = form;
+  const { mode, proficiency, prefs, correctChat } = form;
+
   const [profileSaving, setProfileSaving] = useState(false);
-  const [city, setCity] = useState("");
   const [cityError, setCityError] = useState(null);
-  const [timezone, setTimezone] = useState("Europe/Paris");
-  const [tcfTarget, setTcfTarget] = useState("");
-  const [tcfDate, setTcfDate] = useState("");
-  // What the server holds now, so a change back to an older value is sent.
-  const [saved, setSaved] = useState({ city: "", timezone: "Europe/Paris" });
-
-  // Mode & proficiency, set during onboarding, editable here.
-  const [mode, setMode] = useState("general");
-  const [proficiency, setProficiency] = useState("B1");
   const [modeSaving, setModeSaving] = useState(false);
-
-  // UI language (en / fr). Stored on the user, applied via LanguageProvider.
-  const [uiLanguage, setUiLanguage] = useState(i18n.language?.split("-")[0] || "en");
-  const [uiLanguageSaving, setUiLanguageSaving] = useState(false);
-
-  // Preferences
-  const [prefs, setPrefs] = useState(DEFAULT_PREFS);
-  // Correct my messages in chat: a user field, saved with the Learning preferences.
-  const [correctChat, setCorrectChat] = useState(true);
   const [prefsSaving, setPrefsSaving] = useState(false);
+
+  // The language to learn is changed in a dialog, never edited here.
+  const targetLanguage = user?.target_language || "fr";
+  const [pendingLanguage, setPendingLanguage] = useState(null);
+
+  // UI language (en / fr). Stored on the user, applied via LanguageProvider. It
+  // saves at once: what was picked shows until the account is read again.
+  const [pickedLanguage, setPickedLanguage] = useState(null);
+  const [uiLanguageSaving, setUiLanguageSaving] = useState(false);
+  const uiLanguage =
+    (pickedLanguage?.user === user && pickedLanguage.language) ||
+    user?.ui_language ||
+    i18n.language?.split("-")[0] ||
+    "en";
 
   // Where the glass menu sits on a wide screen (hooks/useMenuPosition.js).
   const menuPosition = useSavedMenuPosition();
@@ -484,31 +456,6 @@ export default function Settings() {
   // The learner's data as a file: one download for its group and the delete dialog.
   const download = useDataDownload();
 
-  // The form is filled from the profile, and again whenever the profile changes.
-  const [shownUser, setShownUser] = useState(null);
-  if (user !== shownUser) {
-    setShownUser(user);
-    if (user) {
-      setUsername(user.username || "");
-      setEmail(user.email || "");
-      setDailyGoal(user.daily_goal_minutes || 15);
-      setTargetLevel(user.target_level || "B1");
-      setTargetLanguage(user.target_language || "fr");
-      setCity(user.city || "");
-      setTimezone(user.timezone || "Europe/Paris");
-      setTcfTarget(user.tcf_target_nclc == null ? "" : String(user.tcf_target_nclc));
-      setTcfDate(user.tcf_exam_date || "");
-      setSaved({ city: user.city || "", timezone: user.timezone || "Europe/Paris" });
-      setMode(user.mode || "general");
-      setProficiency(user.proficiency_level || "B1");
-      setUiLanguage(user.ui_language || i18n.language?.split("-")[0] || "en");
-      setPrefs({ ...DEFAULT_PREFS, ...(user.preferences || {}) });
-      setCorrectChat(user.correct_chat_messages ?? true);
-    }
-  }
-
-  const setPref = (key, val) => setPrefs((p) => ({ ...p, [key]: val }));
-
   const handleProfileSave = async (e) => {
     e.preventDefault();
     setProfileSaving(true);
@@ -524,8 +471,9 @@ export default function Settings() {
       const res = await client.patch("/users/me/", body);
       // The server may correct the name ("lyon" becomes "Lyon, ...").
       const savedCity = typeof res?.data?.city === "string" ? res.data.city : city.trim();
-      setCity(savedCity);
-      setSaved({ city: savedCity, timezone });
+      const sent = { username, email, dailyGoal, targetLevel, city, timezone };
+      if (targetLanguage === "fr") Object.assign(sent, { tcfTarget, tcfDate });
+      markSaved(sent, { city: savedCity });
       refreshUser?.()?.catch?.(() => {});
       showToast(t("settings.profile.savedToast"), "success");
     } catch (err) {
@@ -548,6 +496,7 @@ export default function Settings() {
     setModeSaving(true);
     try {
       await client.patch("/users/me/", { mode, proficiency_level: proficiency });
+      markSaved({ mode, proficiency });
       await refreshUser();
       showToast(t(`modes.${mode}.title`), "success");
     } catch {
@@ -559,16 +508,28 @@ export default function Settings() {
 
   const handleLanguageChange = async (next) => {
     if (next === uiLanguage) return;
-    setUiLanguage(next);
+    const before = uiLanguage;
+    let saved = false;
+    setPickedLanguage({ user, language: next });
     // Apply immediately so the user sees the change before the request
     // returns. LanguageProvider will reconcile after refreshUser() too.
     i18n.changeLanguage(next);
     setUiLanguageSaving(true);
     try {
-      await client.patch("/users/me/", { ui_language: next });
+      // A choice of the learner's own: from now on it no longer goes with the
+      // language they learn (confirmLanguageSwitch).
+      await client.patch("/users/me/", {
+        ui_language: next,
+        preferences: { ui_language_follows_target: null },
+      });
+      saved = true;
       await refreshUser();
       showToast(t("settings.language.savedToast"), "success");
     } catch {
+      if (!saved) {
+        setPickedLanguage(null);
+        i18n.changeLanguage(before);
+      }
       showToast(t("settings.language.errorToast"), "error");
     } finally {
       setUiLanguageSaving(false);
@@ -583,14 +544,17 @@ export default function Settings() {
   const confirmLanguageSwitch = async () => {
     if (!pendingLanguage) return;
     try {
-      // Collapse ui_language onto target_language: when the learner is
-      // practicing English, the entire app chrome is in English too.
-      // No bilingual UI. The decoupled "interface language" toggle is
-      // retired in favor of one source of truth.
-      await client.patch("/users/me/", {
-        target_language: pendingLanguage,
-        ui_language: pendingLanguage,
-      });
+      // The interface language the learner chose stays. Without a choice, the
+      // interface goes with the language they learn, on every switch: the
+      // preference tells such a value from a chosen one. The account is read
+      // first, since the choice may have been made in another tab.
+      const { data: account } = await client.get("/users/me/");
+      const body = { target_language: pendingLanguage };
+      if (!account.ui_language || account.preferences?.ui_language_follows_target) {
+        body.ui_language = pendingLanguage;
+        body.preferences = { ui_language_follows_target: true };
+      }
+      await client.patch("/users/me/", body);
       // Soft reload so all content lists refetch with the new language.
       window.location.reload();
     } catch {
@@ -604,10 +568,10 @@ export default function Settings() {
   const handlePrefsSave = async () => {
     setPrefsSaving(true);
     try {
-      // Only the keys this form owns: the server merges preferences, so a stale
-      // tab never sends back an old menu_position or today_widgets.
-      const owned = Object.fromEntries(Object.keys(DEFAULT_PREFS).map((key) => [key, prefs[key]]));
-      await client.patch("/users/me/", { preferences: owned, correct_chat_messages: correctChat });
+      // `prefs` has only the keys this form owns: the server merges preferences,
+      // so a stale tab never sends back an old menu_position or today_widgets.
+      await client.patch("/users/me/", { preferences: prefs, correct_chat_messages: correctChat });
+      markSaved({ prefs, correctChat });
       await refreshUser();
       showToast(t("settings.prefs.savedToast"), "success");
     } catch {
@@ -625,13 +589,11 @@ export default function Settings() {
     if (next === before || menuSaving.current) return;
     menuSaving.current = true;
     setSavedMenuPosition(next);
-    setPrefs((p) => ({ ...p, menu_position: next }));
     try {
       await client.patch("/users/me/", { preferences: { menu_position: next } });
       refreshUser?.()?.catch?.(() => {});
     } catch {
       setSavedMenuPosition(before);
-      setPrefs((p) => ({ ...p, menu_position: before }));
       showToast(t("settings.menu.position.errorToast"), "error");
     } finally {
       menuSaving.current = false;
@@ -696,7 +658,7 @@ export default function Settings() {
         key={key}
         label={label}
         hint={hint}
-        control={<Stepper label={label} value={prefs[key]} onChange={(v) => setPref(key, v)} min={min} max={max} step={step} />}
+        control={<Stepper label={label} value={prefs[key]} onChange={(v) => editPref(key, v)} min={min} max={max} step={step} />}
       />
     );
   };
@@ -705,13 +667,13 @@ export default function Settings() {
     <SettingsRow
       {...rowText("learning", key)}
       htmlFor={`pref-${key}`}
-      control={<Switch id={`pref-${key}`} checked={prefs[key]} onCheckedChange={(v) => setPref(key, v)} />}
+      control={<Switch id={`pref-${key}`} checked={prefs[key]} onCheckedChange={(v) => editPref(key, v)} />}
     />
   );
 
   // Each of the two flashcard choices shows the work it means with the other.
-  const newWords = prefs.srs_new_per_day ?? DEFAULT_PREFS.srs_new_per_day;
-  const target = prefs.srs_target ?? DEFAULT_PREFS.srs_target;
+  const newWords = prefs.srs_new_per_day;
+  const target = prefs.srs_target;
   const cardsText = (sure, words) => t("settings.learning.rows.srs_new_per_day.cards", { count: cardsADay(sure, words) });
 
   const renderSection = (key) => {
@@ -769,7 +731,7 @@ export default function Settings() {
                   note: value === 0 ? t("settings.learning.rows.srs_new_per_day.none") : cardsText(target, value),
                 }))}
                 value={newWords}
-                onChange={(v) => setPref("srs_new_per_day", v)}
+                onChange={(v) => editPref("srs_new_per_day", v)}
               />
               <ChoiceList
                 {...rowText("learning", "srs_target")}
@@ -779,7 +741,7 @@ export default function Settings() {
                   note: newWords === 0 ? t(`settings.learning.rows.srs_target.reviews.${value}`) : cardsText(value, newWords),
                 }))}
                 value={target}
-                onChange={(v) => setPref("srs_target", v)}
+                onChange={(v) => editPref("srs_target", v)}
               />
               {switchRow("show_pronunciation")}
               {switchRow("show_example_sentences")}
@@ -798,7 +760,7 @@ export default function Settings() {
                       label: t(`settings.learning.difficulty.${value}`),
                     }))}
                     value={prefs.quiz_difficulty}
-                    onChange={(v) => setPref("quiz_difficulty", v)}
+                    onChange={(v) => editPref("quiz_difficulty", v)}
                   />
                 }
               />
@@ -812,7 +774,7 @@ export default function Settings() {
               <SettingsRow
                 {...rowText("learning", "correct_chat")}
                 htmlFor="pref-correct_chat"
-                control={<Switch id="pref-correct_chat" checked={correctChat} onCheckedChange={setCorrectChat} />}
+                control={<Switch id="pref-correct_chat" checked={correctChat} onCheckedChange={(v) => edit("correctChat", v)} />}
               />
             </SettingsGroup>
 
@@ -946,7 +908,7 @@ export default function Settings() {
           <>
             <SettingsGroup title={t("settings.mode.title")} description={t("settings.mode.description")}>
               <div className="py-4">
-                <ModePicker mode={mode} onSelect={setMode} />
+                <ModePicker mode={mode} onSelect={(v) => edit("mode", v)} />
               </div>
             </SettingsGroup>
 
@@ -954,7 +916,7 @@ export default function Settings() {
               <div className="flex flex-col gap-4 py-4 sm:flex-row sm:items-center sm:justify-between">
                 <Select
                   value={proficiency}
-                  onChange={(e) => setProficiency(e.target.value)}
+                  onChange={(e) => edit("proficiency", e.target.value)}
                   aria-label={t("settings.mode.currentLevelTitle")}
                   wrapperClassName={SETTINGS_FIELD}
                 >
@@ -986,7 +948,7 @@ export default function Settings() {
                       id="profile-username"
                       autoComplete="username"
                       value={username}
-                      onChange={(e) => setUsername(e.target.value)}
+                      onChange={(e) => edit("username", e.target.value)}
                       className={SETTINGS_FIELD}
                       required
                     />
@@ -1001,7 +963,7 @@ export default function Settings() {
                       type="email"
                       autoComplete="email"
                       value={email}
-                      onChange={(e) => setEmail(e.target.value)}
+                      onChange={(e) => edit("email", e.target.value)}
                       className={SETTINGS_FIELD}
                       required
                     />
@@ -1029,7 +991,7 @@ export default function Settings() {
                     <Select
                       id="profile-target-level"
                       value={targetLevel}
-                      onChange={(e) => setTargetLevel(e.target.value)}
+                      onChange={(e) => edit("targetLevel", e.target.value)}
                       wrapperClassName={SETTINGS_FIELD}
                     >
                       {LEVELS.map((level) => <option key={level} value={level}>{t(`levels.${level}`)}</option>)}
@@ -1046,7 +1008,7 @@ export default function Settings() {
                       min={5}
                       max={180}
                       value={dailyGoal}
-                      onChange={(e) => setDailyGoal(Number(e.target.value))}
+                      onChange={(e) => edit("dailyGoal", Number(e.target.value))}
                       className="w-full sm:w-32"
                     />
                   }
@@ -1069,7 +1031,7 @@ export default function Settings() {
                       <Input
                         id="profile-city"
                         value={city}
-                        onChange={(e) => setCity(e.target.value)}
+                        onChange={(e) => edit("city", e.target.value)}
                         aria-invalid={cityError ? true : undefined}
                         aria-describedby="profile-city-note"
                         className={SETTINGS_FIELD}
@@ -1086,7 +1048,7 @@ export default function Settings() {
                       <Select
                         id="profile-timezone"
                         value={timezone}
-                        onChange={(e) => setTimezone(e.target.value)}
+                        onChange={(e) => edit("timezone", e.target.value)}
                         aria-describedby="profile-timezone-hint"
                         wrapperClassName={SETTINGS_FIELD}
                       >
@@ -1104,7 +1066,7 @@ export default function Settings() {
                       <Select
                         id="profile-tcf-target"
                         value={tcfTarget}
-                        onChange={(e) => setTcfTarget(e.target.value)}
+                        onChange={(e) => edit("tcfTarget", e.target.value)}
                         aria-describedby="profile-tcf-hint"
                         wrapperClassName={SETTINGS_FIELD}
                       >
@@ -1125,7 +1087,7 @@ export default function Settings() {
                         id="profile-tcf-date"
                         type="date"
                         value={tcfDate}
-                        onChange={(e) => setTcfDate(e.target.value)}
+                        onChange={(e) => edit("tcfDate", e.target.value)}
                         className={SETTINGS_FIELD}
                       />
                     }

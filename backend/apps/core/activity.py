@@ -9,7 +9,7 @@ from collections.abc import Iterable
 from datetime import date, datetime, time, timedelta
 from typing import NamedTuple
 
-from django.db.models import Count, Sum
+from django.db.models import Count
 from django.db.models.functions import ExtractHour, TruncDate
 
 from .models import Attempt, PracticeAnswer
@@ -106,14 +106,6 @@ def day_counts(user, since: date, until: date) -> dict[date, int]:
         day: max(answers.get(day, 0), xp_events.get(day, 0))
         for day in sorted(answers.keys() | xp_events.keys())
     }
-
-
-def xp_by_day(user, since: date, until: date) -> dict[date, int]:
-    """The XP of each session day, exams included; a day with none is left out."""
-    from apps.gamification.models import XPTransaction
-
-    rows = XPTransaction.objects.filter(user=user)
-    return _per_day(rows, user, since, until, "created_at", Sum("xp_amount"))
 
 
 def runs(days: Iterable[date], today: date) -> Runs:

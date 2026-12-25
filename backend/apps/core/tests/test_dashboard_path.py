@@ -369,16 +369,12 @@ def test_a_part_that_fails_is_named_hides_no_other_and_logs_no_text(part, caplog
 def test_a_new_learner_is_not_a_failure():
     home = build_home(learner(), NOW)
     assert (home["path"], home["days"], home["failed"]) == (None, None, [])
-    assert [d["active"] for d in home["rhythm"]["week_days"]] == [False] * 7
 
 
-def test_an_unread_history_is_named_and_calls_no_day_inactive():
+def test_an_unread_history_is_named_for_both_parts_that_read_it():
     user = three_days()
-    XPTransaction.objects.create(user=user, activity_type="quiz_correct", xp_amount=5)
     with patch("apps.core.activity.day_counts", side_effect=RuntimeError):
         home = build_home(user)
     assert (home["path"], home["days"]) == (None, None)
     assert home["compass"] is not None
     assert home["failed"] == ["path", "days"]
-    assert home["rhythm"]["week_days"] == []
-    assert home["rhythm"]["week_xp"] == 5

@@ -71,6 +71,15 @@
   },
 
   "shell": {
+    "review": {
+      "due": "Review your practice points",
+      "line": "The points you missed, at the right time.",
+      "count_one": "{{count}} point due for review",
+      "count_other": "{{count}} points due for review",
+      "continue": "Continue your review",
+      "weakestLine": "A short review of what you miss most.",
+      "newLine": "What you practise comes back here at the right time."
+    },
     "places": {
       "today": "Today",
       "practice": "Practice",
@@ -112,7 +121,187 @@
   },
 
   "today": {
-    "tcfReport": "Your TCF report",
+    "dash": {
+      "label": "Your progress",
+      "line": {
+        "examToday": "Your TCF is today. Take your time, one question after another.",
+        "examTomorrow": "Your TCF is tomorrow. Rest well tonight.",
+        "examSoon_one": "{{count}} day until your TCF. A little French each day is enough now.",
+        "examSoon_other": "{{count}} days until your TCF. A little French each day is enough now.",
+        "examSkill_one": "{{count}} day until your TCF. Give {{skill}} a few minutes this week.",
+        "examSkill_other": "{{count}} days until your TCF. Give {{skill}} a few minutes this week.",
+        "exam_one": "{{count}} day until your TCF.",
+        "exam_other": "{{count}} days until your TCF.",
+        "first": "Your path starts today, with your first session.",
+        "back": "Good to see you again. Today's session is a gentle way back in.",
+        "run_one": "{{count}} day in a row.",
+        "run_other": "{{count}} days in a row, today included.",
+        "runToday_one": "{{count}} day in a row. Today makes {{next}}.",
+        "runToday_other": "{{count}} days in a row. Today makes {{next}}.",
+        "day": "Here is your day."
+      },
+      "skill": {
+        "listening": "Listening",
+        "reading": "Reading",
+        "writing": "Writing",
+        "speaking": "Speaking",
+        "structures": "Grammar, words"
+      },
+      "skillInLine": {
+        "listening": "listening",
+        "reading": "reading",
+        "writing": "writing",
+        "speaking": "speaking"
+      },
+      "path": {
+        "title": "Your path",
+        "start": "Your start",
+        "today": "You, today",
+        "first": "The line starts with your first session",
+        "day": "Day {{count}}",
+        "weeks_one": "{{count}} week with practice",
+        "weeks_other": "{{count}} weeks with practice",
+        "shows": "{{skill}} shows {{level}}, to confirm",
+        "already": "{{skill}} already shows {{level}}, to confirm",
+        "confirmed": "{{skill}} shows {{level}}, confirmed",
+        "level": "{{skill}}: {{level}} confirmed",
+        "firstWriting": "First full writing test",
+        "run_one": "{{count}} day in a row",
+        "run_other": "{{count}} days in a row",
+        "goal": "Your goal",
+        "goalLevel": "Your goal: {{level}}",
+        "confirmGoal": "Your goal: confirm {{level}}",
+        "confirm": "confirm {{level}}",
+        "startLevel": "The level you gave: {{level}}",
+        "tcf": "Your TCF, {{date}}",
+        "tcfShort": "Your TCF",
+        "nclc": "NCLC {{nclc}}",
+        "nclcConfirm": "NCLC {{nclc}}, to confirm",
+        "reached": "Goal reached",
+        "reachedText": "Your exam tests show {{level}} in all four skills",
+        "change": "Change your goal",
+        "addDate": "Add an exam date",
+        "nextDate": "Add your next exam date",
+        "newGoal": "Choose a new goal",
+        "daysDone_one": "You practised on {{count}} day out of {{total}} since {{date}}.",
+        "daysDone_other": "You practised on {{count}} days out of {{total}} since {{date}}.",
+        "weeksDone_one": "You practised in {{count}} week out of {{total}} since {{date}}.",
+        "weeksDone_other": "You practised in {{count}} weeks out of {{total}} since {{date}}."
+      },
+      "session": {
+        "questions_one": "{{count}} question",
+        "questions_other": "{{count}} questions",
+        "text": "a text",
+        "aloud": "a minute aloud",
+        "around": "Around {{points}}",
+        "steps": "What it holds",
+        "startMinutes_one": "Start, about {{count}} min",
+        "startMinutes_other": "Start, about {{count}} min",
+        "continueMinutes_one": "Continue, about {{count}} min",
+        "continueMinutes_other": "Continue, about {{count}} min",
+        "else": "Something else",
+        "doneTitle": "Done for today",
+        "again": "See the session again",
+        "next": {
+          "review": "Continue your review",
+          "someFlashcards": "Review a few flashcards",
+          "flashcards_one": "Review {{count}} flashcard",
+          "flashcards_other": "Review {{count}} flashcards",
+          "points_one": "Review {{count}} practice point",
+          "points_other": "Review {{count}} practice points",
+          "listening": "Try a dictation",
+          "reading": "Read an article",
+          "writing": "Write a text",
+          "speaking": "Speak for a few minutes",
+          "structures": "Practise a grammar point",
+          "practice": "Practise something else"
+        },
+        "result_one": "{{count}} of {{total}} right",
+        "result_other": "{{count}} of {{total}} right"
+      },
+      "ring": {
+        "of": "of {{goal}} min",
+        "text": "About {{minutes}} of {{goal}} minutes today",
+        "reached": "About {{minutes}} minutes today, goal of {{goal}} reached"
+      },
+      "compass": {
+        "title": "Your compass",
+        "note": "Right answers in practice, last 30 days",
+        "empty": "It opens as you practise",
+        "discover": "to discover",
+        "answers_one": "{{count}} answer",
+        "answers_other": "{{count}} answers",
+        "texts_one": "{{count}} text",
+        "texts_other": "{{count}} texts",
+        "recordings_one": "{{count}} recording",
+        "recordings_other": "{{count}} recordings",
+        "soFar": "{{count}} of {{needed}} so far",
+        "fromSession": "Reading, writing and speaking come from your daily session."
+      },
+      "days": {
+        "title": "Your days",
+        "weeks_one": "{{count}} week",
+        "weeks_other": "{{count}} weeks",
+        "first": "The first square is for today",
+        "activity_zero": "no practice",
+        "activity_one": "{{count}} activity",
+        "activity_other": "{{count}} activities",
+        "today": "today",
+        "row_one": "day so far",
+        "row_other": "days in a row",
+        "best": "at best",
+        "bestRun_one": "day at best",
+        "bestRun_other": "days in a row at best",
+        "less": "Less",
+        "more": "More",
+        "practised_one": "You practised on {{count}} day in these weeks.",
+        "practised_other": "You practised on {{count}} days in these weeks."
+      },
+      "tcf": {
+        "title": "Your TCF",
+        "titleDate": "Your TCF, {{date}}",
+        "ask": "Do you have an exam date?",
+        "add": "Add it to your path",
+        "passed": "Your exam date has passed",
+        "next": "Add the next one",
+        "target": "Set your target to see where you stand",
+        "setTarget": "Set your target",
+        "below": "{{skills}}: below your target so far",
+        "notEnough": "Not enough exam practice yet in {{skills}}",
+        "onTrack": "At your target in all four skills",
+        "atTarget": "At your target: {{skills}}.",
+        "untested": "Not tested yet: {{skills}}.",
+        "report": "See your report",
+        "today": "It is today",
+        "tomorrow": "It is tomorrow",
+        "soon_one": "In {{count}} day",
+        "soon_other": "In {{count}} days",
+        "calm": "What you have learnt goes with you."
+      },
+      "cards": {
+        "title": "Flashcards",
+        "due_one": "{{count}} to review",
+        "due_other": "{{count}} to review",
+        "minutes_one": "About {{count}} minute",
+        "minutes_other": "About {{count}} minutes",
+        "few": "A few are enough for today.",
+        "none": "Nothing to review",
+        "noneText": "New cards come with the words you save.",
+        "open": "Review the cards",
+        "points_one": "{{count}} practice point to review",
+        "points_other": "{{count}} practice points to review",
+        "continue": "Continue your review"
+      },
+      "missing": "Not available right now.",
+      "failed": {
+        "home": "We could not load your progress.",
+        "path": "We could not load your path."
+      }
+    },
+    "session": {
+      "title": "Today's session",
+      "toPage": "See your page"
+    },
     "greeting": {
       "morning": "Good morning",
       "morning_name": "Good morning, {{name}}",
@@ -169,24 +358,9 @@
     "rail": {
       "label": "Your day"
     },
-    "widgets": {
-      "label": "Your day at a glance"
-    },
-    "dailyGoal": {
-      "title": "Daily goal",
-      "approxMinutes": "about {{count}} min",
-      "goalTarget": "Goal: {{count}} min",
-      "goalReached": "Goal reached today",
-      "ringLabel": "Daily goal progress, about {{done}} of {{goal}} minutes",
-      "practiceDue": "practice due",
-      "practiceContinue": "continue review",
-      "practiceWeakest": "practise weakest",
-      "flashcardsDue": "flashcards due"
-    },
     "dailyPick": {
       "wordTitle": "Word of the day",
       "trapTitle": "Trap of the day",
-      "falseFriend": "Trap",
       "reason": {
         "came_back": "Returned from recent mistakes",
         "due": "Due for review",
@@ -205,27 +379,8 @@
       "ask": "Ask the assistant",
       "askPrompt": "Explain \"{{point}}\" in French with two short examples."
     },
-    "rhythm": {
-      "title": "7-day rhythm",
-      "daysActive": "{{active}} of 7 days",
-      "weekXp": "{{xp}} XP",
-      "dayLabel": "{{day}}: {{xp}} XP",
-      "dayPractised": "{{day}}: you practised",
-      "viewProgress": "View progress"
-    },
-    "readiness": {
-      "tcfTitle": "Exam readiness",
-      "targetLine": "NCLC {{nclc}} ({{band}})",
-      "fullReport": "Full report",
-      "practiceTest": "Practice test",
-      "pointsTitle": "Focus points",
-      "openGuide": "Guide",
-      "practise": "Practise",
-      "drillWeakest": "Practise weakest",
-      "setExamGoal": "Set exam target"
-    },
     "quickAsk": {
-      "title": "Quick Ask",
+      "title": "Quick question",
       "inputLabel": "Ask your French tutor",
       "placeholder": "Ask a French question...",
       "send": "Ask",
@@ -237,7 +392,7 @@
     "customize": {
       "button": "Customize",
       "title": "Customize Today",
-      "description": "Choose which cards sit above your daily session and put them in the order you prefer.",
+      "description": "Choose which cards show on this page and put them in the order you prefer.",
       "save": "Save layout",
       "saving": "Saving...",
       "reset": "Reset to defaults",
@@ -246,25 +401,33 @@
       "moveDown": "Move {{widget}} down",
       "position": "{{widget}}: position {{position}} of {{total}}",
       "widgets": {
-        "daily_goal": {
-          "title": "Daily goal",
-          "hint": "Estimated minutes, streak and due reviews"
+        "path": {
+          "title": "Your path",
+          "hint": "The line from your first day to your goal"
+        },
+        "compass": {
+          "title": "Your compass",
+          "hint": "Right answers in five skills"
+        },
+        "days": {
+          "title": "Your days",
+          "hint": "A square for each day, and your days in a row"
         },
         "word_of_day": {
           "title": "Word or trap of the day",
-          "hint": "One highlighted item from your session"
+          "hint": "One word or trap from your session"
         },
-        "rhythm": {
-          "title": "7-day rhythm",
-          "hint": "Your active days and XP this week"
+        "tcf": {
+          "title": "Your TCF",
+          "hint": "Where you stand, in one sentence"
         },
-        "readiness": {
-          "title": "Readiness and focus",
-          "hint": "TCF exam bands or your weakest points"
+        "flashcards": {
+          "title": "Flashcards",
+          "hint": "What is due for review"
         },
         "quick_ask": {
-          "title": "Quick Ask",
-          "hint": "Start a tutor question or open an agent"
+          "title": "Quick question",
+          "hint": "Ask the assistant from this page"
         }
       }
     },
@@ -441,11 +604,7 @@
 
   "review": {
     "title": "Review",
-    "due_one": "{{count}} practice point due for review",
-    "due_other": "{{count}} practice points due for review",
     "dueNote": "{{count}} due",
-    "start": "Start",
-    "continue": "Continue review",
     "nothingDue": "Nothing due. Next review {{when}}",
     "nothingDueNoNext": "Nothing due.",
     "when": {
@@ -454,7 +613,6 @@
       "weekday": "on {{weekday}}",
       "date": "on {{date}}"
     },
-    "weakest": "Practise your weakest points anyway",
     "nothingNow": "Nothing to review right now.",
     "startError": "We could not start the review. Try again.",
     "again": "Review again",
@@ -2591,7 +2749,16 @@
       "exam-mode-ee-start": "Exam mode, the writing start screen",
       "exam-mode-ee": "Exam mode, a writing test",
       "exam-mode-ee-review": "Exam mode, the writing result",
-      "today-exam": "Today, exam mode",
+      "today-first-day": "Today, no practice yet",
+      "today-three-days": "Today, after three days",
+      "today-exam": "Today, five months in, with an exam date",
+      "today-quiet-year": "Today, a year with four active weeks",
+      "today-done": "Today, session done",
+      "today-exam-tomorrow": "Today, exam tomorrow",
+      "today-one-level": "Today, one level confirmed lately",
+      "today-same-level": "Today, the level given is the goal",
+      "today-home-down": "Today, all but the session not available",
+      "today-missing": "Today, parts not available",
       "today-agentic": "Today, agentic mode"
     },
     "sizes": {

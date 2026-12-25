@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useAuth } from "../../contexts/AuthContext";
 import { useSky } from "../../contexts/SkyContext";
 import { greetingKey } from "../../lib/sky";
+import { cx } from "../ui";
 
 const CLOCK_MS = 60 * 1000;
 
@@ -16,7 +17,7 @@ const CLOCK_MS = 60 * 1000;
  * the tab order, but the page can move focus to it through `ref` (after a
  * retry).
  */
-export function TodayGreeting({ started = false, line, ref }) {
+export function TodayGreeting({ started = false, line, lineClass, ref }) {
   const { t } = useTranslation();
   const { user } = useAuth();
   const phase = useSky()?.livePhase;
@@ -37,7 +38,7 @@ export function TodayGreeting({ started = false, line, ref }) {
       >
         {greeting}
       </h1>
-      {line ? <p className="m-0 mt-2 max-w-[40ch] text-body-lg text-fg">{line}</p> : null}
+      {line ? <p className={cx("m-0 mt-2 max-w-[64ch] text-balance text-body-lg text-fg", lineClass)}>{line}</p> : null}
     </div>
   );
 }

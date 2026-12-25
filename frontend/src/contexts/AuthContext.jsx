@@ -1,6 +1,8 @@
 import { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 import client from "../api/client";
 import { clearMenuAttribute } from "../lib/menuPosition";
+import { forgetShown } from "../lib/lastShown";
+import { dropDrafts } from "../lib/sessionDrafts";
 
 const AuthContext = createContext(null);
 
@@ -162,9 +164,12 @@ export function AuthProvider({ children }) {
 
   // Everything in sessionStorage belongs to the learner on this tab (exam
   // and grammar session payloads, the resume link), so all of it goes.
-  // Device preferences in localStorage (theme, sky) stay.
+  // Device preferences in localStorage (theme, sky) stay. Texts of today's
+  // session not sent yet are in memory only, and go too.
   const logout = () => {
     clearMenuAttribute();
+    dropDrafts();
+    forgetShown();
     localStorage.removeItem("access_token");
     localStorage.removeItem("refresh_token");
     try {

@@ -98,7 +98,10 @@ export default function Layout() {
 
   return (
     <>
-      <div className="relative flex h-dvh flex-col overflow-hidden">
+      {/* Clip, not hidden: a hidden box can still be scrolled by a script, so
+         bringing a part of a page into view moved the whole shell and took the
+         header off the screen, with no way to scroll it back. */}
+      <div data-shell="" className="relative flex h-dvh flex-col overflow-clip">
         <a
           href="#main-content"
           onClick={skipToContent}

@@ -494,6 +494,38 @@ The release notes are in [`releases/v3.0.0.md`](releases/v3.0.0.md), written for
 
 ---
 
+## 18. The first page becomes a dashboard
+
+The owner found the first page boring: "too many of the inputs, just, this is a quiz, this is the text". They missed the animations, charts and statistics of the earlier dashboard, and chose a mix of the two, with the path on top.
+
+**For a learner.**
+
+- **Your path** lies across the sky: a line from the first day of practice to the goal, solid for the weeks with practice, pale for those without, dotted for what is to come, with the levels your exam tests confirmed.
+- **Today's session** has its own page. On the first page it is one card with the clearest button, a ring with the minutes of the day, and one thing to do next when all is done.
+- **Your compass** shows the share of right answers in five skills, **your days** a square for each day, and the small cards the word of the day, the TCF in one sentence and the flashcards.
+- **Customize** hides and moves every card but the session. Choices made before are kept.
+
+| | |
+|---|---|
+| Before: the session, then three equal cards ![Before](evolution/2026-12/today-before-dashboard.png) | After: five months of practice, by day ![After, day](evolution/2026-12/dashboard-day.png) |
+| The night version, chosen and not inverted ![After, night](evolution/2026-12/dashboard-night.png) | A phone ![After, phone](evolution/2026-12/dashboard-phone.png) |
+
+**For a developer.**
+
+- The parts of `GET /api/core/home/` are built, loaded and shown on their own: one that fails is named, and never drawn as a first day.
+- The path, the compass and the rows of cards are laid out by plain functions (`lib/pathLayout.js`, `lib/compassLayout.js`, `lib/boardRows.js`) with unit tests in both languages. For the path they check many lengths, dates and widths from 288 to 1104 px: no label meets another, and the newest confirmed level is always drawn.
+- The kit shows the page for four histories: no practice yet, three days, five months with exams, and a year with four active weeks.
+
+**Lessons learned**
+
+- **No number the app cannot defend.** No percent towards a level, no target on the compass, no "0 days in a row". A level the learner typed is an open circle; only one an exam test confirmed is filled.
+- **Draw the empty and the broken page as carefully as the full one.** The first day, a long break, an exam tomorrow and a failed request each had their own picture before the code was called done.
+- **Measure what only shows while loading.** The finished pictures were right and the page still jumped as its data came. Room is now kept for each part, and the shift is measured.
+- **A link is a promise.** A skill on the compass first led to exam practice, which the compass does not count. It now leads only where the value can grow.
+- **Look with the real typeface.** The first pictures were taken with the web font blocked, and the labels were judged on the wrong widths.
+
+---
+
 ## Where things stand
 
 **19 December 2026, at v3.1.0.** About 880 commits since v2.0.0 and 132 merged pull requests since then, counting this release's notes (31 of them dependency updates). The front end, which had no unit tests in November, runs 1,466; the backend suite runs 2,723. The release notes are in [`releases/v3.1.0.md`](releases/v3.1.0.md); the earlier ones are in [`releases/v3.0.0.md`](releases/v3.0.0.md).
@@ -504,7 +536,6 @@ The release notes are in [`releases/v3.0.0.md`](releases/v3.0.0.md), written for
 
 **Next**
 
-- **Today phase 2b:** choosing and ordering the cards, a readiness card and a quick question box. Built by another agent and handed over; its review found one critical and four important problems to fix first.
 - **Exam mode, next phases:** writing and speaking in exam mode, the training mode without a timer (phrases, starters, help when stuck), the full 39-question test, and a larger question bank as a side quest.
 - **Side quests on open issues,** alongside the main work: the open issues that are already done and only need closing, account deletion and data export (#125), and the Phase 2 ideas still open (tool calling #122, streamed replies #124, memory of past conversations #126, adapting the tutor's level #127, reopenable sessions #128). The English trivia bank (#129) stays parked by the owner.
 - **Deploy:** paused while the server is off; the deploy-day steps from v3.1.0 to v3.3.0 add up.

@@ -5,11 +5,11 @@ import { cx } from "../ui";
 import { FocusPanel } from "./FocusPanel";
 
 /*
- * Today's slim rail, beside the session on wide screens: the plan (`plan`,
+ * The session page's slim rail, beside the session on wide screens: the plan (`plan`,
  * with its progress and "you are here") and the points practised today.
- * Stats and the personalized word/trap of the day live in the Bento widget
- * board (`WidgetBoard`), keeping the rail compact so it sticks comfortably
- * on ordinary laptop windows (1280 x 800, 1366 x 768).
+ * Stats and the word or trap of the day live on the first page
+ * (`dashboard/Board`), keeping the rail compact so it sticks comfortably on
+ * ordinary laptop windows (1280 x 800, 1366 x 768).
  *
  * From `lg` the rail stays in view while the session scrolls (sticky), only
  * when it fits in the visible height of the scroll area less the header's

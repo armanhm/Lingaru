@@ -15,6 +15,7 @@ import Register from "./pages/Register";
 import NotFound from "./pages/NotFound";
 
 const Today = lazy(() => import("./pages/Today"));
+const TodaySession = lazy(() => import("./pages/TodaySession"));
 const Review = lazy(() => import("./pages/Review"));
 const Report = lazy(() => import("./pages/Report"));
 const Topics = lazy(() => import("./pages/Topics"));
@@ -93,6 +94,8 @@ export default function App({ sky = null }) {
           <Route index element={<Surface sky><ModeLanding /></Surface>} />
           {/* Today and the four hubs sit on the sky. */}
           <Route path="today" element={<Surface sky><Today /></Surface>} />
+          {/* Today's session, one click from the first page. */}
+          <Route path="today/session" element={<Surface sky><TodaySession /></Surface>} />
           {/* The old dashboard is gone: its stats live in Progress. */}
           <Route path="dashboard" element={<Navigate to="/today" replace />} />
           <Route path="practice" element={<Surface sky><PracticeHub /></Surface>} />

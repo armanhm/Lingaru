@@ -71,6 +71,15 @@
   },
 
   "shell": {
+    "review": {
+      "due": "Revoir tes points",
+      "line": "Les points que tu as manqués, au bon moment.",
+      "count_one": "{{count}} point à revoir",
+      "count_other": "{{count}} points à revoir",
+      "continue": "Continuer ta révision",
+      "weakestLine": "Une courte révision de ce que tu manques le plus.",
+      "newLine": "Ce que tu pratiques revient ici au bon moment."
+    },
     "places": {
       "today": "Aujourd'hui",
       "practice": "S'entraîner",
@@ -112,7 +121,187 @@
   },
 
   "today": {
-    "tcfReport": "Ton rapport TCF",
+    "dash": {
+      "label": "Tes progrès",
+      "line": {
+        "examToday": "Ton TCF, c'est aujourd'hui. Prends ton temps, une question après l'autre.",
+        "examTomorrow": "Ton TCF, c'est demain. Repose-toi bien ce soir.",
+        "examSoon_one": "Encore {{count}} jour avant ton TCF. Un peu de français chaque jour suffit maintenant.",
+        "examSoon_other": "Encore {{count}} jours avant ton TCF. Un peu de français chaque jour suffit maintenant.",
+        "examSkill_one": "Encore {{count}} jour avant ton TCF. Donne quelques minutes à {{skill}} cette semaine.",
+        "examSkill_other": "Encore {{count}} jours avant ton TCF. Donne quelques minutes à {{skill}} cette semaine.",
+        "exam_one": "Encore {{count}} jour avant ton TCF.",
+        "exam_other": "Encore {{count}} jours avant ton TCF.",
+        "first": "Ton chemin commence aujourd'hui, avec ta première séance.",
+        "back": "Ça fait plaisir de te revoir. La séance du jour est une façon douce de reprendre.",
+        "run_one": "{{count}} jour de suite.",
+        "run_other": "{{count}} jours de suite, avec aujourd'hui.",
+        "runToday_one": "{{count}} jour de suite. Avec aujourd'hui, ça fera {{next}}.",
+        "runToday_other": "{{count}} jours de suite. Avec aujourd'hui, ça fera {{next}}.",
+        "day": "Voici ta journée."
+      },
+      "skill": {
+        "listening": "Écoute",
+        "reading": "Lecture",
+        "writing": "Écriture",
+        "speaking": "Oral",
+        "structures": "Grammaire, mots"
+      },
+      "skillInLine": {
+        "listening": "l'écoute",
+        "reading": "la lecture",
+        "writing": "l'écriture",
+        "speaking": "l'oral"
+      },
+      "path": {
+        "title": "Ton chemin",
+        "start": "Ton départ",
+        "today": "Toi, aujourd'hui",
+        "first": "La ligne commence avec ta première séance",
+        "day": "Jour {{count}}",
+        "weeks_one": "{{count}} semaine avec de la pratique",
+        "weeks_other": "{{count}} semaines avec de la pratique",
+        "shows": "{{skill}} : {{level}}, à confirmer",
+        "already": "{{skill}} : déjà {{level}}, à confirmer",
+        "confirmed": "{{skill}} : {{level}}, confirmé",
+        "level": "{{skill}} : {{level}} confirmé",
+        "firstWriting": "Première épreuve écrite complète",
+        "run_one": "{{count}} jour de suite",
+        "run_other": "{{count}} jours de suite",
+        "goal": "Ton objectif",
+        "goalLevel": "Ton objectif : {{level}}",
+        "confirmGoal": "Ton objectif : confirmer {{level}}",
+        "confirm": "confirmer {{level}}",
+        "startLevel": "Le niveau que tu as donné : {{level}}",
+        "tcf": "Ton TCF, le {{date}}",
+        "tcfShort": "Ton TCF",
+        "nclc": "NCLC {{nclc}}",
+        "nclcConfirm": "NCLC {{nclc}}, à confirmer",
+        "reached": "Objectif atteint",
+        "reachedText": "Tes épreuves montrent {{level}} dans les quatre compétences",
+        "change": "Changer d'objectif",
+        "addDate": "Ajouter une date d'examen",
+        "nextDate": "Ajouter ta prochaine date",
+        "newGoal": "Choisir un nouvel objectif",
+        "daysDone_one": "Tu as pratiqué {{count}} jour sur {{total}} depuis le {{date}}.",
+        "daysDone_other": "Tu as pratiqué {{count}} jours sur {{total}} depuis le {{date}}.",
+        "weeksDone_one": "Tu as pratiqué {{count}} semaine sur {{total}} depuis le {{date}}.",
+        "weeksDone_other": "Tu as pratiqué {{count}} semaines sur {{total}} depuis le {{date}}."
+      },
+      "session": {
+        "questions_one": "{{count}} question",
+        "questions_other": "{{count}} questions",
+        "text": "un texte",
+        "aloud": "une minute à l'oral",
+        "around": "Autour de : {{points}}",
+        "steps": "Ce qu'elle contient",
+        "startMinutes_one": "Commencer, environ {{count}} min",
+        "startMinutes_other": "Commencer, environ {{count}} min",
+        "continueMinutes_one": "Continuer, environ {{count}} min",
+        "continueMinutes_other": "Continuer, environ {{count}} min",
+        "else": "Autre chose",
+        "doneTitle": "C'est fait pour aujourd'hui",
+        "again": "Revoir la séance",
+        "next": {
+          "review": "Continuer ta révision",
+          "someFlashcards": "Réviser quelques cartes",
+          "flashcards_one": "Réviser {{count}} carte",
+          "flashcards_other": "Réviser {{count}} cartes",
+          "points_one": "Revoir {{count}} point",
+          "points_other": "Revoir {{count}} points",
+          "listening": "Faire une dictée",
+          "reading": "Lire un article",
+          "writing": "Écrire un texte",
+          "speaking": "Parler quelques minutes",
+          "structures": "Travailler un point de grammaire",
+          "practice": "Pratiquer autre chose"
+        },
+        "result_one": "{{count}} bonne réponse sur {{total}}",
+        "result_other": "{{count}} bonnes réponses sur {{total}}"
+      },
+      "ring": {
+        "of": "sur {{goal}} min",
+        "text": "Environ {{minutes}} minutes sur {{goal}} aujourd'hui",
+        "reached": "Environ {{minutes}} minutes aujourd'hui, objectif de {{goal}} atteint"
+      },
+      "compass": {
+        "title": "Ta boussole",
+        "note": "Bonnes réponses en pratique, sur 30 jours",
+        "empty": "Elle s'ouvre quand tu pratiques",
+        "discover": "à découvrir",
+        "answers_one": "{{count}} réponse",
+        "answers_other": "{{count}} réponses",
+        "texts_one": "{{count}} texte",
+        "texts_other": "{{count}} textes",
+        "recordings_one": "{{count}} oral",
+        "recordings_other": "{{count}} oraux",
+        "soFar": "déjà {{count}} sur {{needed}}",
+        "fromSession": "La lecture, l'écriture et l'oral viennent de ta séance du jour."
+      },
+      "days": {
+        "title": "Tes jours",
+        "weeks_one": "{{count}} semaine",
+        "weeks_other": "{{count}} semaines",
+        "first": "La première case est pour aujourd'hui",
+        "activity_zero": "pas de pratique",
+        "activity_one": "{{count}} activité",
+        "activity_other": "{{count}} activités",
+        "today": "aujourd'hui",
+        "row_one": "jour pour l'instant",
+        "row_other": "jours de suite",
+        "best": "au mieux",
+        "bestRun_one": "jour au mieux",
+        "bestRun_other": "jours de suite au mieux",
+        "less": "Moins",
+        "more": "Plus",
+        "practised_one": "Tu as pratiqué {{count}} jour pendant ces semaines.",
+        "practised_other": "Tu as pratiqué {{count}} jours pendant ces semaines."
+      },
+      "tcf": {
+        "title": "Ton TCF",
+        "titleDate": "Ton TCF, le {{date}}",
+        "ask": "As-tu une date d'examen ?",
+        "add": "Ajoute-la à ton chemin",
+        "passed": "Ta date d'examen est passée",
+        "next": "Ajoute la prochaine",
+        "target": "Choisis ton objectif pour voir où tu en es",
+        "setTarget": "Choisir ton objectif",
+        "below": "{{skills}} : sous ton objectif pour l'instant",
+        "notEnough": "Pas encore assez d'entraînement à l'examen : {{skills}}",
+        "onTrack": "Ton objectif est là dans les quatre compétences",
+        "atTarget": "Au niveau visé : {{skills}}.",
+        "untested": "Pas encore testé : {{skills}}.",
+        "report": "Voir ton rapport",
+        "today": "C'est aujourd'hui",
+        "tomorrow": "C'est demain",
+        "soon_one": "Dans {{count}} jour",
+        "soon_other": "Dans {{count}} jours",
+        "calm": "Ce que tu as appris vient avec toi."
+      },
+      "cards": {
+        "title": "Cartes",
+        "due_one": "{{count}} à réviser",
+        "due_other": "{{count}} à réviser",
+        "minutes_one": "Environ {{count}} minute",
+        "minutes_other": "Environ {{count}} minutes",
+        "few": "Quelques-unes suffisent pour aujourd'hui.",
+        "none": "Rien à réviser",
+        "noneText": "Les mots que tu enregistres deviennent des cartes.",
+        "open": "Réviser les cartes",
+        "points_one": "{{count}} point à revoir",
+        "points_other": "{{count}} points à revoir",
+        "continue": "Continuer ta révision"
+      },
+      "missing": "Pas disponible pour le moment.",
+      "failed": {
+        "home": "Nous n'avons pas pu charger tes progrès.",
+        "path": "Nous n'avons pas pu charger ton chemin."
+      }
+    },
+    "session": {
+      "title": "Ta séance du jour",
+      "toPage": "Voir ta page"
+    },
     "greeting": {
       "morning": "Bonjour",
       "morning_name": "Bonjour {{name}}",
@@ -169,24 +358,9 @@
     "rail": {
       "label": "Ta journée"
     },
-    "widgets": {
-      "label": "Ta journée en un coup d'œil"
-    },
-    "dailyGoal": {
-      "title": "Objectif du jour",
-      "approxMinutes": "environ {{count}} min",
-      "goalTarget": "Objectif : {{count}} min",
-      "goalReached": "Objectif atteint aujourd'hui",
-      "ringLabel": "Progression vers ton objectif, environ {{done}} sur {{goal}} minutes",
-      "practiceDue": "à réviser",
-      "practiceContinue": "reprendre",
-      "practiceWeakest": "points faibles",
-      "flashcardsDue": "cartes dues"
-    },
     "dailyPick": {
       "wordTitle": "Le mot du jour",
       "trapTitle": "Le piège du jour",
-      "falseFriend": "Piège",
       "reason": {
         "came_back": "Revenu d'erreurs récentes",
         "due": "À réviser maintenant",
@@ -205,25 +379,6 @@
       "ask": "Demander à l'assistant",
       "askPrompt": "Explique-moi « {{point}} » en français avec deux courts exemples."
     },
-    "rhythm": {
-      "title": "Rythme sur 7 jours",
-      "daysActive": "{{active}} jours sur 7",
-      "weekXp": "{{xp}} XP",
-      "dayLabel": "{{day}} : {{xp}} XP",
-      "dayPractised": "{{day}} : tu as pratiqué",
-      "viewProgress": "Voir ta progression"
-    },
-    "readiness": {
-      "tcfTitle": "Préparation TCF",
-      "targetLine": "NCLC {{nclc}} ({{band}})",
-      "fullReport": "Rapport complet",
-      "practiceTest": "Test blanc",
-      "pointsTitle": "Points à renforcer",
-      "openGuide": "Fiche",
-      "practise": "Réviser",
-      "drillWeakest": "Réviser tes points faibles",
-      "setExamGoal": "Fixer un objectif TCF"
-    },
     "quickAsk": {
       "title": "Question rapide",
       "inputLabel": "Pose une question à ton tuteur",
@@ -237,7 +392,7 @@
     "customize": {
       "button": "Personnaliser",
       "title": "Personnaliser Aujourd'hui",
-      "description": "Choisis les cartes affichées au-dessus de ta séance et place-les dans l'ordre que tu préfères.",
+      "description": "Choisis les cartes affichées sur cette page et place-les dans l'ordre que tu préfères.",
       "save": "Enregistrer",
       "saving": "Enregistrement...",
       "reset": "Rétablir par défaut",
@@ -246,25 +401,33 @@
       "moveDown": "Descendre {{widget}}",
       "position": "{{widget}} : position {{position}} sur {{total}}",
       "widgets": {
-        "daily_goal": {
-          "title": "Objectif du jour",
-          "hint": "Minutes estimées, série et révisions dues"
+        "path": {
+          "title": "Ton chemin",
+          "hint": "La ligne de ton premier jour à ton objectif"
+        },
+        "compass": {
+          "title": "Ta boussole",
+          "hint": "Bonnes réponses dans cinq compétences"
+        },
+        "days": {
+          "title": "Tes jours",
+          "hint": "Un carré par jour, et tes jours de suite"
         },
         "word_of_day": {
           "title": "Mot ou piège du jour",
-          "hint": "Un élément mis en avant dans ta séance"
+          "hint": "Un mot ou un piège de ta séance"
         },
-        "rhythm": {
-          "title": "Rythme sur 7 jours",
-          "hint": "Tes jours actifs et tes XP cette semaine"
+        "tcf": {
+          "title": "Ton TCF",
+          "hint": "Où tu en es, en une phrase"
         },
-        "readiness": {
-          "title": "Préparation et points faibles",
-          "hint": "Niveaux TCF ou tes points à renforcer"
+        "flashcards": {
+          "title": "Cartes",
+          "hint": "Ce qui est à réviser"
         },
         "quick_ask": {
           "title": "Question rapide",
-          "hint": "Interroge le tuteur ou lance un agent"
+          "hint": "Interroge l'assistant depuis cette page"
         }
       }
     },
@@ -441,11 +604,7 @@
 
   "review": {
     "title": "Révision",
-    "due_one": "{{count}} point d'exercice à revoir",
-    "due_other": "{{count}} points d'exercice à revoir",
     "dueNote": "{{count}} à revoir",
-    "start": "Commencer",
-    "continue": "Reprendre la révision",
     "nothingDue": "Rien à revoir. Prochaine révision {{when}}",
     "nothingDueNoNext": "Rien à revoir.",
     "when": {
@@ -454,7 +613,6 @@
       "weekday": "{{weekday}}",
       "date": "le {{date}}"
     },
-    "weakest": "Travailler quand même vos points faibles",
     "nothingNow": "Rien à revoir pour le moment.",
     "startError": "Impossible de commencer la révision. Réessayez.",
     "again": "Réviser encore",
@@ -2591,7 +2749,16 @@
       "exam-mode-ee-start": "Mode examen, le départ de l'écrit",
       "exam-mode-ee": "Mode examen, une épreuve d'écrit",
       "exam-mode-ee-review": "Mode examen, la correction de l'écrit",
-      "today-exam": "Aujourd'hui, mode examen",
+      "today-first-day": "Aujourd'hui, avant la première séance",
+      "today-three-days": "Aujourd'hui, après trois jours",
+      "today-exam": "Aujourd'hui, cinq mois et une date d'examen",
+      "today-quiet-year": "Aujourd'hui, un an avec quatre semaines actives",
+      "today-done": "Aujourd'hui, séance finie",
+      "today-exam-tomorrow": "Aujourd'hui, examen demain",
+      "today-one-level": "Aujourd'hui, un niveau confirmé récemment",
+      "today-same-level": "Aujourd'hui, le niveau donné est l'objectif",
+      "today-home-down": "Aujourd'hui, tout sauf la séance indisponible",
+      "today-missing": "Aujourd'hui, des parties indisponibles",
       "today-agentic": "Aujourd'hui, mode assistant"
     },
     "sizes": {

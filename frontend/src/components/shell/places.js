@@ -1,7 +1,7 @@
 import {
   AgentsIcon, AssistantIcon, ConjugationIcon, DictationIcon, DiscoverIcon, ErrorIcon, ExamIcon,
   FlashcardsIcon, GamesIcon, GrammarIcon, LogOutIcon, NewsIcon, NotesIcon, OurNotesIcon,
-  PracticeIcon, ProgressIcon, PronunciationIcon, ReportIcon, SettingsIcon, TodayIcon, TopicsIcon,
+  PracticeIcon, ProgressIcon, PronunciationIcon, ReportIcon, SettingsIcon, SuccessIcon, TodayIcon, TopicsIcon,
   YouIcon,
 } from "../icons";
 
@@ -68,6 +68,7 @@ export const HUB_ITEMS = {
     { to: "/practice/pronunciation", labelKey: "nav.pronunciation", lineKey: "shell.lines.pronunciation", icon: PronunciationIcon },
     { to: "/practice/conjugation", labelKey: "nav.conjugation", lineKey: "shell.lines.conjugation", icon: ConjugationIcon },
     { to: "/practice/srs", labelKey: "nav.flashcards", lineKey: "shell.lines.flashcards", icon: FlashcardsIcon },
+    { action: "review", labelKey: "shell.review.due", lineKey: "shell.review.line", icon: SuccessIcon, languages: ["fr"] },
     { to: "/mini-games", labelKey: "nav.miniGames", lineKey: "shell.lines.miniGames", icon: GamesIcon },
     { to: "/grammar", labelKey: "nav.grammarBooster", lineKey: "shell.lines.grammar", icon: GrammarIcon },
   ],

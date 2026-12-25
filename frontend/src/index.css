@@ -617,6 +617,184 @@
   border-radius: 9999px;
 }
 
+/* The drawings of the first page (components/today/dashboard). One blue, on the
+   sky and on glass: solid is what was practised, pale is what was not or is
+   still to come. The night has its own steps, where lighter is more. */
+:root {
+  --draw-rest: #FFFFFF;
+  --draw-rest-edge: rgba(31, 58, 168, 0.5);
+  --draw-open: #FFFFFF;
+  --draw-halo: rgba(255, 255, 255, 0.55);
+  --draw-plate: rgba(20, 40, 80, 0.07);
+  --draw-spoke: rgba(20, 40, 80, 0.16);
+  --draw-shape: rgba(31, 58, 168, 0.2);
+  --draw-track: rgba(20, 40, 80, 0.1);
+  --day-0: rgba(20, 40, 80, 0.08);
+  --day-1: #A9BBF8;
+  --day-2: #7389EC;
+  --day-3: #3E59C9;
+  --day-4: #172B86;
+}
+.dark {
+  --draw-rest: #97A3CC;
+  --draw-rest-edge: transparent;
+  --draw-open: #171C31;
+  --draw-halo: rgba(163, 182, 255, 0.26);
+  --draw-plate: rgba(200, 212, 255, 0.08);
+  --draw-spoke: rgba(200, 212, 255, 0.18);
+  --draw-shape: rgba(163, 182, 255, 0.24);
+  --draw-track: rgba(200, 212, 255, 0.13);
+  --day-0: rgba(200, 212, 255, 0.1);
+  --day-1: #3A4A8C;
+  --day-2: #5D74CC;
+  --day-3: #8CA2F8;
+  --day-4: #D3DDFF;
+}
+
+@layer components {
+  .path-drawing,
+  .compass-drawing,
+  .ring-drawing,
+  .step-mark {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  /* Pale on any sky: white with a fine blue edge, as the open marks. */
+  .path-rest {
+    stroke: var(--draw-rest);
+    stroke-width: 3;
+  }
+  .path-rest-edge {
+    stroke: var(--draw-rest-edge);
+    stroke-width: 5;
+  }
+  .path-ahead,
+  .path-ahead-edge {
+    stroke: var(--draw-rest);
+    stroke-width: 5;
+    stroke-dasharray: 0.1 16;
+  }
+  .path-ahead-edge {
+    stroke: var(--draw-rest-edge);
+    stroke-width: 8;
+  }
+  .path-solid {
+    stroke: var(--pp-accent);
+    stroke-width: 9;
+  }
+  .path-mark-filled {
+    fill: var(--pp-accent);
+    stroke: var(--draw-open);
+    stroke-width: 3;
+  }
+  .path-mark-open {
+    fill: var(--draw-open);
+    stroke: var(--pp-accent);
+    stroke-width: 3;
+  }
+  .path-level-filled,
+  .path-level-open {
+    font-weight: 600;
+    text-anchor: middle;
+    dominant-baseline: central;
+    fill: var(--pp-on-accent);
+  }
+  .path-level-open {
+    fill: var(--pp-fg);
+  }
+  .path-halo {
+    fill: var(--draw-halo);
+  }
+  .path-now {
+    fill: var(--pp-accent);
+    stroke: var(--draw-open);
+    stroke-width: 3.5;
+  }
+
+  .compass-plate {
+    fill: var(--draw-plate);
+  }
+  .compass-spoke,
+  .compass-spoke-open {
+    stroke: var(--draw-spoke);
+    stroke-width: 1.5;
+  }
+  .compass-spoke-open {
+    stroke-dasharray: 0.1 6;
+    stroke-width: 2.5;
+  }
+  .compass-shape {
+    fill: var(--draw-shape);
+    stroke: var(--pp-accent);
+    stroke-width: 2.5;
+  }
+  .compass-ray {
+    stroke: var(--pp-accent);
+    stroke-width: 4;
+  }
+  .compass-pin {
+    fill: var(--pp-accent);
+  }
+  .compass-point {
+    fill: var(--pp-accent);
+    stroke: var(--draw-open);
+    stroke-width: 2;
+    transition: r 150ms ease-out;
+  }
+
+  .ring-track {
+    stroke: var(--draw-track);
+    stroke-width: 9;
+  }
+  .ring-fill {
+    stroke: var(--pp-accent);
+    stroke-width: 9;
+  }
+  .step-mark {
+    stroke: var(--pp-fg-3);
+    stroke-width: 1.75;
+  }
+  .step-part {
+    stroke: var(--pp-accent);
+    stroke-width: 8;
+    stroke-linecap: butt;
+  }
+
+  .day-square,
+  .day-none {
+    display: block;
+    aspect-ratio: 1;
+    border: 0;
+    border-radius: 28%;
+    padding: 0;
+    background-color: var(--day-0);
+  }
+  .day-none {
+    background-color: transparent;
+  }
+  .day-ahead {
+    box-shadow: inset 0 0 0 1.5px var(--day-0);
+  }
+  .day-square[data-step="1"] {
+    background-color: var(--day-1);
+  }
+  .day-square[data-step="2"] {
+    background-color: var(--day-2);
+  }
+  .day-square[data-step="3"] {
+    background-color: var(--day-3);
+  }
+  .day-square[data-step="4"] {
+    background-color: var(--day-4);
+  }
+  .day-square[aria-current] {
+    box-shadow:
+      0 0 0 2px var(--draw-open),
+      0 0 0 4px var(--pp-fg);
+  }
+}
+
 /* Tailwind 3 had no native cascade layers: its component classes, its
    generated utilities and the custom utilities followed each other in one
    cascade, where specificity decides first and order second. They sit in

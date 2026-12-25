@@ -1,0 +1,519 @@
+{
+  "section": "CO",
+  "cefr_level": "B2",
+  "items": [
+    {
+      "bank_id": "tcf-co-b2-001",
+      "checked": false,
+      "title": "La forêt en ville",
+      "passage_fr": "On nous présente souvent les microforêts comme la solution miracle : on prend un terrain grand comme un court de tennis, on y plante trois arbres par mètre carré, et en vingt ans, on aurait une vraie forêt. Je suis écologue, j'en ai suivi une douzaine, alors laissez-moi nuancer. Oui, les insectes reviennent vite, et les habitants adorent. Mais dans nos relevés, plus de la moitié des jeunes arbres sont morts avant la cinquième année, parce qu'on les avait plantés trop serrés dans un sol trop sec. Le vrai danger, pour moi, est ailleurs : j'ai vu une commune abattre des tilleuls centenaires en promettant une microforêt à la place. Là, excusez-moi, ce n'est plus de l'écologie, c'est de la décoration.",
+      "questions": [
+        {
+          "prompt": "Que craint surtout cette écologue ?",
+          "options": [
+            "Que les jeunes arbres coûtent trop cher aux communes.",
+            "Que les habitants se désintéressent des microforêts.",
+            "Que les insectes envahissent les quartiers voisins.",
+            "Que ces projets servent d'excuse pour supprimer de vieux arbres."
+          ],
+          "correct_answer": "Que ces projets servent d'excuse pour supprimer de vieux arbres.",
+          "explanation": "Le « vrai danger », pour elle, c'est une commune qui abat des tilleuls centenaires contre la promesse d'une microforêt. Les habitants, eux, adorent ces projets."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-b2-002",
+      "checked": false,
+      "title": "Un appel de l'assurance",
+      "passage_fr": "Bonjour Monsieur Delcourt, Sandrine Mbaye, de votre assurance. J'ai bien reçu votre dossier concernant le dégât des eaux du 12 mars. Les photos sont parfaites, la facture du plombier aussi. En revanche, il me manque un document : le constat signé par votre voisin du dessus, puisque la fuite vient de chez lui. Sans sa signature, je ne peux pas avancer, et le délai expire vendredi. Je sais que vos relations sont compliquées, vous me l'avez écrit. Si vraiment il refuse, envoyez-moi une simple lettre qui explique la situation, cela suffira pour bloquer le délai. Surtout, ne commencez pas à repeindre avant le passage de notre expert.",
+      "questions": [
+        {
+          "prompt": "Que doit faire Monsieur Delcourt si son voisin ne veut pas signer ?",
+          "options": [
+            "Signaler ce refus par écrit avant vendredi.",
+            "Attendre la visite de l'expert pour en parler.",
+            "Signer lui-même le constat à sa place.",
+            "Repeindre les murs et garder la facture."
+          ],
+          "correct_answer": "Signaler ce refus par écrit avant vendredi.",
+          "explanation": "Une simple lettre qui explique la situation suffit pour bloquer le délai, qui expire vendredi. Il ne faut pas repeindre avant le passage de l'expert."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-b2-003",
+      "checked": false,
+      "title": "Les accents à la radio",
+      "passage_fr": "Quand j'ai commencé à la radio, il y a trente ans, mon chef m'a dit : « Tu as une belle voix, mais il faudra perdre ton accent. » Je viens du Gers. J'ai travaillé, avec un crayon entre les dents, et je l'ai perdu. Le problème, c'est que je l'ai perdu partout, même chez ma mère, qui m'a demandé un jour si j'avais honte d'elle. Aujourd'hui, je forme de jeunes journalistes et je leur dis l'inverse : articulez, soyez clairs, mais gardez votre musique. On prétend que l'accent distrait l'auditeur. Moi, je pense que c'est l'absence de toute voix différente qui finit par l'endormir. Les directeurs changent, mais lentement : on accepte l'accent pour le sport ou la météo, rarement pour la politique.",
+      "questions": [
+        {
+          "prompt": "Quel conseil la journaliste donne-t-elle aux débutants ?",
+          "options": [
+            "Travailler leur voix pour effacer leur accent.",
+            "Soigner leur diction sans renier leur accent.",
+            "Choisir les émissions de sport ou de météo.",
+            "Parler comme leur famille, sans faire d'effort."
+          ],
+          "correct_answer": "Soigner leur diction sans renier leur accent.",
+          "explanation": "Elle leur dit d'articuler et d'être clairs, mais de garder leur « musique ». Effacer l'accent, c'est ce qu'on lui avait demandé à elle, et elle le regrette."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-b2-004",
+      "checked": false,
+      "title": "Un pont trop réussi",
+      "passage_fr": "Il y a deux ans, on inaugurait la passerelle piétonne de Rivebelle. Tout le monde la réclamait : elle permet de traverser le canal en trois minutes au lieu de vingt. Aujourd'hui, elle est victime de son succès. Quinze mille personnes l'empruntent chaque jour, trois fois plus que prévu. Les commerçants du vieux pont, eux, voient leur chiffre d'affaires s'effondrer, puisque plus personne ne passe devant leurs vitrines. La mairie a refusé de limiter l'accès à la passerelle. Elle propose en revanche d'installer le marché du samedi sur le vieux pont, désormais fermé aux voitures. Les commerçants jugent l'idée intéressante, mais ils réclament aussi une baisse de leurs loyers en attendant.",
+      "questions": [
+        {
+          "prompt": "Pourquoi les commerçants du vieux pont sont-ils en difficulté ?",
+          "options": [
+            "La passerelle a été fermée aux piétons.",
+            "La mairie a augmenté fortement leurs loyers.",
+            "Les passants utilisent désormais un autre chemin.",
+            "Le marché du samedi leur fait concurrence."
+          ],
+          "correct_answer": "Les passants utilisent désormais un autre chemin.",
+          "explanation": "Les gens traversent par la nouvelle passerelle et ne passent plus devant leurs vitrines. Le marché du samedi est une solution proposée, pas la cause du problème."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-b2-005",
+      "checked": false,
+      "title": "Pourquoi j'ai arrêté les cadeaux",
+      "passage_fr": "Dans ma famille, à Noël, nous étions dix-huit, et chacun offrait un cadeau à chacun. Faites le calcul, cela fait plus de trois cents paquets ! Il y a quatre ans, j'ai proposé de tout arrêter. Vous auriez vu les visages ! On m'a traité de radin. J'ai tenu bon, avec une contre-proposition : chacun apporte une seule chose, qu'il possède déjà, et raconte pourquoi il y tient avant de la donner. La première année, ma cousine a offert le réveil de notre grand-père, et on a pleuré comme des enfants. Je ne prétends pas que ce soit mieux pour tout le monde. Mais je remarque que ceux qui m'avaient critiqué sont maintenant ceux qui préparent leur histoire dès octobre.",
+      "questions": [
+        {
+          "prompt": "Qu'est-ce qui a changé dans cette famille ?",
+          "options": [
+            "On ne fait plus de cadeaux qu'aux enfants.",
+            "On n'échange plus rien du tout à Noël.",
+            "On dépense plus d'argent pour moins de cadeaux.",
+            "On donne un objet personnel en expliquant son histoire."
+          ],
+          "correct_answer": "On donne un objet personnel en expliquant son histoire.",
+          "explanation": "Chacun apporte un objet qu'il possède déjà et raconte pourquoi il y tient. L'homme avait proposé de tout arrêter, mais avec cette autre idée à la place."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-b2-006",
+      "checked": false,
+      "title": "La sécurité des jeux en ligne",
+      "passage_fr": "Chaque semaine, dans mon cabinet, des parents me demandent combien d'heures leur enfant peut jouer. Je les déçois, parce que je n'ai pas de chiffre magique. Deux heures de jeu avec des copains qui rient, ce n'est pas la même chose que deux heures seul, pour ne pas penser à l'école. Je leur propose plutôt trois questions. Est-ce qu'il dort ? Est-ce qu'il a encore envie d'autre chose ? Est-ce qu'il peut s'arrêter sans que ce soit la guerre ? Si la réponse est oui trois fois, respirez. Sinon, n'arrachez pas la prise : asseyez-vous à côté de lui et demandez-lui de vous montrer son jeu. C'est souvent là que la conversation commence.",
+      "questions": [
+        {
+          "prompt": "Que recommande le spécialiste quand la situation est inquiétante ?",
+          "options": [
+            "Fixer une durée maximale de deux heures.",
+            "S'intéresser au jeu pour ouvrir le dialogue.",
+            "Débrancher l'appareil sans discuter.",
+            "Laisser l'enfant trouver seul une solution."
+          ],
+          "correct_answer": "S'intéresser au jeu pour ouvrir le dialogue.",
+          "explanation": "Il conseille de s'asseoir à côté de l'enfant et de lui demander de montrer son jeu. Il dit justement de ne pas « arracher la prise » et n'a pas de durée idéale."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-b2-007",
+      "checked": false,
+      "title": "Le vin sans alcool",
+      "passage_fr": "Quand j'ai annoncé à mon père que j'allais produire du vin sans alcool, dans le domaine où notre famille fait du vin depuis cinq générations, il n'a pas dit un mot pendant deux jours. Puis il a dit : « C'est du jus de raisin. » Je comprends sa réaction. Moi-même, j'ai longtemps trouvé ces boissons décevantes. Mais nos ventes de vin classique reculent chaque année, et des clients nous demandent autre chose pour leurs repas : des femmes enceintes, des sportifs, des gens qui conduisent. Aujourd'hui, cela représente un quart de nos revenus et cela finance l'entretien des vieilles vignes. Mon père n'en boit toujours pas. Mais l'autre jour, je l'ai surpris en train de le conseiller à une cliente.",
+      "questions": [
+        {
+          "prompt": "Que révèle la dernière anecdote sur le père ?",
+          "options": [
+            "Il a fini par aimer cette boisson.",
+            "Il cherche à ruiner le projet de son enfant.",
+            "Il accepte le projet sans l'avouer.",
+            "Il ne sait plus quel vin il vend."
+          ],
+          "correct_answer": "Il accepte le projet sans l'avouer.",
+          "explanation": "Il ne boit pas de ce vin, mais il le recommande à une cliente : il a donc changé d'avis sans le dire. Rien n'indique qu'il l'aime."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-b2-008",
+      "checked": false,
+      "title": "Une ville sans publicité",
+      "passage_fr": "Depuis janvier, la ville de Clairvaux-sur-Lie a retiré ses panneaux publicitaires. Deux cent dix panneaux en moins ! La maire l'avait promis pendant sa campagne, au nom du paysage et du calme. Sur le terrain, les avis sont partagés. Les habitants que nous avons rencontrés avouent, pour la plupart, qu'ils n'ont rien remarqué pendant des semaines. « C'est quand je suis allé dans la ville d'à côté que j'ai eu mal aux yeux », nous dit un retraité. L'opposition rappelle, elle, que la publicité rapportait quatre cent mille euros par an, soit le budget de deux crèches. La maire répond qu'elle a compensé en réduisant l'éclairage des rues la nuit. Un bilan complet est attendu à l'automne.",
+      "questions": [
+        {
+          "prompt": "Que reproche l'opposition à cette mesure ?",
+          "options": [
+            "Elle prive la commune d'une source de revenus.",
+            "Elle n'avait pas été annoncée aux électeurs.",
+            "Elle a obligé la ville à fermer deux crèches.",
+            "Elle rend les rues plus dangereuses la nuit."
+          ],
+          "correct_answer": "Elle prive la commune d'une source de revenus.",
+          "explanation": "La publicité rapportait 400 000 euros par an. Les crèches servent de comparaison : rien ne dit qu'elles ont fermé. La maire avait promis cette mesure pendant sa campagne."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-b2-009",
+      "checked": false,
+      "title": "Apprendre à perdre",
+      "passage_fr": "J'entraîne des enfants au judo, à Libreville. La première chose qu'on leur apprend, ce n'est pas à gagner, c'est à tomber. Au sens propre ! Pendant deux mois, ils tombent. Les parents s'impatientent, ils veulent des médailles. Mais un enfant qui a peur de tomber se bat avec les épaules raides, il n'ose rien, et il perd. Celui qui sait tomber essaie. J'ai eu une élève, Prisca, qui a perdu ses onze premiers combats. Onze ! À chaque fois, elle venait me demander ce qu'elle avait raté. Au douzième, elle a battu la championne régionale. Vous savez ce qu'elle m'a dit ? « Dommage, cette fois, je n'ai rien appris. »",
+      "questions": [
+        {
+          "prompt": "Que veut faire comprendre l'entraîneur ?",
+          "options": [
+            "Accepter l'échec permet d'oser et de progresser.",
+            "Les enfants doivent commencer la compétition plus tôt.",
+            "Les parents connaissent mieux les besoins de leurs enfants.",
+            "Le talent finit toujours par l'emporter sur le travail."
+          ],
+          "correct_answer": "Accepter l'échec permet d'oser et de progresser.",
+          "explanation": "Un enfant qui sait tomber « essaie », et Prisca progresse en cherchant ce qu'elle a raté. Ce sont les parents qui sont pressés, pas l'entraîneur."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-b2-010",
+      "checked": false,
+      "title": "Un hôpital pour les jouets",
+      "passage_fr": "Dans l'atelier de Colette et Gaspard, à Delémont, on n'emploie pas le mot « client ». On dit « la famille du patient ». Ici, on soigne des ours, des poupées, des lapins sans oreilles. Je m'attendais à trouver surtout des enfants. Pas du tout ! Les trois quarts des demandes viennent d'adultes. Colette m'a montré un ours usé jusqu'à la corde. Sa propriétaire, une avocate de cinquante ans, avait une seule exigence : qu'on ne le lave pas, parce qu'il avait gardé l'odeur de sa maison d'enfance. « On pourrait les rendre comme neufs », dit Gaspard, « mais ce serait une erreur. Les gens ne veulent pas un beau jouet, ils veulent le leur. »",
+      "questions": [
+        {
+          "prompt": "Quelle est la principale règle de travail des deux artisans ?",
+          "options": [
+            "Nettoyer soigneusement chaque jouet reçu.",
+            "Réparer sans effacer les traces du passé.",
+            "Donner aux jouets l'apparence du neuf.",
+            "Travailler en priorité pour les enfants."
+          ],
+          "correct_answer": "Réparer sans effacer les traces du passé.",
+          "explanation": "Pour Gaspard, rendre les jouets comme neufs serait une erreur. L'avocate, par exemple, ne voulait pas que son ours soit lavé."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-b2-011",
+      "checked": false,
+      "title": "Les réunions debout",
+      "passage_fr": "On m'a demandé de dire quelques mots sur notre expérience des réunions debout. Le principe : plus de chaises, donc des réunions plus courtes. Sur ce point, c'est une réussite, on est passé de cinquante à vingt minutes en moyenne. Mais on a découvert un effet qu'on n'avait pas prévu. Comme tout le monde voulait finir vite, ce sont toujours les mêmes qui parlaient, les plus rapides. Les autres se taisaient, puis envoyaient leurs remarques par courriel, l'après-midi. Résultat, on passait le temps gagné à lire des messages ! On n'a pas remis les chaises. Par contre, maintenant, on commence par un tour de table : une minute chacun, sans être interrompu.",
+      "questions": [
+        {
+          "prompt": "Quel problème les réunions debout ont-elles créé ?",
+          "options": [
+            "Elles duraient plus longtemps que les anciennes.",
+            "Elles fatiguaient trop les employés.",
+            "Elles empêchaient certains de s'exprimer.",
+            "Elles obligeaient chacun à prendre la parole."
+          ],
+          "correct_answer": "Elles empêchaient certains de s'exprimer.",
+          "explanation": "Seuls les plus rapides parlaient, et les autres se taisaient. Le tour de table est la solution trouvée ensuite, pas le problème."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-b2-012",
+      "checked": false,
+      "title": "Une mer de plastique",
+      "passage_fr": "Je suis pêcheur à Mahdia, en Tunisie, comme mon père. Lui remontait du poisson. Moi, certains jours, je remonte surtout des bouteilles et des filets perdus. Avant, je rejetais tout à l'eau, comme tout le monde. Qu'est-ce que je pouvais en faire ? Et puis une coopérative s'est créée au port. Elle nous achète ce plastique au kilo. Oh, ce n'est pas grand-chose, ça paie à peine le carburant. Mais ça a changé le regard des jeunes : maintenant, ils trient sur le bateau. Le plus drôle, c'est qu'avec ce plastique, une usine fabrique des cordes, et ces cordes, nous les rachetons pour nos bateaux. La mer nous rend la monnaie, en quelque sorte.",
+      "questions": [
+        {
+          "prompt": "Pourquoi les pêcheurs rapportent-ils maintenant le plastique à terre ?",
+          "options": [
+            "Une loi leur interdit de le jeter en mer.",
+            "Ils fabriquent eux-mêmes des cordes avec.",
+            "Il leur rapporte plus que le poisson.",
+            "On le leur achète, même à petit prix."
+          ],
+          "correct_answer": "On le leur achète, même à petit prix.",
+          "explanation": "La coopérative achète le plastique au kilo, mais cela « paie à peine le carburant ». C'est une usine qui fabrique les cordes, pas les pêcheurs."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-b2-013",
+      "checked": false,
+      "title": "Le bruit des autres",
+      "passage_fr": "Nous sommes des chercheurs en acoustique, et nous avons posé une question simple à huit cents personnes : quel bruit vous dérange le plus chez vous ? On s'attendait aux voitures, aux travaux. En tête, on trouve les voisins, alors que nos appareils montrent que la rue est, en moyenne, deux fois plus bruyante. Pourquoi ? Parce que le bruit de la rue n'a pas d'auteur. Celui du voisin, on l'imagine, on se dit qu'il pourrait faire attention. D'ailleurs, les gens qui connaissent le prénom de leur voisin se plaignent beaucoup moins, à volume égal. Alors, avant d'acheter des bouchons d'oreilles, essayez peut-être de sonner à la porte avec un gâteau.",
+      "questions": [
+        {
+          "prompt": "D'après cette étude, de quoi dépend la gêne ressentie ?",
+          "options": [
+            "Du volume mesuré par les appareils.",
+            "De la relation que l'on a avec celui qui fait le bruit.",
+            "De l'heure à laquelle le bruit se produit.",
+            "De la qualité de construction du logement."
+          ],
+          "correct_answer": "De la relation que l'on a avec celui qui fait le bruit.",
+          "explanation": "On se plaint moins d'un voisin dont on connaît le prénom, à volume égal. La rue est plus bruyante, mais elle dérange moins : le volume n'explique donc pas tout."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-b2-014",
+      "checked": false,
+      "title": "Le retour des trains lents",
+      "passage_fr": "Et si l'on allait moins vite ? La question paraît étrange, dans un pays fier de ses trains rapides. Pourtant, la compagnie Les Rails buissonniers relance trois lignes que l'on croyait mortes, à soixante kilomètres à l'heure. Pas de wifi, mais des fenêtres qui s'ouvrent et un wagon pour les vélos. Son fondateur s'agace quand on parle de nostalgie. « Je ne vends pas des souvenirs », dit-il. « Dans ces vallées, il y a des lycéens, des infirmières, des gens sans voiture. Les touristes remplissent les trains en été, et c'est leur argent qui me permet de rouler en novembre, avec douze passagers. » La région, prudente, a promis une aide pour deux ans seulement.",
+      "questions": [
+        {
+          "prompt": "Quel est l'objectif principal du fondateur ?",
+          "options": [
+            "Concurrencer les trains rapides sur les prix.",
+            "Attirer davantage de touristes en novembre.",
+            "Offrir un transport aux habitants toute l'année.",
+            "Faire revivre l'ambiance des trains d'autrefois."
+          ],
+          "correct_answer": "Offrir un transport aux habitants toute l'année.",
+          "explanation": "Il pense aux lycéens, aux infirmières et aux gens sans voiture. Les touristes servent à financer les trains de l'hiver, et il refuse le mot de nostalgie."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-b2-015",
+      "checked": false,
+      "title": "Un héritage encombrant",
+      "passage_fr": "Mes parents m'ont laissé leur bibliothèque : six mille livres. J'habite un deux-pièces ! Les bouquinistes n'en voulaient que cinquante. J'ai culpabilisé pendant des mois, parce que chaque livre avait été choisi. Et puis j'ai fait une chose dont je suis assez contente. J'ai invité leurs amis, leurs anciens élèves, leurs voisins, un dimanche entier. Chacun est reparti avec les livres qu'il voulait, à une condition : écrire dans un cahier un souvenir de mes parents. À la fin de la journée, il restait trois cartons, et j'avais un cahier de cent quarante pages. Mes parents, je les ai rencontrés ce jour-là, d'une certaine façon. Le cahier tient sur mon étagère, lui.",
+      "questions": [
+        {
+          "prompt": "Qu'est-ce que cette femme a finalement gagné ?",
+          "options": [
+            "Des amis avec qui parler de littérature.",
+            "Une somme d'argent pour changer d'appartement.",
+            "Une collection de livres rares bien choisis.",
+            "Une image plus riche de ses parents."
+          ],
+          "correct_answer": "Une image plus riche de ses parents.",
+          "explanation": "Le cahier est plein de souvenirs sur ses parents : elle dit les avoir « rencontrés ce jour-là ». Elle a donné les livres sans les vendre."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-b2-016",
+      "checked": false,
+      "title": "Des horaires pour l'école",
+      "passage_fr": "Faut-il commencer les cours à neuf heures au lycée ? Dans mon établissement, à Laval, nous avons essayé pendant un an. Je vais être honnête, je m'attendais à une hausse spectaculaire des notes. Elles n'ont presque pas changé. En revanche, les absences du matin ont chuté de quarante pour cent, et l'infirmière reçoit deux fois moins d'élèves pour des maux de tête. Les parents qui commencent tôt, eux, ont trouvé cela difficile, et certains cours finissent maintenant à dix-sept heures trente, ce qui gêne les clubs sportifs. On continue quand même, parce que les professeurs me disent une chose toute simple : à la première heure, ils parlent enfin à des gens réveillés.",
+      "questions": [
+        {
+          "prompt": "Quel résultat a déçu le directeur ?",
+          "options": [
+            "L'évolution des notes des élèves.",
+            "L'opinion des professeurs.",
+            "Le nombre d'absences le matin.",
+            "La santé générale des lycéens."
+          ],
+          "correct_answer": "L'évolution des notes des élèves.",
+          "explanation": "Il espérait une forte hausse des notes, mais elles n'ont presque pas changé. Les absences ont diminué, et les professeurs sont satisfaits."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-b2-017",
+      "checked": false,
+      "title": "Le sauvetage d'un cinéma",
+      "passage_fr": "Quand le propriétaire du cinéma Le Rex, à Florac, a pris sa retraite, un supermarché voulait racheter le bâtiment. Trois cents habitants ont réuni l'argent en quatre mois, chacun à sa mesure : vingt euros, mille euros. Le cinéma leur appartient maintenant, et chacun a une voix, quelle que soit la somme versée. On imagine une belle harmonie ? Eh bien, la première assemblée a duré six heures ! Les uns voulaient des films d'auteur, les autres des grosses comédies. Ils ont fini par s'entendre sur une règle amusante : pour un film que tu aimes, tu acceptes un film que tu détestes. La salle, elle, n'a jamais été aussi pleine.",
+      "questions": [
+        {
+          "prompt": "Comment les propriétaires prennent-ils leurs décisions ?",
+          "options": [
+            "Chacun a le même poids et fait des concessions.",
+            "Ceux qui ont donné le plus décident du programme.",
+            "L'ancien propriétaire garde le dernier mot.",
+            "On ne montre que les films choisis par tous."
+          ],
+          "correct_answer": "Chacun a le même poids et fait des concessions.",
+          "explanation": "Chacun a une voix, « quelle que soit la somme versée », et accepte des films qu'il n'aime pas. Les goûts sont très différents, donc les films ne plaisent pas à tous."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-b2-018",
+      "checked": false,
+      "title": "Un robot à la maison de retraite",
+      "passage_fr": "Depuis six mois, un petit robot en forme de phoque passe ses après-midis à la résidence Les Tilleuls. Quand on le caresse, il bouge la tête et ferme les yeux. Certains résidents, très agités, se calment à son contact, et les médecins ont pu réduire quelques traitements. Je suis aide-soignante, et au début, j'étais contre. Je me disais : voilà, on remplace les gens par des machines. En fait, ce que j'ai vu m'a surprise. Autour du phoque, les résidents se parlent, ils plaisantent sur lui, les familles restent plus longtemps. Mais je reste vigilante. Le jour où on nous dira qu'avec le robot, on a besoin d'une aide-soignante en moins, je le mettrai moi-même dans un carton.",
+      "questions": [
+        {
+          "prompt": "Quelle est aujourd'hui l'opinion de l'aide-soignante ?",
+          "options": [
+            "Le robot devrait permettre de réduire le personnel.",
+            "Le robot est dangereux pour les résidents agités.",
+            "Le robot empêche les familles de discuter entre elles.",
+            "Le robot est utile, à condition de ne remplacer personne."
+          ],
+          "correct_answer": "Le robot est utile, à condition de ne remplacer personne.",
+          "explanation": "Elle a vu que le robot rapproche les gens, mais elle s'y opposera s'il sert à supprimer un poste. Elle était contre seulement au début."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-b2-019",
+      "checked": false,
+      "title": "La carte des saveurs",
+      "passage_fr": "Je dessine des cartes. Pas des cartes de routes, des cartes de goûts ! J'ai commencé par la Belgique, village par village, en demandant aux gens : quel plat fait-on ici et pas ailleurs ? On croit que les traditions sont anciennes et fixes. C'est faux, elles bougent sans arrêt. Dans une petite ville près de Liège, tout le monde m'a parlé d'un gâteau « ancestral » au riz et au safran. J'ai cherché : il a été inventé en 1974 par un pâtissier iranien ! Personne ne m'a cru, on s'est presque fâché. Le pâtissier, lui, a quatre-vingt-dix ans et il en rit encore. Pour moi, c'est la plus belle réussite : quand on oublie que quelque chose est arrivé un jour de loin.",
+      "questions": [
+        {
+          "prompt": "Que veut montrer cette dessinatrice avec l'histoire du gâteau ?",
+          "options": [
+            "Les habitants mentent sur l'origine de leurs recettes.",
+            "Les recettes anciennes sont meilleures que les nouvelles.",
+            "Les traditions locales peuvent être récentes et venir d'ailleurs.",
+            "Les pâtissiers étrangers ne sont pas reconnus."
+          ],
+          "correct_answer": "Les traditions locales peuvent être récentes et venir d'ailleurs.",
+          "explanation": "Le gâteau que l'on croyait très ancien date de 1974 et a été créé par un pâtissier iranien. Les habitants ne mentent pas, ils ont oublié."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-b2-020",
+      "checked": false,
+      "title": "Le droit à l'erreur",
+      "passage_fr": "Bonjour à toutes et à tous. On m'a invitée à parler de réussite, et je vais commencer par une faillite, la mienne. À vingt-neuf ans, j'ai fermé ma première entreprise. J'avais tout bien fait, croyais-je : le plan, les études, les clients. Ce que je n'avais pas fait, c'est écouter ma comptable, qui me répétait depuis un an que nous dépensions trop. Je l'écoutais poliment, voyez-vous, comme on écoute la météo. On raconte volontiers que l'échec rend plus fort. Je me méfie de cette phrase. L'échec m'a surtout rendue pauvre et triste pendant deux ans. Ce qui m'a rendue meilleure, c'est d'avoir ensuite compris pourquoi. Et ça, personne ne vous oblige à le faire.",
+      "questions": [
+        {
+          "prompt": "Que pense la conférencière de l'idée que l'échec rend plus fort ?",
+          "options": [
+            "Elle est vraie seulement pour les gens riches.",
+            "Elle est fausse si l'on n'analyse pas ses erreurs.",
+            "Elle en est la preuve vivante depuis sa faillite.",
+            "Elle est dangereuse pour les jeunes comptables."
+          ],
+          "correct_answer": "Elle est fausse si l'on n'analyse pas ses erreurs.",
+          "explanation": "Elle se méfie de cette phrase : c'est d'avoir compris les raisons de l'échec qui l'a aidée. L'échec seul l'a rendue « pauvre et triste »."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-b2-021",
+      "checked": false,
+      "title": "Une grève au musée",
+      "passage_fr": "À la suite de notre reportage d'hier sur la grève au musée des Arts anciens, plusieurs auditeurs nous ont écrit, et nous devons apporter une précision. Nous avions indiqué que les gardiens demandaient une augmentation de salaire. C'est inexact. Leur revendication porte sur les effectifs : ils étaient cinquante il y a cinq ans, ils sont trente et un aujourd'hui, pour le même nombre de salles. Deux tableaux ont d'ailleurs été touchés par des visiteurs cet été, sans dommage heureusement. La direction reconnaît le problème, mais renvoie la responsabilité au ministère. Une rencontre est prévue lundi. Nous présentons nos excuses aux gardiens, qui nous ont rappelé l'essentiel avec beaucoup de courtoisie.",
+      "questions": [
+        {
+          "prompt": "Pourquoi les gardiens du musée font-ils grève ?",
+          "options": [
+            "Ils souhaitent être mieux payés.",
+            "Ils ne sont plus assez nombreux.",
+            "Ils protestent contre un reportage.",
+            "Ils ont été accusés d'avoir abîmé des tableaux."
+          ],
+          "correct_answer": "Ils ne sont plus assez nombreux.",
+          "explanation": "Ils sont passés de cinquante à trente et un pour le même nombre de salles. La demande de salaire était une erreur du reportage d'hier."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-b2-022",
+      "checked": false,
+      "title": "L'écrivaine et son chien",
+      "passage_fr": "Vous voulez savoir comment j'écris ? Avec mon chien. Je ne plaisante pas. Pendant des années, je me suis assise à mon bureau à huit heures, bien sérieuse, et j'attendais l'inspiration devant un écran blanc. J'ai adopté Pistache, et il a fallu le sortir trois fois par jour. Quelle perte de temps, pensais-je ! Or je me suis aperçue que toutes mes bonnes phrases arrivaient au bout de la laisse, vers le deuxième kilomètre. Au bureau, je ne fais plus que les noter. Quand un personnage me résiste, je change de parc. Mon éditeur croit que je travaille dix heures par jour. Ne lui dites rien : je travaille deux heures, et je marche six.",
+      "questions": [
+        {
+          "prompt": "Qu'a découvert cette écrivaine ?",
+          "options": [
+            "Son chien l'empêche de se concentrer.",
+            "Son bureau est l'endroit idéal pour créer.",
+            "Ses idées lui viennent en marchant.",
+            "Son éditeur lui demande trop de travail."
+          ],
+          "correct_answer": "Ses idées lui viennent en marchant.",
+          "explanation": "Ses bonnes phrases arrivent pendant la promenade, et au bureau, elle les note seulement. Au début, elle croyait que sortir le chien était une perte de temps."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-b2-023",
+      "checked": false,
+      "title": "Un village et ses touristes",
+      "passage_fr": "Notre village compte cent dix habitants. L'été dernier, une photo de notre cascade a fait le tour d'internet, et nous avons reçu deux mille visiteurs par jour. Les gens se garaient dans les champs, certains dormaient dans le cimetière ! On aurait pu fermer la route, comme le proposait mon adjoint. Je n'ai pas voulu, parce que notre café et notre épicerie vivent de ces visiteurs. Alors on a fait simple : un parking à l'entrée, une navette conduite par des jeunes du village, et une heure de marche jusqu'à la cascade. Les curieux pressés ont disparu. Ceux qui restent achètent du fromage et disent bonjour. C'est tout ce que je demandais.",
+      "questions": [
+        {
+          "prompt": "Comment ce maire a-t-il résolu le problème ?",
+          "options": [
+            "Il a demandé que la photo soit retirée d'internet.",
+            "Il a confié la cascade à une entreprise de tourisme.",
+            "Il a interdit l'accès du village aux voitures et aux visiteurs.",
+            "Il a rendu l'accès à la cascade un peu plus long."
+          ],
+          "correct_answer": "Il a rendu l'accès à la cascade un peu plus long.",
+          "explanation": "Avec le parking, la navette et une heure de marche, seuls les visiteurs motivés viennent encore. Fermer la route était l'idée de son adjoint, et le maire l'a refusée."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-b2-024",
+      "checked": false,
+      "title": "La mémoire des recettes",
+      "passage_fr": "Ma mère cuisinait sans jamais rien mesurer. Quand je lui demandais combien de farine, elle répondait : « Jusqu'à ce que ça suffise. » À l'approche de ses quatre-vingts ans, j'ai voulu noter ses recettes. J'ai posé une balance sous chaque bol, un minuteur à côté du four. Elle a trouvé ça vexant, puis comique. Et j'ai fini avec quarante fiches très précises. Eh bien, quand je les suis à la lettre, c'est bon, mais ce n'est pas ça. J'ai compris en regardant les vidéos : elle touche la pâte sans arrêt, elle l'écoute presque. Aujourd'hui, j'ai gardé les fiches pour mes enfants, mais moi, je fais comme elle. Je mets de la farine jusqu'à ce que ça suffise.",
+      "questions": [
+        {
+          "prompt": "Pourquoi les fiches ne suffisent-elles pas ?",
+          "options": [
+            "Le savoir-faire passe aussi par les gestes.",
+            "Les enfants ne savent pas les utiliser.",
+            "La mère a caché certains ingrédients.",
+            "Les mesures notées étaient inexactes."
+          ],
+          "correct_answer": "Le savoir-faire passe aussi par les gestes.",
+          "explanation": "Les fiches sont très précises, mais il manque la manière de toucher la pâte. Rien ne dit que la mère a caché quelque chose."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-b2-025",
+      "checked": false,
+      "title": "L'interprète au tribunal",
+      "passage_fr": "Je suis interprète au tribunal, en lingala et en français. On croit que mon travail consiste à remplacer des mots par d'autres mots. Si seulement ! Il y a quelques années, un homme répondait à chaque question du juge : « Oui, monsieur le juge. » Le juge pensait qu'il avouait. Or, dans sa manière de parler, ce oui voulait dire : je vous écoute, continuez. J'ai demandé la permission de l'expliquer. Je n'en ai pas toujours le droit, car je dois traduire, pas commenter. C'est une ligne très fine. Si je me tais, je suis fidèle aux mots, mais je trahis la personne. Si je parle trop, je prends la place de l'avocat. J'y pense tous les soirs en rentrant.",
+      "questions": [
+        {
+          "prompt": "Quelle difficulté de son métier l'interprète décrit-elle ?",
+          "options": [
+            "Se faire respecter par les avocats.",
+            "Garder le secret sur ce qu'elle entend.",
+            "Trouver des mots techniques en lingala.",
+            "Savoir jusqu'où elle peut éclairer le sens."
+          ],
+          "correct_answer": "Savoir jusqu'où elle peut éclairer le sens.",
+          "explanation": "Elle doit traduire sans commenter, mais se taire peut tromper le juge. La « ligne très fine » est là, et non dans le vocabulaire."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-b2-026",
+      "checked": false,
+      "title": "Les vêtements de location",
+      "passage_fr": "Louer un manteau comme on loue une voiture ? Plusieurs magasins de Bruxelles s'y sont mis. Sur le papier, c'est parfait pour la planète : un même vêtement sert à vingt personnes. Mais notre invitée, l'économiste Tatiana Wouters, a fait les comptes. Entre chaque client, il faut livrer, laver, repasser, emballer. Pour une robe de mariage que l'on porte une fois, la location reste très avantageuse. Pour un jean, c'est l'inverse : il pollue moins dans votre armoire, à condition de le porter longtemps. Sa conclusion tient en une phrase : le vêtement le plus écologique, c'est presque toujours celui que vous avez déjà.",
+      "questions": [
+        {
+          "prompt": "Dans quel cas la location est-elle intéressante pour la planète ?",
+          "options": [
+            "Pour un vêtement que l'on met très rarement.",
+            "Pour un vêtement que l'on possède déjà.",
+            "Pour un vêtement que l'on porte tous les jours.",
+            "Pour un vêtement facile à laver et à repasser."
+          ],
+          "correct_answer": "Pour un vêtement que l'on met très rarement.",
+          "explanation": "La robe de mariage, portée une seule fois, est un bon exemple. Pour un jean, que l'on met souvent, l'achat est préférable à cause du transport et du lavage."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-b2-027",
+      "checked": false,
+      "title": "Le chantier des bénévoles",
+      "passage_fr": "Chaque été, une trentaine de jeunes de dix pays viennent réparer les murs de notre vieux fort, en Gaspésie. Ils ne sont pas maçons, et je vous rassure, on vérifie derrière eux ! D'un point de vue purement économique, il serait plus rapide d'engager une entreprise. On me le rappelle chaque année au conseil. Mais regardez ce qui se passe autour : les gens du village prêtent des lits, organisent des soupers, apprennent trois mots de coréen. L'hiver suivant, on parle encore d'eux. Deux anciens bénévoles se sont même installés ici et ont repris le garage. Un mur, une entreprise peut le refaire. Ça, non.",
+      "questions": [
+        {
+          "prompt": "Pourquoi ce responsable tient-il à ces chantiers ?",
+          "options": [
+            "Ils permettent de finir les travaux plus vite.",
+            "Ils coûtent moins cher qu'une entreprise.",
+            "Ils créent des liens et font vivre le village.",
+            "Ils forment de futurs maçons professionnels."
+          ],
+          "correct_answer": "Ils créent des liens et font vivre le village.",
+          "explanation": "Les habitants accueillent les jeunes, et deux anciens bénévoles ont repris le garage. Une entreprise irait plus vite, comme il le reconnaît lui-même."
+        }
+      ]
+    }
+  ]
+}

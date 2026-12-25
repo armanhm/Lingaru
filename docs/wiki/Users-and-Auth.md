@@ -66,9 +66,9 @@ A thin subclass of SimpleJWT's `TokenObtainPairView`. Before delegating to Simpl
 
 `data_map.py` names every table, field and file with a learner's data, and what the export and the deletion do with it. `tests/test_data_map.py` compares it with all models of the project.
 
-- `GET /api/users/me/export/?lang=fr` (`data_export.py`) streams a ZIP: one JSON file per area, the learner's files and a README. 5 an hour. gunicorn stops a silent worker after 30 seconds, so every piece sent also calls `config/heartbeat.py`.
-- `POST /api/users/me/delete/` (`account_deletion.py`) with `{password}`, or `{username}` for an account without a password (`has_password` in the profile). 204, or `{code}`: `wrong_password`, `wrong_username` (400), `staff_account` (403). 10 an hour. The admin's delete uses the same code.
-- Files are listed in `users_leftover_files` in the same transaction, deleted after the commit, and tried again every hour (`leftover_files.py`). See [Deployment and Operations](Deployment-and-Operations.md#files-of-deleted-accounts).
+- `GET /api/users/me/export/?lang=fr` (`data_export.py`) streams a ZIP: one JSON file per area, the learner's files and a README. 5 an hour. gunicorn stops a silent worker after 30 seconds, so every piece sent also calls `config/heartbeat.py`. An export that breaks off has already answered 200, so the page checks the end of the ZIP (`frontend/src/lib/wholeZip.js`) before it saves the file, and the server logs `Export of account 12 broke off`.
+- `POST /api/users/me/delete/` (`account_deletion.py`) with `{password}`, or `{username}` for an account without a password (`has_password` in the profile). 204, or `{code}`: `wrong_password`, `wrong_username` (400), `staff_account` (403). 10 an hour. The admin's delete uses the same code. When an answer was lost and the learner tries again, the 401 with the code `user_not_found` tells the page that the account is gone; any other 401 is only a session that ended.
+- Files are listed in `users_leftover_files` in the same transaction, deleted after the commit, and tried again every hour (`leftover_files.py`). An admin page of a table with learners' files mixes in `DeletesFiles` (`admin_files.py`); a test looks for it. See [Deployment and Operations](Deployment-and-Operations.md#files-of-deleted-accounts).
 - `User.save()` only ever updates a row that came from the database, so a late request cannot bring a deleted account back. It raises `User.NotUpdated` instead.
 
 The whole table: [the design](../superpowers/specs/2026-12-25-account-data-design.md).

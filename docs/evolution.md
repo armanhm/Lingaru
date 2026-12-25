@@ -717,6 +717,8 @@ The Danger zone in Settings had a dead button: "Delete account (coming soon)". N
 - **An update can create.** Django's `save()` inserts a row that is gone. A request that was still running could have written a deleted account back.
 - **A process can only delete what it sees.** The worker had no access to the media files, and deleting a file that is not there counts as success. A retry there would have reported "done" and done nothing.
 - **Work in one long answer needs a sign of life.** The web server stops a worker that is silent for 30 seconds, even one that is sending.
+- **A success can be half a file.** A download that breaks off midway has already said "200, fine". The page now looks for the end of the ZIP before it says "Done", above all when the next click deletes the original.
+- **A clean-up believes its database.** "Delete every file no row knows" deletes everything when the database is empty. It now stops when not one file is known.
 
 ---
 

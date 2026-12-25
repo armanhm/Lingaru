@@ -39,7 +39,7 @@ The code keeps this list too, in `backend/apps/users/data_map.py`. A test walks 
 | `media/documents/` | Uploaded documents | Yes | Deleted |
 | `media/image_queries/` | Pictures sent to the assistant or the bot | Yes | Deleted |
 | `media/pronunciation/` | Recordings (kept 30 days) | Yes | Deleted |
-| `media/audio/` | Spoken audio, shared by all learners. A clip knows its text and voice, not who asked for it | No | **Stays**, and is pruned 90 days after it was last played |
+| `media/audio/` | Spoken audio, shared by all learners. A clip knows its text and voice, not who asked for it | No | **Stays**, with the text that was read (the dialog and the README say so), and is pruned 90 days after it was last played |
 | `media/lesson_videos/` | Course material | No | Stays |
 
 ### Caches, queues, memory of a process
@@ -72,6 +72,7 @@ Texts already sent to an AI or voice provider, and messages in Telegram, cannot 
 - **Time:** the web worker is stopped when it gives no sign of life for 30 seconds. The export gives one with every piece (`config/heartbeat.py`, `gunicorn.conf.py`). nginx takes the stream as fast as it comes, so a slow connection does not hold a worker.
 - **Only one's own:** every query starts at the learner's own id, and the fields given are listed by name. A new field is therefore never given by accident; the test asks for a decision.
 - **A missing file** is named in the README, which is written last.
+- **An export that breaks off** has already answered 200, so it looks like a success. The page saves the file only when the ZIP has its end (`lib/wholeZip.js`), otherwise it says that no file was saved, and the last step of the deletion says it once more.
 - **5 an hour** per account.
 
 | Approach | Trade-off |
@@ -92,7 +93,11 @@ Texts already sent to an AI or voice provider, and messages in Telegram, cannot 
 
 **Work in progress.** `User.save()` never inserts a row that existed before: Django would otherwise bring back an account deleted while a request was saving it. The document task now updates its row instead of saving it, for the same reason. An upload whose row is refused takes its file with it. The exam tasks stop quietly when their session is gone.
 
-**The admin** uses the same deletion, so files do not stay behind there either.
+**A lost answer.** The deletion worked and the answer never came. The next try gets a 401 with the code `user_not_found`, and the client loads the sign-in page anew. A note in the session storage, without a name in it, survives that, is shown once and is dropped when someone signs in. Any other 401 leaves no note.
+
+**The admin** uses the same deletion, so files do not stay behind there either. Deleting a document or a picture there takes its file along too, one or many.
+
+**Files without a row.** `manage.py leftover_files --orphans --remove` deletes nothing when the database knows no file of a folder that has some: it may be an empty or a wrong one. `--trust-database` says that it is right.
 
 **The media volume.** Only the web container had it. The hourly retry runs in the worker, and the bot stores pictures, so both get it in `docker-compose.yml`.
 

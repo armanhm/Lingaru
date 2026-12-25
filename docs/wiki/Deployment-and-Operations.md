@@ -339,7 +339,7 @@ Not covered: image-query uploads (`media/image_queries/`) and uploaded documents
 
 ### Files of deleted accounts
 
-When a learner deletes the account or a document, the files are deleted right after the database change. One that cannot be deleted stays on a list, is tried again every hour (`users.remove_leftover_files`) and gives an ERROR line in the log.
+When a learner deletes the account or a document, or an administrator deletes a document or a picture in the admin, the files are deleted right after the database change. One that cannot be deleted stays on a list, is tried again every hour (`users.remove_leftover_files`) and gives an ERROR line in the log.
 
 ```bash
 docker compose exec django python manage.py leftover_files                     # the list
@@ -349,6 +349,20 @@ docker compose exec django python manage.py leftover_files --orphans --remove  #
 ```
 
 Run `--orphans` once after the update that brought it: older versions deleted a document's row and left its file, and the nightly prune of recordings ran in a container that could not reach them. Nothing links such a file to a learner any more, so an account deletion cannot find it. Look at the list before you add `--remove`.
+
+`--orphans` believes the database: a file it does not know counts as left over. With an empty or a wrong database that would be every file. So `--orphans --remove` stops and deletes nothing when a folder has old files and the database knows not one file in it. Check which database you are on (`DJANGO_SETTINGS_MODULE`, `DB_HOST`, `DB_NAME`). If it is the right one, for example because its last document was deleted, add `--trust-database`.
+
+**Without Celery beat** (`runserver` with `config.settings.local`: SQLite, tasks run inline) nothing runs by the clock. The files are still deleted together with the account, but one that could not be deleted, or was left when a big account took more than 5 seconds, waits until you run the command yourself. The nightly prunes wait too, so old recordings and unused audio stay. Now and then, and after an account was deleted:
+
+```bash
+cd backend && source .venv/bin/activate
+export DJANGO_SETTINGS_MODULE=config.settings.local
+python manage.py leftover_files            # "left: 0" means there is nothing to do
+python manage.py leftover_files --remove   # try the ones on the list again
+python manage.py prune_retention           # old recordings, unused audio and the rest
+```
+
+Run it in the folder of the app you use: `db.sqlite3` and `media/` belong to that folder.
 
 **After a restore**, accounts deleted since the backup are back. Before you restore, while the old database still answers, write down who is there:
 

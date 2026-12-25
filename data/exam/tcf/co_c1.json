@@ -123,15 +123,15 @@
       "passage_fr": "Nous vivons l'âge d'or des excuses. Entreprises, vedettes, ministres : pas une semaine sans qu'un visage grave nous dise qu'il est désolé. J'en ai analysé près de quatre cents, et j'en tire une petite grammaire. Il y a l'excuse au conditionnel, « si j'ai pu blesser », qui suggère que la blessure reste à prouver. Il y a l'excuse sans auteur, « des erreurs ont été commises », on se demande bien par qui. Et puis il y a la plus habile, celle qui porte sur vos sentiments, « je regrette que vous l'ayez mal pris ». Autrement dit : c'est vous, le problème. Une excuse véritable est courte, elle est au présent, elle dit « je », et surtout, elle annonce ce qui va changer. Dans ma collection, il y en a onze.",
       "questions": [
         {
-          "prompt": "Parmi les excuses décrites, laquelle est la plus habile ?",
+          "prompt": "Que veut faire comprendre la dernière phrase, « Dans ma collection, il y en a onze » ?",
           "options": [
-            "Celle qui promet un changement rapide.",
-            "Celle qui met en doute l'existence de la blessure.",
-            "Celle qui fait porter la faute à la victime.",
-            "Celle qui ne dit pas qui a commis l'erreur."
+            "Certaines excuses valent mieux que le silence.",
+            "Cette collection ne fait que commencer.",
+            "Presque aucune de ces excuses n'en est vraiment une.",
+            "Les excuses sont plus fréquentes qu'autrefois."
           ],
-          "correct_answer": "Celle qui fait porter la faute à la victime.",
-          "explanation": "« Je regrette que vous l'ayez mal pris » veut dire : « c'est vous, le problème ». Les deux premières formes existent aussi, mais c'est celle-ci qui est appelée « la plus habile »."
+          "correct_answer": "Presque aucune de ces excuses n'en est vraiment une.",
+          "explanation": "Une « excuse véritable » est courte, elle dit « je » et elle annonce un changement : onze seulement, sur près de quatre cents, répondent à cette description. La collection, elle, est déjà grande."
         }
       ]
     },
@@ -161,15 +161,15 @@
       "passage_fr": "Un patient qui expose son problème est souvent interrompu en moins d'une demi-minute. J'ai voulu savoir, avec mes internes, ce qui se passerait si l'on se taisait. Nous craignions des monologues interminables. Or, chez nous, la plupart des patients s'arrêtaient d'eux-mêmes avant deux minutes. Deux minutes ! Et c'est très souvent dans la dernière phrase, celle que nous n'entendions jamais, que se trouvait l'essentiel : « Au fait, docteur, j'ai arrêté le traitement. » On me dit que l'hôpital n'a pas les moyens de cette lenteur. Je réponds que nous payons déjà la vitesse, en examens inutiles et en patients qui reviennent trois fois. Simplement, cette facture-là arrive dans un autre service, et personne ne fait l'addition.",
       "questions": [
         {
-          "prompt": "Que craignait l'équipe avant de faire cet essai ?",
+          "prompt": "Que veut dire la personne qui parle avec l'image de la facture qui « arrive dans un autre service » ?",
           "options": [
-            "De recevoir les plaintes des autres services.",
-            "De voir les patients se taire à leur tour.",
-            "De devoir écouter des récits sans fin.",
-            "De se tromper plus souvent dans ses diagnostics."
+            "Les services se renvoient les patients les plus difficiles.",
+            "Les médecins trop lents font perdre de l'argent à l'hôpital.",
+            "Interrompre les patients coûte cher sans que cela se voie.",
+            "Les examens devraient être payés par ceux qui les demandent."
           ],
-          "correct_answer": "De devoir écouter des récits sans fin.",
-          "explanation": "Les médecins craignaient « des monologues interminables ». En réalité, la plupart des patients s'arrêtaient avant deux minutes."
+          "correct_answer": "Interrompre les patients coûte cher sans que cela se voie.",
+          "explanation": "Un patient que l'on n'écoute pas passe des examens inutiles et revient trois fois. La vitesse a donc un prix, mais on ne fait pas le lien, car « personne ne fait l'addition »."
         }
       ]
     },
@@ -180,7 +180,7 @@
       "passage_fr": "Mes voisins de la ville rêvent tous d'un village. Ils me le décrivent : la place, le banc, les gens qui se connaissent. Moi, j'y suis née, dans ce village, et je les écoute avec tendresse. Car oui, on se connaissait. On savait que j'étais sortie, avec qui, et à quelle heure j'étais rentrée. Quand mon père est mort, il y a eu de la soupe devant la porte pendant un mois. Et quand ma tante a divorcé, il y a eu du silence pendant dix ans. C'étaient les mêmes personnes, comprenez-vous, et c'était le même regard. On ne peut pas commander l'un sans l'autre. En ville, on m'a rendu mon secret. Certains soirs, il est un peu lourd, je le reconnais. Mais il est à moi.",
       "questions": [
         {
-          "prompt": "Quel sentiment cette femme exprime-t-elle sur sa vie en ville ?",
+          "prompt": "Quel sentiment la personne qui parle exprime-t-elle sur sa vie en ville ?",
           "options": [
             "Une satisfaction mêlée d'un peu de solitude.",
             "Un regret profond de son enfance.",
@@ -196,18 +196,18 @@
       "bank_id": "tcf-co-c1-011",
       "checked": false,
       "title": "Au tribunal pour enfants",
-      "passage_fr": "Vingt ans que je suis juge des enfants, et l'on me demande encore si je suis sévère ou indulgente. Comme si c'était un réglage, une sorte de thermostat. Je vais vous raconter Dylan. Seize ans, quatorze vols de scooters. J'aurais pu l'envoyer en foyer. Je lui ai demandé ce qu'il faisait des scooters. Il les démontait, il les remontait mieux, et il les abandonnait. Je l'ai placé chez un mécanicien, avec l'obligation de rembourser les victimes, et croyez-moi, il a trouvé cela bien plus dur que le foyer. Il a voulu arrêter deux fois. Est-ce que cela marche toujours ? Non. J'ai aussi des échecs, et ils me réveillent la nuit. Mais une peine que l'on aurait pu prononcer sans avoir rencontré le jeune, pour moi, ce n'est pas de la justice.",
+      "passage_fr": "Vingt ans que je suis juge des enfants, et l'on me demande encore si je suis sévère ou indulgente. Comme si c'était un réglage, une sorte de thermostat. Je vais vous parler d'un garçon que j'appellerai Martin. Seize ans, quatorze vols de scooters. J'aurais pu l'envoyer en foyer. Je lui ai demandé ce qu'il faisait des scooters. Il les démontait, il les remontait mieux, et il les abandonnait. Je l'ai placé chez un mécanicien, avec l'obligation de rembourser les victimes, et croyez-moi, il a trouvé cela bien plus dur que le foyer. Il a voulu arrêter deux fois. Est-ce que cela marche toujours ? Non. J'ai aussi des échecs, et ils me réveillent la nuit. Mais une peine que l'on aurait pu prononcer sans avoir rencontré le jeune, pour moi, ce n'est pas de la justice.",
       "questions": [
         {
-          "prompt": "Que pensait Dylan de la décision prise ?",
+          "prompt": "Pourquoi la juge précise-t-elle que Martin a trouvé cette décision plus dure que le foyer ?",
           "options": [
-            "Il y voyait enfin une chance d'apprendre.",
-            "Il était soulagé d'éviter le foyer.",
-            "Il la trouvait injuste envers sa famille.",
-            "Il la jugeait plus lourde qu'un séjour en foyer."
+            "Pour reconnaître qu'elle s'était trompée.",
+            "Pour critiquer les conditions de vie en foyer.",
+            "Pour expliquer pourquoi il a recommencé à voler.",
+            "Pour montrer que cette décision n'était pas une faveur."
           ],
-          "correct_answer": "Il la jugeait plus lourde qu'un séjour en foyer.",
-          "explanation": "Le travail chez le mécanicien, avec le remboursement des victimes, était pour lui « bien plus dur que le foyer ». Il a même voulu arrêter deux fois."
+          "correct_answer": "Pour montrer que cette décision n'était pas une faveur.",
+          "explanation": "On lui demande si elle est sévère ou indulgente. L'exemple répond : éviter le foyer n'était pas un cadeau, puisque Martin devait travailler et rembourser les victimes. Rien ne dit qu'il a volé de nouveau."
         }
       ]
     },
@@ -215,7 +215,7 @@
       "bank_id": "tcf-co-c1-012",
       "checked": false,
       "title": "Retour de l'espace",
-      "passage_fr": "Un milliardaire, sorti quelques minutes de l'atmosphère, a déclaré à son retour qu'il avait enfin compris la fragilité de la Terre. Je m'en réjouis pour lui. J'aurais pu lui prêter un livre. Ne me faites pas dire que l'espace est un caprice : je dirige un observatoire, je dois aux satellites la moitié de ce que je sais du climat. C'est précisément pour cela que le mélange des genres m'exaspère. On nous explique que ces promenades financeront la science. J'attends les chiffres. Pour l'instant, les seules publications que ces vols ont produites sont des photos de vacances. En revanche, chaque lancement laisse dans la haute atmosphère des particules dont nous, scientifiques, commençons à peine à mesurer les effets. Voilà au moins un sujet d'étude.",
+      "passage_fr": "Un riche passager, sorti quelques minutes de l'atmosphère, a déclaré à son retour qu'il avait enfin compris la fragilité de la Terre. Je m'en réjouis pour lui. J'aurais pu lui prêter un livre. Ne me faites pas dire que l'espace est un caprice : je dirige un observatoire, je dois aux satellites la moitié de ce que je sais du climat. C'est précisément pour cela que le mélange des genres m'exaspère. On nous explique que ces promenades financeront la science. J'attends les chiffres. Pour l'instant, les seules publications que ces vols ont produites, à ma connaissance, sont des photos de vacances. En revanche, chaque lancement laisse dans la haute atmosphère des particules dont nous, scientifiques, commençons à peine à mesurer les effets. Voilà au moins un sujet d'étude.",
       "questions": [
         {
           "prompt": "Selon la personne qui parle, qu'ont apporté ces vols jusqu'à présent ?",

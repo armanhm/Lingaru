@@ -142,10 +142,10 @@
             "Il avait suivi l'opinion des autres critiques.",
             "Il avait pris pour un défaut ce qui était un choix.",
             "Il avait jugé l'auteure trop jeune pour ce sujet.",
-            "Il avait cédé au plaisir d'une formule contre un grand livre."
+            "Il avait écrit sans avoir lu le livre jusqu'au bout."
           ],
           "correct_answer": "Il avait pris pour un défaut ce qui était un choix.",
-          "explanation": "Il comprend que la « pâleur » du style était voulue : on parlait bas, et il a cru qu'on n'avait rien à dire. Il était fier de sa formule, mais il refuse de parler d'un chef-d'œuvre."
+          "explanation": "Il comprend que la « pâleur » du style était voulue : on parlait bas, et il a cru qu'on n'avait rien à dire. Sa phrase sur le livre refermé « avec le sentiment de ne pas l'avoir ouvert » était une moquerie, pas un aveu."
         }
       ]
     }

@@ -13,7 +13,7 @@
           "options": [
             "Il transforme une qualité rare en qualité banale.",
             "Il mélange le sens physique et le sens psychologique.",
-            "Il fait croire que chacun réagit de la même façon.",
+            "Il décourage les victimes de demander de l'aide.",
             "Il fait oublier d'où viennent les épreuves."
           ],
           "correct_answer": "Il fait oublier d'où viennent les épreuves.",
@@ -36,7 +36,7 @@
       "bank_id": "tcf-ce-c1-002",
       "checked": false,
       "title": "Restaurer ou trahir",
-      "text_fr": "En 2019, l'atelier de restauration de la ville imaginaire de Sarrebourg-les-Eaux reçut un tableau dont le ciel, d'un brun maussade, avait nourri des générations de commentaires. On y lisait le tourment du peintre, voire le pressentiment d'une guerre. Le nettoyage révéla un bleu presque joyeux : le brun n'était que du vernis vieilli.\nL'anecdote, inventée par une conservatrice pour ses étudiants, a le mérite de poser le problème dans toute sa cruauté. Que devait-on préserver ? L'œuvre telle que l'artiste l'avait achevée, ou celle que deux siècles de regards avaient fini par constituer ? Les partisans du nettoyage invoquent la fidélité à l'auteur. Encore faut-il admettre que les pigments ont eux-mêmes évolué, que certaines couleurs ont pâli tandis que d'autres viraient, et que l'on ne revient jamais à l'état premier, mais à un troisième état, inédit, que nul n'a contemplé avant nous.\nFaut-il pour autant laisser les toiles s'éteindre sous la crasse au nom du respect du temps ? Ce serait confondre l'histoire avec la négligence. La déontologie contemporaine a tranché avec modestie : intervenir le moins possible, documenter chaque geste, et n'employer que des matériaux que d'autres, plus savants ou plus scrupuleux, pourront retirer. Le restaurateur accepte ainsi une condition singulière parmi les gens de métier : travailler de telle sorte que l'on puisse, demain, effacer son travail.",
+      "text_fr": "En 2019, l'atelier de restauration de Sarrebourg-les-Eaux reçut un tableau dont le ciel, d'un brun maussade, avait nourri des générations de commentaires. On y lisait le tourment du peintre, voire le pressentiment d'une guerre. Le nettoyage révéla un bleu presque joyeux : le brun n'était que du vernis vieilli.\nL'anecdote, inventée par une conservatrice pour ses étudiants, a le mérite de poser le problème dans toute sa cruauté. Que devait-on préserver ? L'œuvre telle que l'artiste l'avait achevée, ou celle que deux siècles de regards avaient fini par constituer ? Les partisans du nettoyage invoquent la fidélité à l'auteur. Encore faut-il admettre que les pigments ont eux-mêmes évolué, que certaines couleurs ont pâli tandis que d'autres viraient, et que l'on ne revient jamais à l'état premier, mais à un troisième état, inédit, que nul n'a contemplé avant nous.\nFaut-il pour autant laisser les toiles s'éteindre sous la crasse au nom du respect du temps ? Ce serait confondre l'histoire avec la négligence. La déontologie contemporaine a tranché avec modestie : intervenir le moins possible, documenter chaque geste, et n'employer que des matériaux que d'autres, plus savants ou plus scrupuleux, pourront retirer. Le restaurateur accepte ainsi une condition singulière parmi les gens de métier : travailler de telle sorte que l'on puisse, demain, effacer son travail.",
       "questions": [
         {
           "prompt": "Qu'a révélé le nettoyage du tableau au ciel brun ?",
@@ -129,26 +129,26 @@
       "text_fr": "Nos villes ont été pensées pour la lumière. Au nom de l'hygiène, on a élargi les rues, dégagé les façades, abattu ce qui faisait écran ; l'ensoleillement est devenu un argument de vente et l'orientation au sud, une évidence. Voilà que les étés se dérèglent et que ce capital se change en dette : la place minérale, si photogénique en avril, devient infranchissable en juillet.\nL'ombre, dès lors, cesse d'être un agrément pour devenir un service, au même titre que l'eau ou l'éclairage. Or elle est distribuée avec une remarquable inégalité. Dans la plupart des agglomérations étudiées par l'équipe de la géographe Oumou Dembélé, la carte des arbres recoupe celle des revenus : les allées de platanes bordent les quartiers aisés, tandis que les arrêts d'autobus des périphéries, où l'on attend le plus longtemps, sont aussi ceux où l'on cuit.\nLa tentation est grande de répondre par des annonces de plantations massives. Dembélé y voit un effet de vitrine : un arbre planté aujourd'hui ne rafraîchira vraiment la rue que dans une vingtaine d'années, à supposer qu'on l'arrose d'ici là. Elle préconise d'abord de protéger les sujets adultes, trop souvent sacrifiés à un parking, et de recourir sans complexe à des solutions modestes, toiles tendues, auvents, arcades, que les villes du pourtour méditerranéen n'ont jamais cessé d'employer. L'innovation, parfois, consiste à se souvenir.",
       "questions": [
         {
-          "prompt": "Quelle inégalité le texte met-il en lumière ?",
+          "prompt": "Pourquoi l'auteur écrit-il que l'ensoleillement des villes « se change en dette » ?",
           "options": [
-            "Les personnes âgées sont oubliées par les urbanistes.",
-            "Les logements du centre sont plus chauds que les autres.",
-            "Les arbres se trouvent surtout dans les quartiers aisés.",
-            "Les villes du sud ont moins de moyens que celles du nord."
+            "Parce que l'entretien des places ruine peu à peu les communes.",
+            "Parce que les logements orientés au sud se vendent moins bien.",
+            "Parce que ce qui était un avantage est devenu un inconvénient.",
+            "Parce que les habitants doivent payer pour adapter leur logement."
           ],
-          "correct_answer": "Les arbres se trouvent surtout dans les quartiers aisés.",
-          "explanation": "La carte des arbres correspond à celle des revenus : les platanes sont dans les quartiers aisés. Les arrêts de bus servent d'exemple de lieux sans ombre."
+          "correct_answer": "Parce que ce qui était un avantage est devenu un inconvénient.",
+          "explanation": "Le soleil était un argument de vente ; avec des étés trop chauds, la place sans ombre devient « infranchissable en juillet ». Le mot « dette » est une image : il n'est pas question d'argent."
         },
         {
-          "prompt": "Pourquoi Oumou Dembélé se méfie-t-elle des plantations massives ?",
+          "prompt": "Comment comprendre la dernière phrase, « L'innovation, parfois, consiste à se souvenir » ?",
           "options": [
-            "Elles ne produisent un effet que bien plus tard.",
-            "Elles exigent de détruire des bâtiments anciens.",
-            "Elles demandent plus d'eau que les villes n'en ont.",
-            "Elles sont réservées aux quartiers déjà favorisés."
+            "Des solutions anciennes peuvent répondre à un problème nouveau.",
+            "Les erreurs du passé devraient nous servir d'avertissement.",
+            "Les villes devraient retrouver leur aspect d'autrefois.",
+            "Les chercheurs négligent les travaux de leurs prédécesseurs."
           ],
-          "correct_answer": "Elles ne produisent un effet que bien plus tard.",
-          "explanation": "Un jeune arbre ne rafraîchit la rue qu'au bout de vingt ans environ : elle y voit un « effet de vitrine ». Elle dit qu'il faudra arroser ces arbres, mais pas que l'eau manque."
+          "correct_answer": "Des solutions anciennes peuvent répondre à un problème nouveau.",
+          "explanation": "Toiles tendues, auvents et arcades existent depuis longtemps autour de la Méditerranée : on peut les employer contre les étés d'aujourd'hui. Il ne s'agit pas de rendre aux villes leur aspect ancien."
         }
       ]
     },
@@ -227,15 +227,15 @@
       "text_fr": "Un message vous parvient, à peine la porte du cabinet refermée : « Comment s'est passée votre consultation ? » Quatre visages s'offrent à vous, du vert épanoui au rouge courroucé. Vous choisissez le vert, par gentillesse ou pour en finir, et l'établissement pourra se prévaloir, en fin d'année, d'un taux de satisfaction de 94 %.\nL'hôpital de Sainte-Avoye a voulu savoir ce que recouvrait ce triomphe. Une équipe a rappelé trois cents patients qui avaient coché le visage vert et les a écoutés, sans questionnaire, pendant une demi-heure. Près de la moitié ont rapporté une difficulté sérieuse : une ordonnance incomprise, une douleur minimisée, un résultat jamais communiqué. Pourquoi, dans ce cas, avoir coché le vert ? Les réponses se ressemblent. « Le docteur avait l'air tellement fatigué. » « On m'a quand même soigné. » « Je dois y retourner. »\nOn aurait tort d'en déduire que les patients mentent. Ils répondent, avec exactitude, à une autre question que celle qu'on leur pose : ils disent leur reconnaissance, leur indulgence ou leur dépendance. L'enquête n'a pas conduit l'établissement à supprimer les petits visages, qui rassurent les tutelles, mais à cesser de les commenter. À la place, chaque service rappelle désormais dix patients par mois. Le taux de satisfaction affiché n'a pas bougé. Les ordonnances, elles, sont devenues lisibles.",
       "questions": [
         {
-          "prompt": "Qu'a décidé l'hôpital après cette enquête ?",
+          "prompt": "Que suggère l'auteur en opposant, à la fin, le taux de satisfaction et les ordonnances ?",
           "options": [
-            "De téléphoner régulièrement à quelques patients.",
-            "De remplacer les visages par de vraies questions.",
-            "De ne plus publier son taux de satisfaction.",
-            "De demander aux médecins d'écrire plus lisiblement."
+            "Un vrai progrès peut ne pas se voir dans les chiffres.",
+            "La satisfaction des patients a fini par augmenter.",
+            "Un taux élevé garantit enfin des soins de qualité.",
+            "Les petits visages ont fini par convaincre les médecins."
           ],
-          "correct_answer": "De téléphoner régulièrement à quelques patients.",
-          "explanation": "Chaque service « rappelle désormais dix patients par mois ». Les petits visages restent, et les ordonnances plus lisibles sont un résultat, non la décision."
+          "correct_answer": "Un vrai progrès peut ne pas se voir dans les chiffres.",
+          "explanation": "Le taux affiché « n'a pas bougé », alors que les ordonnances « sont devenues lisibles » depuis que l'on rappelle des patients. Le chiffre ne mesurait donc pas ce qui posait problème aux patients."
         }
       ]
     }

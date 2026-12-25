@@ -9,15 +9,15 @@
       "passage_fr": "Vous attendez que je dise du bien de Barnabé, et je vais m'y employer, encore qu'il m'ait formellement interdit de venir. Il était de mauvaise foi, il était en retard, il empruntait des livres comme d'autres font des conquêtes, sans intention de les rendre. Trente ans durant, il m'a démontré que j'avais tort, y compris les jours où je lui donnais raison, ce qui l'agaçait prodigieusement. Je l'ai entendu se brouiller avec un ami au motif qu'on ne pouvait pas compter sur lui pour une vraie dispute. On me dit qu'il repose en paix. Permettez-moi d'en douter : il doit être en train de contester les conditions. Quant à moi, depuis mardi, j'ai raison sur tout, et je ne souhaite cela à personne.",
       "questions": [
         {
-          "prompt": "Que reprochait Barnabé à l'un de ses amis ?",
+          "prompt": "Que laisse entendre la personne qui parle en disant qu'elle a désormais « raison sur tout » ?",
           "options": [
-            "De le contredire sans cesse.",
-            "De lui avoir pris un livre.",
-            "D'éviter les vrais désaccords.",
-            "D'arriver toujours en retard."
+            "Elle est soulagée de ne plus devoir se justifier.",
+            "Elle regrette de ne pas avoir cédé plus souvent.",
+            "Celui qui la contredisait lui manque déjà.",
+            "Elle n'a jamais vraiment pardonné à Barnabé."
           ],
-          "correct_answer": "D'éviter les vrais désaccords.",
-          "explanation": "Il s'est brouillé avec un ami parce qu'on « ne pouvait pas compter sur lui pour une vraie dispute ». Les livres et les retards étaient ses propres défauts."
+          "correct_answer": "Celui qui la contredisait lui manque déjà.",
+          "explanation": "Barnabé la contredisait depuis trente ans. Avoir toujours raison est devenu une tristesse, puisqu'elle « ne souhaite cela à personne » : sous les reproches, c'est un hommage."
         }
       ]
     },
@@ -28,15 +28,15 @@
       "passage_fr": "On me félicite pour l'acquisition de ce manuscrit, et l'on s'extasie sur sa propreté : pas une rature, une écriture de premier communiant. Je n'ai pas le cœur de détromper les donateurs, mais entre nous, c'est ce qui le rend si pauvre. Il s'agit d'une mise au net, d'un texte en habit du dimanche. J'aurais donné dix pages de cette calligraphie pour un seul brouillon, une seule de ces feuilles où la phrase boite, revient sur ses pas, essaie trois adjectifs et les congédie. La rature, c'est la pensée prise sur le fait. Aujourd'hui, l'écran ne garde rien de ces repentirs ; il nous livre des œuvres sans enfance. Nos successeurs croiront que nous écrivions d'un seul jet. Quelle réputation imméritée nous allons avoir !",
       "questions": [
         {
-          "prompt": "Que croiront, selon cette personne, les générations futures ?",
+          "prompt": "Pourquoi la personne qui parle dit-elle que l'écran nous livre « des œuvres sans enfance » ?",
           "options": [
-            "Que nous écrivions sans hésiter.",
-            "Que nous avons détruit nos brouillons.",
-            "Que nous ne savions plus écrire à la main.",
-            "Que nous avions peu de choses à dire."
+            "On ne voit plus comment un texte a pris forme.",
+            "Les auteurs se mettent à écrire de plus en plus tard.",
+            "Les livres récents évoquent peu les jeunes années.",
+            "L'écriture apprise à l'école est en train de disparaître."
           ],
-          "correct_answer": "Que nous écrivions sans hésiter.",
-          "explanation": "On croira que « nous écrivions d'un seul jet », car l'écran ne garde pas les corrections. Cette réputation, est-il dit avec ironie, sera « imméritée »."
+          "correct_answer": "On ne voit plus comment un texte a pris forme.",
+          "explanation": "Un brouillon montre la phrase qui « boite » et se corrige : c'est l'enfance du texte. L'écran « ne garde rien de ces repentirs » et ne laisse voir que le résultat."
         }
       ]
     },
@@ -104,7 +104,7 @@
       "passage_fr": "Nos aïeux tenaient salon, nous tenons des positions. Je le constate sans aigreur, et d'abord sur moi-même : dans une discussion, j'écoute rarement l'autre, je guette la fin de sa phrase comme on guette une place de stationnement. La conversation, la vraie, suppose une chose presque scandaleuse aujourd'hui, à savoir que l'on puisse en sortir avec une idée que l'on n'avait pas en entrant, et que l'on ne sache plus très bien à qui elle appartient. Il ne s'agit pas d'être d'accord ; les gens d'accord n'ont rien à se dire, ils se récitent. Il s'agit de consentir à être dérangé. On me demande parfois quel est le secret des bons causeurs. Je n'en ai connu que trois ou quatre. À la réflexion, je serais bien en peine de citer un seul de leurs mots. Je me souviens seulement des miens.",
       "questions": [
         {
-          "prompt": "Que sous-entend la dernière phrase de ce texte ?",
+          "prompt": "Que sous-entend la dernière phrase de cet enregistrement ?",
           "options": [
             "Les bons causeurs disaient souvent la même chose.",
             "Ces conversations n'avaient pas beaucoup d'intérêt.",
@@ -123,7 +123,7 @@
       "passage_fr": "On inaugurait hier, dans ma tour de quarante étages, des ascenseurs dits intelligents. Vous indiquez votre destination, un algorithme vous regroupe, vous montez plus vite. C'est vrai, je l'ai chronométré : on gagne vingt secondes. J'ai demandé à l'ingénieur ce que l'on perdait. Il a cru à une question sur l'électricité. Or, dans l'ancien ascenseur, bête comme ses pieds, on tombait sur la comptabilité, sur les cuisines, sur ce monsieur du trente-deuxième qui siffle des opéras. Dorénavant, chacun voyage avec son étage. Je ne vais pas verser une larme sur une cabine, rassurez-vous. J'observe seulement qu'à force d'écarter les détours, on écarte aussi ceux qu'on y croisait, et qu'aucun tableau de bord n'affiche jamais ce genre de perte, pour la bonne raison qu'il faudrait d'abord y avoir pensé.",
       "questions": [
         {
-          "prompt": "Que perd-on, selon l'auteur, avec les nouveaux ascenseurs ?",
+          "prompt": "Que perd-on, selon la personne qui parle, avec les nouveaux ascenseurs ?",
           "options": [
             "Le temps que l'on passe à attendre les autres.",
             "Le hasard de certaines rencontres.",

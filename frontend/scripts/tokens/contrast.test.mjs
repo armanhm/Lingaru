@@ -206,6 +206,29 @@ test('text straight on the sky passes over every sky', () => {
   assert.deepEqual(failures, []);
 });
 
+// The accent straight on the sky is a mark, 3:1: the line and the marks of the
+// first page's path (index.css, .path-solid, .path-now) and the focus ring of
+// the links there.
+test('the accent as a mark passes straight on every sky and every picture', () => {
+  const failures = [];
+  for (const sky of skyBackgrounds()) {
+    const ratio = contrastRatio(sky.look.semantic.accent, sky.hex);
+    if (ratio < 3) failures.push(`${sky.label}: ${ratio.toFixed(2)} < 3`);
+  }
+  assert.deepEqual(failures, []);
+});
+
+// A primary button (bg-accent) turns accent-strong under the pointer: the step
+// must be seen, in every look about as clearly as on the living sky.
+test('accent-strong is a visible step from the accent in every look', () => {
+  const failures = [];
+  for (const { name, semantic } of LOOKS) {
+    const step = contrastRatio(semantic.accent, semantic['accent-strong']);
+    if (step < 1.25) failures.push(`${name}: ${step.toFixed(2)} < 1.25`);
+  }
+  assert.deepEqual(failures, []);
+});
+
 // The learner's chat bubble (patterns/chat/Bubble.jsx): the accent tint laid
 // straight over the sky, clearly tinted, with fg on it over every phase and
 // weather. A correction inside it sits on a sheet-filled inset (Correction),
@@ -410,6 +433,13 @@ const under = ({ hex, look: { glass } }) => {
   return { panel, control: control(hex), tile: control(panel) };
 };
 const darkSkies = () => skyBackgrounds().filter((sky) => sky.look.mode === 'dark');
+// How many skies (field, ground, glow) the themes with a fill of their own have:
+// each dark theme brings one.
+const ownExtra = (name) => {
+  const themes = Object.values(tokens.sky.themes).filter((theme) => theme.mode === 'dark');
+  for (const { extras } of themes) assert.ok(extras[name], name);
+  return 3 * themes.length;
+};
 
 // The chosen item of a list on glass and the chosen tile of a quiz
 // (--item-chosen): the sheet's fill in the light looks. In the dark ones the
@@ -420,7 +450,7 @@ test('a chosen item is readable and visible in every dark look', () => {
   const failures = [];
   assert.equal(css.match(/\n:root \{\n {2}--item-chosen: ([^;]+);/)?.[1], 'var(--sheet-fill)');
   assert.ok(nightChosen, 'the night has a tint of its own');
-  assert.equal(darkSkies().filter((sky) => sky.look.extras['item-chosen']).length, 9);
+  assert.equal(darkSkies().filter((sky) => sky.look.extras['item-chosen']).length, ownExtra('item-chosen'));
   for (const sky of darkSkies()) {
     const { hex, alpha } = rgba(sky.look.extras['item-chosen'] ?? nightChosen);
     const { panel, tile } = under(sky);
@@ -442,7 +472,7 @@ test('a hovered button is readable and visible in the dark themes', () => {
   const failures = [];
   assert.match(css, /\n:root \{[^}]*\n {2}--control-hover: var\(--sheet-fill\);/);
   const own = skyBackgrounds().filter((sky) => sky.look.extras['control-hover']);
-  assert.equal(own.length, 9);
+  assert.equal(own.length, ownExtra('control-hover'));
   for (const sky of own) {
     const { hex, alpha } = rgba(sky.look.extras['control-hover']);
     const { panel, control, tile } = under(sky);

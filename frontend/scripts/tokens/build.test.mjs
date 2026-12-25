@@ -353,7 +353,7 @@ test('a dark theme keeps its own colour in clear glass, a light one takes the da
 // The painted themes (tokens.json sky.scenes): a picture by day and one by night,
 // each on one of the two modes, naming only the colours that differ from it.
 test('the painted themes are the painted pictures, each light by day and dark by night', () => {
-  assert.deepEqual(Object.keys(tokens.sky.scenes), ['mountains', 'japanese-garden']);
+  assert.ok(Object.keys(tokens.sky.scenes).length > 0);
   assert.deepEqual(Object.keys(tokens.sky.scenes).sort(), Object.keys(pictures).sort());
   assert.deepEqual(
     sceneColours(tokens).map((c) => [c.id, c.scene, c.time, c.mode]),
@@ -383,8 +383,8 @@ test('a scene has one block for the day and one for the night: its sky, its soft
       `  --sky-glow-opacity: ${c.glowOpacity};`,
       `  --scene-soft: url(${pictures[c.scene][c.time].soft});`,
       ...Object.entries(own.semantic ?? {}).map(([name, hex]) => `  --pp-${name}: ${hex};`),
-      `  --glass-fill: ${fill(look.glass)};`,
-      `  --sheet-fill: ${fill(look.sheet)};`,
+      ...(own.glassAlpha ? [`  --glass-fill: ${fill(look.glass)};`] : []),
+      ...(own.sheetAlpha ? [`  --sheet-fill: ${fill(look.sheet)};`] : []),
       ...(own.menuLabel ? [`  --menu-label: ${own.menuLabel};`] : []),
     ]);
     assert.equal(css.split(`:root[data-sky-phase="${c.id}"]`).length, 2, `${c.id} has one block`);
@@ -400,8 +400,8 @@ test('a scene wears its mode, but for the colours it names', () => {
     assert.deepEqual(lookOf(tokens, c.id), {
       ...mode,
       semantic: { ...mode.semantic, ...semantic },
-      glass: { ...mode.glass, alpha: glassAlpha },
-      sheet: { ...mode.sheet, alpha: sheetAlpha },
+      glass: { ...mode.glass, alpha: glassAlpha ?? mode.glass.alpha },
+      sheet: { ...mode.sheet, alpha: sheetAlpha ?? mode.sheet.alpha },
       menu: { ...mode.menu, label: menuLabel ?? mode.menu.label },
     });
     for (const [role, hex] of Object.entries(semantic ?? {})) assert.notEqual(hex, mode.semantic[role], `${c.id} ${role}`);
@@ -417,4 +417,22 @@ test('clear glass on a scene has the fills of its mode', () => {
     const [own, mode] = [lookOf(tokens, c.id).menu, lookOf(tokens, c.mode).menu];
     assert.deepEqual([own.fill, own.clear], [mode.fill, mode.clear], c.id);
   }
+});
+
+// What a scene names beside its picture is little, and a name the build does not
+// know would be lost without a word: the page would keep the colour of the mode.
+test('a scene with a name the build does not know stops the build', () => {
+  const [id] = Object.keys(tokens.sky.scenes);
+  const withDay = (change) => {
+    const copy = structuredClone(tokens);
+    change(copy.sky.scenes[id].day, copy.sky.scenes[id]);
+    return () => buildCss(copy, pictures);
+  };
+  assert.doesNotThrow(withDay(() => {}));
+  assert.throws(withDay((day) => { day.glasAlpha = 0.6; }), new RegExp(`${id}.*day.*glasAlpha`));
+  assert.throws(withDay((day) => { day.menu = '#FFFFFF'; }), /menu/);
+  assert.throws(withDay((day) => { day.semantic = { 'link-skyy': '#0C1A5A' }; }), /link-skyy/);
+  assert.throws(withDay((day) => { delete day.ground; }), /ground/);
+  assert.throws(withDay((day, scene) => { scene.dusk = day; }), /dusk/);
+  assert.throws(withDay((day, scene) => { delete scene.night; }), /night/);
 });

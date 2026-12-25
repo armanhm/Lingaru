@@ -71,6 +71,14 @@
   },
 
   "shell": {
+    "review": {
+      "due": "Review your practice points",
+      "line": "The points you missed, at the right time.",
+      "count_one": "{{count}} point due for review",
+      "count_other": "{{count}} points due for review",
+      "continue": "Continue your review",
+      "weakestLine": "A short review of what you miss most."
+    },
     "places": {
       "today": "Today",
       "practice": "Practice",
@@ -161,20 +169,23 @@
         "run_other": "{{count}} days in a row",
         "goal": "Your goal",
         "goalLevel": "Your goal: {{level}}",
+        "confirmGoal": "Your goal: confirm {{level}}",
+        "confirm": "confirm {{level}}",
         "startLevel": "The level you gave: {{level}}",
         "tcf": "Your TCF, {{date}}",
         "tcfShort": "Your TCF",
         "nclc": "NCLC {{nclc}}",
+        "nclcConfirm": "NCLC {{nclc}}, to confirm",
         "reached": "Goal reached",
         "reachedText": "Your exam tests show {{level}} in all four skills",
         "change": "Change your goal",
         "addDate": "Add an exam date",
         "nextDate": "Add your next exam date",
         "newGoal": "Choose a new goal",
-        "daysDone_one": "You practised on {{active}} of the {{count}} day since {{date}}.",
-        "daysDone_other": "You practised on {{active}} of the {{count}} days since {{date}}.",
-        "weeksDone_one": "You practised in {{active}} of the {{count}} week since {{date}}.",
-        "weeksDone_other": "You practised in {{active}} of the {{count}} weeks since {{date}}."
+        "daysDone_one": "You practised on {{count}} day out of {{total}} since {{date}}.",
+        "daysDone_other": "You practised on {{count}} days out of {{total}} since {{date}}.",
+        "weeksDone_one": "You practised in {{count}} week out of {{total}} since {{date}}.",
+        "weeksDone_other": "You practised in {{count}} weeks out of {{total}} since {{date}}."
       },
       "session": {
         "questions_one": "{{count}} question",
@@ -191,6 +202,8 @@
         "doneTitle": "Done for today",
         "again": "See the session again",
         "next": {
+          "review": "Continue your review",
+          "someFlashcards": "Review a few flashcards",
           "flashcards_one": "Review {{count}} flashcard",
           "flashcards_other": "Review {{count}} flashcards",
           "points_one": "Review {{count}} practice point",
@@ -221,7 +234,8 @@
         "texts_other": "{{count}} texts",
         "recordings_one": "{{count}} recording",
         "recordings_other": "{{count}} recordings",
-        "soFar": "{{count}} of {{needed}} so far"
+        "soFar": "{{count}} of {{needed}} so far",
+        "fromSession": "Reading, writing and speaking come from your daily session."
       },
       "days": {
         "title": "Your days",
@@ -269,6 +283,7 @@
         "due_other": "{{count}} to review",
         "minutes_one": "About {{count}} minute",
         "minutes_other": "About {{count}} minutes",
+        "few": "A few are enough for today.",
         "none": "Nothing to review",
         "noneText": "New cards come with the words you save.",
         "open": "Review the cards",
@@ -276,7 +291,11 @@
         "points_other": "{{count}} practice points to review",
         "continue": "Continue your review"
       },
-      "missing": "Not available right now."
+      "missing": "Not available right now.",
+      "failed": {
+        "home": "We could not load your progress.",
+        "path": "We could not load your path."
+      }
     },
     "session": {
       "title": "Today's session",
@@ -2735,6 +2754,9 @@
       "today-quiet-year": "Today, a year with four active weeks",
       "today-done": "Today, session done",
       "today-exam-tomorrow": "Today, exam tomorrow",
+      "today-one-level": "Today, one level confirmed lately",
+      "today-same-level": "Today, the level given is the goal",
+      "today-home-down": "Today, all but the session not available",
       "today-missing": "Today, parts not available",
       "today-agentic": "Today, agentic mode"
     },

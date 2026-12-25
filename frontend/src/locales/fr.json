@@ -71,6 +71,14 @@
   },
 
   "shell": {
+    "review": {
+      "due": "Revoir tes points",
+      "line": "Les points que tu as manqués, au bon moment.",
+      "count_one": "{{count}} point à revoir",
+      "count_other": "{{count}} points à revoir",
+      "continue": "Continuer ta révision",
+      "weakestLine": "Une courte révision de ce que tu manques le plus."
+    },
     "places": {
       "today": "Aujourd'hui",
       "practice": "S'entraîner",
@@ -161,20 +169,23 @@
         "run_other": "{{count}} jours de suite",
         "goal": "Ton objectif",
         "goalLevel": "Ton objectif : {{level}}",
+        "confirmGoal": "Ton objectif : confirmer {{level}}",
+        "confirm": "confirmer {{level}}",
         "startLevel": "Le niveau que tu as donné : {{level}}",
         "tcf": "Ton TCF, le {{date}}",
         "tcfShort": "Ton TCF",
         "nclc": "NCLC {{nclc}}",
+        "nclcConfirm": "NCLC {{nclc}}, à confirmer",
         "reached": "Objectif atteint",
         "reachedText": "Tes épreuves montrent {{level}} dans les quatre compétences",
         "change": "Changer d'objectif",
         "addDate": "Ajouter une date d'examen",
         "nextDate": "Ajouter ta prochaine date",
         "newGoal": "Choisir un nouvel objectif",
-        "daysDone_one": "Tu as pratiqué {{active}} jour sur {{count}} depuis le {{date}}.",
-        "daysDone_other": "Tu as pratiqué {{active}} jours sur {{count}} depuis le {{date}}.",
-        "weeksDone_one": "Tu as pratiqué {{active}} semaine sur {{count}} depuis le {{date}}.",
-        "weeksDone_other": "Tu as pratiqué {{active}} semaines sur {{count}} depuis le {{date}}."
+        "daysDone_one": "Tu as pratiqué {{count}} jour sur {{total}} depuis le {{date}}.",
+        "daysDone_other": "Tu as pratiqué {{count}} jours sur {{total}} depuis le {{date}}.",
+        "weeksDone_one": "Tu as pratiqué {{count}} semaine sur {{total}} depuis le {{date}}.",
+        "weeksDone_other": "Tu as pratiqué {{count}} semaines sur {{total}} depuis le {{date}}."
       },
       "session": {
         "questions_one": "{{count}} question",
@@ -191,6 +202,8 @@
         "doneTitle": "C'est fait pour aujourd'hui",
         "again": "Revoir la séance",
         "next": {
+          "review": "Continuer ta révision",
+          "someFlashcards": "Réviser quelques cartes",
           "flashcards_one": "Réviser {{count}} carte",
           "flashcards_other": "Réviser {{count}} cartes",
           "points_one": "Revoir {{count}} point",
@@ -221,7 +234,8 @@
         "texts_other": "{{count}} textes",
         "recordings_one": "{{count}} oral",
         "recordings_other": "{{count}} oraux",
-        "soFar": "déjà {{count}} sur {{needed}}"
+        "soFar": "déjà {{count}} sur {{needed}}",
+        "fromSession": "La lecture, l'écriture et l'oral viennent de ta séance du jour."
       },
       "days": {
         "title": "Tes jours",
@@ -269,6 +283,7 @@
         "due_other": "{{count}} à réviser",
         "minutes_one": "Environ {{count}} minute",
         "minutes_other": "Environ {{count}} minutes",
+        "few": "Quelques-unes suffisent pour aujourd'hui.",
         "none": "Rien à réviser",
         "noneText": "Les mots que tu enregistres deviennent des cartes.",
         "open": "Réviser les cartes",
@@ -276,7 +291,11 @@
         "points_other": "{{count}} points à revoir",
         "continue": "Continuer ta révision"
       },
-      "missing": "Pas disponible pour le moment."
+      "missing": "Pas disponible pour le moment.",
+      "failed": {
+        "home": "Nous n'avons pas pu charger tes progrès.",
+        "path": "Nous n'avons pas pu charger ton chemin."
+      }
     },
     "session": {
       "title": "Ta séance du jour",
@@ -2735,6 +2754,9 @@
       "today-quiet-year": "Aujourd'hui, un an avec quatre semaines actives",
       "today-done": "Aujourd'hui, séance finie",
       "today-exam-tomorrow": "Aujourd'hui, examen demain",
+      "today-one-level": "Aujourd'hui, un niveau confirmé récemment",
+      "today-same-level": "Aujourd'hui, le niveau donné est l'objectif",
+      "today-home-down": "Aujourd'hui, tout sauf la séance indisponible",
       "today-missing": "Aujourd'hui, des parties indisponibles",
       "today-agentic": "Aujourd'hui, mode assistant"
     },

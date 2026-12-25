@@ -145,10 +145,10 @@ describe("places", () => {
   });
 
   it("exam mode leads Practice with exam practice; other modes put it last", () => {
-    const practice = (mode) => hubItemsFor("practice", { mode, language: "fr", tcf: false }).map((it) => it.to);
+    const practice = (mode) => hubItemsFor("practice", { mode, language: "fr", tcf: false }).map((it) => it.to ?? it.action);
     const rest = [
       "/practice/dictation", "/practice/pronunciation", "/practice/conjugation",
-      "/practice/srs", "/mini-games", "/grammar",
+      "/practice/srs", "review", "/mini-games", "/grammar",
     ];
     expect(practice("exam")).toEqual(["/exam-prep", ...rest]);
     expect(practice("general")).toEqual([...rest, "/exam-prep"]);

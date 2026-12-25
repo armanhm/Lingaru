@@ -14,7 +14,7 @@ import { saveWordToFlashcards } from "../../../../api/progress";
 
 function Where() {
   const location = useLocation();
-  return <p>at {location.pathname + location.search}</p>;
+  return <p data-send={location.state?.sendPrompt}>at {location.pathname + location.search}</p>;
 }
 
 function wrap(ui) {
@@ -77,6 +77,13 @@ beforeEach(async () => {
 });
 
 describe("DailyPickWidget", () => {
+  it("Ask the assistant asks for its question to be sent", async () => {
+    const user = userEvent.setup();
+    wrap(<DailyPickWidget pick={WORD_PICK} />);
+    await user.click(screen.getByRole("link", { name: "Ask the assistant" }));
+    expect(screen.getByText(/^at \/assistant\?prompt=/)).toHaveAttribute("data-send", "true");
+  });
+
   it("renders frozen word pick with reason on its own line and 1-tap Save to flashcards", async () => {
     const user = userEvent.setup();
     saveWordToFlashcards.mockResolvedValue({ data: { id: 1, saved: true, created: true } });

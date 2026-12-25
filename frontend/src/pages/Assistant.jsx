@@ -76,15 +76,25 @@ export default function Assistant() {
   });
 
   const [messages, setMessages] = useState([]);
-  const [input, setInput] = useState(() => {
+  // A prompt handed over on arrival, in router state (the learner's own words,
+  // never in the address) or as `?prompt=`: it gets a chat of its own. One of
+  // the app's links asks for it to be sent at once (`state.sendPrompt`); an
+  // address opened from anywhere else only fills the field, so that no link
+  // from outside speaks for the learner.
+  const [arrival] = useState(() => {
     const fromState = typeof location.state?.prompt === "string" ? location.state.prompt : "";
-    return fromState || searchParams.get("prompt") || "";
+    const prompt = fromState || searchParams.get("prompt") || "";
+    return { prompt, send: Boolean(prompt.trim()) && location.state?.sendPrompt === true };
   });
-  // A prompt handed over in router state is read once: clearing it means a
-  // reload or back/forward to this entry does not refill an old prompt.
-  const hadStatePrompt = typeof location.state?.prompt === "string";
+  const [input, setInput] = useState(arrival.prompt);
+  // It is read once: taken out of the address and the state, it is neither
+  // filled in nor sent again by a reload or back/forward to this entry.
   useEffect(() => {
-    if (hadStatePrompt) navigate(location.pathname + location.search, { replace: true, state: null });
+    if (!arrival.prompt) return;
+    const rest = new URLSearchParams(location.search);
+    rest.delete("prompt");
+    const search = rest.toString();
+    navigate(location.pathname + (search ? `?${search}` : ""), { replace: true, state: null });
     // Only on arrival: the prompt was copied into the input above.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -265,14 +275,14 @@ export default function Assistant() {
 
   // Auto-resume the most recent conversation on first mount so the user
   // doesn't lose context after a page reload. Skipped when the user
-  // explicitly hit "Nouvelle conversation" (startNewChat clears
-  // resumedRef) or when they followed a /assistant/<id> deep-link.
-  const resumedRef = useRef(false);
+  // explicitly hit "Nouvelle conversation" (startNewChat sets
+  // resumedRef) or when they arrived with a prompt, which starts a new chat.
+  const resumedRef = useRef(Boolean(arrival.prompt));
   useEffect(() => {
     if (resumedRef.current || conversationId) return;
     if (!conversations.length) return;
     resumedRef.current = true;
-    const latest = conversations[0]; // backend orders by -updated_at
+    const latest = conversations[0]; // the newest activity first (ConversationListView)
     if (latest?.id) fetchConversation(latest.id); // no earlier page is loading yet
   }, [conversations, conversationId, fetchConversation]);
 
@@ -325,6 +335,15 @@ export default function Assistant() {
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
+  // A send that failed left nothing on the server: its bubble goes, and the
+  // words are back in the field, after anything already there. They come back
+  // even when the learner has opened another chat meanwhile: nothing else
+  // holds them.
+  const giveBack = useCallback((bubble, text) => {
+    setMessages((prev) => prev.filter((m) => m !== bubble));
+    if (text) setInput((now) => (now.trim() ? `${now}\n${text}` : text));
+  }, []);
+
   // Send
   const handleSend = useCallback(async () => {
     const trimmed = input.trim();
@@ -335,17 +354,18 @@ export default function Assistant() {
     setLoading(true);
 
     if (imageFile) {
-      const imagePreview = URL.createObjectURL(imageFile);
       const userMessage = {
         role: "user",
         content: trimmed || t("assistant.placeholderBubble.image"),
-        imagePreview,
+        picture: imageFile,
       };
       setMessages((prev) => [...prev, userMessage]);
       setInput("");
       const thread = threadRef.current;
       try {
         const res = await sendImageQuery(imageFile, trimmed, conversationId);
+        setImageFile(null);
+        if (fileInputRef.current) fileInputRef.current.value = "";
         if (thread !== threadRef.current) return;
         const assistantMessage = {
           role: "assistant",
@@ -355,11 +375,11 @@ export default function Assistant() {
         setMessages((prev) => [...prev, assistantMessage]);
         setConversationId(res.data.conversation_id);
       } catch (err) {
-        if (thread === threadRef.current) setError(err.response?.data?.detail || t("assistant.errors.imageAnalysis"));
+        giveBack(userMessage, trimmed);
+        setImageFile(imageFile); // still attached, unless a new chat took it off
+        setError(err.response?.data?.detail || t("assistant.errors.imageAnalysis"));
       } finally {
         setLoading(false);
-        setImageFile(null);
-        if (fileInputRef.current) fileInputRef.current.value = "";
       }
       return;
     }
@@ -411,11 +431,21 @@ export default function Assistant() {
         refreshMemoryCount();
       }
     } catch (err) {
-      if (thread === threadRef.current) setError(err.response?.data?.detail || t("assistant.errors.sendFailed"));
+      giveBack(userMessage, trimmed);
+      setError(err.response?.data?.detail || t("assistant.errors.sendFailed"));
     } finally {
       setLoading(false);
     }
-  }, [input, loading, mode, scenario, conversationId, imageFile, t, watchCorrections, refreshMemoryCount]);
+  }, [input, loading, mode, scenario, conversationId, imageFile, t, watchCorrections, refreshMemoryCount, giveBack]);
+
+  // The prompt of one of the app's links, sent once: the ref outlives strict
+  // mode's second run of the effect.
+  const sentArrivalRef = useRef(false);
+  useEffect(() => {
+    if (!arrival.send || sentArrivalRef.current) return;
+    sentArrivalRef.current = true;
+    handleSend();
+  }, [arrival, handleSend]);
 
   // "Not a mistake": the correction leaves the message (and so its count, its
   // underline and the Erreurs drawer), and the learner is back in the field.
@@ -477,7 +507,9 @@ export default function Assistant() {
         setMessages((prev) => [...prev, assistantMessage]);
         setConversationId(res.data.conversation_id);
       } catch (err) {
-        if (thread === threadRef.current) setError(err.response?.data?.detail || t("assistant.errors.voiceFailed"));
+        // What was heard, when it was: it can be sent again as text.
+        giveBack(userMessage, err.response?.data?.transcription);
+        setError(err.response?.data?.detail || t("assistant.errors.voiceFailed"));
       } finally {
         setLoading(false);
       }
@@ -485,7 +517,7 @@ export default function Assistant() {
       try { await startRecording(); }
       catch { setError(t("assistant.errors.micDenied")); }
     }
-  }, [isRecording, startRecording, stopRecording, conversationId, t]);
+  }, [isRecording, startRecording, stopRecording, conversationId, t, giveBack]);
 
   const handleTemplate = useCallback((text) => setInput(text), []);
 

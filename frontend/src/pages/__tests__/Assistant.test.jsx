@@ -492,6 +492,29 @@ describe("Assistant: modes, memory notes, voice, sessions and the History, Tuteu
     expect(id).toBe(3);
   });
 
+  it("@agents: a shorter list takes the choice back to its first agent", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await resumed();
+    await user.type(field(), "@");
+    await user.keyboard("{ArrowUp}");
+    await user.type(field(), "gram");
+    const list = screen.getByRole("listbox", { name: en.assistant.composer.agentsAvailable });
+    expect(within(list).getByRole("option", { name: /@grammar/ })).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("an image taken off leaves no preview and frees its address", async () => {
+    const user = userEvent.setup();
+    const { container } = renderPage();
+    await resumed();
+    const photo = new File(["img"], "boulangerie.png", { type: "image/png" });
+    await user.upload(container.querySelector('input[type="file"]'), photo);
+    expect(await screen.findByRole("img", { name: "Preview" })).toHaveAttribute("src", "blob:preview");
+    await user.click(screen.getByRole("button", { name: en.assistant.composer.removeImage }));
+    expect(screen.queryByRole("img", { name: "Preview" })).toBeNull();
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:preview");
+  });
+
   it("an image: attached above the composer, sent with the question", async () => {
     const user = userEvent.setup();
     api.sendImageQuery.mockResolvedValue({ data: { ai_response: "C'est une boulangerie.", conversation_id: 3 } });

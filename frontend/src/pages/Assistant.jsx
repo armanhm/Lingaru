@@ -136,9 +136,8 @@ export default function Assistant() {
       a.key.startsWith(q) || a.label.toLowerCase().startsWith(q)
     );
   }, [mention]);
-  useEffect(() => {
-    if (mentionIndex >= mentionMatches.length) setMentionIndex(0);
-  }, [mentionMatches.length, mentionIndex]);
+  // A shorter list takes the choice back to its first agent.
+  if (mentionIndex !== 0 && mentionIndex >= mentionMatches.length) setMentionIndex(0);
 
   // The Erreurs drawer lists every correction of the learner's messages in
   // this thread (each message's `issues`, from its stored corrections).
@@ -191,16 +190,11 @@ export default function Assistant() {
   const openingRef = useRef(null);
 
   // Memory helpers
-  const refreshMemoryCount = async () => {
-    try {
-      const n = await getMemoryCount();
-      setMemoryCount(n);
-    } catch {
-      setMemoryCount(0);
-    }
-  };
+  const refreshMemoryCount = useCallback(() => getMemoryCount()
+    .then((n) => setMemoryCount(n))
+    .catch(() => setMemoryCount(0)), []);
 
-  useEffect(() => { refreshMemoryCount(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { refreshMemoryCount(); }, [refreshMemoryCount]);
 
   const openMemoryPopover = async () => {
     setMemoryPopoverOpen(true);
@@ -224,7 +218,6 @@ export default function Assistant() {
       refreshMemoryCount();
     } catch (exc) {
       // Silent: a failed undo is cosmetic, the chip stays put
-      // eslint-disable-next-line no-console
       console.error("Failed to undo memory save:", exc);
     }
   };
@@ -234,6 +227,41 @@ export default function Assistant() {
       .then((res) => setConversations(res.data.results || []))
       .catch(() => {});
   }, [conversationId]);
+
+  // Asks for a conversation and shows it; sets nothing until the answer comes.
+  const fetchConversation = useCallback((id) => {
+    stopCorrections();
+    threadRef.current += 1;
+    const thread = threadRef.current;
+    openingRef.current = thread;
+    return getConversation(id)
+      .then((res) => {
+        if (thread !== threadRef.current) return;
+        const loaded = (res.data.messages || []).map(withIssues);
+        setMessages(loaded);
+        setEarlierCursor(res.data.has_more ? res.data.next_before ?? null : null);
+        setEarlierError(false);
+        setConversationId(id);
+        setShownThread((n) => n + 1);
+        setError(null);
+        // A last message still being checked is watched as a fresh one is.
+        const lastMine = [...loaded].reverse().find((m) => m.role === "user");
+        if (lastMine?.correction_status === "pending" && lastMine.id != null) watchCorrections(lastMine.id);
+      })
+      .catch(() => {
+        if (thread === threadRef.current) setError(t("assistant.errors.loadConversation"));
+      })
+      .finally(() => {
+        if (openingRef.current === thread) openingRef.current = null;
+      });
+  }, [t, stopCorrections, watchCorrections]);
+
+  const loadConversation = useCallback((id) => {
+    // A load of earlier messages still on its way belongs to the chat being left.
+    setLoadingEarlier(false);
+    setEarlierError(false);
+    return fetchConversation(id);
+  }, [fetchConversation]);
 
   // Auto-resume the most recent conversation on first mount so the user
   // doesn't lose context after a page reload. Skipped when the user
@@ -245,37 +273,8 @@ export default function Assistant() {
     if (!conversations.length) return;
     resumedRef.current = true;
     const latest = conversations[0]; // backend orders by -updated_at
-    if (latest?.id) loadConversation(latest.id);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [conversations]);
-
-  const loadConversation = useCallback(async (id) => {
-    stopCorrections();
-    threadRef.current += 1;
-    const thread = threadRef.current;
-    openingRef.current = thread;
-    // A load of earlier messages still on its way belongs to the chat being left.
-    setLoadingEarlier(false);
-    setEarlierError(false);
-    try {
-      const res = await getConversation(id);
-      if (thread !== threadRef.current) return;
-      const loaded = (res.data.messages || []).map(withIssues);
-      setMessages(loaded);
-      setEarlierCursor(res.data.has_more ? res.data.next_before ?? null : null);
-      setEarlierError(false);
-      setConversationId(id);
-      setShownThread((n) => n + 1);
-      setError(null);
-      // A last message still being checked is watched as a fresh one is.
-      const lastMine = [...loaded].reverse().find((m) => m.role === "user");
-      if (lastMine?.correction_status === "pending" && lastMine.id != null) watchCorrections(lastMine.id);
-    } catch {
-      if (thread === threadRef.current) setError(t("assistant.errors.loadConversation"));
-    } finally {
-      if (openingRef.current === thread) openingRef.current = null;
-    }
-  }, [t, stopCorrections, watchCorrections]);
+    if (latest?.id) fetchConversation(latest.id); // no earlier page is loading yet
+  }, [conversations, conversationId, fetchConversation]);
 
   // The page before the oldest message shown, put in on top.
   const loadEarlier = useCallback(async () => {
@@ -416,7 +415,7 @@ export default function Assistant() {
     } finally {
       setLoading(false);
     }
-  }, [input, loading, mode, scenario, conversationId, imageFile, t, watchCorrections]);
+  }, [input, loading, mode, scenario, conversationId, imageFile, t, watchCorrections, refreshMemoryCount]);
 
   // "Not a mistake": the correction leaves the message (and so its count, its
   // underline and the Erreurs drawer), and the learner is back in the field.

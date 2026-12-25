@@ -98,7 +98,10 @@ function Holds({ session }) {
   }
   const points = sessionPoints(lang, session.targets);
   const list = new Intl.ListFormat(lang?.startsWith("fr") ? "fr" : "en-GB", { type: "conjunction" }).format(points);
-  const around = points.length ? t("today.dash.session.around", { points: list }) : sessionSummary(t, session);
+  // An ending such as "-ment" never leaves its hyphen at the end of a line.
+  const around = points.length
+    ? t("today.dash.session.around", { points: list }).replace(/(^|\s)-(?=\p{L})/gu, "$1-\u2060")
+    : sessionSummary(t, session);
   return (
     <>
       <p className={HEADLINE}>{sessionHolds(t, lang, session) || session.article?.title}</p>
@@ -115,7 +118,7 @@ function Open({ session }) {
     <>
       <Steps session={session} />
       <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 pt-5">
-        <Button asChild size="lg" className="max-w-full whitespace-normal px-5 text-center">
+        <Button asChild size="lg" className="max-w-full whitespace-normal px-5! text-center">
           <Link to="/today/session">
             {t(`today.dash.session.${started ? "continueMinutes" : "startMinutes"}`, { count: minutes })}
           </Link>
@@ -188,7 +191,7 @@ function Done({ home }) {
         {next.review ? (
           <Button size="lg" aria-disabled={pending || undefined} onClick={() => start("due")}>{label}</Button>
         ) : (
-          <Button asChild size="lg" className="max-w-full whitespace-normal px-5 text-center">
+          <Button asChild size="lg" className="max-w-full whitespace-normal px-5! text-center">
             <Link to={next.to}>{label}</Link>
           </Button>
         )}

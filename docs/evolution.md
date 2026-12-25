@@ -736,7 +736,7 @@ The Danger zone in Settings had a dead button: "Delete account (coming soon)". N
 
 - **A panel beside the left menu, and painted backgrounds:** Mountains and a Japanese garden, by day and by night ([design](superpowers/specs/2026-12-25-glass-menu-and-scenes-design.md)).
 - **Exam mode, next phases:** speaking in exam mode and in training, the full 39-question test, and a person's reading of the question bank before learners see it.
-- **More lesson videos:** ten are written and wait for their voices.
+- **More lesson videos:** fourteen are written and wait for their voices.
 - **The assistant:** one shared chat engine for Ask, the agents and Telegram (#84, #106), then a tutor that adapts to the learner's level (#127).
 - **Deploy:** paused while the server is off; the deploy-day steps from v3.1.0 to v3.4.0 add up.
 

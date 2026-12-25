@@ -1,0 +1,70 @@
+{
+  "slug": "si-present-ou-imparfait",
+  "title": "« Si » : présent ou imparfait ?",
+  "level": "B1",
+  "lesson": "si-imparfait-conditionnel-present",
+  "ideas": [
+    { "id": "imparfait", "label": "si + imparfait", "sign": "imagined" },
+    { "id": "present", "label": "si + présent", "sign": "open" }
+  ],
+  "scenes": [
+    {
+      "type": "hook",
+      "lines": ["Si j'ai le temps, ou si j'avais le temps ?"],
+      "options": ["Si j'[ai|present] le temps", "Si j'[avais|imparfait] le temps"]
+    },
+    {
+      "type": "rule",
+      "idea": "present",
+      "lines": ["Si avec le présent : une situation possible."]
+    },
+    {
+      "type": "example",
+      "idea": "present",
+      "lines": ["S'il fait beau, on sortira."],
+      "show": "S'il [fait] beau, on [sortira].",
+      "translation": "If the weather is nice, we will go out."
+    },
+    {
+      "type": "rule",
+      "idea": "imparfait",
+      "lines": ["Si avec l'imparfait : tu imagines.", "La suite est au conditionnel."]
+    },
+    {
+      "type": "example",
+      "idea": "imparfait",
+      "lines": ["Si j'étais riche, je voyagerais."],
+      "show": "Si j'[étais] riche, je [voyagerais].",
+      "translation": "If I were rich, I would travel."
+    },
+    {
+      "type": "both",
+      "lines": ["S'il a le temps, il viendra.", "S'il avait le temps, il viendrait."],
+      "show": "S'il [a|present] le temps, il [viendra|present]. S'il [avait|imparfait] le temps, il [viendrait|imparfait]."
+    },
+    {
+      "type": "mistake",
+      "idea": "imparfait",
+      "lines": [
+        "On ne dit pas : si j'aurais.",
+        "On dit : si j'avais."
+      ],
+      "wrong": "si j'aurais",
+      "right": "si j'[avais]"
+    },
+    {
+      "type": "question",
+      "lines": ["À toi. Je n'ai pas de vélo.", "Si j'ai un vélo, ou si j'avais un vélo ?"],
+      "context": "Je n'ai pas de vélo.",
+      "options": ["Si j'ai un vélo", "Si j'avais un vélo"],
+      "answer": 1,
+      "answerIdea": "imparfait",
+      "think": 3,
+      "answerLines": ["Si j'avais un vélo : j'imagine."]
+    },
+    {
+      "type": "outro",
+      "lines": ["Retrouve la leçon et les exercices sur Lingaru."]
+    }
+  ]
+}

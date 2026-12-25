@@ -3,7 +3,7 @@ import logging
 from django.conf import settings
 from groq import Groq
 
-from .base import BaseSTTProvider, STTResult
+from .base import BaseSTTProvider, HeardWord, STTResult
 from .formats import audio_format
 
 logger = logging.getLogger(__name__)
@@ -44,3 +44,22 @@ class GroqWhisperProvider(BaseSTTProvider):
             provider="groq_whisper",
             language=language,
         )
+
+    def hear_words(self, audio_file, language: str) -> list[HeardWord]:
+        """The words of a recording with their times, about a tenth of a second precise."""
+        extension, content_type = audio_format(audio_file)
+        response = self.client.audio.transcriptions.create(
+            model=WHISPER_MODEL,
+            file=(f"audio.{extension}", audio_file.read(), content_type),
+            language=language,
+            response_format="verbose_json",
+            timestamp_granularities=["word"],
+            temperature=0,
+        )
+        # The SDK's type names only the text; the words come along as plain data.
+        sent = response.to_dict().get("words")
+        if sent is None:
+            raise RuntimeError("Groq sent no word times")
+        words = [HeardWord(word["word"], word["start"], word["end"]) for word in sent]
+        logger.info("STT word times: language=%s, words=%d", language, len(words))
+        return words

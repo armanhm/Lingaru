@@ -37,6 +37,8 @@ def draw_short_test(
 ) -> tuple[list[ExamExercise], list[dict]]:
     """Draw whole exercises spanning the lowest to the highest available level.
 
+    The rows of the question bank are left out: they are kept for the full test.
+
     Each level's exercises are shuffled first (`rng`, the `random` module by
     default), so two tests rarely hold the same texts. One exercise of the
     highest level is taken first so the test always reaches the top. Then the
@@ -48,7 +50,9 @@ def draw_short_test(
     """
     rng = rng if rng is not None else random
     exercises = list(
-        ExamExercise.objects.filter(section=section, language=language, is_active=True)
+        ExamExercise.objects.filter(
+            section=section, language=language, is_active=True, bank_id__isnull=True
+        )
     )
     rank = {lvl: i for i, lvl in enumerate(LEVEL_ORDER)}
     exercises = [e for e in exercises if e.cefr_level in rank and _question_count(e) > 0]

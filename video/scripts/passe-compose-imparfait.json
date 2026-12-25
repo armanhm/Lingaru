@@ -3,6 +3,10 @@
   "title": "Passé composé ou imparfait ?",
   "level": "B1",
   "lesson": "passe-compose-imparfait-contraste",
+  "ideas": [
+    { "id": "imparfait", "label": "imparfait", "sign": "bar" },
+    { "id": "passe-compose", "label": "passé composé", "sign": "point" }
+  ],
   "scenes": [
     {
       "type": "hook",
@@ -14,30 +18,30 @@
     },
     {
       "type": "rule",
-      "tense": "imparfait",
+      "idea": "imparfait",
       "lines": ["L'imparfait plante le décor : une description, une habitude, ou une action déjà en cours."]
     },
     {
       "type": "example",
-      "tense": "imparfait",
+      "idea": "imparfait",
       "lines": ["Il pleuvait.", "Je lisais."],
       "show": "Il pleuv[ait]. Je lis[ais].",
       "translation": "It was raining. I was reading."
     },
     {
       "type": "rule",
-      "tense": "passe-compose",
+      "idea": "passe-compose",
       "lines": ["Le passé composé raconte un événement : ce qui arrive et qui fait avancer l'histoire."]
     },
     {
       "type": "example",
-      "tense": "passe-compose",
+      "idea": "passe-compose",
       "lines": ["Le téléphone a sonné."],
       "show": "Le téléphone [a sonné].",
       "translation": "The phone rang."
     },
     {
-      "type": "timeline",
+      "type": "both",
       "lines": ["Je lisais quand le téléphone a sonné."],
       "show": "Je [lisais|imparfait] quand le téléphone [a sonné|passe-compose]."
     },
@@ -47,7 +51,7 @@
       "context": "Quand Paul est arrivé…",
       "options": ["Claire dormait", "Claire a dormi"],
       "answer": 0,
-      "answerTense": "imparfait",
+      "answerIdea": "imparfait",
       "think": 3,
       "answerLines": ["Claire dormait : l'action était déjà en cours."]
     },

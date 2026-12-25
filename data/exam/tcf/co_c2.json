@@ -1,0 +1,177 @@
+{
+  "section": "CO",
+  "cefr_level": "C2",
+  "items": [
+    {
+      "bank_id": "tcf-co-c2-001",
+      "checked": false,
+      "title": "Pour Barnabé",
+      "passage_fr": "Vous attendez que je dise du bien de Barnabé, et je vais m'y employer, encore qu'il m'ait formellement interdit de venir. Il était de mauvaise foi, il était en retard, il empruntait des livres comme d'autres font des conquêtes, sans intention de les rendre. Trente ans durant, il m'a démontré que j'avais tort, y compris les jours où je lui donnais raison, ce qui l'agaçait prodigieusement. Je l'ai entendu se brouiller avec un ami au motif qu'on ne pouvait pas compter sur lui pour une vraie dispute. On me dit qu'il repose en paix. Permettez-moi d'en douter : il doit être en train de contester les conditions. Quant à moi, depuis mardi, j'ai raison sur tout, et je ne souhaite cela à personne.",
+      "questions": [
+        {
+          "prompt": "Que laisse entendre la personne qui parle en disant qu'elle a désormais « raison sur tout » ?",
+          "options": [
+            "Elle est soulagée de ne plus devoir se justifier.",
+            "Elle regrette de ne pas avoir cédé plus souvent.",
+            "Celui qui la contredisait lui manque déjà.",
+            "Elle n'a jamais vraiment pardonné à Barnabé."
+          ],
+          "correct_answer": "Celui qui la contredisait lui manque déjà.",
+          "explanation": "Barnabé la contredisait depuis trente ans. Avoir toujours raison est devenu une tristesse, puisqu'elle « ne souhaite cela à personne » : sous les reproches, c'est un hommage."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-c2-002",
+      "checked": false,
+      "title": "Un manuscrit très propre",
+      "passage_fr": "On me félicite pour l'acquisition de ce manuscrit, et l'on s'extasie sur sa propreté : pas une rature, une écriture de premier communiant. Je n'ai pas le cœur de détromper les donateurs, mais entre nous, c'est ce qui le rend si pauvre. Il s'agit d'une mise au net, d'un texte en habit du dimanche. J'aurais donné dix pages de cette calligraphie pour un seul brouillon, une seule de ces feuilles où la phrase boite, revient sur ses pas, essaie trois adjectifs et les congédie. La rature, c'est la pensée prise sur le fait. Aujourd'hui, l'écran ne garde rien de ces repentirs ; il nous livre des œuvres sans enfance. Nos successeurs croiront que nous écrivions d'un seul jet. Quelle réputation imméritée nous allons avoir !",
+      "questions": [
+        {
+          "prompt": "Pourquoi la personne qui parle dit-elle que l'écran nous livre « des œuvres sans enfance » ?",
+          "options": [
+            "On ne voit plus comment un texte a pris forme.",
+            "Les auteurs se mettent à écrire de plus en plus tard.",
+            "Les livres récents évoquent peu les jeunes années.",
+            "L'écriture apprise à l'école est en train de disparaître."
+          ],
+          "correct_answer": "On ne voit plus comment un texte a pris forme.",
+          "explanation": "Un brouillon montre la phrase qui « boite » et se corrige : c'est l'enfance du texte. L'écran « ne garde rien de ces repentirs » et ne laisse voir que le résultat."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-c2-003",
+      "checked": false,
+      "title": "L'allumette",
+      "passage_fr": "Je me suis beaucoup indigné, dans ma jeunesse, et je dois à la vérité de dire que cela me réussissait. L'indignation donne bonne mine. Elle dispense de lire le dossier en entier, elle vous fait des amis dans l'heure et vous épargne cette chose pénible entre toutes, l'hésitation. N'allez pas croire que je prêche la tiédeur : il est des colères sans lesquelles rien n'aurait bougé, et j'ai pour les gens toujours calmes une méfiance de vétérinaire. Mais les colères qui ont changé quelque chose avaient ceci de particulier qu'elles survivaient au dîner. Elles prenaient des notes, elles apprenaient le droit, elles revenaient le lendemain, et le surlendemain, fort ennuyeuses, avec des chiffres. L'indignation est une allumette. Encore faut-il avoir rentré du bois.",
+      "questions": [
+        {
+          "prompt": "Que pense l'orateur des gens toujours calmes ?",
+          "options": [
+            "Ils savent mieux que lui étudier un dossier.",
+            "Ils ne lui inspirent pas confiance.",
+            "Ils lui rappellent sa propre jeunesse.",
+            "Ils sont les seuls à faire avancer les choses."
+          ],
+          "correct_answer": "Ils ne lui inspirent pas confiance.",
+          "explanation": "Il a pour eux « une méfiance de vétérinaire » : leur calme lui semble suspect. Il ne défend donc pas la tiédeur."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-c2-004",
+      "checked": false,
+      "title": "La poire et l'andouille",
+      "passage_fr": "On traduit une plaisanterie comme on déménage un piano : tout le monde admire l'instrument, personne ne regarde l'escalier. Prenez le roman sur lequel je viens de m'arracher les cheveux. L'héroïne y fait, page douze, un jeu de mots sur une variété de poire, parfaitement intransportable. J'avais trois solutions. La note en bas de page, qui est à l'humour ce que l'autopsie est à la danse. La suppression, honorable et lâche. Ou la trahison : j'ai déplacé la plaisanterie page quatorze, et la poire est devenue une andouille. L'auteur, consulté, m'a écrit que c'était inadmissible, et bien meilleur. Un lecteur scrupuleux m'a dénoncée depuis à l'éditeur. Il a raison sur la lettre. Seulement, lui, il n'a pas ri à la page douze, puisqu'il n'y avait plus rien ; il a ri à la quatorze, et il ne me l'a pas pardonné.",
+      "questions": [
+        {
+          "prompt": "Que pense l'auteur du roman de la solution choisie ?",
+          "options": [
+            "Il la refuse au nom du respect de son texte.",
+            "Il la trouve trop éloignée de son humour.",
+            "Il l'accepte faute d'une meilleure idée.",
+            "Il la condamne et l'admire en même temps."
+          ],
+          "correct_answer": "Il la condamne et l'admire en même temps.",
+          "explanation": "Il écrit que c'est « inadmissible, et bien meilleur » : il proteste, mais il est séduit. Celui qui s'est plaint à l'éditeur est un lecteur."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-c2-005",
+      "checked": false,
+      "title": "Le nom d'une rue",
+      "passage_fr": "Mon arrière-grand-père a donné son nom à une rue, à un lycée et à une variété de rose. Il a aussi signé, en 1911, un rapport sur les ouvriers de ses filatures que je vous déconseille de lire à table. Quand la municipalité m'a consulté, chacun attendait de moi soit une défense, soit un reniement, et l'on m'avait même préparé les deux communiqués. J'ai déçu. Débaptiser la rue, c'est commode : on dévisse la plaque, et avec elle l'obligation d'expliquer. La garder telle quelle, c'est saluer sans avoir lu. J'ai demandé qu'on laisse le nom, et qu'on grave dessous trois lignes du rapport, choisies par le syndicat. Les roses, je le précise, ne sont pas en cause.",
+      "questions": [
+        {
+          "prompt": "Pourquoi l'orateur ne veut-il pas que la rue change de nom ?",
+          "options": [
+            "Il craint que les habitants ne perdent leurs repères.",
+            "Il juge que l'on condamne trop vite les morts.",
+            "Il trouve que ce serait une façon de se taire.",
+            "Il pense que les bienfaits de son ancêtre l'emportent."
+          ],
+          "correct_answer": "Il trouve que ce serait une façon de se taire.",
+          "explanation": "Enlever la plaque, c'est enlever « l'obligation d'expliquer ». Il ne défend pas son ancêtre, puisqu'il fait graver des lignes gênantes de son rapport."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-c2-006",
+      "checked": false,
+      "title": "L'art de la conversation",
+      "passage_fr": "Nos aïeux tenaient salon, nous tenons des positions. Je le constate sans aigreur, et d'abord sur moi-même : dans une discussion, j'écoute rarement l'autre, je guette la fin de sa phrase comme on guette une place de stationnement. La conversation, la vraie, suppose une chose presque scandaleuse aujourd'hui, à savoir que l'on puisse en sortir avec une idée que l'on n'avait pas en entrant, et que l'on ne sache plus très bien à qui elle appartient. Il ne s'agit pas d'être d'accord ; les gens d'accord n'ont rien à se dire, ils se récitent. Il s'agit de consentir à être dérangé. On me demande parfois quel est le secret des bons causeurs. Je n'en ai connu que trois ou quatre. À la réflexion, je serais bien en peine de citer un seul de leurs mots. Je me souviens seulement des miens.",
+      "questions": [
+        {
+          "prompt": "Que sous-entend la dernière phrase de cet enregistrement ?",
+          "options": [
+            "Les bons causeurs disaient souvent la même chose.",
+            "Ces conversations n'avaient pas beaucoup d'intérêt.",
+            "Les bons causeurs parlaient trop pour laisser les autres s'exprimer.",
+            "Les bons causeurs aidaient les autres à bien parler."
+          ],
+          "correct_answer": "Les bons causeurs aidaient les autres à bien parler.",
+          "explanation": "La personne ne se souvient que de ses propres mots : avec eux, on devenait brillant soi-même. Leur secret était donc de donner la parole, pas de la prendre."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-c2-007",
+      "checked": false,
+      "title": "Quarante étages",
+      "passage_fr": "On inaugurait hier, dans ma tour de quarante étages, des ascenseurs dits intelligents. Vous indiquez votre destination, un algorithme vous regroupe, vous montez plus vite. C'est vrai, je l'ai chronométré : on gagne vingt secondes. J'ai demandé à l'ingénieur ce que l'on perdait. Il a cru à une question sur l'électricité. Or, dans l'ancien ascenseur, bête comme ses pieds, on tombait sur la comptabilité, sur les cuisines, sur ce monsieur du trente-deuxième qui siffle des opéras. Dorénavant, chacun voyage avec son étage. Je ne vais pas verser une larme sur une cabine, rassurez-vous. J'observe seulement qu'à force d'écarter les détours, on écarte aussi ceux qu'on y croisait, et qu'aucun tableau de bord n'affiche jamais ce genre de perte, pour la bonne raison qu'il faudrait d'abord y avoir pensé.",
+      "questions": [
+        {
+          "prompt": "Que perd-on, selon la personne qui parle, avec les nouveaux ascenseurs ?",
+          "options": [
+            "Le temps que l'on passe à attendre les autres.",
+            "Le hasard de certaines rencontres.",
+            "Un certain sentiment de sécurité.",
+            "La possibilité de changer d'avis en route."
+          ],
+          "correct_answer": "Le hasard de certaines rencontres.",
+          "explanation": "Avant, on « tombait sur » la comptabilité ou les cuisines ; maintenant, « chacun voyage avec son étage ». On gagne vingt secondes, et cela, la personne qui parle ne le nie pas."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-c2-008",
+      "checked": false,
+      "title": "À Mirecourt",
+      "passage_fr": "J'ai fait mon apprentissage à Mirecourt, chez un homme qui parlait peu et soupirait avec précision. La première année, il ne m'a laissé toucher à rien. La deuxième, il m'a confié une planche d'épicéa, en me priant de l'écouter. J'ai cru à de la poésie, ce dont je me défiais. J'ai tapoté, par politesse. « Alors ? » « Elle sonne bien », ai-je risqué. Il a repris la planche et l'a mise au feu, sans colère, comme on corrige une addition. Il m'a fallu quatre ans pour comprendre qu'elle ne valait rien, et dix de plus pour comprendre qu'il le savait en me la donnant. À présent, j'ai des apprentis. Je garde toujours au fond de l'atelier deux ou trois belles planches tout à fait médiocres. Elles me valent, chaque année, une belle collection de réponses polies.",
+      "questions": [
+        {
+          "prompt": "Pourquoi le maître a-t-il donné une mauvaise planche à son apprenti ?",
+          "options": [
+            "Il voulait voir s'il oserait la critiquer.",
+            "Il voulait garder les meilleures pour lui.",
+            "Il ne s'était pas aperçu de son défaut.",
+            "Il souhaitait qu'il s'entraîne sans rien gâcher."
+          ],
+          "correct_answer": "Il voulait voir s'il oserait la critiquer.",
+          "explanation": "Le maître savait que la planche ne valait rien et attendait que l'apprenti le dise. L'ancien apprenti fait maintenant la même chose et reçoit, lui aussi, des « réponses polies »."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-c2-009",
+      "checked": false,
+      "title": "La gendarme de la langue",
+      "passage_fr": "On m'a surnommée la gendarme de la langue, ce qui flatte la gendarmerie. La vérité est que j'aime les fautes ; j'entends, les bonnes. Il y a la faute paresseuse, qui ne m'intéresse pas plus qu'une vitre sale. Et puis il y a celle de l'enfant qui dit « ils sontaient », et qui, ce faisant, prouve qu'il a compris tout le système, mieux que le système lui-même. La langue n'est au fond qu'une longue suite de fautes qui ont réussi. Dois-je pour autant approuver tout ce qui s'invente ? Point du tout. Mon rôle est de freiner, et un frein n'a jamais prétendu choisir la route. Je refuse donc chaque année une cinquantaine de mots avec la dernière énergie. Mes petites-filles les emploient à table. Je les trouve, ma foi, bien commodes.",
+      "questions": [
+        {
+          "prompt": "Pourquoi s'intéresse-t-elle à l'enfant qui dit « ils sontaient » ?",
+          "options": [
+            "Il applique une règle avec logique.",
+            "Il lui rappelle les erreurs de ses petites-filles.",
+            "Il invente un mot qu'elle voudrait accepter.",
+            "Il montre les limites de l'école actuelle."
+          ],
+          "correct_answer": "Il applique une règle avec logique.",
+          "explanation": "Cette faute prouve que l'enfant « a compris tout le système ». Elle l'oppose à la faute paresseuse, qui ne l'intéresse pas."
+        }
+      ]
+    }
+  ]
+}

@@ -201,6 +201,7 @@ pytest apps/exam_prep
 celery -A config worker -l info            # required for EE/EO grading locally
 ```
 
+- **The question bank for the full test** lives in `data/exam/tcf/` and is loaded by `load_exam_tcf_bank`; practice mode and the short test leave it out (see [Content Data Pipeline](Content-Data-Pipeline.md#the-tcf-question-bank)).
 - **Adding exercises:** today this means editing the Python lists in one of the two seed commands. Both use `get_or_create(section, cefr_level, title)`, so changing an existing exercise's content has no effect on re-run. Rename it or delete the row first. Plan Phase 4 moves this to `data/exam_prep_fr.json`.
 - **Changing grading:** edit `exam_ee_grading` and `exam_eo_grading` in `services/llm/prompts.py` (per language). The API exposes the JSON shape as-is under `grading`.
 

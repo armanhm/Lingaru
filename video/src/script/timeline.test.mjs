@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { buildTimeline, momentOf, spokenLines } from "./timeline.mjs";
+import { assumedSeconds, buildTimeline, isNearLimit, momentOf, spokenLines } from "./timeline.mjs";
 
 const pilot = JSON.parse(readFileSync(new URL("../../scripts/passe-compose-imparfait.json", import.meta.url), "utf8"));
 const voiceFor = (script, seconds) => ({
@@ -47,10 +47,29 @@ test("scenes follow each other without a gap or an overlap", () => {
   assert.equal(timeline.seconds, from / 30);
 });
 
-test("without voice a line lasts 14 characters a second, and at least 1.2 s", () => {
+test("without voice a line takes the time the pilot took: slow questions, faster long lines", () => {
+  const seconds = (count, end = ".") => assumedSeconds("a".repeat(count - 1) + end);
+  assert.equal(seconds(97, "?"), 10);
+  assert.equal(seconds(57), 5);
+  assert.equal(seconds(134), 10);
+  assert.equal(seconds(4), 1.2);
+});
+
+test("the assumed lengths are close to what the pilot's voice took", () => {
+  const recorded = 43.7;
+  const assumed = spokenLines(pilot).reduce((sum, line) => sum + assumedSeconds(line), 0);
+  assert.ok(Math.abs(assumed - recorded) < 1, `${assumed} s`);
+});
+
+test("a video close to the limit is pointed out before its voice is made", () => {
+  assert.equal(isNearLimit({ seconds: 57 }), false);
+  assert.equal(isNearLimit({ seconds: 57.1 }), true);
+});
+
+test("without voice a line has whole frames and no file", () => {
   const long = "L'imparfait plante le décor de l'histoire.";
   const { scenes } = buildTimeline({ slug: "x", scenes: [{ type: "rule", lines: ["Oui.", long] }] }, null);
-  assert.deepEqual(scenes[0].lines.map((line) => line.frames), [36, Math.ceil((long.length / 14) * 30)]);
+  assert.deepEqual(scenes[0].lines.map((line) => line.frames), [36, Math.ceil((long.length / 11.4) * 30)]);
   assert.equal(scenes[0].lines[0].file, null);
 });
 

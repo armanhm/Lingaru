@@ -1,0 +1,576 @@
+{
+  "section": "CO",
+  "cefr_level": "B1",
+  "items": [
+    {
+      "bank_id": "tcf-co-b1-001",
+      "checked": false,
+      "title": "Une réunion déplacée",
+      "passage_fr": "Bonjour Patricia, c'est Omar, du service technique. Je t'appelle au sujet de la réunion de demain. La salle bleue est inondée, tu as sûrement vu l'eau dans le couloir ! On garde la même heure, 14 heures, mais on va se retrouver au restaurant de l'entreprise, qui est vide à ce moment-là. Il n'y a pas d'écran là-bas, donc est-ce que tu pourrais imprimer ton document en dix exemplaires ? Je m'occupe de prévenir les autres. Rappelle-moi seulement si ça te pose un problème.",
+      "questions": [
+        {
+          "prompt": "Que doit faire Patricia avant la réunion ?",
+          "options": [
+            "Vérifier l'heure auprès d'Omar.",
+            "Réserver une table au restaurant.",
+            "Préparer des copies sur papier.",
+            "Prévenir les autres participants."
+          ],
+          "correct_answer": "Préparer des copies sur papier.",
+          "explanation": "Omar lui demande d'imprimer son document en dix exemplaires, parce qu'il n'y a pas d'écran. C'est Omar qui prévient les autres."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-b1-002",
+      "checked": false,
+      "title": "La boulangère du dimanche",
+      "passage_fr": "Je suis comptable du lundi au vendredi, mais le dimanche, je fais du pain. Tout a commencé quand la boulangerie de mon village a fermé. Au début, j'en faisais pour ma famille. Puis une voisine m'en a demandé, puis dix voisins. Maintenant, je prépare quarante pains chaque semaine. On me demande souvent si je vais quitter mon bureau. Eh bien non ! Si ça devenait mon métier, je serais obligée de calculer, de vendre, de me lever à trois heures. Là, c'est mon plaisir, et je veux que ça le reste.",
+      "questions": [
+        {
+          "prompt": "Comment cette activité a-t-elle commencé ?",
+          "options": [
+            "Elle ne trouvait plus de pain dans son village.",
+            "Elle cherchait un travail pour le week-end.",
+            "Elle a suivi un cours avec une voisine.",
+            "Elle a reçu un four pour son anniversaire."
+          ],
+          "correct_answer": "Elle ne trouvait plus de pain dans son village.",
+          "explanation": "« Tout a commencé quand la boulangerie de mon village a fermé. » Les voisins ont demandé du pain plus tard."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-b1-003",
+      "checked": false,
+      "title": "Radio : les vélos oubliés",
+      "passage_fr": "Que deviennent les vélos abandonnés dans nos gares ? Dans notre région, on en ramasse des centaines chaque année. Jusqu'ici, ils étaient détruits au bout de trois mois. Depuis janvier, une association les récupère, et des personnes sans emploi apprennent à les réparer. Les vélos sont ensuite envoyés dans des écoles à la campagne, où certains élèves marchent plus d'une heure par jour. Les responsables cherchent maintenant un local plus grand, car le garage actuel déborde. Si vous avez une idée, contactez-les !",
+      "questions": [
+        {
+          "prompt": "À qui les vélos réparés sont-ils destinés ?",
+          "options": [
+            "À des familles qui n'ont pas de voiture.",
+            "À des voyageurs qui prennent le train.",
+            "À des personnes sans emploi qui les réparent.",
+            "À des élèves qui habitent loin de l'école."
+          ],
+          "correct_answer": "À des élèves qui habitent loin de l'école.",
+          "explanation": "Les vélos vont dans des écoles de campagne, pour des élèves qui marchent beaucoup. Les personnes sans emploi les réparent, mais ne les gardent pas."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-b1-004",
+      "checked": false,
+      "title": "Message d'une école de danse",
+      "passage_fr": "Bonjour Madame Achour, ici l'école de danse du Moulin. Votre fils Elias a fait son cours d'essai mercredi et il s'est très bien débrouillé. Le professeur pense même qu'il s'ennuierait dans le groupe des débutants. Il vous propose donc le groupe du samedi, avec des enfants un peu plus âgés. Le prix est le même. Parlez-en avec Elias et rappelez-nous avant la fin de la semaine, parce qu'il ne reste que deux places. Merci et à bientôt !",
+      "questions": [
+        {
+          "prompt": "Pourquoi l'école propose-t-elle le groupe du samedi ?",
+          "options": [
+            "Le groupe du mercredi est complet.",
+            "Le niveau d'Elias est plutôt bon.",
+            "Elias s'entend mieux avec des enfants plus âgés.",
+            "Le professeur du mercredi va partir."
+          ],
+          "correct_answer": "Le niveau d'Elias est plutôt bon.",
+          "explanation": "Le professeur pense qu'Elias s'ennuierait avec les débutants. Les enfants du samedi sont un peu plus âgés, mais on ne dit pas qu'Elias s'entend mieux avec eux."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-b1-005",
+      "checked": false,
+      "title": "Une chambre chez l'habitant",
+      "passage_fr": "Quand je suis arrivée à Rennes pour mes études, je n'ai pas trouvé de studio. Alors j'ai loué une chambre chez Monsieur Le Goff, un retraité de 79 ans. Le loyer est très bas, mais en échange, je dîne avec lui trois soirs par semaine et je l'aide avec son ordinateur. Mes amis trouvaient ça bizarre. Moi aussi, j'avais des doutes, je pensais m'ennuyer. En fait, il a été marin et il raconte des histoires incroyables. L'année prochaine, j'aurai droit à un logement étudiant, mais je n'ai pas du tout envie de partir.",
+      "questions": [
+        {
+          "prompt": "Que veut faire cette étudiante l'année prochaine ?",
+          "options": [
+            "Partager un studio avec des amis.",
+            "Trouver une chambre moins chère.",
+            "Rester dans sa chambre actuelle.",
+            "Prendre un logement étudiant."
+          ],
+          "correct_answer": "Rester dans sa chambre actuelle.",
+          "explanation": "Elle pourra avoir un logement étudiant, mais elle n'a « pas du tout envie de partir ». Ses doutes, c'était au début."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-b1-006",
+      "checked": false,
+      "title": "Conseils pour mieux dormir",
+      "passage_fr": "Vous dormez mal ? On vous a sûrement dit d'éviter le café et les écrans. C'est vrai, mais il y a un conseil dont on parle moins : levez-vous tous les jours à la même heure, même le week-end. C'est plus important que l'heure du coucher ! Et si vous ne dormez pas au bout de vingt minutes, ne restez pas au lit à compter les moutons. Allez lire dans une autre pièce, avec une petite lumière, et revenez quand vous avez sommeil. Essayez pendant deux semaines et racontez-nous.",
+      "questions": [
+        {
+          "prompt": "Quel est le conseil principal de cette émission ?",
+          "options": [
+            "Éviter le café et les écrans le soir.",
+            "Lire un peu au lit avant de dormir.",
+            "Se coucher tous les soirs à la même heure.",
+            "Garder une heure de réveil régulière."
+          ],
+          "correct_answer": "Garder une heure de réveil régulière.",
+          "explanation": "Il faut se lever à la même heure tous les jours, même le week-end. L'heure du coucher est moins importante, et il ne faut pas rester au lit sans dormir."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-b1-007",
+      "checked": false,
+      "title": "Une annonce dans le train",
+      "passage_fr": "Mesdames et messieurs, notre train est arrêté en pleine voie, car des vaches se trouvent sur les rails à deux kilomètres d'ici. Non, ce n'est pas une plaisanterie ! Leur propriétaire est en route. Nous devrions repartir dans une vingtaine de minutes. Ne descendez surtout pas du train, d'autres trains circulent à côté de nous. Les voyageurs qui ont une correspondance pour Toulouse n'ont pas à s'inquiéter : leur train les attendra. Merci pour votre patience, et pour votre humour.",
+      "questions": [
+        {
+          "prompt": "Qu'apprend-on sur les voyageurs qui vont à Toulouse ?",
+          "options": [
+            "Ils ne manqueront pas leur prochain train.",
+            "Ils devront attendre le train du lendemain.",
+            "Ils recevront un nouveau billet à l'arrivée.",
+            "Ils peuvent descendre pour continuer en car."
+          ],
+          "correct_answer": "Ils ne manqueront pas leur prochain train.",
+          "explanation": "Leur correspondance les attendra : ils ne doivent pas s'inquiéter. Personne ne peut descendre pour le moment."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-b1-008",
+      "checked": false,
+      "title": "Un restaurant à Saint-Louis",
+      "passage_fr": "Dans mon restaurant, à Saint-Louis du Sénégal, il n'y a pas de menu. Le matin, je vais voir les pêcheurs, et c'est la mer qui décide ! Les clients mangent ce que j'ai trouvé. Au début, certains étaient fâchés, ils voulaient choisir. J'ai même pensé à changer. Et puis j'ai fait mes calculs : avant, dans mon ancien restaurant, je jetais dix kilos de nourriture par semaine. Maintenant, presque rien. Et je peux garder des prix bas. Aujourd'hui, les gens viennent justement pour la surprise.",
+      "questions": [
+        {
+          "prompt": "Comment les premiers clients ont-ils réagi ?",
+          "options": [
+            "Ils étaient heureux d'être surpris.",
+            "Ils voulaient décider de leur repas.",
+            "Ils trouvaient les prix trop élevés.",
+            "Ils demandaient plus de poisson."
+          ],
+          "correct_answer": "Ils voulaient décider de leur repas.",
+          "explanation": "Au début, certains étaient fâchés, car « ils voulaient choisir ». Le plaisir de la surprise est venu plus tard."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-b1-009",
+      "checked": false,
+      "title": "Changer de métier à 45 ans",
+      "passage_fr": "Pendant vingt ans, j'ai été journaliste. J'aimais écrire, mais je ne supportais plus de courir partout et de répondre au téléphone la nuit. À 45 ans, j'ai suivi une formation de plombier. Mes parents ont cru que j'étais malade ! Aujourd'hui, je gagne à peu près la même chose, mais mes journées ont une fin. Et puis, quand je répare une fuite, le résultat se voit tout de suite. Ce qui me manque ? Mes collègues, un peu. Alors une fois par mois, on déjeune ensemble, et c'est moi qui répare leurs robinets.",
+      "questions": [
+        {
+          "prompt": "Pourquoi cette personne a-t-elle quitté son premier métier ?",
+          "options": [
+            "Elle en avait assez d'écrire.",
+            "Elle s'entendait mal avec ses collègues.",
+            "Elle voulait gagner davantage.",
+            "Elle ne supportait plus le rythme."
+          ],
+          "correct_answer": "Elle ne supportait plus le rythme.",
+          "explanation": "Cette personne en avait assez de courir partout et de répondre au téléphone la nuit. Elle aimait écrire, et ses anciens collègues lui manquent un peu."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-b1-010",
+      "checked": false,
+      "title": "Visiter avec les habitants",
+      "passage_fr": "Vous connaissez les visites de Marseille en bus à deux étages ? Oubliez-les ! Une association propose autre chose : ce sont les habitants qui vous guident. Ici, un coiffeur vous montre la rue de son enfance. Là, une cuisinière vous fait goûter les épices du marché. Les guides ne sont pas des professionnels, ils se trompent parfois de date, mais ils racontent leur vie. Les groupes ne dépassent pas huit personnes. Chacun paie ce qu'il veut à la fin, et tout l'argent va au guide.",
+      "questions": [
+        {
+          "prompt": "Que dit-on des guides ?",
+          "options": [
+            "Ils reçoivent la même somme pour chaque visite.",
+            "Ils parlent peu de leur vie personnelle.",
+            "Ils ne donnent pas toujours des dates exactes.",
+            "Ils préparent leurs visites avec des historiens."
+          ],
+          "correct_answer": "Ils ne donnent pas toujours des dates exactes.",
+          "explanation": "Les guides « se trompent parfois de date, mais ils racontent leur vie ». Chacun paie ce qu'il veut, donc la somme change à chaque visite."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-b1-011",
+      "checked": false,
+      "title": "Un message au garage",
+      "passage_fr": "Bonjour, ici Madame Petrovic. Vous avez réparé les freins de ma voiture hier, et de ce côté-là, tout va bien. Mais en rentrant chez moi, j'ai remarqué que la radio ne marchait plus et que l'heure était fausse. Ce n'est pas très grave, je sais, mais avant, tout fonctionnait. Je suppose que vous avez débranché quelque chose. Je n'ai pas envie de payer pour ça, évidemment. Est-ce que je peux passer demain matin avant 9 heures ? J'ai besoin de ma voiture pour aller travailler.",
+      "questions": [
+        {
+          "prompt": "Quelle est la situation de Madame Petrovic ?",
+          "options": [
+            "Un nouveau problème est apparu après la réparation.",
+            "Sa radio était déjà en panne avant.",
+            "Ses freins font encore du bruit.",
+            "Elle a oublié de payer le garage."
+          ],
+          "correct_answer": "Un nouveau problème est apparu après la réparation.",
+          "explanation": "Les freins vont bien, mais la radio ne marche plus depuis la réparation. Avant, dit-elle, tout fonctionnait."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-b1-012",
+      "checked": false,
+      "title": "Le mercredi à Gatineau",
+      "passage_fr": "Le mercredi, à la Maison des familles de Gatineau, ce sont les enfants qui préparent le repas. Ils ont entre 7 et 11 ans, et ils font tout : choisir la recette, écrire la liste, couper, goûter. Les adultes regardent, et ce n'est pas facile pour eux ! Une maman m'a dit : « Mon fils refusait les légumes depuis toujours. Il a cuisiné des épinards, et il en a repris deux fois. » L'animatrice n'est pas surprise. Pour elle, on mange plus volontiers ce que l'on a fait de ses propres mains.",
+      "questions": [
+        {
+          "prompt": "Que raconte la maman à propos de son fils ?",
+          "options": [
+            "Il a appris à couper sans se blesser.",
+            "Il a aimé un aliment qu'il refusait avant.",
+            "Il cuisine maintenant à la maison.",
+            "Il refusait de venir à cet atelier."
+          ],
+          "correct_answer": "Il a aimé un aliment qu'il refusait avant.",
+          "explanation": "Le garçon refusait les légumes, mais il a repris deux fois des épinards qu'il avait cuisinés. Elle ne dit pas qu'il cuisine à la maison."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-b1-013",
+      "checked": false,
+      "title": "Un appel à témoins",
+      "passage_fr": "Un petit appel ce matin sur notre antenne. Mardi dernier, vers 17 heures, une dame âgée est tombée devant la bibliothèque de Mons. Un jeune homme l'a aidée, il a appelé les secours et il est resté avec elle jusqu'à leur arrivée. Puis il est parti sans donner son nom. La dame va bien, elle est rentrée chez elle, et elle aimerait beaucoup lui dire merci. Il portait un manteau vert et un étui de guitare. Si c'est vous, ou si vous le connaissez, écrivez-nous !",
+      "questions": [
+        {
+          "prompt": "Pourquoi cherche-t-on ce jeune homme ?",
+          "options": [
+            "Il a vu un accident de voiture.",
+            "Il a gagné un prix pour son courage.",
+            "Une personne souhaite le remercier.",
+            "Il a oublié un objet sur place."
+          ],
+          "correct_answer": "Une personne souhaite le remercier.",
+          "explanation": "La dame qu'il a aidée aimerait lui dire merci. Elle est tombée devant la bibliothèque : ce n'était pas un accident de voiture. La guitare aide seulement à le reconnaître."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-b1-014",
+      "checked": false,
+      "title": "Ma ville préférée",
+      "passage_fr": "On me demande souvent quelle ville j'ai préférée pendant mon tour du monde. Les gens attendent un nom célèbre. Moi, je réponds toujours : une petite ville du Vietnam, où il n'y avait rien à visiter ! J'étais tombée malade, et je suis restée trois semaines au lieu de deux jours. La dame de l'hôtel m'apportait du riz et m'apprenait des mots. À la fin, tout le marché connaissait mon prénom. Dans les grandes capitales, j'ai pris mille photos. Là-bas, aucune. Mais c'est la seule ville où je suis retournée.",
+      "questions": [
+        {
+          "prompt": "Pourquoi est-elle restée longtemps dans cette ville ?",
+          "options": [
+            "Elle voulait apprendre la langue.",
+            "Elle avait des problèmes de santé.",
+            "Elle attendait un autre voyageur.",
+            "Elle s'y plaisait dès le premier jour."
+          ],
+          "correct_answer": "Elle avait des problèmes de santé.",
+          "explanation": "Elle était tombée malade, et elle est restée trois semaines au lieu de deux jours. Elle a appris quelques mots, mais ce n'était pas son but."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-b1-015",
+      "checked": false,
+      "title": "Changement à la bibliothèque",
+      "passage_fr": "Chers lecteurs, à partir du mois prochain, vous ne paierez plus d'amende si vous rendez vos livres en retard. Cela peut vous étonner ! Mais nous avons remarqué une chose : beaucoup de gens avaient honte de leur retard, alors ils ne revenaient plus du tout, et nous perdions à la fois les livres et les lecteurs. Désormais, vous ne pourrez simplement plus emprunter tant que vous n'aurez pas rendu vos anciens livres. Alors regardez sous votre lit, et revenez nous voir !",
+      "questions": [
+        {
+          "prompt": "Avec la nouvelle règle, que se passe-t-il si on n'a pas rendu ses livres à temps ?",
+          "options": [
+            "On ne peut pas en prendre d'autres avant de les rendre.",
+            "On doit offrir un livre à la bibliothèque.",
+            "On perd sa carte pendant un mois.",
+            "On paie une amende plus petite."
+          ],
+          "correct_answer": "On ne peut pas en prendre d'autres avant de les rendre.",
+          "explanation": "On ne peut plus emprunter tant qu'on n'a pas rendu les anciens livres. Il n'y a plus d'amende du tout."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-b1-016",
+      "checked": false,
+      "title": "Le jardin sur le balcon",
+      "passage_fr": "Ma question du jour vient de Fanta, qui habite au sixième étage et qui voudrait des tomates sur son balcon. Fanta, c'est possible, mais attention à trois choses. D'abord, demandez si votre balcon supporte le poids, car la terre mouillée est très lourde. Ensuite, choisissez de petites tomates, elles résistent mieux au vent. Enfin, et c'est l'erreur classique, n'arrosez pas tous les jours : touchez la terre avec le doigt, et si elle est encore humide, attendez. Vos voisins du dessous vous diront merci !",
+      "questions": [
+        {
+          "prompt": "Quelle erreur fait-on souvent, d'après cette émission ?",
+          "options": [
+            "On récolte les tomates trop tôt.",
+            "On choisit une terre trop légère.",
+            "On place les plantes en plein vent.",
+            "On donne trop d'eau aux plantes."
+          ],
+          "correct_answer": "On donne trop d'eau aux plantes.",
+          "explanation": "« L'erreur classique », c'est d'arroser tous les jours, même quand la terre est humide. On parle aussi du vent, mais seulement pour conseiller de petites tomates."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-b1-017",
+      "checked": false,
+      "title": "Une fête de quartier",
+      "passage_fr": "Vous me demandez comment s'est passée la fête des voisins ? Franchement, j'étais inquiet. On avait prévu soixante personnes, il en est venu cent cinquante ! Au bout d'une heure, il n'y avait plus rien à manger. Mais là, chacun est monté chez soi chercher quelque chose : du riz, des œufs, un reste de gâteau. Ma grand-mère a ouvert ses bocaux de cornichons, c'est vous dire ! Finalement, on s'est couchés à deux heures du matin. L'an prochain, on ne prévoit rien du tout, ça marche mieux.",
+      "questions": [
+        {
+          "prompt": "Comment la fête a-t-elle pu continuer ?",
+          "options": [
+            "Chacun a apporté de la nourriture de chez soi.",
+            "On a commandé d'autres plats.",
+            "On a fait payer une petite somme.",
+            "On a demandé de l'aide à un restaurant."
+          ],
+          "correct_answer": "Chacun a apporté de la nourriture de chez soi.",
+          "explanation": "Il n'y avait plus rien à manger, alors chacun est allé chercher quelque chose dans sa cuisine. Personne n'est parti acheter à manger."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-b1-018",
+      "checked": false,
+      "title": "Un cours en ligne",
+      "passage_fr": "Bonjour à tous et bienvenue dans ce cours de photographie. Bonne nouvelle : vous n'avez pas besoin d'un appareil cher, votre téléphone suffit. Chaque lundi, vous recevrez une courte vidéo et un exercice. Vous aurez toute la semaine pour envoyer une photo, une seule. Pourquoi une seule ? Parce que choisir, c'est déjà apprendre ! Le vendredi soir, on se retrouve en direct pour en discuter. Si vous ne pouvez pas être là, la discussion est enregistrée. Dernière chose : on critique les photos, jamais les personnes.",
+      "questions": [
+        {
+          "prompt": "Que doivent faire les participants chaque semaine ?",
+          "options": [
+            "Écrire une critique des autres photos.",
+            "Choisir une image à envoyer.",
+            "Acheter un appareil photo.",
+            "Regarder plusieurs longues vidéos."
+          ],
+          "correct_answer": "Choisir une image à envoyer.",
+          "explanation": "Ils envoient une seule photo : ils doivent donc choisir. Un téléphone suffit, et la vidéo du lundi est courte."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-b1-019",
+      "checked": false,
+      "title": "Le facteur du désert",
+      "passage_fr": "Mon grand-père était facteur dans le sud de l'Algérie. Il faisait sa tournée à dos de dromadaire, parfois pendant dix jours. Mais il ne portait pas seulement les lettres : il les lisait ! À cette époque, beaucoup de gens ne savaient pas lire. Alors il s'asseyait, on lui servait le thé, et il lisait à voix haute, devant toute la famille. Il connaissait donc tous les secrets de la région. Et vous savez quoi ? Il ne nous en a jamais raconté un seul, même quand on le suppliait.",
+      "questions": [
+        {
+          "prompt": "Quelle qualité du grand-père la fin de l'histoire montre-t-elle ?",
+          "options": [
+            "Sa curiosité.",
+            "Sa patience.",
+            "Son courage.",
+            "Sa discrétion."
+          ],
+          "correct_answer": "Sa discrétion.",
+          "explanation": "Le grand-père connaissait tous les secrets, mais il ne les a jamais racontés. Il voyageait longtemps, mais la fin parle de son silence."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-b1-020",
+      "checked": false,
+      "title": "La cantine et les restes",
+      "passage_fr": "Dans notre école, on pesait chaque jour les assiettes : quarante kilos de restes ! On a d'abord pensé que les enfants n'aimaient pas les plats. On a changé les recettes, sans grand succès. Et puis une surveillante a remarqué que les plus jeunes mangeaient les derniers, dans le bruit, avec seulement quinze minutes. On a donc inversé l'ordre : les petits passent en premier et ils ont une demi-heure. Résultat, les restes ont diminué de moitié, et avec les anciennes recettes !",
+      "questions": [
+        {
+          "prompt": "Pourquoi les enfants laissaient-ils de la nourriture ?",
+          "options": [
+            "Ils n'aimaient pas les recettes proposées.",
+            "Ils recevaient de trop grandes portions.",
+            "Ils n'avaient pas assez de temps.",
+            "Ils avaient déjà mangé pendant la pause."
+          ],
+          "correct_answer": "Ils n'avaient pas assez de temps.",
+          "explanation": "Les plus jeunes avaient seulement quinze minutes, dans le bruit. On a changé les recettes, mais cela n'a pas marché."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-b1-021",
+      "checked": false,
+      "title": "À la galerie du Pont",
+      "passage_fr": "Ce week-end, allez faire un tour à la galerie du Pont, à Huy. Vous y verrez quarante portraits de grands-parents, peints par des élèves de neuf ans. L'idée de l'enseignante était de faire parler les générations : avant de peindre, chaque enfant devait poser dix questions à son modèle. Les réponses sont écrites à côté des tableaux, et certaines sont vraiment drôles. Un grand-père avoue qu'il a volé un vélo en 1968 ! L'entrée est libre. Mais n'espérez pas acheter un tableau : ils sont déjà promis aux grands-parents.",
+      "questions": [
+        {
+          "prompt": "Que devaient faire les enfants avant de peindre ?",
+          "options": [
+            "Visiter la galerie avec leur classe.",
+            "Écrire une histoire drôle.",
+            "Interroger la personne du portrait.",
+            "Choisir une photo de famille."
+          ],
+          "correct_answer": "Interroger la personne du portrait.",
+          "explanation": "Chaque enfant devait poser dix questions à son modèle. Les textes drôles à côté des tableaux sont les réponses des grands-parents."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-b1-022",
+      "checked": false,
+      "title": "Un avis sur un film",
+      "passage_fr": "Je suis allé voir « Le Dernier Phare » hier soir. Tout le monde m'en avait dit du bien, alors j'attendais peut-être trop. Les images de la Bretagne sont magnifiques, rien à dire. Les acteurs jouent juste, surtout la jeune fille. Mais l'histoire ! Au bout de vingt minutes, j'avais deviné la fin. Et il en restait cent ! Ma femme, elle, a pleuré du début à la fin et veut le revoir. Donc, si vous aimez les surprises, choisissez un autre film. Si vous aimez pleurer, allez-y.",
+      "questions": [
+        {
+          "prompt": "Quel est le principal défaut du film, selon la personne qui parle ?",
+          "options": [
+            "L'histoire est beaucoup trop triste.",
+            "La fin laisse trop de questions.",
+            "Les acteurs parlent trop vite.",
+            "On devine trop tôt ce qui va arriver."
+          ],
+          "correct_answer": "On devine trop tôt ce qui va arriver.",
+          "explanation": "Au bout de vingt minutes, on devine déjà la fin, et il en reste cent. Les acteurs, au contraire, jouent bien, et les images sont magnifiques."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-b1-023",
+      "checked": false,
+      "title": "Deux jours au bureau",
+      "passage_fr": "Mon patron voulait que je travaille à la maison cinq jours sur cinq. J'ai demandé à venir au bureau deux jours. Il n'a pas compris : « Mais tu habites à une heure d'ici ! » Oui, justement. Dans le train, je lis, je regarde le paysage, je suis tranquille. À la maison, j'ai deux adolescents, un chien et un lave-linge qui m'appelle. Et puis, les bonnes idées, chez nous, elles arrivent toujours à la machine à café. Il a accepté, et maintenant il vient lui-même le jeudi.",
+      "questions": [
+        {
+          "prompt": "Que pense cette personne de son trajet en train ?",
+          "options": [
+            "Il lui offre un moment de calme.",
+            "Il l'oblige à se lever trop tôt.",
+            "Il lui permet d'avancer dans son travail.",
+            "Il lui donne l'occasion de parler avec des gens."
+          ],
+          "correct_answer": "Il lui offre un moment de calme.",
+          "explanation": "Dans le train, elle lit et regarde le paysage, elle est tranquille. Les discussions et les idées, c'est au bureau, à la machine à café."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-b1-024",
+      "checked": false,
+      "title": "Le village d'Aas",
+      "passage_fr": "Dans les Pyrénées, au village d'Aas, les bergers parlaient autrefois en sifflant. Oui, en sifflant ! D'une montagne à l'autre, on se comprenait à plus de deux kilomètres. Avec les machines, puis le téléphone, cette langue a presque disparu au vingtième siècle. Mais aujourd'hui, une association la fait revivre et des jeunes l'apprennent. Ils ne gardent pas de moutons, bien sûr. Ils disent simplement que c'est beau, que ça appartient à leur vallée, et que là-haut, le téléphone passe mal !",
+      "questions": [
+        {
+          "prompt": "Pourquoi cette langue a-t-elle presque disparu ?",
+          "options": [
+            "Les jeunes la trouvaient ridicule.",
+            "On a trouvé d'autres moyens de se parler.",
+            "Les familles sont parties en ville.",
+            "L'école a interdit de la parler."
+          ],
+          "correct_answer": "On a trouvé d'autres moyens de se parler.",
+          "explanation": "Avec les machines, puis le téléphone, on n'en avait plus besoin. Aujourd'hui, au contraire, des jeunes l'apprennent."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-b1-025",
+      "checked": false,
+      "title": "Un client pas comme les autres",
+      "passage_fr": "Je conduis un taxi à Montréal depuis quinze ans. L'hiver dernier, un monsieur très élégant est monté et m'a demandé de rouler, sans donner d'adresse. Je me suis méfié, forcément. Au bout d'une demi-heure, il m'a expliqué : il était pianiste, il avait un concert le soir, et la seule façon pour lui de se calmer, c'était de regarder la neige tomber par la fenêtre d'une voiture. En descendant, il m'a donné deux billets pour le soir même. Je n'avais jamais écouté de musique classique. Maintenant, si.",
+      "questions": [
+        {
+          "prompt": "Qu'est-ce que le client a offert au chauffeur ?",
+          "options": [
+            "Des leçons de piano.",
+            "Des places de concert.",
+            "Un disque de musique classique.",
+            "Un gros pourboire."
+          ],
+          "correct_answer": "Des places de concert.",
+          "explanation": "Le pianiste avait un concert le soir et a donné deux billets. Après, le chauffeur dit qu'il a découvert la musique classique."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-b1-026",
+      "checked": false,
+      "title": "Information aux locataires",
+      "passage_fr": "Bonjour, ceci est un message de votre agence immobilière. Certains d'entre vous ont reçu cette semaine un courriel qui demande de payer le loyer sur un nouveau compte bancaire. Attention, ce message ne vient pas de nous ! Notre compte n'a pas changé. N'ouvrez pas la pièce jointe et ne répondez pas. Si vous avez déjà envoyé de l'argent, appelez votre banque immédiatement, puis prévenez-nous. Nous ne vous demanderons jamais ce genre de chose par courriel. Faites passer l'information à vos voisins.",
+      "questions": [
+        {
+          "prompt": "Que doit faire en premier une personne qui a déjà payé ?",
+          "options": [
+            "Répondre au courriel.",
+            "Se rendre à l'agence.",
+            "Prévenir ses voisins.",
+            "Contacter sa banque."
+          ],
+          "correct_answer": "Contacter sa banque.",
+          "explanation": "Il faut appeler la banque « immédiatement », puis prévenir l'agence. Il ne faut surtout pas répondre au courriel."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-b1-027",
+      "checked": false,
+      "title": "Une passion pour les horloges",
+      "passage_fr": "Chez moi, il y a trente-deux horloges, et aucune ne donne la même heure. Ça rend mes invités fous ! Je les achète cassées, dans les marchés, et je les répare le soir. Ma mère était infirmière, elle travaillait la nuit, et le tic-tac de l'horloge me tenait compagnie. Je crois que ça vient de là. On m'a proposé beaucoup d'argent pour certaines. Je n'en vends jamais. Par contre, j'en offre parfois, quand des amis ont un bébé. Je leur dis : ce sera votre premier bruit de nuit, avant le petit.",
+      "questions": [
+        {
+          "prompt": "D'où vient la passion de cette personne ?",
+          "options": [
+            "D'un cadeau reçu à la naissance.",
+            "D'une rencontre dans un marché.",
+            "D'un souvenir de son enfance.",
+            "De son métier de réparateur."
+          ],
+          "correct_answer": "D'un souvenir de son enfance.",
+          "explanation": "Dans son enfance, sa mère travaillait la nuit et l'horloge lui tenait compagnie. Elle achète ses horloges dans les marchés, mais sa passion est plus ancienne."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-b1-028",
+      "checked": false,
+      "title": "Voyager avec un âne",
+      "passage_fr": "Vous cherchez des vacances originales avec vos enfants ? Partez marcher avec un âne ! Christelle en loue une dizaine dans les Cévennes. L'âne porte les bagages, et surtout, il change tout pour les enfants. « Ceux qui détestent la randonnée ne s'arrêtent plus », dit-elle, « parce que l'âne avance. » Mais prévenez vos adolescents : l'âne décide souvent du moment de la pause, et il est inutile de crier. Christelle vous explique tout en une heure avant le départ. Pour juillet, c'est presque complet, pensez plutôt à septembre.",
+      "questions": [
+        {
+          "prompt": "Que doivent savoir les adolescents avant de partir ?",
+          "options": [
+            "Ils ne choisiront pas toujours l'heure des pauses.",
+            "Ils devront s'occuper de l'âne le soir.",
+            "Ils marcheront devant le groupe.",
+            "Ils porteront eux-mêmes leur sac."
+          ],
+          "correct_answer": "Ils ne choisiront pas toujours l'heure des pauses.",
+          "explanation": "« L'âne décide souvent du moment de la pause. » C'est lui qui porte les bagages."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-b1-029",
+      "checked": false,
+      "title": "Le dîner à l'hôpital",
+      "passage_fr": "Pendant longtemps, à l'hôpital, on servait le dîner à 17 heures 30. Les patients n'avaient pas faim, mais ils se réveillaient la nuit, le ventre vide. Notre service a demandé de passer à 19 heures. On nous a répondu : impossible, trop cher, trop compliqué. Alors on a essayé pendant un mois, juste dans notre service, avec des volontaires. Les patients ont mieux dormi, et ils demandaient moins de médicaments le soir. Maintenant, tout l'hôpital va le faire. Comme quoi, parfois, il faut montrer au lieu de discuter.",
+      "questions": [
+        {
+          "prompt": "Comment cette équipe a-t-elle obtenu ce qu'elle voulait ?",
+          "options": [
+            "En trouvant une solution moins chère.",
+            "En faisant un essai de quelques semaines.",
+            "En faisant appel à un autre hôpital.",
+            "En réunissant les signatures des patients."
+          ],
+          "correct_answer": "En faisant un essai de quelques semaines.",
+          "explanation": "Le service a essayé pendant un mois, avec des volontaires, et les résultats étaient bons. Au début, on avait répondu que c'était trop cher."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-b1-030",
+      "checked": false,
+      "title": "Un chœur à Lomé",
+      "passage_fr": "Je dirige un chœur un peu particulier, à Lomé : pour y entrer, il faut chanter faux ! Enfin, il faut croire qu'on chante faux. Beaucoup de gens se taisent depuis l'enfance parce qu'un professeur s'est moqué d'eux. Chez nous, pas d'audition, pas de solo pendant les trois premiers mois. On respire, on écoute le voisin, et peu à peu les voix se placent. Une dame de soixante ans m'a dit : « Je n'avais jamais chanté, même pour mes enfants. » Au concert de décembre, elle était au premier rang.",
+      "questions": [
+        {
+          "prompt": "Que se passe-t-il pendant les trois premiers mois ?",
+          "options": [
+            "On apprend à lire la musique.",
+            "On prépare le concert de décembre.",
+            "On ne chante jamais tout seul.",
+            "On passe une audition."
+          ],
+          "correct_answer": "On ne chante jamais tout seul.",
+          "explanation": "Il n'y a « pas de solo pendant les trois premiers mois ». Il n'y a pas d'audition non plus pour entrer dans ce chœur."
+        }
+      ]
+    }
+  ]
+}

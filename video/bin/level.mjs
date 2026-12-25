@@ -3,16 +3,11 @@
 import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { decibels, limitPeaks, parseLoudness, ratioOf, readWav, writeWav } from "../src/sound.mjs";
+import { gainFor, limitPeaks, parseLoudness, ratioOf, readWav, writeWav } from "../src/sound.mjs";
 import { root } from "./browser.mjs";
 
-// What YouTube and Instagram play at.
-const LOUDNESS = -14;
 // The true peak allowed is -1 dB; coding the sound as AAC may add a little.
 const CEILING = -1.5;
-// The recordings are mono and the video is stereo: the same sound on both sides is this much
-// louder than on one.
-const BOTH_SIDES = decibels(Math.SQRT2);
 
 // How loud a file is and how high it peaks, with the ffmpeg that comes with Remotion.
 // It cannot measure less than 0.4 s: a line that short is `padded` with silence, which is
@@ -38,15 +33,21 @@ export function levelVoice(voice, from, to) {
   const gains = [];
   let lowered = 0;
   // The same words said twice share a file.
-  const files = new Map(voice.lines.map(({ file, seconds }) => [file, seconds]));
-  for (const [file, seconds] of files) {
-    const { loudness, peak } = measure(join(from, file), { padded: seconds < 0.5 });
-    const gain = LOUDNESS - loudness - BOTH_SIDES;
-    const { samples, rate } = readWav(readFileSync(join(from, file)));
-    const louder = samples.map((x) => x * ratioOf(gain));
-    writeFileSync(join(to, file), writeWav({ samples: limitPeaks(louder, rate, ratioOf(CEILING)), rate, channels: 2 }));
-    gains.push(gain);
-    lowered = Math.max(lowered, peak + gain - CEILING);
+  const done = new Set();
+  for (const [i, { file, seconds, text }] of voice.lines.entries()) {
+    if (done.has(file)) continue;
+    done.add(file);
+    try {
+      const measured = measure(join(from, file), { padded: seconds < 0.5 });
+      const gain = gainFor(measured);
+      const { samples, rate } = readWav(readFileSync(join(from, file)));
+      const louder = samples.map((x) => x * ratioOf(gain));
+      writeFileSync(join(to, file), writeWav({ samples: limitPeaks(louder, rate, ratioOf(CEILING)), rate, channels: 2 }));
+      gains.push(gain);
+      lowered = Math.max(lowered, measured.peak + gain - CEILING);
+    } catch (error) {
+      throw new Error(`line ${i + 1} ("${text}", ${file}): ${error.message}`);
+    }
   }
   return { least: Math.min(...gains), most: Math.max(...gains), lowered };
 }

@@ -42,17 +42,3 @@ export function staggerDelay(index, baseMs = 60) {
     animationFillMode: "both",
   };
 }
-
-/**
- * Hook that returns true once the component has mounted,
- * useful for triggering entrance animations.
- */
-export function useMounted() {
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => {
-    // Small delay to ensure the initial render is committed before animating
-    const id = requestAnimationFrame(() => setMounted(true));
-    return () => cancelAnimationFrame(id);
-  }, []);
-  return mounted;
-}

@@ -141,6 +141,3 @@ export async function pollExamGrading(responseId, { timeoutMs = 60000, signal } 
 
 export const completeExamSession = (sessionId) =>
   client.post(`/exam-prep/sessions/${sessionId}/complete/`);
-
-export const getExamHistory = (section) =>
-  client.get("/exam-prep/sessions/history/", { params: { section: section || undefined } });

@@ -631,6 +631,8 @@ describe("ExamMode", () => {
     renderAt();
     await screen.findByText("Question 5 sur 10");
     const pane = screen.getByRole("region", { name: "TCF, Compréhension écrite" });
+    // The new text starts from its top in an effect of its own.
+    await effectsRun();
     pane.scrollTop = 420;
     await userEvent.click(pauseButton());
     await screen.findByRole("heading", { name: "Épreuve en pause" });

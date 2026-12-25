@@ -70,9 +70,12 @@ class DocumentListView(generics.ListAPIView):
     permission_classes = (permissions.IsAuthenticated,)
 
     def get_queryset(self):
-        return Document.objects.filter(
-            user=self.request.user,
-        ).annotate(chunk_count=Count("chunks"))
+        # Ordered here: Django drops Meta.ordering from a query that groups by an aggregate (#116).
+        return (
+            Document.objects.filter(user=self.request.user)
+            .annotate(chunk_count=Count("chunks"))
+            .order_by("-uploaded_at", "-id")
+        )
 
 
 class DocumentDeleteView(generics.DestroyAPIView):

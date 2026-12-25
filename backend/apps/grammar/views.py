@@ -39,6 +39,9 @@ XP_PER_CORRECT_DRILL = 3
 XP_DRILL_PERFECT_BONUS = 10
 
 
+TOPIC_ORDER = ("category__order", "order", "cefr_level", "id")
+
+
 def _topics_qs_with_prefetches(user):
     """Active grammar topics for the user's target language, with the two
     serializer-fed N+1s eliminated:
@@ -46,6 +49,9 @@ def _topics_qs_with_prefetches(user):
     - drill_count_annotated:  Count("drills") in one aggregate query
     - _prefetched_user_mastery: GrammarMastery rows for this user, attached
       to each topic as a 0/1-element list (matches the serializer contract)
+
+    Ordered by TOPIC_ORDER, the model's order: Django drops Meta.ordering
+    from a query that groups by an aggregate (#116).
     """
     user_mastery = GrammarMastery.objects.filter(user=user)
     return (
@@ -55,6 +61,7 @@ def _topics_qs_with_prefetches(user):
         .prefetch_related(
             Prefetch("mastery_records", queryset=user_mastery, to_attr="_prefetched_user_mastery")
         )
+        .order_by(*TOPIC_ORDER)
     )
 
 
@@ -139,11 +146,12 @@ class HubView(APIView):
                 weakest = min(non_mastered, key=lambda m: m.mastery_score)
                 recommended = topics_for_card.get(pk=weakest.topic_id)
             else:
-                # first not-started
+                # first not-started, in the order of the topic list
                 started_ids = set(all_user_mastery.keys())
                 first_new = (
                     topics_for_card.filter(is_active=True, language=lang)
                     .exclude(id__in=started_ids)
+                    .order_by(*TOPIC_ORDER)
                     .first()
                 )
                 if first_new:
@@ -175,8 +183,11 @@ class CategoryListView(APIView):
     permission_classes = (permissions.IsAuthenticated,)
 
     def get(self, request):
-        cats = GrammarCategory.objects.filter(language=request.user.target_language).annotate(
-            topic_count_annotated=Count("topics", filter=Q(topics__is_active=True))
+        # Ordered here: Django drops Meta.ordering from a query that groups by an aggregate (#116).
+        cats = (
+            GrammarCategory.objects.filter(language=request.user.target_language)
+            .annotate(topic_count_annotated=Count("topics", filter=Q(topics__is_active=True)))
+            .order_by("order", "name")
         )
         return Response(GrammarCategorySerializer(cats, many=True).data)
 

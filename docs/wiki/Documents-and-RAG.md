@@ -70,7 +70,7 @@ flowchart LR
 
 | Method + path | Behaviour |
 |---|---|
-| `GET /api/documents/` | The user's documents, paginated (20 per page), with `chunk_count`. |
+| `GET /api/documents/` | The user's documents, newest first, paginated (20 per page), with `chunk_count`. |
 | `DELETE /api/documents/<id>/` | Deletes the document and its chunks (cascade). Returns 204, or 404 if not owned. |
 | `GET /api/documents/<id>/chunks/` | The chunks of one of the user's documents (`id, content, chunk_index, page_number`), paginated. Intended for debugging. |
 
@@ -120,4 +120,3 @@ Both are registered in admin.
 - Deleting a document does not delete the stored file.
 - PyPDF2 is deprecated in favour of `pypdf`.
 - If embedding fails, retrieval silently returns no context.
-- The document list uses `annotate(Count)`, which drops `Meta.ordering`, so its order is not guaranteed.

@@ -69,7 +69,7 @@ def summary_due(conversation, history: ChatHistory, reply: str = "") -> bool:
     """A refresh is due once the window is cut (a message is neither sent nor summarised), or
     once the turn's ``reply`` makes it too long, so the next turn would cut it. Read from the
     history alone, so a turn spends no query on it."""
-    if history.first_id is None:
+    if not history.messages:
         return False
     if history.truncated:
         return True

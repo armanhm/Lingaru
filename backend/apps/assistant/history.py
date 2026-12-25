@@ -38,7 +38,8 @@ def approx_tokens(text: str | None) -> int:
 @dataclass(frozen=True)
 class ChatHistory:
     """What one turn sends: ``messages`` ({role, content}, oldest first) and the
-    rolling ``summary`` ('' when none). ``first_id`` is the oldest message sent;
+    rolling ``summary`` ('' when none). ``first_id`` is the oldest message sent (None
+    when that is the new message, not stored yet);
     ``truncated`` says older messages exist that are neither sent nor covered
     by the summary (the part a summary refresh would cover); ``tokens`` is the
     approximate size of ``messages``."""
@@ -50,21 +51,33 @@ class ChatHistory:
     tokens: int = 0
 
 
-def build_history(conversation, *, max_tokens: int | None = None) -> ChatHistory:
-    """The history for the next model call in ``conversation`` (see the module)."""
+def build_history(
+    conversation, *, new_message: str | None = None, max_tokens: int | None = None
+) -> ChatHistory:
+    """The history for the next model call in ``conversation`` (see the module).
+    ``new_message`` is the learner's message this turn answers when it is not stored yet (it
+    is stored with its reply, #84); ``conversation`` may be a new, unsaved one."""
     budget = settings.CHAT_HISTORY_MAX_TOKENS if max_tokens is None else max_tokens
     summary = (conversation.summary or "").strip()
     through = conversation.summary_through if summary else None
     budget -= approx_tokens(summary)
 
-    rows = Message.objects.filter(conversation=conversation)
+    rows = (
+        Message.objects.none()
+        if conversation.pk is None
+        else Message.objects.filter(conversation=conversation)
+    )
     if through is not None:
         rows = rows.filter(pk__gt=through)
     rows = rows.order_by("-pk").values_list("pk", "role", "content")
 
-    picked: list[tuple[int, str, str]] = []  # newest first
+    picked: list[tuple[int | None, str, str]] = []  # newest first
     used = 0
     kept_learner = False
+    if new_message is not None:
+        picked.append((None, "user", new_message))
+        used = approx_tokens(new_message)
+        kept_learner = True
     truncated = False
     before = None
     while not truncated:

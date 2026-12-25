@@ -46,16 +46,27 @@ function Page() {
     <>
       <p data-testid="where">{pathname}</p>
       <button type="button" onClick={() => go("/ask")}>on the page</button>
+      <button type="button" onClick={() => go(FOCUS_PAGE)}>to the exercise</button>
+      <button type="button" onClick={() => go(-1)}>back</button>
+      <button type="button" onClick={() => go(1)}>forward</button>
     </>
   );
 }
+const press = (name) => fireEvent.click(screen.getByText(name));
 
-function renderAt(path = "/today", { focus = false } = {}) {
+// The one page in focus here; the menu steps aside on it.
+const FOCUS_PAGE = "/practice/dictation";
+function Screen() {
+  const { pathname } = useLocation();
+  return <Surface sky focus={pathname === FOCUS_PAGE}><Page /></Surface>;
+}
+
+function renderAt(path = "/today") {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route element={<Layout />}>
-          <Route path="*" element={<Surface sky focus={focus}><Page /></Surface>} />
+          <Route path="*" element={<Screen />} />
         </Route>
       </Routes>
     </MemoryRouter>,
@@ -285,6 +296,124 @@ describe("SideMenu, closing and opening", () => {
   });
 });
 
+// jsdom lays nothing out, so the boxes and the moves here are told by hand;
+// the real ones were checked in a browser.
+describe("SideMenu's names, in place", () => {
+  const tip = () => document.querySelector("[data-menu-tip]");
+  let box;
+  let moves;
+  beforeEach(() => {
+    localStorage.setItem("menu-side", "closed");
+    box = { top: 100, right: 287 };
+    moves = [];
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function () {
+      if (this.classList.contains("side-list")) return { top: 0, left: 0, width: 72, height: 300, bottom: 300, right: 95 };
+      return { ...box, left: 20, width: 48, height: 40, bottom: box.top + 40 };
+    });
+    Element.prototype.getAnimations = () => moves;
+    const matches = Element.prototype.matches;
+    vi.spyOn(Element.prototype, "matches").mockImplementation(function (selector) {
+      return selector === ":focus-visible" ? this === document.activeElement : matches.call(this, selector);
+    });
+  });
+  afterEach(() => {
+    delete Element.prototype.getAnimations;
+    vi.restoreAllMocks();
+  });
+  // The panel on its way: the box is the old one until it ends.
+  function move() {
+    let end;
+    moves = [{ transitionProperty: "width", finished: new Promise((done) => { end = done; }) }];
+    return async (then) => {
+      box = then;
+      moves = [];
+      await act(async () => end());
+    };
+  }
+
+  it("after closing by keyboard, the name waits for the panel and stands beside the icon", async () => {
+    screenOf(70);
+    renderAt("/practice");
+    fireEvent.click(openButton());
+    act(() => pages("practice")[0].focus());
+    const ends = move();
+    fireEvent.keyDown(document.activeElement, { key: "Escape" });
+    expect(place("practice")).toHaveFocus();
+    expect(tip()).toBeNull();
+    await ends({ top: 305, right: 95 });
+    expect(tip()).toHaveStyle({ left: "95px", top: "325px" });
+  });
+
+  it("an icon that was under the pointer in the open panel is measured again in the strip", async () => {
+    screenOf(70);
+    renderAt("/practice");
+    fireEvent.click(openButton());
+    fireEvent.pointerEnter(place("read"));
+    const ends = move();
+    fireEvent.click(closeButton());
+    expect(tip()).toBeNull();
+    await ends({ top: 205, right: 95 });
+    expect(tip()).toHaveStyle({ left: "95px", top: "225px" });
+  });
+
+  it("a colour that changes under the pointer keeps no name waiting", () => {
+    renderAt("/today");
+    moves = [{ transitionProperty: "color", finished: new Promise(() => {}) }];
+    fireEvent.pointerEnter(place("read"));
+    expect(tip()).toHaveTextContent(en.shell.places.read);
+  });
+
+  it("scrolling the strip takes away the name under the pointer, not that of the button below it", () => {
+    renderAt("/today");
+    const strip = nav().querySelector(".side-list");
+    fireEvent.pointerEnter(place("read"));
+    expect(tip()).not.toBeNull();
+    fireEvent.scroll(strip);
+    expect(tip()).toBeNull();
+    fireEvent.pointerEnter(openButton());
+    fireEvent.scroll(strip);
+    expect(tip()).toHaveTextContent(words.open);
+  });
+
+  it("the name of the icon in focus goes with it while the strip scrolls, and goes away with it", () => {
+    renderAt("/today");
+    const strip = nav().querySelector(".side-list");
+    act(() => place("ask").focus());
+    expect(tip()).toHaveStyle({ top: "120px" });
+    box = { top: 40, right: 95 };
+    fireEvent.scroll(strip);
+    expect(tip()).toHaveStyle({ top: "60px", left: "95px" });
+    box = { top: 310, right: 95 };
+    fireEvent.scroll(strip);
+    expect(tip()).toBeNull();
+  });
+});
+
+describe("SideMenu, the focus when a list folds", () => {
+  it("goes to the place when Back folds the list it was in", () => {
+    renderAt("/read");
+    fireEvent.click(place("you"));
+    const settings = pages("you").find((a) => a.getAttribute("href") === "/settings");
+    act(() => settings.focus());
+    press("back");
+    expect(screen.getByTestId("where")).toHaveTextContent("/read");
+    expect(reachable(settings)).toBe(false);
+    expect(place("you")).toHaveFocus();
+  });
+
+  it("stays where it is when it is elsewhere", () => {
+    renderAt("/read");
+    fireEvent.click(place("you"));
+    for (const el of [screen.getByText("back"), place("today")]) {
+      act(() => el.focus());
+      press("back");
+      expect(el).toHaveFocus();
+      press("forward");
+      expect(el).toHaveFocus();
+    }
+  });
+});
+
 describe("SideMenu over the page (between 64rem and 80rem)", () => {
   beforeEach(() => screenOf(70));
   const beside = () => document.querySelector("[data-menu-beside]");
@@ -378,6 +507,39 @@ describe("SideMenu over the page (between 64rem and 80rem)", () => {
     expect(nav()).toHaveAttribute("data-open", "false");
   });
 
+  it("Back closes it, and Forward does not open it again", () => {
+    renderAt("/today");
+    press("on the page");
+    fireEvent.click(openButton());
+    expect(nav()).toHaveAttribute("data-open", "true");
+    press("back");
+    expect(nav()).toHaveAttribute("data-open", "false");
+    press("forward");
+    expect(screen.getByTestId("where")).toHaveTextContent("/ask");
+    expect(nav()).toHaveAttribute("data-open", "false");
+    expect(document.querySelector("[data-menu-beside]")).toBeNull();
+  });
+
+  it("open over the page, then a wide window and a narrow one again: the strip", () => {
+    const resize = screenOf(70);
+    renderAt("/today");
+    fireEvent.click(openButton());
+    resize(90);
+    fireEvent.click(closeButton());
+    resize(70);
+    expect(nav()).toHaveAttribute("data-open", "false");
+  });
+
+  it("choosing an exercise ends the move, so its page takes the whole width at once", async () => {
+    const user = userEvent.setup();
+    renderAt("/practice");
+    await user.click(openButton());
+    expect(root).toHaveAttribute("data-menu-moving");
+    await user.click(pages("practice").find((a) => a.getAttribute("href") === FOCUS_PAGE));
+    expect(root).toHaveAttribute("data-chrome", "focus");
+    expect(root).not.toHaveAttribute("data-menu-moving");
+  });
+
   it("widening the window gives back what the device remembers; narrowing it, the strip", () => {
     const resize = screenOf(70);
     renderAt("/today");
@@ -438,7 +600,8 @@ describe("SideMenu, the rest", () => {
   it("on a low window the list begins with the current page in sight, scrolled down only", () => {
     vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function () {
       const bottom = this.classList.contains("side-list") ? 500 : this.getAttribute("href") === "/settings" ? 700 : 60;
-      return { top: 0, left: 0, width: 200, height: 40, bottom, right: 200 };
+      const top = this.classList.contains("side-list") ? 0 : bottom - 40;
+      return { top, left: 0, width: 200, height: bottom - top, bottom, right: 200 };
     });
     const { unmount } = renderAt("/settings");
     expect(nav().querySelector(".side-list").scrollTop).toBe(216);
@@ -450,9 +613,87 @@ describe("SideMenu, the rest", () => {
     vi.restoreAllMocks();
   });
 
+  describe("the list after later navigation", () => {
+    // The place's row and the page's lie `at` pixels down in a list 500 high.
+    let at;
+    let hovered;
+    const strip = () => nav().querySelector(".side-list");
+    beforeEach(() => {
+      at = {};
+      hovered = false;
+      vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function () {
+        const top = this.classList.contains("side-list") ? 0 : (at[this.getAttribute("href")] ?? 60);
+        const height = this.classList.contains("side-list") ? 500 : 40;
+        return { top, left: 0, width: 200, height, bottom: top + height, right: 200 };
+      });
+      const matches = Element.prototype.matches;
+      vi.spyOn(Element.prototype, "matches").mockImplementation(function (selector) {
+        if (selector === ":hover") return hovered;
+        return selector === ":focus-visible" ? this === document.activeElement : matches.call(this, selector);
+      });
+    });
+    afterEach(() => {
+      delete Element.prototype.getAnimations;
+      vi.restoreAllMocks();
+    });
+
+    it("shows the current page when it is out of sight, below or above", () => {
+      at["/ask"] = 660;
+      renderAt("/today");
+      press("on the page");
+      expect(strip().scrollTop).toBe(216);
+      at["/today"] = -100;
+      press("back");
+      expect(strip().scrollTop).toBe(100);
+    });
+
+    it("leaves a list alone that shows it", () => {
+      at["/ask"] = 440;
+      renderAt("/today");
+      strip().scrollTop = 30;
+      press("on the page");
+      expect(strip().scrollTop).toBe(30);
+    });
+
+    it("leaves it alone while the learner is using it, by pointer or by keyboard", () => {
+      at["/ask"] = 660;
+      renderAt("/today");
+      hovered = true;
+      press("on the page");
+      expect(strip().scrollTop).toBe(0);
+      press("back");
+      hovered = false;
+      act(() => place("read").focus());
+      press("on the page");
+      expect(strip().scrollTop).toBe(0);
+    });
+
+    it("measures once the lists have folded", async () => {
+      renderAt("/today");
+      let end;
+      Element.prototype.getAnimations = () => [
+        { transitionProperty: "grid-template-rows", finished: new Promise((done) => { end = done; }) },
+      ];
+      at["/ask"] = 300;
+      press("on the page");
+      at["/ask"] = 660;
+      expect(strip().scrollTop).toBe(0);
+      await act(async () => end());
+      expect(strip().scrollTop).toBe(216);
+    });
+  });
+
   it("steps aside on a page in focus and comes back as it was", () => {
-    renderAt("/practice/dictation", { focus: true });
+    renderAt("/practice");
+    // Both lists the other way round from how they are by themselves.
+    fireEvent.click(listButton("practice"));
+    fireEvent.click(listButton("you"));
+    press("to the exercise");
     expect(screen.queryByRole("navigation", { name: en.layout.mainNav })).toBeNull();
+    press("back");
+    expect(nav()).toHaveAttribute("data-open", "true");
+    expect(listButton("practice")).toHaveAttribute("aria-expanded", "false");
+    expect(listButton("you")).toHaveAttribute("aria-expanded", "true");
   });
 
   it("the page's room and the panel move with the same time and curve, only while data-menu-moving is on", () => {

@@ -49,6 +49,23 @@ const QUIET = "text-(--menu-label) hover:bg-(--menu-hover) hover:text-(--menu-la
 const TOGGLE = cx("flex items-center justify-center rounded-md transition-colors duration-150 ease-out", GLASS_FOCUS, QUIET);
 
 const stillPreferred = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+// Calls back once nothing in the menu changes place any more: at once when it
+// is still, else after the moves (index.css) that are on their way. Until then
+// every box is that of the old layout, under reduced motion too, where a move
+// is as good as nothing but still takes a frame. Returns what calls it off.
+const MOVES = /^(width|min-height|padding-top|row-gap|grid-template-rows)$/;
+function whenStill(el, done) {
+  const moves = (el.getAnimations?.({ subtree: true }) ?? []).filter((a) => MOVES.test(a.transitionProperty));
+  if (!moves.length) {
+    done();
+    return () => {};
+  }
+  let wanted = true;
+  Promise.allSettled(moves.map((a) => a.finished)).then(() => wanted && done());
+  return () => {
+    wanted = false;
+  };
+}
 const byKeyboard = (el) => {
   try {
     return el.matches(":focus-visible");
@@ -75,9 +92,12 @@ function useLight(current) {
 }
 
 // The name of the strip's icon under the pointer or the keyboard focus, beside
-// it. It waits a moment before it goes, so the pointer can move onto it.
-function useTip(shown) {
+// it. It waits a moment before it goes, so the pointer can move onto it. What
+// is kept is the icon, also while the menu is open: its place is measured when
+// the strip is there and still.
+function useTip(nav, shown) {
   const [tip, setTip] = useState(null);
+  const [at, setAt] = useState(null);
   const leaving = useRef(null);
   useEffect(() => () => clearTimeout(leaving.current), []);
   const stay = () => clearTimeout(leaving.current);
@@ -87,8 +107,31 @@ function useTip(shown) {
   };
   const show = (el, name) => {
     stay();
+    setTip({ el, name });
+  };
+  const measure = (el) => {
     const { top, height, right } = el.getBoundingClientRect();
-    setTip({ name, top: top + height / 2, left: right });
+    setAt({ top: top + height / 2, left: right });
+  };
+  const el = tip?.el;
+  useLayoutEffect(() => {
+    if (!shown || !el) return undefined;
+    const callOff = whenStill(nav.current, () => measure(el));
+    return () => {
+      callOff();
+      setAt(null);
+    };
+  }, [nav, shown, el]);
+  // The strip scrolls (a low window): the name goes, or it would stand beside
+  // another icon. That of the icon in focus goes along while the icon is in
+  // sight, since the Tab key itself scrolls the strip to it.
+  const scrolled = (box) => {
+    if (!at || !box.contains(el)) return;
+    const { top, height } = el.getBoundingClientRect();
+    const seen = box.getBoundingClientRect();
+    const middle = top + height / 2;
+    if (el === document.activeElement && byKeyboard(el) && middle >= seen.top && middle <= seen.bottom) measure(el);
+    else hide();
   };
   const leave = () => {
     stay();
@@ -100,7 +143,7 @@ function useTip(shown) {
     onFocus: (e) => byKeyboard(e.currentTarget) && show(e.currentTarget, name),
     onBlur: hide,
   });
-  return { tip: shown ? tip : null, tipFor, stay, leave, hide };
+  return { tip: shown && tip && at ? { name: tip.name, ...at } : null, tipFor, stay, leave, hide, scrolled };
 }
 
 export default function SideMenu({ open, over, setOpen, listOpen, toggleList, onSearch }) {
@@ -115,27 +158,41 @@ export default function SideMenu({ open, over, setOpen, listOpen, toggleList, on
   const current = placeFor(pathname);
   const here = normalisePath(pathname);
   const { light, rows } = useLight(current);
-  const { tip, tipFor, stay, leave, hide } = useTip(!open);
+  const { tip, tipFor, stay, leave, hide, scrolled } = useTip(nav, !open);
 
-  // Opening and closing hide some of the menu. If the focus was there, it goes
-  // to its place's icon, or to the button that undoes the step.
+  // Opening and closing hide some of the menu, and going to another place folds
+  // the list of the last. If the focus was there, it goes to its place's icon,
+  // or to the button that undoes the step.
   useLayoutEffect(() => {
     const at = document.activeElement;
     if (!nav.current?.contains(at) || !at.closest("[inert]")) return;
     const place = at.closest("[data-place-item]")?.querySelector("a[data-place]");
     (place ?? (open ? closer : opener).current)?.focus({ preventScroll: true });
-  }, [open]);
+  }, [open, current]);
 
-  // On a low window the list scrolls: begin with the current page in sight.
-  // By hand, up and down only: scrollIntoView would also push the strip's rows
-  // sideways, towards the names it covers.
+  // On a low window the list scrolls: it shows the current page to begin with
+  // and after every step to another, unless the learner is in the list just
+  // then. By hand, up and down only: scrollIntoView would also push the strip's
+  // rows sideways, towards the names it covers.
+  const begun = useRef(false);
   useLayoutEffect(() => {
     const box = list.current;
-    const marked = [...box.querySelectorAll("[aria-current]")].filter((el) => !el.closest("[inert]")).at(-1);
-    if (!marked) return;
-    const under = marked.getBoundingClientRect().bottom + 16 - box.getBoundingClientRect().bottom;
-    if (under > 0) box.scrollTop += under;
-  }, []);
+    const inUse = () => box.matches(":hover") || (box.contains(document.activeElement) && byKeyboard(document.activeElement));
+    return whenStill(nav.current, () => {
+      const first = !begun.current;
+      begun.current = true;
+      if (!first && inUse()) return;
+      const marked = [...box.querySelectorAll("[aria-current]")].filter((el) => !el.closest("[inert]")).at(-1);
+      if (!marked) return;
+      const row = marked.getBoundingClientRect();
+      const seen = box.getBoundingClientRect();
+      // 16 pixels in from the ends, where the list goes soft.
+      const below = row.bottom + 16 - seen.bottom;
+      const above = row.top - 16 - seen.top;
+      if (below > 0) box.scrollTop += below;
+      else if (above < 0) box.scrollTop += above;
+    });
+  }, [pathname, open]);
 
   const tipShown = Boolean(tip);
   useEffect(() => {
@@ -203,7 +260,7 @@ export default function SideMenu({ open, over, setOpen, listOpen, toggleList, on
             </button>
           </div>
 
-          <div ref={list} className="side-list scroll-area min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-2.5 pb-3">
+          <div ref={list} onScroll={(e) => scrolled(e.currentTarget)} className="side-list scroll-area min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-2.5 pb-3">
             <ul role="list" className="side-places m-0 flex list-none flex-col p-0">
               {PLACES.map(({ key, to }) => {
                 const Icon = PLACE_ICONS[key];

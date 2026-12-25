@@ -74,7 +74,6 @@ export default function Layout() {
   const mainRef = useRef(null);
   const menuPosition = useMenuPosition();
   const onLeft = menuPosition === "left";
-  const side = useSideMenu(onLeft);
   // One dictionary search, opened by the round button and by the left menu.
   const [searching, setSearching] = useState(false);
   // Flashcard answers given without a connection go out from any page.
@@ -87,6 +86,8 @@ export default function Layout() {
     (next) => setChrome((now) => (now.focus === next.focus && now.fill === next.fill ? now : next)),
     [],
   );
+
+  const side = useSideMenu(onLeft, focus);
 
   // On the root, so every bottom bar and toast (some outside the Layout)
   // reads the smaller clearance while the menu is away.

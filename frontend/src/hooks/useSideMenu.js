@@ -13,6 +13,8 @@ import { useMediaQuery } from "./useMediaQuery";
  * open or closed (lib/menuPosition.js). Between 64rem and 80rem it lies over
  * the page, so it is open only for a moment: closed to begin with, closed
  * again on the next page, and never remembered.
+ *
+ * `inFocus`: the page has put the menu aside (Layout.jsx).
  */
 
 // A little longer than --menu-move (index.css), so the move always ends first.
@@ -26,12 +28,14 @@ function readKept() {
   }
 }
 
-export function useSideMenu(active) {
+export function useSideMenu(active, inFocus = false) {
   const { pathname } = useLocation();
   const beside = useMediaQuery(MENU_BESIDE_QUERY);
   const [kept, setKept] = useState(readKept);
-  // The page the menu was opened over; on any other it is closed.
+  // The page the menu was opened over; on any other it is closed. Forgotten as
+  // soon as it no longer counts, or coming back would open the menu again.
   const [overAt, setOverAt] = useState(null);
+  if (overAt !== null && (!active || beside || overAt !== pathname)) setOverAt(null);
   const over = active && !beside && overAt === pathname;
   const open = active && (beside ? kept : over);
 
@@ -50,6 +54,11 @@ export function useSideMenu(active) {
     root.removeAttribute("data-menu-moving");
   }, [root]);
   useLayoutEffect(() => stop, [stop]);
+  // An exercise chosen from the menu over the page: closing the menu began a
+  // move, and the exercise would glide over to the room the menu leaves.
+  useLayoutEffect(() => {
+    if (inFocus) stop();
+  }, [inFocus, stop]);
 
   const setOpen = useCallback(
     (next) => {

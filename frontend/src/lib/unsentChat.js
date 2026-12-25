@@ -1,0 +1,111 @@
+import { tokenOwner } from "./tokenOwner";
+
+/*
+ * The chat messages of Ask and the agents that are not known to have been
+ * answered: what the learner typed, kept from the moment it is sent until its
+ * answer arrives. Leaving the page, closing the tab or losing the line then
+ * loses no words: the page puts them back in its field when it opens again
+ * (hooks/useUnsentChat.js). It never sends them by itself.
+ *
+ * On this device only (localStorage, so that it outlives the tab), per
+ * learner, a day at most (send_once.py remembers as long whether a send was
+ * stored), and all of it goes at sign-out, which deleting the account does too.
+ * An entry: { id, place, text, chat, at, key, what, failed }. `key` and `what`
+ * name the send for the server (api/assistant.js); `failed` says that it is
+ * known not to have been stored.
+ */
+const PREFIX = "lingaru:unsent-chat:";
+const DAY_MS = 24 * 60 * 60 * 1000;
+const MOST = 10;
+
+// The entry of the send about to go: api/assistant.js names it (nameSend) in
+// the same step.
+let sending = null;
+
+const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+
+// The learner signed in on this device, or null: then nothing is kept.
+function storageKey() {
+  const owner = tokenOwner(localStorage.getItem("access_token") ?? "");
+  return owner && PREFIX + owner;
+}
+
+function read() {
+  try {
+    const list = JSON.parse(localStorage.getItem(storageKey()) ?? "[]");
+    return Array.isArray(list) ? list.filter((entry) => Date.now() - entry.at < DAY_MS) : [];
+  } catch {
+    return [];
+  }
+}
+
+function write(list) {
+  try {
+    const name = storageKey();
+    if (!name) return;
+    if (list.length) localStorage.setItem(name, JSON.stringify(list.slice(-MOST)));
+    else localStorage.removeItem(name);
+  } catch {
+    // storage full or unavailable: the words are only in the field then
+  }
+}
+
+export const findUnsent = (id) => read().find((entry) => entry.id === id) ?? null;
+
+/** The oldest one of a page, or null. */
+export const nextUnsent = (place) => read().find((entry) => entry.place === place) ?? null;
+
+export const dropUnsent = (id) => write(read().filter((entry) => entry.id !== id));
+
+/** Changes an entry that is still there: one that was answered, or dropped at sign-out, stays gone. */
+export function changeUnsent(id, changes) {
+  sending = null; // what is kept as failed is not about to go
+  write(read().map((entry) => (entry.id === id ? { ...entry, ...changes } : entry)));
+}
+
+/** Keeps a message as it is sent; `id` when it was kept before. Answers its id, or null without text. */
+export function keepUnsent({ id = null, place, text, chat = null }) {
+  sending = null;
+  if (!text) return null;
+  const before = id && findUnsent(id);
+  const entry = { ...before, id: before?.id ?? newId(), place, text, chat, at: Date.now(), failed: false };
+  write([...read().filter((other) => other.id !== entry.id), entry]);
+  sending = entry.id;
+  return entry.id;
+}
+
+/*
+ * The key of a send. The same thing sent again after a failure keeps its key,
+ * so the server gives the answer that was lost instead of storing the message
+ * twice. `what` is all that makes a send the same: compared part by part in
+ * this page (a picture or a recording is the same file), and as text with the
+ * kept entry after a reload.
+ */
+let failedSend = null;
+
+export function nameSend(what) {
+  const entry = sending && findUnsent(sending);
+  sending = null;
+  const text = what.some((part) => part instanceof Blob) ? null : JSON.stringify(what);
+  const again = failedSend?.what.length === what.length && failedSend.what.every((part, i) => part === what[i]);
+  const key = (again && failedSend.key) || (text && entry?.what === text && entry.key) || newId();
+  failedSend = null;
+  if (entry) changeUnsent(entry.id, { key, what: text });
+  return key;
+}
+
+export const sendFailed = (what, key) => {
+  failedSend = { what, key };
+};
+
+/** At sign-out: every learner's, and what this page remembers. */
+export function dropAllUnsent() {
+  sending = null;
+  failedSend = null;
+  try {
+    const names = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i));
+    names.filter((name) => name?.startsWith(PREFIX)).forEach((name) => localStorage.removeItem(name));
+  } catch {
+    // storage unavailable: nothing was kept
+  }
+}

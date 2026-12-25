@@ -10,6 +10,7 @@ import {
   dismissCorrection,
 } from "../api/assistant";
 import { deleteMemoryNote, getMemoryCount, listMemoryNotes } from "../api/memory";
+import useUnsentChat from "../hooks/useUnsentChat";
 import useVoiceRecorder from "../hooks/useVoiceRecorder";
 import { useAuth } from "../contexts/AuthContext";
 import { Button, cx } from "../components/ui";
@@ -35,6 +36,7 @@ import { EmptyThread } from "./assistant/EmptyThread";
 import { ErreursDrawer, HistoryDrawer, TuteurDrawer } from "./assistant/Drawers";
 import { AssistantMessage, TypingIndicator } from "./assistant/Message";
 import { GlobeGlyph, ImageGlyph, MicGlyph } from "./assistant/icons";
+import { focusField, sendErrorLine } from "./assistant/sendErrors";
 import useCorrectionsPoll from "./assistant/useCorrectionsPoll";
 
 /*
@@ -45,6 +47,10 @@ import useCorrectionsPoll from "./assistant/useCorrectionsPoll";
  * its pieces (drawers, messages, composer slots, page bar) live in
  * ./assistant/.
  */
+
+// The chat Ask opens by itself: one with messages, and not an agent's (their
+// `context` is "agent:<slug>"), which would go on without its agent here.
+const canResume = (c) => c.message_count > 0 && !(c.context || "").startsWith("agent:");
 
 const prefersReducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
@@ -101,7 +107,10 @@ export default function Assistant() {
   const [loading, setLoading] = useState(false);
   const [conversationId, setConversationId] = useState(null);
   const [conversations, setConversations] = useState([]);
+  // A line, or { message, recording } when a recording can be sent again.
   const [error, setError] = useState(null);
+  // Bumped after each turn, so the list of chats has the open one on top.
+  const [turns, setTurns] = useState(0);
   const [imageFile, setImageFile] = useState(null);
   // The corrections a "Not a mistake" is removing, as "messageId:correctionId"
   // (the state draws them; the ref guards against a second press).
@@ -236,7 +245,7 @@ export default function Assistant() {
     getConversations()
       .then((res) => setConversations(res.data.results || []))
       .catch(() => {});
-  }, [conversationId]);
+  }, [conversationId, turns]);
 
   // Asks for a conversation and shows it; sets nothing until the answer comes.
   const fetchConversation = useCallback((id) => {
@@ -273,18 +282,45 @@ export default function Assistant() {
     return fetchConversation(id);
   }, [fetchConversation]);
 
+  // Words that were sent and not answered are back in the field, after
+  // anything already there.
+  const giveBack = useCallback((text) => {
+    if (text) setInput((now) => (now.trim() ? `${now}\n${text}` : text));
+  }, []);
+  // Bumped when they come back, or a send failed: the field takes the focus.
+  const [backCount, setBackCount] = useState(0);
+  useEffect(() => {
+    if (backCount) focusField(textareaRef.current);
+  }, [backCount]);
+
   // Auto-resume the most recent conversation on first mount so the user
   // doesn't lose context after a page reload. Skipped when the user
   // explicitly hit "Nouvelle conversation" (startNewChat sets
   // resumedRef) or when they arrived with a prompt, which starts a new chat.
   const resumedRef = useRef(Boolean(arrival.prompt));
+  // Words left unsent when the page was last open come back first, in the chat
+  // they were for (a new one when they were to start it).
+  const { settled, begin, answered, failed } = useUnsentChat("ask", input, {
+    enabled: !arrival.prompt,
+    onBack: (entry, atOnce) => {
+      giveBack(entry.text);
+      if (!atOnce || resumedRef.current) return;
+      resumedRef.current = true;
+      if (entry.chat) fetchConversation(entry.chat);
+    },
+    onStored: (id) => {
+      setTurns((n) => n + 1);
+      if (id && id === conversationId && !loading) fetchConversation(id);
+    },
+  });
   useEffect(() => {
-    if (resumedRef.current || conversationId) return;
+    if (!settled || resumedRef.current || conversationId) return;
     if (!conversations.length) return;
     resumedRef.current = true;
-    const latest = conversations[0]; // the newest activity first (ConversationListView)
-    if (latest?.id) fetchConversation(latest.id); // no earlier page is loading yet
-  }, [conversations, conversationId, fetchConversation]);
+    // The newest activity first (ConversationListView); none that fits: a new chat.
+    const latest = conversations.find(canResume);
+    if (latest) fetchConversation(latest.id); // no earlier page is loading yet
+  }, [settled, conversations, conversationId, fetchConversation]);
 
   // The page before the oldest message shown, put in on top.
   const loadEarlier = useCallback(async () => {
@@ -335,14 +371,15 @@ export default function Assistant() {
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
-  // A send that failed left nothing on the server: its bubble goes, and the
-  // words are back in the field, after anything already there. They come back
-  // even when the learner has opened another chat meanwhile: nothing else
-  // holds them.
-  const giveBack = useCallback((bubble, text) => {
+  // A send that failed left nothing on the server: its bubble goes and its
+  // words are back in the field, even when the learner has opened another chat
+  // meanwhile. `kept` is their entry in what is kept while they wait.
+  const takeBack = useCallback((bubble, text, kept, err) => {
+    failed(kept, err, { here: true });
     setMessages((prev) => prev.filter((m) => m !== bubble));
-    if (text) setInput((now) => (now.trim() ? `${now}\n${text}` : text));
-  }, []);
+    giveBack(text);
+    if (text || bubble.picture) setBackCount((n) => n + 1);
+  }, [failed, giveBack]);
 
   // Send
   const handleSend = useCallback(async () => {
@@ -352,6 +389,10 @@ export default function Assistant() {
     if (!trimmed && !imageFile) return;
     setError(null);
     setLoading(true);
+    // From here on the page stays in the chat this goes to.
+    resumedRef.current = true;
+    const thread = threadRef.current;
+    const kept = begin(trimmed, conversationId);
 
     if (imageFile) {
       const userMessage = {
@@ -361,11 +402,12 @@ export default function Assistant() {
       };
       setMessages((prev) => [...prev, userMessage]);
       setInput("");
-      const thread = threadRef.current;
+      setImageFile(null);
+      if (fileInputRef.current) fileInputRef.current.value = "";
       try {
         const res = await sendImageQuery(imageFile, trimmed, conversationId);
-        setImageFile(null);
-        if (fileInputRef.current) fileInputRef.current.value = "";
+        answered(kept);
+        setTurns((n) => n + 1);
         if (thread !== threadRef.current) return;
         const assistantMessage = {
           role: "assistant",
@@ -375,9 +417,14 @@ export default function Assistant() {
         setMessages((prev) => [...prev, assistantMessage]);
         setConversationId(res.data.conversation_id);
       } catch (err) {
-        giveBack(userMessage, trimmed);
-        setImageFile(imageFile); // still attached, unless a new chat took it off
-        setError(err.response?.data?.detail || t("assistant.errors.imageAnalysis"));
+        takeBack(userMessage, trimmed, kept, err);
+        // The picture is attached again in the chat it was for, never in another.
+        const same = thread === threadRef.current;
+        if (same) setImageFile(imageFile);
+        setError(sendErrorLine(t, err, t("assistant.errors.imageAnalysis"), {
+          textBack: Boolean(trimmed),
+          pictureGone: !same,
+        }));
       } finally {
         setLoading(false);
       }
@@ -403,12 +450,13 @@ export default function Assistant() {
       outgoingText = cleaned ? `${lastAgent.directive}\n\n${cleaned}` : lastAgent.directive;
     }
 
-    const thread = threadRef.current;
     try {
       // An @agent turn is a tool's run, not the learner's practice: no check.
       const res = lastAgent
         ? await sendChatMessage(outgoingText, outgoingMode, conversationId, null, { checkMistakes: false })
         : await sendChatMessage(outgoingText, outgoingMode, conversationId);
+      answered(kept);
+      setTurns((n) => n + 1);
       // The learner opened another chat meanwhile: this reply belongs to the
       // one they left, so it neither lands here nor points back there.
       if (thread !== threadRef.current) return;
@@ -431,12 +479,12 @@ export default function Assistant() {
         refreshMemoryCount();
       }
     } catch (err) {
-      giveBack(userMessage, trimmed);
-      setError(err.response?.data?.detail || t("assistant.errors.sendFailed"));
+      takeBack(userMessage, trimmed, kept, err);
+      setError(sendErrorLine(t, err, t("assistant.errors.sendFailed"), { textBack: true }));
     } finally {
       setLoading(false);
     }
-  }, [input, loading, mode, scenario, conversationId, imageFile, t, watchCorrections, refreshMemoryCount, giveBack]);
+  }, [input, loading, mode, scenario, conversationId, imageFile, t, watchCorrections, refreshMemoryCount, begin, answered, takeBack]);
 
   // The prompt of one of the app's links, sent once: the ref outlives strict
   // mode's second run of the effect.
@@ -479,45 +527,59 @@ export default function Assistant() {
     }
   }, [t]);
 
-  // Voice
+  // Voice. A recording whose words are known comes back as text when its reply
+  // fails; one that was not understood is kept, to be sent again.
+  const sendRecording = useCallback(async (recording) => {
+    if (loading) {
+      setError({ message: t("assistant.errors.recordingKept"), recording });
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    resumedRef.current = true;
+    const userMessage = { role: "user", content: t("assistant.placeholderBubble.voice") };
+    setMessages((prev) => [...prev, userMessage]);
+    const thread = threadRef.current;
+    try {
+      const res = await sendVoiceChat(recording, conversationId);
+      setTurns((n) => n + 1);
+      if (thread !== threadRef.current) return;
+      const assistantMessage = {
+        role: "assistant",
+        content: res.data.ai_response_text,
+        blocks: Array.isArray(res.data.blocks) ? res.data.blocks : [],
+        provider: res.data.provider,
+        audioUrl: res.data.ai_response_audio_url,
+      };
+      setMessages((prev) => [
+        ...prev.map((m) => (m === userMessage ? { role: "user", content: res.data.transcription } : m)),
+        assistantMessage,
+      ]);
+      setConversationId(res.data.conversation_id);
+    } catch (err) {
+      const heard = err.response?.data?.transcription || "";
+      takeBack(userMessage, heard, begin(heard, conversationId), err);
+      // Kept for the chat it was for, never offered in another.
+      const again = !heard && thread === threadRef.current;
+      const message = sendErrorLine(t, err, t("assistant.errors.voiceFailed"), {
+        textBack: Boolean(heard),
+        recordingKept: again,
+      });
+      setError(again ? { message, recording } : message);
+    } finally {
+      setLoading(false);
+    }
+  }, [loading, conversationId, t, begin, takeBack]);
+
   const handleVoiceToggle = useCallback(async () => {
     if (isRecording) {
       const blob = await stopRecording();
-      if (!blob) return;
-      setLoading(true);
-      setError(null);
-      const userMessage = { role: "user", content: t("assistant.placeholderBubble.voice") };
-      setMessages((prev) => [...prev, userMessage]);
-      const thread = threadRef.current;
-      try {
-        const res = await sendVoiceChat(blob, conversationId);
-        if (thread !== threadRef.current) return;
-        setMessages((prev) => {
-          const updated = [...prev];
-          updated[updated.length - 1] = { role: "user", content: res.data.transcription };
-          return updated;
-        });
-        const assistantMessage = {
-          role: "assistant",
-          content: res.data.ai_response_text,
-          blocks: Array.isArray(res.data.blocks) ? res.data.blocks : [],
-          provider: res.data.provider,
-          audioUrl: res.data.ai_response_audio_url,
-        };
-        setMessages((prev) => [...prev, assistantMessage]);
-        setConversationId(res.data.conversation_id);
-      } catch (err) {
-        // What was heard, when it was: it can be sent again as text.
-        giveBack(userMessage, err.response?.data?.transcription);
-        setError(err.response?.data?.detail || t("assistant.errors.voiceFailed"));
-      } finally {
-        setLoading(false);
-      }
+      if (blob) await sendRecording(blob);
     } else {
       try { await startRecording(); }
       catch { setError(t("assistant.errors.micDenied")); }
     }
-  }, [isRecording, startRecording, stopRecording, conversationId, t, giveBack]);
+  }, [isRecording, startRecording, stopRecording, sendRecording, t]);
 
   const handleTemplate = useCallback((text) => setInput(text), []);
 
@@ -609,8 +671,16 @@ export default function Assistant() {
   };
   // A message that failed to send, a refused microphone, a chat that would
   // not open: one line in the thread, on its own glass. Sending again is the
-  // retry, so there is no Retry button.
-  const errorPanel = error && <PageState kind="error" message={error} />;
+  // retry, so only a kept recording has a button.
+  const errorPanel = error && (
+    <PageState
+      kind="error"
+      message={error.message ?? error}
+      // The button goes with the line: the field takes the focus after.
+      onRetry={error.recording && (() => sendRecording(error.recording).finally(() => setBackCount((n) => n + 1)))}
+      retryLabel={t("assistant.errors.sendAgain")}
+    />
+  );
 
   const composer = (
     <Composer

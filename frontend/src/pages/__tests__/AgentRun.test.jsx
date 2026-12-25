@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
 import { useLayoutEffect } from "react";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Link, MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import i18n from "../../i18n";
@@ -54,9 +54,11 @@ const THREADS = {
   ],
 };
 
-function renderPage() {
+const DOWN = { response: { status: 503, data: { detail: "English" } } };
+
+function renderPage(entry = "/agents/tuteur") {
   return render(
-    <MemoryRouter initialEntries={["/agents/tuteur"]}>
+    <MemoryRouter initialEntries={[entry]}>
       <Routes>
         <Route path="/agents/:slug" element={<AgentRun />} />
         <Route path="/agents" element={<p>all agents</p>} />
@@ -76,6 +78,7 @@ beforeAll(() => {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  localStorage.clear();
   agents.getAgent.mockResolvedValue({ data: structuredClone(AGENT) });
   agents.startAgentRun.mockResolvedValue({ data: { conversation_id: 3 } });
   agents.getAgentRuns.mockResolvedValue({ data: structuredClone(RUNS) });
@@ -245,6 +248,71 @@ describe("AgentRun on the Chat pattern", () => {
     expect(within(log()).getAllByRole("alert")).toHaveLength(1);
     // Sending again is the retry: no Retry button.
     expect(within(log()).queryByRole("button", { name: en.common.retry })).toBeNull();
+  });
+
+  it("a failed send gives the words back and takes its bubble away", async () => {
+    const user = userEvent.setup();
+    assistant.sendChatMessage.mockRejectedValueOnce(DOWN);
+    renderPage();
+    await title();
+    await user.type(field(), "Bonjour{Enter}");
+    const { unavailable, textBack } = en.assistant.errors;
+    expect((await within(log()).findByRole("alert")).textContent).toBe(`${unavailable} ${textBack}`);
+    expect(field()).toHaveValue("Bonjour");
+    expect(field()).toHaveFocus();
+    expect(within(log()).queryByText("Bonjour")).toBeNull();
+
+    await user.keyboard("{Enter}");
+    expect(await within(log()).findByText("je suis allé")).toBeInTheDocument();
+    expect(within(log()).getAllByText("Bonjour")).toHaveLength(1);
+    expect(field()).toHaveValue("");
+  });
+
+  it("a starter whose send fails is in the field, which has the focus", async () => {
+    const user = userEvent.setup();
+    assistant.sendChatMessage.mockRejectedValueOnce(DOWN);
+    renderPage();
+    await title();
+    await user.click(screen.getByRole("button", { name: STARTER }));
+    await within(log()).findByRole("alert");
+    expect(field()).toHaveValue(STARTER);
+    expect(field()).toHaveFocus();
+  });
+
+  it("a send that fails once another session is open still gives the words back", async () => {
+    const user = userEvent.setup();
+    let fail;
+    assistant.sendChatMessage.mockReturnValueOnce(new Promise((_, reject) => (fail = reject)));
+    renderPage();
+    await title();
+    await user.type(field(), "Bonjour{Enter}");
+    await user.click(screen.getByRole("button", { name: "Au marché" }));
+    await within(log()).findByText("J'ai allé au marché.");
+    await act(async () => fail(DOWN));
+    expect(field()).toHaveValue("Bonjour");
+    expect(within(log()).getByText("J'ai allé au marché.")).toBeInTheDocument();
+  });
+
+  it("words whose send failed after the learner left wait on this agent's page only", async () => {
+    const user = userEvent.setup();
+    localStorage.setItem("access_token", `h.${btoa(JSON.stringify({ user_id: 7 }))}.s`);
+    let fail;
+    assistant.sendChatMessage.mockReturnValueOnce(new Promise((_, reject) => (fail = reject)));
+    const first = renderPage();
+    await title();
+    await user.type(field(), "Bonjour{Enter}");
+    first.unmount();
+    await act(async () => fail(DOWN));
+
+    const other = renderPage("/agents/autre");
+    await title();
+    expect(field()).toHaveValue("");
+    other.unmount();
+
+    renderPage();
+    await title();
+    await waitFor(() => expect(field()).toHaveValue("Bonjour"));
+    expect(assistant.sendChatMessage).toHaveBeenCalledTimes(1);
   });
 
   it("the side list and the drawer list the runs; picking one resumes it", async () => {

@@ -11,6 +11,7 @@ import { Button, cx } from "../ui";
  *              "panel": it sits inside a glass panel, a card or a sheet.
  *   action     empty only: one link or button under the line (optional)
  *   onRetry    error only: shows Retry, when the page can try again
+ *   retryLabel error only: what that button says instead of Retry
  *   messageRef the line's ref, for useRetryFocus (focus goes to the line
  *              when a retry fails again: it is focusable from code only)
  *   id         the line's id, when it names its card (aria-labelledby)
@@ -28,7 +29,7 @@ import { Button, cx } from "../ui";
  */
 const PANEL = "glass rounded-panel px-5 py-5 sm:px-6";
 
-export function PageState({ kind, message, on = "sky", action, onRetry, messageRef, id, className }) {
+export function PageState({ kind, message, on = "sky", action, onRetry, retryLabel, messageRef, id, className }) {
   const { t } = useTranslation();
   const onSky = on !== "panel";
 
@@ -48,7 +49,7 @@ export function PageState({ kind, message, on = "sky", action, onRetry, messageR
   const error = kind === "error";
   const after = error ? onRetry && (
     <Button variant="secondary" onClick={onRetry}>
-      {t("common.retry")}
+      {retryLabel ?? t("common.retry")}
     </Button>
   ) : action;
 

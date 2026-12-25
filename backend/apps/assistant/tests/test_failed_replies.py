@@ -8,13 +8,17 @@ from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
 from PIL import Image
 
+from apps.assistant import send_once
 from apps.assistant.models import Conversation, ImageQuery, Message
+from apps.assistant.views import ImageQueryView
 from services.llm.base import LLMResponse
 from services.stt.base import STTResult
+from tests.factories import UserFactory
 
 CHAT = "/api/assistant/chat/"
 VOICE = "/api/assistant/voice-chat/"
 IMAGE = "/api/assistant/image-query/"
+SENDS = "/api/assistant/sends/"
 TEXT = "Hier je suis allé au marché et je achète des pommes."
 PATHS = ("text", "voice", "image")
 
@@ -119,8 +123,6 @@ class TestAFailedReply:
         ]
 
     def test_a_chat_of_another_learner_is_still_404(self, client, ai, path):
-        from tests.factories import UserFactory
-
         chat = Conversation.objects.create(user=UserFactory(), title="Privé")
         assert send(client, path, chat).status_code == 404
         assert stored() == (1, 0, 0)
@@ -163,7 +165,7 @@ class TestWhatTheLearnerSaid:
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("path", ("text", "image"))
+@pytest.mark.parametrize("path", PATHS)
 class TestTheSameSendAgain:
     """The answer was lost on its way (a cut line, a gateway timeout): the page sends again
     with the same key."""
@@ -179,8 +181,8 @@ class TestTheSameSendAgain:
 
     def test_a_send_still_being_answered_is_not_started_twice(self, client, ai, path):
         def answer(**kwargs):
-            inner = send(client, path, send_key="k1")
-            assert inner.status_code == 409
+            assert send(client, path, send_key="k1").status_code == 409
+            assert client.get(f"{SENDS}k1/").data == {"status": "running"}
             return LLMResponse(content="Voilà", provider="gemini", tokens_used=1)
 
         ai.generate.side_effect = answer
@@ -191,6 +193,7 @@ class TestTheSameSendAgain:
     def test_a_failed_send_can_be_sent_again_at_once(self, client, ai, path):
         down(ai)
         assert send(client, path, send_key="k1").status_code == 503
+        assert client.get(f"{SENDS}k1/").data == {"status": "unknown"}
         up(ai)
         assert send(client, path, send_key="k1").status_code == 200
         assert stored()[:2] == (1, 2)
@@ -201,15 +204,105 @@ class TestTheSameSendAgain:
         assert stored()[:2] == (2, 4)
 
     def test_a_key_is_the_learners_own(self, client, ai, path):
-        from tests.factories import UserFactory
-
         send(client, path, send_key="k1")
         client.force_authenticate(user=UserFactory())
+        assert client.get(f"{SENDS}k1/").data == {"status": "unknown"}
         send(client, path, send_key="k1")
         assert stored()[:2] == (2, 4)
 
     def test_a_cache_that_is_down_never_stops_the_chat(self, client, ai, path):
         with patch("apps.assistant.send_once.cache") as broken:
-            broken.add.side_effect = ConnectionError("no cache")
-            broken.set.side_effect = ConnectionError("no cache")
+            for call in (broken.add, broken.get, broken.set, broken.delete):
+                call.side_effect = ConnectionError("no cache")
             assert send(client, path, send_key="k1").status_code == 200
+            assert client.get(f"{SENDS}k1/").status_code == 503
+
+    def test_the_page_can_ask_what_became_of_a_send(self, client, ai, path):
+        assert client.get(f"{SENDS}k1/").data == {"status": "unknown"}
+        chat = send(client, path, send_key="k1").data["conversation_id"]
+        assert client.get(f"{SENDS}k1/").data == {"status": "stored", "conversation_id": chat}
+
+    def test_only_ids_are_kept(self, client, ai, path):
+        with patch("apps.assistant.send_once.cache", wraps=cache) as kept:
+            send(client, path, send_key="k1")
+        written = repr(kept.add.call_args_list) + repr(kept.set.call_args_list)
+        assert '"user"' in written.replace("'", '"')
+        assert "marché" not in written and "quoi" not in written
+
+    def test_a_worker_that_ends_once_the_turn_is_stored_leaves_one_turn(self, client, ai, path):
+        with (
+            patch("apps.assistant.views._reward_conversation", side_effect=SystemExit(1)),
+            patch.object(ImageQueryView, "answer", side_effect=SystemExit(1)),
+            pytest.raises(SystemExit),
+        ):
+            send(client, path, send_key="k1")
+        again = send(client, path, send_key="k1")
+
+        assert again.status_code == 200
+        assert stored()[:2] == (1, 2)
+
+    def test_a_turn_that_cannot_be_stored_is_not_stored_in_part(self, client, ai, path):
+        """The key is written as the last step, so failing there tests the transaction."""
+        client.raise_request_exception = False
+        with patch("apps.assistant.views.remember_turn", side_effect=RuntimeError("disk full")):
+            assert send(client, path, send_key="k1").status_code == 500
+        assert stored() == (0, 0, 0)
+
+        assert send(client, path, send_key="k1").status_code == 200
+        assert stored()[:2] == (1, 2)
+
+    def test_a_key_whose_turn_was_rolled_back_is_free(self, client, ai, path):
+        """The ids are written before the commit: when it fails, they lead nowhere."""
+        client.raise_request_exception = False
+
+        def then_fail(*args, **kwargs):
+            send_once.remember_turn(*args, **kwargs)
+            raise RuntimeError("the commit failed")
+
+        with patch("apps.assistant.views.remember_turn", side_effect=then_fail):
+            assert send(client, path, send_key="k1").status_code == 500
+        assert client.get(f"{SENDS}k1/").data == {"status": "unknown"}
+        assert send(client, path, send_key="k1").status_code == 200
+        assert stored()[:2] == (1, 2)
+
+
+@pytest.mark.django_db
+class TestAfterTheTurnIsStored:
+    @pytest.mark.parametrize("path", ("text", "voice"))
+    def test_xp_that_fails_does_not_fail_the_reply(self, client, user, ai, path):
+        chat = Conversation.objects.create(user=user, title="Au marché")
+        for _ in range(4):
+            Message.objects.create(conversation=chat, role="user", content="Oui")
+        with patch("apps.gamification.services.award_xp", side_effect=RuntimeError("locked")) as xp:
+            assert send(client, path, chat, send_key="k1").status_code == 200
+        xp.assert_called_once()
+
+    def test_a_voice_turn_is_stored_before_the_speech_is_made(self, client, ai):
+        ai.voice.side_effect = lambda **kwargs: seen.append(Message.objects.count())
+        seen = []
+        assert send(client, "voice").data["ai_response_audio_url"] is None
+        assert seen == [2]
+
+    def test_a_voice_answer_given_again_still_speaks(self, client, ai):
+        send(client, "voice", send_key="k1")
+        again = send(client, "voice", send_key="k1")
+        assert again.data["ai_response_audio_url"].endswith("/media/audio/x.mp3")
+        assert ai.ear.return_value.transcribe.call_count == 1
+
+
+@pytest.mark.django_db
+def test_a_recording_without_words_is_refused(client, ai):
+    ai.ear.return_value.transcribe.return_value = STTResult(
+        transcription=" ", provider="groq_whisper", language="fr"
+    )
+    assert send(client, "voice").status_code == 422
+    ai.generate.assert_not_called()
+    assert stored() == (0, 0, 0)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("url", (CHAT, IMAGE, VOICE))
+def test_a_body_that_is_no_object_is_refused(client, ai, url):
+    client.raise_request_exception = False
+    # The picture and voice paths take JSON bodies too, and refuse them for want of a file.
+    assert client.post(url, [{"message": "x"}], format="json").status_code == 400

@@ -24,7 +24,7 @@ from services.tts.service import get_or_create_audio, speakable
 from .corrections import public_corrections, should_check
 from .history import build_history
 from .models import Conversation, Message
-from .send_once import send_once
+from .send_once import remember_turn, send_once, send_state
 from .serializers import (
     ChatRequestSerializer,
     ConversationDetailSerializer,
@@ -37,6 +37,26 @@ from .system_prompt import compose_system_prompt
 from .tasks import queue_check
 
 logger = logging.getLogger(__name__)
+
+
+def _reward_conversation(user, conversation) -> None:
+    """XP once, at the learner's 5th message of a conversation. Never raises: the turn is
+    stored by now, and nothing after that may fail its reply (#84)."""
+    from apps.gamification.services import award_xp, safe_check_streak
+
+    try:
+        if Message.objects.filter(conversation=conversation, role="user").count() != 5:
+            return
+        award_xp(
+            user,
+            activity_type="ai_conversation",
+            xp_amount=15,
+            source_id=f"conversation_{conversation.id}",
+        )
+    except Exception as exc:
+        logger.warning("Conversation XP failed: %s", type(exc).__name__)
+        return
+    safe_check_streak(user)
 
 
 class ChatView(APIView):
@@ -174,6 +194,7 @@ class ChatView(APIView):
                 provider=llm_response.provider,
                 tokens_used=llm_response.tokens_used,
             )
+            remember_turn(request, user_msg, assistant_message, rag_used=rag_used)
         # Once the window is cut, or this reply fills it, the summary is refreshed in the
         # background.
         queue_summary_if_due(conversation, history, prose)
@@ -201,36 +222,24 @@ class ChatView(APIView):
                     "category": note.category,
                 }
 
-        # --- Gamification: award XP for 5+ exchange conversations ---
-        user_message_count = Message.objects.filter(
-            conversation=conversation,
-            role="user",
-        ).count()
-        if user_message_count == 5:
-            # Award exactly once when hitting the 5-message threshold
-            from apps.gamification.services import award_xp, safe_check_streak
+        _reward_conversation(request.user, conversation)
 
-            award_xp(
-                request.user,
-                activity_type="ai_conversation",
-                xp_amount=15,
-                source_id=f"conversation_{conversation.id}",
-            )
-            safe_check_streak(request.user)
-
-        response_body = {
-            "reply": prose,
-            "blocks": blocks,
-            "conversation_id": conversation.id,
-            "provider": llm_response.provider,
-            "tokens_used": llm_response.tokens_used,
-            "rag_used": rag_used,
-            "user_message_id": user_msg.pk,
-            "corrections_pending": corrections_pending,
-        }
+        response_body = self.answer(request, user_msg, assistant_message, rag_used=rag_used)
         if memory_saved is not None:
             response_body["memory_saved"] = memory_saved
         return Response(response_body)
+
+    def answer(self, request, user_message, reply, *, rag_used):
+        return {
+            "reply": reply.content,
+            "blocks": reply.blocks,
+            "conversation_id": reply.conversation_id,
+            "provider": reply.provider,
+            "tokens_used": reply.tokens_used,
+            "rag_used": rag_used,
+            "user_message_id": user_message.pk,
+            "corrections_pending": bool(user_message.correction_status),
+        }
 
 
 class ImageQueryView(APIView):
@@ -288,16 +297,17 @@ class ImageQueryView(APIView):
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
 
-        image_query = self._store(request, conversation, image_file, question, llm_response)
-        return Response(
-            {
-                "image_query_id": image_query.id,
-                "ai_response": llm_response.content,
-                "conversation_id": conversation.id,
-                "provider": llm_response.provider,
-                "tokens_used": llm_response.tokens_used,
-            }
-        )
+        turn = self._store(request, conversation, image_file, question, llm_response)
+        return Response(self.answer(request, *turn[:2], image_query_id=turn[2].pk))
+
+    def answer(self, request, user_message, reply, *, image_query_id):
+        return {
+            "image_query_id": image_query_id,
+            "ai_response": reply.content,
+            "conversation_id": reply.conversation_id,
+            "provider": reply.provider,
+            "tokens_used": reply.tokens_used,
+        }
 
     @transaction.atomic
     def _store(self, request, conversation, image_file, question, llm_response):
@@ -319,26 +329,27 @@ class ImageQueryView(APIView):
 
         # Also save as messages in the conversation for continuity
         if question:
-            Message.objects.create(
+            user_message = Message.objects.create(
                 conversation=conversation,
                 role="user",
                 content=f"[Image uploaded] {question}",
             )
         else:
-            Message.objects.create(
+            user_message = Message.objects.create(
                 conversation=conversation,
                 role="user",
                 content="[Image uploaded for analysis]",
             )
 
-        Message.objects.create(
+        reply = Message.objects.create(
             conversation=conversation,
             role="assistant",
             content=llm_response.content,
             provider=llm_response.provider,
             tokens_used=llm_response.tokens_used,
         )
-        return image_query
+        remember_turn(request, user_message, reply, image_query_id=image_query.pk)
+        return user_message, reply, image_query
 
 
 class VoiceChatView(APIView):
@@ -346,6 +357,7 @@ class VoiceChatView(APIView):
 
     permission_classes = (permissions.IsAuthenticated,)
 
+    @send_once
     def post(self, request):
         from .serializers import VoiceChatRequestSerializer
 
@@ -369,6 +381,11 @@ class VoiceChatView(APIView):
             )
 
         user_text = stt_result.transcription
+        if not user_text.strip():
+            return Response(
+                {"detail": "No words could be heard in this recording."},
+                status=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            )
 
         # The learner's conversation, or a new one, saved with the turn once the reply is there.
         if conversation_id:
@@ -420,25 +437,17 @@ class VoiceChatView(APIView):
         prose, blocks = extract_blocks(llm_response.content)
         blocks = mix_quizzes(blocks, prose)
 
-        # 3. TTS: generate audio of the response
-        try:
-            clip = get_or_create_audio(text=speakable(prose), language=language)
-            audio_url = request.build_absolute_uri(clip.audio_file.url)
-        except Exception as exc:
-            # The type only: a provider error can quote the text it was given.
-            logger.warning("TTS failed in voice chat: %s", type(exc).__name__)
-            audio_url = None
-
-        # The whole turn is stored together, only now, as in the text chat (#84).
+        # The whole turn is stored together, only now, as in the text chat (#84), and before
+        # the speech is made: a request that ends there has its turn.
         with transaction.atomic():
             if conversation.pk is None:
                 conversation.save()
-            Message.objects.create(
+            user_msg = Message.objects.create(
                 conversation=conversation,
                 role="user",
                 content=user_text,
             )
-            Message.objects.create(
+            reply = Message.objects.create(
                 conversation=conversation,
                 role="assistant",
                 content=prose,
@@ -446,35 +455,45 @@ class VoiceChatView(APIView):
                 provider=llm_response.provider,
                 tokens_used=llm_response.tokens_used,
             )
+            remember_turn(request, user_msg, reply)
         queue_summary_if_due(conversation, history, prose)
+        _reward_conversation(request.user, conversation)
 
-        # Gamification: XP for voice conversation at 5+ exchanges
-        user_msg_count = Message.objects.filter(
-            conversation=conversation,
-            role="user",
-        ).count()
-        if user_msg_count == 5:
-            from apps.gamification.services import award_xp, safe_check_streak
+        return Response(self.answer(request, user_msg, reply))
 
-            award_xp(
-                request.user,
-                activity_type="ai_conversation",
-                xp_amount=15,
-                source_id=f"conversation_{conversation.id}",
+    def answer(self, request, user_message, reply):
+        # 3. TTS: generate audio of the response (made once, then read from the cache)
+        try:
+            clip = get_or_create_audio(
+                text=speakable(reply.content), language=request.user.target_language
             )
-            safe_check_streak(request.user)
+            audio_url = request.build_absolute_uri(clip.audio_file.url)
+        except Exception as exc:
+            # The type only: a provider error can quote the text it was given.
+            logger.warning("TTS failed in voice chat: %s", type(exc).__name__)
+            audio_url = None
+        return {
+            "transcription": user_message.content,
+            "ai_response_text": reply.content,
+            "blocks": reply.blocks,
+            "ai_response_audio_url": audio_url,
+            "conversation_id": reply.conversation_id,
+            "provider": reply.provider,
+            "tokens_used": reply.tokens_used,
+        }
 
-        return Response(
-            {
-                "transcription": user_text,
-                "ai_response_text": prose,
-                "blocks": blocks,
-                "ai_response_audio_url": audio_url,
-                "conversation_id": conversation.id,
-                "provider": llm_response.provider,
-                "tokens_used": llm_response.tokens_used,
-            }
-        )
+
+class SendStateView(APIView):
+    """What became of a send whose answer the page never got (#84)."""
+
+    permission_classes = (permissions.IsAuthenticated,)
+
+    def get(self, request, key):
+        try:
+            return Response(send_state(request.user, key))
+        except Exception as exc:
+            logger.warning("Reading a chat send failed: %s", type(exc).__name__)
+            return Response(status=status.HTTP_503_SERVICE_UNAVAILABLE)
 
 
 class ConversationListView(generics.ListAPIView):

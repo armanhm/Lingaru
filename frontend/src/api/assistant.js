@@ -1,24 +1,23 @@
+import { nameSend, sendFailed } from "../lib/unsentChat";
 import client from "./client";
 import { audioFileName } from "./audioFile";
 
 // Each send carries a key, and the same thing sent again after a failure keeps
 // it: when only the answer was lost (a cut line, a gateway timeout), the server
-// gives that answer instead of storing the message twice.
-let failedSend = null;
-
-const newKey = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
-
+// gives that answer instead of storing the message twice (lib/unsentChat.js).
 async function sendWithKey(what, post) {
-  const again = failedSend?.what.length === what.length && failedSend.what.every((part, i) => part === what[i]);
-  const key = again ? failedSend.key : newKey();
-  failedSend = null;
+  const key = nameSend(what);
   try {
     return await post(key);
   } catch (err) {
-    failedSend = { what, key };
+    sendFailed(what, key);
     throw err;
   }
 }
+
+// What became of a send: { status: "stored" | "running" | "unknown",
+// conversation_id when stored }.
+export const getSendState = (key) => client.get(`/assistant/sends/${encodeURIComponent(key)}/`);
 
 // `checkMistakes: false` asks the server not to check this message (an
 // @agent turn, whose text carries the agent's directive).
@@ -77,12 +76,14 @@ export const sendImageQuery = (imageFile, question = "", conversationId = null) 
     });
   });
 
-export const sendVoiceChat = (audioBlob, conversationId = null) => {
-  const formData = new FormData();
-  formData.append("audio", audioBlob, audioFileName(audioBlob, "voice"));
-  if (conversationId) formData.append("conversation_id", conversationId);
+export const sendVoiceChat = (audioBlob, conversationId = null) =>
+  sendWithKey(["voice", audioBlob, conversationId], (key) => {
+    const formData = new FormData();
+    formData.append("audio", audioBlob, audioFileName(audioBlob, "voice"));
+    if (conversationId) formData.append("conversation_id", conversationId);
+    formData.append("send_key", key);
 
-  return client.post("/assistant/voice-chat/", formData, {
-    headers: { "Content-Type": "multipart/form-data" },
+    return client.post("/assistant/voice-chat/", formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
   });
-};

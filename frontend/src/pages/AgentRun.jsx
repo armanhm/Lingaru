@@ -6,6 +6,7 @@ import remarkGfm from "remark-gfm";
 import { getAgent, startAgentRun, getAgentRuns } from "../api/agents";
 import { sendChatMessage, getConversation } from "../api/assistant";
 import { useRetryFocus } from "../hooks/useRetryFocus";
+import useUnsentChat from "../hooks/useUnsentChat";
 import AudioPlayButton from "../components/AudioPlayButton";
 import QuizBlock from "../components/QuizBlock";
 import { splitChatMessage } from "../lib/quizMarkdown";
@@ -17,6 +18,7 @@ import { PROSE, plainText } from "./assistant/content";
 import { ChatDrawer } from "./assistant/Drawers";
 import { StarterList } from "./assistant/EmptyThread";
 import { TypingIndicator } from "./assistant/Message";
+import { focusField, sendErrorLine } from "./assistant/sendErrors";
 import { AgentRunBar } from "./agentRun/AgentRunBar";
 import { AgentIntro } from "./agentRun/AgentIntro";
 
@@ -111,6 +113,22 @@ export default function AgentRun() {
   const messagesEndRef = useRef(null);
   const titleRef = useRef(null);
   const messageRef = useRef(null);
+  const fieldRef = useRef(null);
+  // Bumped when words come back to the field, which then takes the focus.
+  const [backCount, setBackCount] = useState(0);
+  useEffect(() => {
+    if (backCount) focusField(fieldRef.current);
+  }, [backCount]);
+
+  // Words that were sent and not answered are back in the field, after
+  // anything already there; also when the page opens again after it was left.
+  const giveBack = useCallback((text) => {
+    setInput((now) => (now.trim() ? `${now}\n${text}` : text));
+  }, []);
+  const slugRef = useRef(slug);
+  const { begin, answered, failed } = useUnsentChat(`agent:${slug}`, input, {
+    onBack: (entry) => giveBack(entry.text),
+  });
 
   // A new message, the agent starting to write or a session opened scrolls
   // the thread down; nothing else moves it.
@@ -138,6 +156,7 @@ export default function AgentRun() {
   useLayoutEffect(() => {
     let cancelled = false;
     runRef.current += 1;
+    slugRef.current = slug;
 
     Promise.all([getAgent(slug), startAgentRun(slug), getAgentRuns(slug)])
       .then(([detailRes, startRes, runsRes]) => {
@@ -175,8 +194,10 @@ export default function AgentRun() {
     setInput("");
 
     const run = runRef.current;
+    const kept = begin(trimmed, conversationId);
     try {
       const res = await sendChatMessage(trimmed, agent.mode || "conversation", conversationId, agent.slug);
+      answered(kept);
       // The learner opened another session meanwhile: the reply belongs to
       // the one they left, so it neither lands here nor points back there.
       if (run !== runRef.current) return;
@@ -188,11 +209,20 @@ export default function AgentRun() {
       }]);
       setConversationId(res.data.conversation_id);
     } catch (err) {
-      if (run === runRef.current) setError(err.response?.data?.detail || t("agentRun.sendError"));
+      // Nothing was stored: the bubble goes and the words come back, in another
+      // session of this agent too. Another agent's page leaves them kept.
+      const here = slugRef.current === agent.slug;
+      failed(kept, err, { here });
+      if (here) {
+        setMessages((prev) => prev.filter((m) => m !== userMsg));
+        giveBack(trimmed);
+        setError(sendErrorLine(t, err, t("agentRun.sendError"), { textBack: true }));
+        setBackCount((n) => n + 1);
+      }
     } finally {
       if (run === runRef.current) setSending(false);
     }
-  }, [agent, conversationId, input, sending, t]);
+  }, [agent, conversationId, input, sending, t, begin, answered, failed, giveBack]);
 
   // New session waits while a message is on its way or a session starts:
   // its button stays focused (aria-disabled) and a press does nothing.
@@ -299,6 +329,7 @@ export default function AgentRun() {
       disabled={sending || starting}
       label={t("agentRun.fieldLabel")}
       sendLabel={t("agentRun.send")}
+      inputRef={fieldRef}
       placeholder={starters[0] || t("agentRun.placeholder")}
       hint={t("agentRun.hint")}
     />

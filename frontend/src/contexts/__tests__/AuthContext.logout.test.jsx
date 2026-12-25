@@ -8,6 +8,7 @@ vi.mock("../../api/client", () => ({ default: client }));
 import { AuthProvider, useAuth } from "../AuthContext";
 import { lastShown, remember } from "../../lib/lastShown";
 import { keepDraft, readDraft } from "../../lib/sessionDrafts";
+import { keepUnsent } from "../../lib/unsentChat";
 
 function Probe() {
   const { user, logout } = useAuth();
@@ -53,6 +54,15 @@ describe("AuthContext logout", () => {
     keepDraft(7, "w1", "Mon quartier");
     await userEvent.click(screen.getByRole("button", { name: "log out" }));
     expect(readDraft(7, "w1")).toBe("");
+  });
+
+  it("forgets the chat messages kept until they are answered", async () => {
+    await signIn();
+    localStorage.setItem("access_token", `h.${btoa(JSON.stringify({ user_id: 7 }))}.s`);
+    keepUnsent({ place: "ask", text: "Mon quartier" });
+    expect(localStorage.getItem("lingaru:unsent-chat:7")).toContain("Mon quartier");
+    await userEvent.click(screen.getByRole("button", { name: "log out" }));
+    expect(localStorage.getItem("lingaru:unsent-chat:7")).toBeNull();
   });
 
   it("forgets the numbers the first page showed, so the next learner's never start from them", async () => {

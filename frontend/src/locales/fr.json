@@ -1189,6 +1189,13 @@
       "imageAnalysis": "Échec de l'analyse de l'image.",
       "sendFailed": "Échec de l'envoi du message.",
       "voiceFailed": "Échec de l'envoi vocal.",
+      "unavailable": "L'assistant n'est pas disponible pour le moment.",
+      "stillAnswering": "La réponse à ton message est encore en préparation. Réessaie dans un instant.",
+      "noWords": "Aucun mot n'a été entendu dans cet enregistrement.",
+      "textBack": "Ton texte est de nouveau dans le champ.",
+      "pictureGone": "Joins l'image de nouveau.",
+      "recordingKept": "Ton enregistrement est gardé.",
+      "sendAgain": "Renvoyer",
       "micDenied": "Microphone refusé. Autorise l'accès pour parler.",
       "dismissFailed": "Impossible de retirer cette correction. Réessaie."
     },

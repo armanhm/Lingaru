@@ -72,3 +72,16 @@ def test_grammar_categories_and_topics_come_in_their_order(client):
     assert [row["slug"] for row in topics] == [
         f"c{order}-t{place}" for order in (1, 2, 3) for place in (1, 2)
     ]
+
+
+@pytest.mark.django_db
+def test_the_first_topic_to_start_is_the_first_of_the_list(client):
+    for order in (2, 1):
+        category = GrammarCategory.objects.create(
+            slug=f"c{order}", name=f"C{order}", order=order, language="fr"
+        )
+        GrammarTopic.objects.create(
+            category=category, slug=f"t{order}", title="T", cefr_level="B1", language="fr"
+        )
+
+    assert client.get("/api/grammar/hub/").data["recommended_topic"]["slug"] == "t1"

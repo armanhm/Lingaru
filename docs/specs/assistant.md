@@ -35,13 +35,13 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
   5. Agentic footer (`AGENTIC_FOOTER[lang]`): if `user.mode == "agentic"`.
   6. Summary: the conversation's rolling summary between `<summary>` tags, under "Earlier in this conversation", last so the messages read as its continuation.
 - **FR-7** RAG and memory-assembly failures never fail the turn. They are logged and skipped.
-- **FR-8** If both LLM providers fail, the endpoint returns 503 with a generic message and stores nothing (text, voice and image alike). The page removes the bubble and puts the text back in the field, with the picture still attached. The same send repeated with its `send_key` is stored once.
+- **FR-8** If both LLM providers fail, the endpoint returns 503 with a generic message and stores nothing (text, voice and image alike). Ask and the agent page remove the bubble, put the text back in the field with the focus, and say so in the UI language; a picture is attached again in the chat it was for. A text whose page was left before the answer comes back when that page opens again, unless its turn was stored, and is never sent by itself. The same send repeated with its `send_key` is stored once, and nothing that runs after the turn is stored fails its reply.
 - **FR-9** The reply is passed through `extract_blocks`. The stored `content` is the prose with block fences removed, and `blocks` is the validated list.
 - **FR-10** When memory is enabled, post-turn extraction runs after the assistant message is saved. A saved note is returned as `memory_saved`. Extraction failure never fails the turn.
 - **FR-11** When a conversation reaches exactly 5 user messages, the user gets 15 XP (`activity_type="ai_conversation"`, `source_id="conversation_<id>"`) and `safe_check_streak` runs.
 
 **Voice**
-- **FR-12** Voice chat transcribes the uploaded audio, then runs a turn with `compose_system_prompt(user, mode=mode)` (so agentic users get the block instruction and the footer; no agent, RAG or memory), parses blocks, and synthesises the prose to audio. A TTS failure yields `ai_response_audio_url: null`, not an error. An STT or LLM failure yields 503 and stores nothing.
+- **FR-12** Voice chat transcribes the uploaded audio, then runs a turn with `compose_system_prompt(user, mode=mode)` (so agentic users get the block instruction and the footer; no agent, RAG or memory), parses blocks, and synthesises the prose to audio. A TTS failure yields `ai_response_audio_url: null`, not an error. An STT or LLM failure yields 503, a recording without words 422, and neither stores anything; the page keeps a recording that was not understood and offers to send it again.
 - **FR-13** Voice chat applies the same 5-message XP rule as FR-11.
 
 **Image**
@@ -128,10 +128,12 @@ Request (JSON):
 | `audio` | file | yes |
 | `conversation_id` | int \| null | no |
 | `mode` | enum `conversation` | no |
+| `send_key` | string, at most 64 characters | no |
 
 200: `{transcription, ai_response_text, blocks, ai_response_audio_url (absolute URL or null), conversation_id, provider, tokens_used}`.
 Errors:
 - 404 when the conversation is not found.
+- 422 when no words were heard.
 - 503 `{"detail": "Speech recognition is temporarily unavailable."}` on STT failure.
 - 503 `{"detail": "AI service is temporarily unavailable.", "transcription": "..."}` on LLM failure.
 
@@ -145,6 +147,9 @@ Errors:
 
 200: `{image_query_id, ai_response, conversation_id, provider, tokens_used}`.
 Errors: 404 when the conversation is not found; 503 `{"detail": "AI vision service is temporarily unavailable. Please try again."}`.
+
+### `GET sends/<key>/`
+200: `{status: "stored", conversation_id}`, `{status: "running"}` or `{status: "unknown"}` for one of the caller's own send keys, for a day. 503 when the cache cannot say.
 
 ### `GET conversations/`
 Paginated (`PageNumberPagination`, 20): `{count, next, previous, results: [{id, title, context, created_at, message_count}]}`. Only the caller's conversations are returned, the newest activity first (the last message, or when the conversation was made), then by `id`.

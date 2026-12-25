@@ -3,7 +3,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 const post = vi.hoisted(() => vi.fn());
 vi.mock("../client", () => ({ default: { post } }));
 
-import { sendChatMessage, sendImageQuery } from "../assistant";
+import { sendChatMessage, sendImageQuery, sendVoiceChat } from "../assistant";
+import { keepUnsent } from "../../lib/unsentChat";
 
 /*
  * The key of a send: the same thing sent again after a failure keeps it, so
@@ -15,6 +16,7 @@ const keys = () => post.mock.calls.map(keyOf);
 
 beforeEach(() => {
   post.mockReset().mockResolvedValue({ data: {} });
+  localStorage.clear();
 });
 
 describe("the key of a send", () => {
@@ -53,5 +55,31 @@ describe("the key of a send", () => {
     const [first, second] = keys();
     expect(first).toMatch(/^.{8,64}$/);
     expect(second).toBe(first);
+  });
+
+  it("follows a recording", async () => {
+    const recording = new Blob(["voice"], { type: "audio/webm" });
+    post.mockRejectedValueOnce(new Error("Network Error"));
+    await sendVoiceChat(recording, 3).catch(() => {});
+    await sendVoiceChat(recording, 3);
+    await sendVoiceChat(recording, 3);
+    const [first, second, third] = keys();
+    expect(first).toMatch(/^.{8,64}$/);
+    expect(second).toBe(first);
+    expect(third).not.toBe(first);
+  });
+
+  it("outlives the page with the words that were kept", async () => {
+    localStorage.setItem("access_token", `h.${btoa(JSON.stringify({ user_id: 7 }))}.s`);
+    post.mockReturnValueOnce(new Promise(() => {})); // the tab closes before the answer
+    const id = keepUnsent({ place: "ask", text: "Oui", chat: 3 });
+    sendChatMessage("Oui", "conversation", 3);
+    keepUnsent({ id, place: "ask", text: "Oui", chat: 3 });
+    await sendChatMessage("Oui", "conversation", 3);
+    keepUnsent({ id, place: "ask", text: "Non", chat: 3 });
+    await sendChatMessage("Non", "conversation", 3);
+    const [first, second, third] = keys();
+    expect(second).toBe(first);
+    expect(third).not.toBe(first);
   });
 });

@@ -1189,6 +1189,13 @@
       "imageAnalysis": "Image analysis failed.",
       "sendFailed": "Failed to send the message.",
       "voiceFailed": "Voice send failed.",
+      "unavailable": "The assistant is not available right now.",
+      "stillAnswering": "Your message is still being answered. Try again in a moment.",
+      "noWords": "No words could be heard in this recording.",
+      "textBack": "Your words are back in the field.",
+      "pictureGone": "Attach the picture again.",
+      "recordingKept": "Your recording is kept.",
+      "sendAgain": "Send again",
       "micDenied": "Microphone denied. Allow access to talk.",
       "dismissFailed": "That correction could not be removed. Try again."
     },

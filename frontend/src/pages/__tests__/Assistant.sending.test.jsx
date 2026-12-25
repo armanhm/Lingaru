@@ -3,7 +3,9 @@ import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Link, MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import i18n from "../../i18n";
 import en from "../../locales/en.json";
+import fr from "../../locales/fr.json";
 
 /*
  * Which chat a message goes to, and what is left when its reply fails: the
@@ -20,6 +22,7 @@ const api = vi.hoisted(() => ({
   sendVoiceChat: vi.fn(),
   getMessageCorrections: vi.fn(),
   dismissCorrection: vi.fn(),
+  getSendState: vi.fn(),
 }));
 
 vi.mock("../../api/assistant", () => api);
@@ -48,6 +51,7 @@ vi.mock("../../hooks/useVoiceRecorder", async () => {
   };
 });
 
+import { nameSend } from "../../lib/unsentChat";
 import Assistant from "../Assistant";
 
 const THREADS = {
@@ -60,6 +64,7 @@ const THREADS = {
     { id: 22, role: "assistant", content: "Tout de suite !" },
   ],
 };
+const chat = (id, title, more) => ({ id, title, context: null, message_count: 2, ...more });
 const DOWN = { response: { status: 503, data: { detail: "AI service is temporarily unavailable." } } };
 const PROMPT = "Explique-moi le mot emprunter.";
 const ASK = `/assistant?mode=grammar_explanation&prompt=${encodeURIComponent(PROMPT)}`;
@@ -100,12 +105,20 @@ async function attach(user, container, file = photo()) {
 
 let made;
 let live;
+
+// Made up, and only ever read for whose it is.
+const token = (id) => `h.${btoa(JSON.stringify({ user_id: id }))}.s`;
+const kept = () => JSON.parse(localStorage.getItem("lingaru:unsent-chat:7") ?? "[]");
+
 beforeAll(() => {
   Element.prototype.scrollIntoView = vi.fn();
 });
 
 beforeEach(() => {
   vi.clearAllMocks();
+  localStorage.clear();
+  localStorage.setItem("access_token", token(7));
+  api.getSendState.mockReset();
   // Every address made for a picture, and those not given back yet.
   made = 0;
   live = new Set();
@@ -121,7 +134,7 @@ beforeEach(() => {
   api.sendImageQuery.mockReset().mockResolvedValue({ data: { ai_response: "Une boulangerie.", conversation_id: 3 } });
   api.sendVoiceChat.mockReset();
   api.getConversations.mockResolvedValue({
-    data: { results: [{ id: 3, title: "Le week-end" }, { id: 2, title: "Au café" }] },
+    data: { results: [chat(3, "Le week-end"), chat(2, "Au café")] },
   });
   api.getConversation.mockImplementation(async (id) => ({
     data: { id, messages: structuredClone(THREADS[id] || []) },
@@ -135,9 +148,11 @@ describe("Assistant: a reply that fails", () => {
     renderPage();
     await resumed();
     await user.type(field(), "Je prends du pain.{Enter}");
-    expect(await screen.findByRole("alert")).toHaveTextContent(DOWN.response.data.detail);
+    const { unavailable, textBack } = en.assistant.errors;
+    expect(await screen.findByRole("alert")).toHaveTextContent(`${unavailable} ${textBack}`);
     expect(field()).toHaveValue("Je prends du pain.");
-    expect(field()).toBeEnabled();
+    expect(field()).toHaveFocus();
+    expect(field().selectionStart).toBe("Je prends du pain.".length);
     expect(within(log()).queryAllByText("Je prends du pain.")).toHaveLength(0);
 
     await user.type(field(), "{Enter}");
@@ -185,21 +200,93 @@ describe("Assistant: a reply that fails", () => {
     await user.type(field(), "Bonjour !");
     await user.click(button(en.assistant.composer.voice));
     await user.click(await screen.findByRole("button", { name: en.assistant.composer.stopRecording }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Down.");
+    expect(await screen.findByRole("alert")).toHaveTextContent(en.assistant.errors.textBack);
     expect(field()).toHaveValue("Bonjour !\nJe voudrais du pain.");
+    expect(field()).toHaveFocus();
+    expect(screen.queryByRole("button", { name: en.assistant.errors.sendAgain })).toBeNull();
     expect(within(log()).queryByText(en.assistant.placeholderBubble.voice)).toBeNull();
   });
 
-  it("voice: a recording that was not heard keeps the draft", async () => {
+  it.each([503, 422, undefined])("voice: a recording that was not understood can be sent again (%s)", async (status) => {
     const user = userEvent.setup();
-    api.sendVoiceChat.mockRejectedValue(DOWN);
+    api.sendVoiceChat.mockRejectedValueOnce(status ? { response: { status, data: {} } } : new Error("Network Error"));
+    api.sendVoiceChat.mockResolvedValueOnce({
+      data: { transcription: "Je voudrais du pain.", ai_response_text: "Voilà.", conversation_id: 3 },
+    });
     renderPage();
     await resumed();
     await user.type(field(), "Bonjour !");
     await user.click(button(en.assistant.composer.voice));
     await user.click(await screen.findByRole("button", { name: en.assistant.composer.stopRecording }));
-    await screen.findByRole("alert");
+    expect(await screen.findByRole("alert")).toHaveTextContent(en.assistant.errors.recordingKept);
     expect(field()).toHaveValue("Bonjour !");
+
+    await user.click(button(en.assistant.errors.sendAgain));
+    expect(await within(log()).findByText("Je voudrais du pain.")).toBeInTheDocument();
+    const [[first], [second]] = api.sendVoiceChat.mock.calls;
+    expect(second).toBe(first);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(field()).toHaveFocus();
+  });
+
+  it("voice: a recording for one chat is not offered in another", async () => {
+    const user = userEvent.setup();
+    let fail;
+    api.sendVoiceChat.mockReturnValueOnce(new Promise((_, reject) => { fail = reject; }));
+    renderPage();
+    await resumed();
+    await user.click(button(en.assistant.composer.voice));
+    await user.click(await screen.findByRole("button", { name: en.assistant.composer.stopRecording }));
+    await user.click(button("Au café"));
+    await within(log()).findByText("Tout de suite !");
+    await act(async () => fail(DOWN));
+    expect(screen.getByRole("alert")).toHaveTextContent(en.assistant.errors.unavailable);
+    expect(screen.queryByRole("button", { name: en.assistant.errors.sendAgain })).toBeNull();
+  });
+
+  it("picture: one that failed is not attached to another chat", async () => {
+    const user = userEvent.setup();
+    let fail;
+    api.sendImageQuery.mockReturnValueOnce(new Promise((_, reject) => { fail = reject; }));
+    const { container } = renderPage();
+    await resumed();
+    await attach(user, container);
+    await user.type(field(), "C'est quoi ?{Enter}");
+    await user.click(button("Au café"));
+    await within(log()).findByText("Tout de suite !");
+    await act(async () => fail(DOWN));
+    expect(field()).toHaveValue("C'est quoi ?");
+    expect(screen.queryByText("boulangerie.png")).toBeNull();
+    expect(screen.getByRole("alert")).toHaveTextContent(en.assistant.errors.pictureGone);
+  });
+
+  it("speaks French to a learner whose app is in French", async () => {
+    const user = userEvent.setup();
+    await i18n.changeLanguage("fr");
+    try {
+      api.sendChatMessage.mockRejectedValueOnce({ response: { status: 409, data: { detail: "English" } } });
+      renderPage();
+      const box = screen.getByRole("textbox", { name: fr.assistant.composer.fieldLabel });
+      await user.type(box, "Bonjour{Enter}");
+      const { stillAnswering, textBack } = fr.assistant.errors;
+      expect((await screen.findByRole("alert")).textContent).toBe(`${stillAnswering} ${textBack}`);
+    } finally {
+      await i18n.changeLanguage("en");
+    }
+  });
+
+  it("does not take the focus from where the learner went meanwhile", async () => {
+    const user = userEvent.setup();
+    let fail;
+    api.sendChatMessage.mockReturnValueOnce(new Promise((_, reject) => { fail = reject; }));
+    renderPage();
+    await resumed();
+    await user.type(field(), "Je prends du pain.{Enter}");
+    const other = button("Au café");
+    act(() => other.focus());
+    await act(async () => fail(DOWN));
+    expect(field()).toHaveValue("Je prends du pain.");
+    expect(other).toHaveFocus();
   });
 
   it("text: the words are not lost when the learner opened another chat meanwhile", async () => {
@@ -322,5 +409,213 @@ describe("Assistant: the address of a sent picture", () => {
     const { page } = await sendPicture();
     page.unmount();
     expect(live.size).toBe(0);
+  });
+});
+
+describe("Assistant: the chat it opens", () => {
+  const list = (...results) => api.getConversations.mockResolvedValue({ data: { results } });
+
+  it("is the newest with messages that is no agent's; all of them stay in the list", async () => {
+    list(
+      chat(8, "Tuteur, nouvelle session", { context: "agent:tuteur", message_count: 0 }),
+      chat(7, "Tuteur, le passé", { context: "agent:tuteur" }),
+      chat(6, "Telegram chat", { context: "telegram", message_count: 0 }),
+      chat(3, "Le week-end"),
+      chat(2, "Au café"),
+    );
+    renderPage();
+    await resumed();
+    expect(api.getConversation).toHaveBeenCalledTimes(1);
+    expect(api.getConversation).toHaveBeenCalledWith(3);
+    expect(button("Tuteur, nouvelle session")).toBeInTheDocument();
+    expect(button("Telegram chat")).toBeInTheDocument();
+  });
+
+  it("is a new one when none fits", async () => {
+    const user = userEvent.setup();
+    list(chat(8, "Tuteur, nouvelle session", { context: "agent:tuteur" }), chat(6, "Telegram chat", { message_count: 0 }));
+    renderPage();
+    await screen.findByRole("button", { name: "Telegram chat" });
+    expect(api.getConversation).not.toHaveBeenCalled();
+    await user.type(field(), "Bonjour{Enter}");
+    expect(api.sendChatMessage).toHaveBeenCalledWith("Bonjour", "conversation", null);
+  });
+
+  it("the list is read again after a turn in the open chat", async () => {
+    const user = userEvent.setup();
+    api.sendChatMessage.mockResolvedValue({ data: { reply: "Voilà.", conversation_id: 3, blocks: [] } });
+    renderPage();
+    await resumed();
+    const before = api.getConversations.mock.calls.length;
+    list(chat(3, "Le week-end, encore"), chat(2, "Au café"));
+    await user.type(field(), "Bonjour{Enter}");
+    expect(await screen.findByRole("button", { name: "Le week-end, encore" })).toBeInTheDocument();
+    expect(api.getConversations.mock.calls.length).toBe(before + 1);
+  });
+});
+
+describe("Assistant: leaving before the answer", () => {
+  const TEXT = "Je prends du pain.";
+  let settle;
+
+  // Sends and leaves while the reply is awaited. The stand-in names the send as the API does.
+  async function sendAndLeave({ text = TEXT, open = resumed } = {}) {
+    const user = userEvent.setup();
+    api.sendChatMessage.mockImplementationOnce((...what) => {
+      nameSend(["text", ...what]);
+      return new Promise((resolve, reject) => { settle = { resolve, reject }; });
+    });
+    const page = renderPage();
+    await open();
+    await user.type(field(), `${text}{Enter}`);
+    return { user, page };
+  }
+  const answer = { data: { reply: "Voilà.", conversation_id: 3, blocks: [] } };
+
+  it("a reply that fails meanwhile: the words are in the field when the page opens again, and not sent", async () => {
+    await sendAndLeave();
+    await act(async () => place.navigate("/"));
+    await act(async () => settle.reject(DOWN));
+    await act(async () => place.navigate("/assistant"));
+    await waitFor(() => expect(field()).toHaveValue(TEXT));
+    await resumed();
+    expect(field()).toHaveValue(TEXT);
+    expect(api.getSendState).not.toHaveBeenCalled();
+    expect(api.sendChatMessage).toHaveBeenCalledTimes(1);
+  });
+
+  it("a reply that arrives meanwhile leaves nothing to put back", async () => {
+    await sendAndLeave();
+    expect(kept()).toHaveLength(1);
+    await act(async () => place.navigate("/"));
+    await act(async () => settle.resolve(answer));
+    expect(kept()).toHaveLength(0);
+    await act(async () => place.navigate("/assistant"));
+    await resumed();
+    expect(field()).toHaveValue("");
+  });
+
+  it("a closed tab: the server never stored it, so the words come back, in the chat they were for", async () => {
+    const { page } = await sendAndLeave();
+    page.unmount();
+    api.getConversation.mockClear();
+    api.getConversations.mockResolvedValue({ data: { results: [chat(2, "Au café"), chat(3, "Le week-end")] } });
+    api.getSendState.mockResolvedValue({ data: { status: "unknown" } });
+    renderPage();
+    await waitFor(() => expect(field()).toHaveValue(TEXT));
+    expect(api.getSendState).toHaveBeenCalledWith(kept()[0].key);
+    await resumed();
+    expect(api.getConversation.mock.calls).toEqual([[3]]);
+    expect(api.sendChatMessage).toHaveBeenCalledTimes(1);
+  });
+
+  it("words that were to start a chat come back in a new one", async () => {
+    api.getConversations.mockResolvedValue({ data: { results: [] } });
+    const { page } = await sendAndLeave({ open: async () => {} });
+    page.unmount();
+    api.getConversations.mockResolvedValue({ data: { results: [chat(3, "Le week-end")] } });
+    // The list is there before the server says what became of them.
+    let say;
+    api.getSendState.mockReturnValue(new Promise((resolve) => { say = resolve; }));
+    renderPage();
+    await screen.findByRole("button", { name: "Le week-end" });
+    await act(async () => say({ data: { status: "unknown" } }));
+    expect(field()).toHaveValue(TEXT);
+    expect(api.getConversation).not.toHaveBeenCalled();
+  });
+
+  it.each(["known to have failed", "asked about"])("strict mode puts them back once (%s)", async (how) => {
+    const { page } = await sendAndLeave();
+    page.unmount();
+    if (how === "known to have failed") await act(async () => settle.reject(DOWN));
+    api.getSendState.mockResolvedValue({ data: { status: "unknown" } });
+    renderPage({ strict: true });
+    await waitFor(() => expect(field()).toHaveValue(TEXT));
+    await resumed();
+    expect(field()).toHaveValue(TEXT);
+  });
+
+  it("what was heard of a recording comes back too", async () => {
+    const user = userEvent.setup();
+    let fail;
+    api.sendVoiceChat.mockReturnValueOnce(new Promise((_, reject) => { fail = reject; }));
+    const page = renderPage();
+    await resumed();
+    await user.click(button(en.assistant.composer.voice));
+    await user.click(await screen.findByRole("button", { name: en.assistant.composer.stopRecording }));
+    page.unmount();
+    await act(async () => fail({ response: { status: 503, data: { transcription: TEXT } } }));
+    renderPage();
+    await waitFor(() => expect(field()).toHaveValue(TEXT));
+  });
+
+  it("a closed tab: a turn that was stored is not offered again", async () => {
+    const { page } = await sendAndLeave();
+    page.unmount();
+    api.getSendState.mockResolvedValue({ data: { status: "stored", conversation_id: 3 } });
+    renderPage();
+    await resumed();
+    expect(field()).toHaveValue("");
+    expect(kept()).toHaveLength(0);
+  });
+
+  it("a server that cannot say: nothing is offered, and nothing forgotten", async () => {
+    const { page } = await sendAndLeave();
+    page.unmount();
+    api.getSendState.mockRejectedValue(new Error("Network Error"));
+    renderPage();
+    await resumed();
+    expect(field()).toHaveValue("");
+    expect(kept()[0].text).toBe(TEXT);
+  });
+
+  it("a send still being answered shows its turn once it is stored", async () => {
+    const { page } = await sendAndLeave();
+    page.unmount();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      api.getSendState.mockResolvedValueOnce({ data: { status: "running" } });
+      api.getSendState.mockResolvedValueOnce({ data: { status: "stored", conversation_id: 3 } });
+      renderPage();
+      await resumed();
+      api.getConversation.mockResolvedValue({
+        data: { id: 3, messages: [...THREADS[3], { id: 33, role: "user", content: TEXT }] },
+      });
+      await act(() => vi.advanceTimersByTimeAsync(3000));
+      expect(await within(log()).findByText(TEXT)).toBeInTheDocument();
+      expect(field()).toHaveValue("");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("words that came back are kept as they are changed, and an emptied field forgets them", async () => {
+    const { user } = await sendAndLeave();
+    await act(async () => settle.reject(DOWN));
+    await user.type(field(), " Merci.");
+    expect(kept().map((entry) => entry.text)).toEqual([`${TEXT} Merci.`]);
+    await user.clear(field());
+    expect(kept()).toHaveLength(0);
+  });
+
+  it("another learner on this device never sees them", async () => {
+    const { page } = await sendAndLeave();
+    page.unmount();
+    localStorage.setItem("access_token", token(8));
+    api.getSendState.mockResolvedValue({ data: { status: "unknown" } });
+    renderPage();
+    await resumed();
+    expect(field()).toHaveValue("");
+    expect(api.getSendState).not.toHaveBeenCalled();
+  });
+
+  it("a day later they are gone", async () => {
+    const { page } = await sendAndLeave();
+    page.unmount();
+    const [entry] = kept();
+    localStorage.setItem("lingaru:unsent-chat:7", JSON.stringify([{ ...entry, at: Date.now() - 25 * 3600 * 1000, failed: true }]));
+    renderPage();
+    await resumed();
+    expect(field()).toHaveValue("");
   });
 });

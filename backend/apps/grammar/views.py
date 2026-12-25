@@ -45,6 +45,9 @@ def _topics_qs_with_prefetches(user):
     - drill_count_annotated:  Count("drills") in one aggregate query
     - _prefetched_user_mastery: GrammarMastery rows for this user, attached
       to each topic as a 0/1-element list (matches the serializer contract)
+
+    Ordered here: Django drops Meta.ordering from a query that groups by an
+    aggregate (#116).
     """
     user_mastery = GrammarMastery.objects.filter(user=user)
     return (
@@ -54,6 +57,7 @@ def _topics_qs_with_prefetches(user):
         .prefetch_related(
             Prefetch("mastery_records", queryset=user_mastery, to_attr="_prefetched_user_mastery")
         )
+        .order_by("category__order", "order", "cefr_level", "id")
     )
 
 
@@ -174,8 +178,11 @@ class CategoryListView(APIView):
     permission_classes = (permissions.IsAuthenticated,)
 
     def get(self, request):
-        cats = GrammarCategory.objects.filter(language=request.user.target_language).annotate(
-            topic_count_annotated=Count("topics", filter=Q(topics__is_active=True))
+        # Ordered here: Django drops Meta.ordering from a query that groups by an aggregate (#116).
+        cats = (
+            GrammarCategory.objects.filter(language=request.user.target_language)
+            .annotate(topic_count_annotated=Count("topics", filter=Q(topics__is_active=True)))
+            .order_by("order", "name")
         )
         return Response(GrammarCategorySerializer(cats, many=True).data)
 

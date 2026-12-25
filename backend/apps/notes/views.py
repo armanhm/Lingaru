@@ -59,10 +59,12 @@ class NoteListView(generics.ListAPIView):
     pagination_class = None
 
     def get_queryset(self):
-        return Note.objects.filter(
-            language=self.request.user.target_language,
-            is_active=True,
-        ).annotate(word_count=Count("words"))
+        # Ordered here: Django drops Meta.ordering from a query that groups by an aggregate (#116).
+        return (
+            Note.objects.filter(language=self.request.user.target_language, is_active=True)
+            .annotate(word_count=Count("words"))
+            .order_by("-note_number")
+        )
 
 
 class NoteDetailView(generics.RetrieveAPIView):

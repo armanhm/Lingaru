@@ -1,3 +1,4 @@
+import logging
 from datetime import timedelta
 
 from django.db import transaction
@@ -5,6 +6,7 @@ from django.db.models import Count, Q
 from django.utils import timezone
 from rest_framework import permissions, status
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from apps.core.attempts import safe_record_attempt
@@ -41,9 +43,12 @@ from .serializers import (
     SessionCompleteSerializer,
     SessionHistorySerializer,
     SessionStartSerializer,
+    UnblockSerializer,
 )
 from .training import draw_training_task, writing_help
+from .unblock import nudge
 from .writing import (
+    DRAFT_MAX_CHARS,
     FULL_SECONDS,
     TASK_SECONDS,
     can_regrade,
@@ -54,6 +59,8 @@ from .writing import (
     writing_result,
 )
 from .writing_bank import TASK_RANGES
+
+logger = logging.getLogger(__name__)
 
 EXAM_SECTIONS = ("CE", "CO", "EE")
 # The writing sessions held on the server: exam mode's, and training's.
@@ -512,6 +519,44 @@ class SessionDraftView(APIView):
             return Response({"code": saved.code}, status=status.HTTP_409_CONFLICT)
         # `stored` false: an equal or newer text is kept, this one was not.
         return Response({"saved_seq": saved.saved_seq, "stored": saved.stored})
+
+
+class TrainingUnblockView(APIView):
+    """ "Je bloque": two short ideas or one sentence for the learner's open writing training.
+
+    Every request counts for the hourly limit, a failed one too. Neither the text nor
+    the reply is logged.
+    """
+
+    permission_classes = (permissions.IsAuthenticated,)
+    throttle_classes = (ScopedRateThrottle,)
+    throttle_scope = "training_unblock"
+
+    def post(self, request):
+        if request.user.target_language != "fr":
+            return Response({"code": "french_only"}, status=status.HTTP_403_FORBIDDEN)
+        serializer = UnblockSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        exercise_id = serializer.validated_data["exercise_id"]
+        text = serializer.validated_data["text"]
+        if len(text) > DRAFT_MAX_CHARS:
+            return Response({"code": "too_long"}, status=status.HTTP_400_BAD_REQUEST)
+        # Only while training on this task: exam mode has no help.
+        drawn = ExamSession.objects.filter(
+            user=request.user,
+            section="EE",
+            kind=ExamSession.TRAINING,
+            completed_at__isnull=True,
+        ).values_list("drawn", flat=True)
+        if exercise_id not in {d["exercise_id"] for questions in drawn for d in questions}:
+            return Response({"code": "not_in_training"}, status=status.HTTP_404_NOT_FOUND)
+        exercise = ExamExercise.objects.get(pk=exercise_id)
+        try:
+            return Response(nudge(exercise, text))
+        except Exception as exc:
+            # The type only: a message or a traceback may carry the text or the reply.
+            logger.warning("Training help failed: %s", type(exc).__name__)
+            return Response({"code": "unavailable"}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
 
 
 class SessionRespondView(APIView):

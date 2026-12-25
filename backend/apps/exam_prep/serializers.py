@@ -93,6 +93,12 @@ class DraftSerializer(serializers.Serializer):
     seq = serializers.IntegerField(min_value=1, max_value=2_147_483_647)
 
 
+class UnblockSerializer(serializers.Serializer):
+    exercise_id = serializers.IntegerField()
+    # Its length is checked by the view, with the code a draft gets.
+    text = serializers.CharField(allow_blank=True, trim_whitespace=False)
+
+
 class ResponseResultSerializer(serializers.ModelSerializer):
     class Meta:
         model = ExamResponse

@@ -10,7 +10,7 @@ from rest_framework.views import APIView
 from apps.core.attempts import safe_record_attempt
 from apps.core.grading import Strictness, answers_match
 from apps.core.skills import exam_skill
-from apps.gamification.services import award_xp, check_streak
+from apps.gamification.services import award_xp, safe_check_streak
 from services.tts.service import find_cached_audio
 
 from .exam_mode import (
@@ -238,7 +238,9 @@ class SessionStartView(APIView):
                 "cefr_level": level,
                 "mode": mode,
                 "time_limit_seconds": total_time,
-                "exercises": ExerciseDetailSerializer(exercises, many=True).data,
+                "exercises": ExerciseDetailSerializer(
+                    exercises, many=True, context={"session_id": session.id}
+                ).data,
             },
             status=status.HTTP_201_CREATED,
         )
@@ -331,7 +333,7 @@ def _exam_body(session, exercises, audio_urls):
         "exercises": (
             writing_payload(exercises)
             if session.section == "EE"
-            else exam_payload(exercises, session.drawn, audio_urls)
+            else exam_payload(session.id, exercises, session.drawn, audio_urls)
         ),
     }
 
@@ -514,11 +516,11 @@ class SessionRespondView(APIView):
                 skill=exam_skill(session.section),
                 is_correct=is_correct,
                 score=response.score / response.max_score,
-                prompt=question.get("question", ""),
+                prompt=question.get("prompt", ""),
                 user_answer=user_answer,
                 expected_answer=correct_answer,
             )
-            check_streak(request.user)
+            safe_check_streak(request.user)
 
             result = ResponseResultSerializer(response).data
             result["correct_answer"] = correct_answer
@@ -570,7 +572,7 @@ class SessionRespondView(APIView):
                 prompt=exercise.content.get("prompt_fr", exercise.content.get("prompt_en", "")),
                 user_answer=user_answer,
             )
-            check_streak(request.user)
+            safe_check_streak(request.user)
 
             transaction.on_commit(
                 lambda response_id=response.id, task_id=task_id: grade_task.apply_async(
@@ -636,7 +638,7 @@ class SessionRespondView(APIView):
             session.position = max(session.position, index + 1)
             session.last_activity_at = now
             session.save(update_fields=["position", "last_activity_at"])
-            check_streak(session.user)
+            safe_check_streak(session.user)
         return Response({"position": session.position})
 
 
@@ -792,7 +794,6 @@ class SessionCompleteView(APIView):
             )
             if txn is None:
                 xp = 0
-            check_streak(request.user)
 
         data = SessionCompleteSerializer(session).data
         data["xp_earned"] = xp

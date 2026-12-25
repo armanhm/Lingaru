@@ -1,10 +1,11 @@
 """Exam mode: drawing the short test, timing it, taking answers and closing it."""
 
 import random
-from datetime import date, datetime, timedelta
+from datetime import datetime, timedelta
 
 from django.db import transaction
 
+from apps.core.sampling import mixed_for
 from apps.exam_prep.levels import LEVEL_ORDER, attempt_weight, higher_level
 from apps.exam_prep.models import ExamExercise, ExamProgress, ExamSession
 from apps.exam_prep.scoring import XP_EXAM_MOCK_COMPLETE, XP_EXAM_PERFECT, score_to_cefr
@@ -97,8 +98,20 @@ def time_for(section: str, drawn: list[dict]) -> int:
 SHOWN_CONTENT_KEYS = {"CE": ("text_fr",), "CO": ()}
 
 
+def shown_options(
+    session_id: int, exercise_id: int, question_index: int, question: dict
+) -> list[str]:
+    """A question's choices in the order this session shows them, everywhere it does.
+
+    The order comes from the session and the question, so nothing is stored. Answers are
+    texts, checked as texts: a session begun before the choices were mixed is safe too, its
+    open question at most changes its order once, on a reload.
+    """
+    return mixed_for(f"{session_id}:{exercise_id}:{question_index}", question.get("options"))
+
+
 def exam_payload(
-    exercises: list[ExamExercise], drawn: list[dict], audio_urls: dict[int, str]
+    session_id: int, exercises: list[ExamExercise], drawn: list[dict], audio_urls: dict[int, str]
 ) -> list[dict]:
     """The exercises of an exam session as the learner may see them.
 
@@ -120,7 +133,7 @@ def exam_payload(
         if ex.section == "CO":
             content["audio_url"] = audio_urls.get(ex.id, "")
         content["questions"] = [
-            {"prompt": q.get("prompt", ""), "options": q.get("options", [])}
+            {"prompt": q.get("prompt", ""), "options": shown_options(session_id, ex.id, i, q)}
             for i, q in enumerate(source.get("questions") or [])
             if i in wanted[ex.id]
         ]
@@ -297,7 +310,7 @@ def review_payload(session: ExamSession, exercises: list[ExamExercise] | None = 
             "exercise_id": d["exercise_id"],
             "question_index": d["question_index"],
             "prompt": q.get("prompt", ""),
-            "options": q.get("options", []),
+            "options": shown_options(session.id, ex.id, d["question_index"], q),
             "user_answer": r.user_answer if r else "",
             "correct_answer": q.get("correct_answer", ""),
             "explanation": q.get("explanation", ""),
@@ -412,7 +425,8 @@ def complete_exam(
     wrong answers given go to the journal. The row is locked and re-checked, so a
     session is completed once whoever calls: a second call returns None and
     records nothing. A session closed by the cleanup task (`by_learner=False`)
-    still earns its XP and progress, but does not mark a day active for the streak.
+    still earns its XP and progress. Closing marks no day for the streak, whoever
+    does it: each answer marked its own.
     `only_if_expired` and `idle_before` leave a session open as `lock_for_close`
     says, and None is returned.
     """
@@ -427,7 +441,6 @@ def complete_exam(
             idle_before=idle_before,
         )
 
-    from apps.gamification.services import check_streak
     from apps.progress.services import record_exam_mistakes
 
     with transaction.atomic():
@@ -474,23 +487,10 @@ def complete_exam(
 
     if xp:
         xp = award_exam_xp(locked, xp)
-        if by_learner:
-            check_streak(locked.user, ended_on(locked))
 
     result = exam_result(locked)
     result["xp_earned"] = xp
     return result
-
-
-def ended_on(session: ExamSession) -> date:
-    """The learner's session day a closed test ended on: when they closed it, or its deadline
-    when that came first (an expired test is closed on the learner's next visit)."""
-    from apps.core.activity import day_of
-
-    ended = session.completed_at
-    if session.deadline_at is not None:
-        ended = min(ended, session.deadline_at)
-    return day_of(session.user, ended)
 
 
 def record_progress(session: ExamSession, pct: float, level: str) -> None:

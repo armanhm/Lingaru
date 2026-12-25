@@ -1856,7 +1856,10 @@
       "xpToNext": "{{xp}} XP to {{level}}",
       "xp": "{{xp}} XP",
       "thisWeek": "{{xp}} this week",
-      "longest": "Your longest: {{days}}"
+      "longest": "Your longest: {{days}}",
+      "longestRun": "Longest run",
+      "days_one": "{{count}} day",
+      "days_other": "{{count}} days"
     },
     "marks": {
       "title": "Marks",

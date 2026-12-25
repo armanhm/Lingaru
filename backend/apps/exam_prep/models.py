@@ -92,8 +92,7 @@ class ExamSession(models.Model):
     paused_seconds = models.PositiveIntegerField(default=0)
     pause_count = models.PositiveIntegerField(default=0)
     last_activity_at = models.DateTimeField(null=True, blank=True)
-    # False when the app closed the session itself, not the learner: the streak
-    # follows this once grading finishes.
+    # False when the app closed the session itself, not the learner.
     closed_by_learner = models.BooleanField(default=True)
     started_at = models.DateTimeField(auto_now_add=True)
     completed_at = models.DateTimeField(null=True, blank=True)

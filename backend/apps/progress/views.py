@@ -8,7 +8,7 @@ from apps.content.models import Question, Vocabulary
 from apps.core.attempts import new_ref, safe_record_attempt
 from apps.core.grading import Strictness, answers_match
 from apps.core.tagging import points_for_question, points_for_text, points_for_vocabulary
-from apps.gamification.services import award_xp, check_streak
+from apps.gamification.services import award_xp, safe_check_streak
 
 from .models import LessonCompletion, MistakeEntry, SRSCard
 from .serializers import (
@@ -78,7 +78,7 @@ class SRSReviewView(APIView):
             xp_amount=10,
             source_id=srs_review_source_id(card.id, timezone.localdate()),
         )
-        check_streak(request.user)
+        safe_check_streak(request.user)
 
         safe_record_attempt(
             request.user,
@@ -247,7 +247,7 @@ class LessonCompleteView(APIView):
                 xp_amount=50,
                 source_id=f"lesson_{lesson_id}",
             )
-            check_streak(request.user)
+            safe_check_streak(request.user)
 
         # Find the next lesson in the same topic
         next_lesson = (
@@ -362,7 +362,7 @@ class ConjugationCheckView(APIView):
                 xp_amount=10,
                 source_id=f"conjugation_{question.id}",
             )
-        check_streak(request.user)
+        safe_check_streak(request.user)
 
         safe_record_attempt(
             request.user,

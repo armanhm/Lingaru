@@ -53,7 +53,7 @@ sequenceDiagram
    - CO and CE: the total number of questions.
    - EE and EO: 20 per exercise.
 5. **Time limit:** only in `mock` mode.
-6. Create the `ExamSession` and return the exercises.
+6. Create the `ExamSession` and return the exercises. The choices of CO and CE questions are mixed: the order comes from the session and the question, so it is the same on every read of that session. Numbers, dates and true or false keep their order.
 
 ### Answering
 
@@ -88,7 +88,7 @@ Expected grading JSON (from the prompt):
 
 1. `score = Σ response.score`, `max = Σ response.max_score` (at least 1).
 2. `pct = score / max × 100`.
-3. XP: `practice` 15, `mock` 30, plus 50 if `pct == 100`. Activity type is `exam_<section>_<mode>`. Also calls `check_streak`.
+3. XP: `practice` 15, `mock` 30, plus 50 if `pct == 100`. Activity type is `exam_<section>_<mode>`. It marks no day for the streak: each answer marked its own when it was saved.
 4. Update `ExamProgress(user, section, session.language)`: `sessions_completed += 1`, `best_score_pct = max(...)`, `estimated_cefr_level` = the higher of the old one and `score_to_cefr(pct)` (for an exam, the level it showed).
 
 CEFR thresholds (`scoring.py`):
@@ -120,7 +120,7 @@ Exam mode is a timed, server-held test for reading (CE) and listening (CO), for 
 - **Forward-only.** `position` only moves forward; an answer behind it is refused (`behind_position`), except a resend of the last answer. An answer must be one of the question's options (`invalid_answer`, nothing stored). Respond returns no correctness.
 - **Deadline and grace.** `deadline_at` is set at Start. Respond refuses answers after `deadline_at` plus a 5 second grace (`deadline_passed`). Complete is always allowed.
 - **Resume.** `GET sessions/<id>/resume/` rebuilds the test with the answers so far. If the deadline and grace have passed it closes the session first and answers the completed body with the `result`.
-- **Cleanup.** The Celery beat task `exam_prep.close_expired_exam_sessions` runs every 15 minutes and completes exam sessions left past their deadline. It awards XP and progress but does not mark a day active for the streak. Start also closes the learner's own expired exam sessions first.
+- **Cleanup.** The Celery beat task `exam_prep.close_expired_exam_sessions` runs every 15 minutes and completes exam sessions left past their deadline. It awards XP and progress but, like any completion, does not mark a day active for the streak. Start also closes the learner's own expired exam sessions first.
 - **Answers held until Complete.** Complete scores the session, then returns the review and the documents. Unanswered questions score as wrong.
 - **Mistakes.** For learners of French, wrong answers given (not unanswered questions) go to the mistakes journal once; a second close records nothing.
 - **Hub.** CE and CO sections carry `exam_short_available` and `unfinished_exam` (the newest unexpired running session); the other sections and learners of English get `false` and `null`.

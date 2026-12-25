@@ -2,7 +2,7 @@
 
 import json
 from datetime import timedelta
-from unittest.mock import MagicMock, call, patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 from django.utils import timezone
@@ -11,7 +11,7 @@ from rest_framework.test import APIClient
 from apps.core.models import Attempt
 from apps.core.report.bands import ExamTest
 from apps.core.report.build import _exam_tests
-from apps.exam_prep.exam_mode import complete_exam, ended_on, pause_session
+from apps.exam_prep.exam_mode import complete_exam, pause_session
 from apps.exam_prep.models import ExamExercise, ExamProgress, ExamResponse, ExamSession
 from apps.exam_prep.tasks import close_expired_exam_sessions, grade_response
 from apps.exam_prep.tests.test_writing_start_draft import _set
@@ -298,9 +298,8 @@ def test_session_finalized_after_last_grade(client, user, django_capture_on_comm
     assert progress.estimated_cefr_level == "B1"
     txn = XPTransaction.objects.get(user=user)
     assert (txn.xp_amount, txn.source_id) == (30, f"exam_session_{session.id}")
-    # Once for each task's text, and once for the finished test, on the day it ended.
-    assert streak.call_count == 4
-    assert streak.call_args == call(user, ended_on(session))
+    # Once for each task's text; finishing and grading mark no day.
+    assert streak.call_count == 3
 
     result = _resume(client, session)["result"]
     assert result["status"] == "done"

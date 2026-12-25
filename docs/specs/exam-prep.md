@@ -31,7 +31,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 | FR-8 | EE and EO answers are stored as `pending` with `max_score=20` and a pre-generated `grading_task_id`. `grade_response` is queued after the transaction commits, and the response is 202 with a `poll_url`. |
 | FR-9 | `grade_response` is idempotent once a response is `done`. On success it stores `score`, `max_score`, the grading JSON in `ai_feedback`, `grading_status=done` and `grading_completed_at`. After the final retry fails it stores `failed` with an error JSON. |
 | FR-10 | The grading poll endpoint returns the response's status. It includes the parsed grading when the status is `done`, and only works for the owner. |
-| FR-11 | Completing a session sums response scores and max scores, sets `completed_at`, awards XP, calls `check_streak` and updates `ExamProgress`. A second completion returns 400. |
+| FR-11 | Completing a session sums response scores and max scores, sets `completed_at`, awards XP and updates `ExamProgress`. It marks no day for the streak: each answer marked its own. A second completion returns 400. |
 | FR-12 | History returns the user's 20 most recent completed sessions, optionally filtered by `section`. |
 | FR-13 | `kind: exam_short` starts an exam (French learners; CE and CO): questions drawn across levels, always `mode=mock`, forward-only answers, no correctness until completion. `timed` defaults to true; an untimed exam has no `deadline_at`, and `time_limit_seconds` still holds the short test's time. Start sets `last_activity_at`. |
 | FR-14 | Once the draw and (CO) the audio check have succeeded, Start completes every unfinished exam session of the same user and section (paused and untimed ones too) before creating the new one, without marking a day active for the streak; a failed Start leaves them open. Unfinished exams of other sections are completed, whether or not Start succeeds, only if their deadline has passed. |
@@ -44,6 +44,8 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 | FR-21 | A writing exam closes through the same path whoever closes it (Complete, a new Start, expiry, the cleanup): the clock is closed as for any exam (an open pause is a pause, idle time is away time), `closed_by_learner` records whether the learner closed it, and no draft is taken after. Each task with no words (no draft, or only punctuation) scores 0 out of 20 at once, without the AI (`ai_feedback` `{"score": 0, "max_score": 20, "empty": true}`); each other task is set `pending` and queued to `grade_response` after the commit. A test with no word in any task is scored 0 at once with `cefr_level` "" and keeps no response, so like an exam with no answer it is not taken (`ExamSession.taken()`, the TCF report): no XP, no progress; its result shows each task empty and `done`. Writing stays out of the mistakes memory. |
 | FR-22 | Grading an exam writing task tells the AI its task number, word range and the words written, whether the attempt is a full test or one task on its own, and whether the timer was on; it is also told that the attempt and the timer are context for the feedback only, never a reason to raise or lower the score (the report already weighs the attempt). Practice writing sends none of this. A task outside its range scores at most 10 out of 20, enforced after the AI reply; its grading then carries `capped: true`, and the result says "Hors de la plage de mots : 10 sur 20 au maximum." under its score. Once every task is `done`, the session is finalized once: `score` is the mean of the task scores (out of 20, one decimal), `max_score` 20, `cefr_level` from `score / 20 × 100` (held at the task's ceiling when one task was drawn, see "Level ceiling" below), then `ExamProgress` and XP (30, +50 at 20/20). The streak is marked only when the learner closed the test. Until then `score` stays null: history lists the test with `percentage` null, and the weekly exam count of the learner context (`services/memory`) leaves it out. |
 | FR-23 | A task whose grading failed (after the retries) keeps the session unscored. Each task is queued on its own after the commit (`on_commit(robust=True)`, its dispatch guarded and logged without the text), so one that fails to go through neither fails the request nor stops the others; such a task (broker down, or run eagerly a grading error) is marked `failed` at once, unless its run already finished. A task still `pending` 600 s after it was queued (`GRADING_STALL_SECONDS`, above the grader's worst-case retries; the test's close when never queued) was lost by the worker and is reported `stalled`. A grading run that is no longer the row's current task (`grading_task_id`: a regrade or a new answer took the row) writes, records and finalizes nothing, whether it notices before or after the AI call. The learner can regrade a failed or stalled task, which sets it `pending` and queues it again. Complete and Resume of a closed writing exam return its result, with `status` `grading` while a task is pending and not stalled, `failed` when none is and one failed or stalled, `done` once scored; the client polls Resume until it is not `grading`. Reading the result of a closed test whose every task is `done` but which is still unscored (its finalizing raised) finalizes it first, so it does not stay `grading`. |
+| FR-24 | The choices of CE and CO questions are mixed per session, in practice and in exam mode: Start, Resume and the review show one order, and another session shows another. The order is not stored: `exam_mode.shown_options` derives it from the session, the exercise and the question (`sampling.mixed_for`, a sort by hash). Answers are texts and are checked as texts, never by letter or place, so an exam begun before this change is safe: its next question may change its order once, on a reload. |
+| FR-25 | Choices with a natural order keep the order they were written in (`sampling.has_natural_order`): true or false and yes or no, whatever stands beside them ("information non donnée"); numbers, times ("9h30", "8 heures et demie"), days and dates that go up or down and differ in nothing else; a list with a choice about the others ("les deux", "aucune de ces réponses", "none of these"). |
 
 ## 3. Data model
 
@@ -128,6 +130,12 @@ The clock is `{timed, paused, paused_at, deadline_at, started_at, server_now, pa
 | Writing exam score | mean of the task scores out of 20, one decimal; an empty task is 0 |
 | Task id | pre-generated UUID4, stored before queueing |
 
+**Writing CE and CO questions** (`tests/test_option_order.py` checks the bank):
+- No text, prompt or explanation names a choice by its letter or place ("réponse B"): quote the choice.
+- At most four choices: the exam screen shows four.
+- A recording must not read the choices aloud, since the spoken order would differ from the shown one. Such a question first needs a way to stay in order.
+- Numbers and dates are not mixed, so vary where the right one stands. Of the bank's 55 questions, 14 keep their order; their right choice is first in none, second in 5, third in 8 and fourth in 1.
+
 ## 6. Background jobs
 
 | Name | Type | Notes |
@@ -139,7 +147,7 @@ The clock is `{timed, paused, paused_at, deadline_at, started_at, server_now, pa
 
 ## 7. Dependencies
 
-- `gamification.services.award_xp` and `check_streak`.
+- `gamification.services.award_xp` and `safe_check_streak`.
 - `services.tts.service.get_or_create_audio` (CO audio).
 - `services.llm.factory.create_llm_router` and `services.llm.prompts` (`exam_ee_grading`, `exam_eo_grading` per language).
 - Celery and Redis.

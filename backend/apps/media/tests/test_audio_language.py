@@ -65,7 +65,7 @@ def _vocab(language):
 @pytest.mark.django_db
 @pytest.mark.parametrize("learner", LANGUAGES)
 @patch("apps.media.views.award_xp")
-@patch("apps.media.views.check_streak")
+@patch("apps.media.views.safe_check_streak")
 @patch("apps.media.views.GroqWhisperProvider")
 def test_pronunciation_check_listens_in_the_learners_language(
     MockSTT, _streak, _xp, learner
@@ -85,7 +85,7 @@ def test_pronunciation_check_listens_in_the_learners_language(
 @pytest.mark.django_db
 @pytest.mark.parametrize("learner, word_language", PAIRS)
 @patch("apps.media.views.award_xp")
-@patch("apps.media.views.check_streak")
+@patch("apps.media.views.safe_check_streak")
 @patch("apps.media.views.GroqWhisperProvider")
 def test_pronunciation_check_listens_in_the_words_language(
     MockSTT, _streak, _xp, learner, word_language

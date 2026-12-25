@@ -13,7 +13,7 @@ from services.stt.scoring import calculate_accuracy, generate_feedback
 from apps.core.attempts import new_ref, safe_record_attempt
 from apps.core.sampling import random_row
 from apps.core.tagging import points_for_missed_words
-from apps.gamification.services import award_xp, check_streak
+from apps.gamification.services import award_xp, safe_check_streak
 from .models import AudioClip, PronunciationAttempt
 from apps.content.models import Vocabulary
 from apps.exam_prep.models import ExamExercise
@@ -110,7 +110,7 @@ class PronunciationCheckView(APIView):
             xp_amount=5,
             source_id=f"pronunciation_{phrase_key}_{timezone.localdate().isoformat()}",
         )
-        check_streak(request.user)
+        safe_check_streak(request.user)
 
         safe_record_attempt(
             request.user,
@@ -223,7 +223,7 @@ class DictationCheckView(APIView):
             xp_amount=15,
             source_id=f"dictation_clip_{clip.id}_{timezone.localdate().isoformat()}",
         )
-        check_streak(request.user)
+        safe_check_streak(request.user)
 
         safe_record_attempt(
             request.user,

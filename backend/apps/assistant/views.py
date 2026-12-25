@@ -157,9 +157,10 @@ class ChatView(APIView):
         # Extract structured render blocks (audio, vocab_card, expression,
         # conjugation_table, quiz) emitted by the LLM in a fenced segment.
         # Falls back to (raw, []) if no fence, backwards-compatible.
-        from apps.assistant.blocks import extract_blocks
+        from apps.assistant.blocks import extract_blocks, mix_quizzes
 
         prose, blocks = extract_blocks(llm_response.content)
+        blocks = mix_quizzes(blocks, prose)
 
         # Save assistant response (with blocks attached for the frontend)
         assistant_message = Message.objects.create(
@@ -204,7 +205,7 @@ class ChatView(APIView):
         ).count()
         if user_message_count == 5:
             # Award exactly once when hitting the 5-message threshold
-            from apps.gamification.services import award_xp, check_streak
+            from apps.gamification.services import award_xp, safe_check_streak
 
             award_xp(
                 request.user,
@@ -212,7 +213,7 @@ class ChatView(APIView):
                 xp_amount=15,
                 source_id=f"conversation_{conversation.id}",
             )
-            check_streak(request.user)
+            safe_check_streak(request.user)
 
         response_body = {
             "reply": prose,
@@ -411,9 +412,10 @@ class VoiceChatView(APIView):
         # Strip any block fence from the prose so the spoken audio doesn't
         # narrate raw JSON. Voice replies don't usually emit blocks but the
         # parser is cheap and idempotent.
-        from apps.assistant.blocks import extract_blocks
+        from apps.assistant.blocks import extract_blocks, mix_quizzes
 
         prose, blocks = extract_blocks(llm_response.content)
+        blocks = mix_quizzes(blocks, prose)
 
         # Save assistant message
         Message.objects.create(
@@ -441,7 +443,7 @@ class VoiceChatView(APIView):
             role="user",
         ).count()
         if user_msg_count == 5:
-            from apps.gamification.services import award_xp, check_streak
+            from apps.gamification.services import award_xp, safe_check_streak
 
             award_xp(
                 request.user,
@@ -449,7 +451,7 @@ class VoiceChatView(APIView):
                 xp_amount=15,
                 source_id=f"conversation_{conversation.id}",
             )
-            check_streak(request.user)
+            safe_check_streak(request.user)
 
         return Response(
             {

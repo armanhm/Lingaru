@@ -16,6 +16,20 @@ import { CheckIcon, CloseIcon } from "../icons";
 
 const LETTERS = ["A", "B", "C", "D", "E", "F"];
 
+// A matching answer is the index of the pair whose right side was chosen. Two
+// pairs can share a right side ("le"): either one is right, since they look alike.
+function pairIsRight(question, i, chosen) {
+  return question.pairs[Number(chosen)]?.right === question.pairs[i].right;
+}
+
+// The right sides as listed: the order the server mixed and saved. A message
+// from before that has none, and lists them as written.
+function rightOrder({ pairs, order }) {
+  const written = pairs.map((_, i) => i);
+  const usable = Array.isArray(order) && order.length === pairs.length && written.every((i) => order.includes(i));
+  return usable ? order : written;
+}
+
 // ── Per-kind correctness ─────────────────────────────────────────
 function isCorrect(question, answer) {
   if (answer == null) return false;
@@ -33,7 +47,7 @@ function isCorrect(question, answer) {
     case "matching": {
       // answer: { [pairIndex]: chosenRightIndex }
       if (typeof answer !== "object") return false;
-      return question.pairs.every((_, i) => Number(answer[i]) === i);
+      return question.pairs.every((_, i) => pairIsRight(question, i, answer[i]));
     }
     case "short":
       if (typeof answer !== "string") return false;
@@ -139,14 +153,14 @@ function MatchingAnswer({ question, answer, onChange, locked }) {
   // answer is { [leftIndex]: rightIndex }
   const choice = answer || {};
   const used = new Set(Object.values(choice));
+  const order = rightOrder(question);
   return (
     <div className="space-y-2">
       {question.pairs.map((pair, i) => {
         const chosen = choice[i];
-        const correctRight = i;
         let tone = "neutral";
         if (locked) {
-          tone = chosen === correctRight ? "correct" : "wrong";
+          tone = pairIsRight(question, i, chosen) ? "correct" : "wrong";
         }
         return (
           <div
@@ -175,15 +189,15 @@ function MatchingAnswer({ question, answer, onChange, locked }) {
               className="flex-1 rounded-lg border border-surface-200 dark:border-surface-700 bg-white dark:bg-surface-900 text-[13px] px-2 py-1.5 focus-ring disabled:opacity-60"
             >
               <option value="">choisir...</option>
-              {question.pairs.map((p, j) => (
+              {order.map((j) => (
                 <option key={j} value={j} disabled={!locked && used.has(j) && chosen !== j}>
-                  {p.right}
+                  {question.pairs[j].right}
                 </option>
               ))}
             </select>
             {locked && tone === "wrong" && (
               <span className="text-[11px] text-success-700 dark:text-success-300 font-semibold whitespace-nowrap">
-                ↳ {question.pairs[correctRight].right}
+                ↳ {pair.right}
               </span>
             )}
           </div>

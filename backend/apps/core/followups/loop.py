@@ -11,7 +11,7 @@ from dataclasses import replace
 
 from django.utils import timezone
 
-from apps.assistant.blocks import extract_blocks
+from apps.assistant.blocks import extract_blocks, mix_quizzes
 from apps.core.followups.limits import (
     MAX_AI_CALLS,
     MAX_CALLS_PER_STEP,
@@ -195,7 +195,7 @@ def _run_followup(followup_id: int, monotonic) -> None:
         followup.answer = prose
         followup.blocks = _kept_blocks(blocks)
         if followup.kind == "more":
-            followup.practice = practice_items(blocks, run.anchor_prompt)
+            followup.practice = practice_items(mix_quizzes(blocks, prose), run.anchor_prompt)
         followup.status = "done"
     except Exception as exc:  # PoolExhausted, no model, the time limit, a bad reply
         # The type only: a message or traceback can carry the question or reply text.

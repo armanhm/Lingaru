@@ -9,13 +9,14 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from apps.core.models import DailySession, MapPoint, Trap
-from apps.core.sampling import mixed
+from apps.core.sampling import has_natural_order, mixed, mixed_for
 from apps.core.sessions.builder import session_date
 from apps.core.sessions.items import fallback_items
 from apps.core.sessions.review import _grammar_items, _number, review_payload
 from apps.grammar.models import GrammarCategory, GrammarDrillItem, GrammarTopic
 
 OPTIONS = ["ai", "suis", "es", "a"]
+PINNED = ["suis", "ai", "a", "es"]
 
 
 def _user(name="mixer"):
@@ -171,3 +172,93 @@ def test_other_items_are_numbered_as_before():
         {"id": "q1", "kind": "true_false", "prompt": "P", "correct": True},
         {"id": "q2", "kind": "short"},
     ]
+
+
+# ---------------------------------------------------------------- an order kept without storing it
+
+
+def test_mixed_for_gives_one_order_per_key():
+    assert mixed_for("12:3:0", OPTIONS) == mixed_for("12:3:0", list(OPTIONS))
+    # Written out: a new Python or a restart must not move an open question's options.
+    assert mixed_for("12:3:0", OPTIONS) == PINNED
+    # An option edited in the bank does not move the others.
+    assert [o for o in mixed_for("12:3:0", ["ai", "suis", "es", "ont"]) if o != "ont"] == [
+        o for o in PINNED if o != "a"
+    ]
+    assert len({tuple(mixed_for(f"{n}:3:0", OPTIONS)) for n in range(300)}) == 24
+    assert mixed_for("k", None) == []
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        ["Vrai", "Faux"],
+        ["Vrai", "Faux", "On ne sait pas"],
+        ["Oui", "Non"],
+        ["true", "false"],
+        ["1", "2", "3"],
+        ["30 %", "20 %", "10 %"],
+        ["3,50 €", "4,50 €", "5 €"],
+        ["1 000 habitants", "2 000 habitants", "10 000 habitants"],
+        ["Une heure", "Deux heures", "Trois heures"],
+        ["À 9h30", "À 10h15", "À 10h45"],
+        ["28 février", "3 mars", "1er avril"],
+        ["En 1998", "En 2004", "En 2010"],
+        ["lundi", "mardi", "jeudi"],
+        ["samedi", "dimanche", "lundi"],
+        ["Le bus", "Le train", "Les deux"],
+        ["Le bus", "Le train", "Aucun des deux"],
+        ["Le bus", "Le train", "Toutes ces réponses"],
+        ["Le bus", "Le train", "Aucune de ces réponses"],
+        ["The bus", "The train", "Both"],
+        ["The bus", "The train", "None of the above"],
+        ["The bus", "The train", "All of the above"],
+        ["The bus", "The train", "Neither"],
+        ["Le bus", "Le train", "A et B"],
+        ["Le bus", "Le train", "Les réponses A et C"],
+        ["9h", "9h30", "10h"],
+        ["À 9 h", "À 9 h 30", "À midi"],
+        ["8 heures", "8 heures et quart", "8 heures et demie", "9 heures moins le quart"],
+        ["huit heures", "huit heures et demie", "neuf heures"],
+        ["8 heures du matin", "2 heures de l'après-midi", "8 heures du soir"],
+        ["9:30", "10:00", "10:15"],
+        ["9 am", "11:30 am", "1 pm"],
+        ["The bus", "The train", "None of these"],
+        ["The bus", "The train", "All of these"],
+        ["Le bus", "Le train", "Aucune réponse"],
+        ["Le bus", "Le train", "Aucune des propositions"],
+        ["Le bus", "Le train", "Aucune réponse n'est correcte."],
+        ["Le bus", "Le train", "Toutes les propositions"],
+        ["Le bus", "Le train", "Les deux sont possibles"],
+        ["Vrai", "Faux", "Information non donnée"],
+        ["True", "False", "Not stated"],
+    ],
+)
+def test_options_with_a_natural_order_keep_it(options):
+    assert has_natural_order(options)
+    assert all(mixed_for(n, options) == options for n in range(20))
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        [],
+        ["seul"],
+        OPTIONS,
+        ["le", "la", "les"],
+        # Numbers written in no order have none to keep.
+        ["20 ans", "25 ans", "15 ans", "10 ans"],
+        ["3", "2"],
+        ["Dimanche", "Vendredi 14", "Samedi 15", "Samedi 22"],
+        # Numbers in choices that say different things.
+        ["Un thé et un pain", "Deux cafés", "Trois jus"],
+        ["Réduction de 30%", "Hausse de 40%", "Baisse de 50%"],
+        ["Les deux frères", "Le père", "La mère"],
+        ["Aucun impôt", "Une taxe", "Tous les jours"],
+        ["Aucun des voisins", "Le facteur", "La gardienne"],
+        ["10h", "8h30", "9h"],
+        ["Une heure", "Deux heures", "Trois heures", "Trente minutes"],
+    ],
+)
+def test_other_options_have_no_natural_order(options):
+    assert not has_natural_order(options)

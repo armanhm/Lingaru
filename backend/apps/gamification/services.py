@@ -1,5 +1,6 @@
 """Gamification service, XP, streaks, badges, levels."""
 
+import logging
 from collections.abc import Iterable
 from datetime import date, timedelta
 from typing import Optional
@@ -12,6 +13,8 @@ from .constants import LEVEL_THRESHOLDS
 from .models import Badge, UserBadge, UserStats, XPTransaction
 
 User = get_user_model()
+
+logger = logging.getLogger(__name__)
 
 
 def get_level(total_xp: int) -> tuple[str, int]:
@@ -96,10 +99,12 @@ _STREAK_FIELDS = ["current_streak", "longest_streak", "last_active_date"]
 def check_streak(user, today: Optional[date] = None) -> UserStats:
     """Mark a day of practice: the learner's session day (03:00 to 02:59 in their time zone).
 
-    Call this whenever the learner practises, after the save and in its transaction. The day
-    after the last active day adds one to the streak, a later day starts again at 1, and the
-    same day changes nothing. Neither does an earlier day than the last one: it is stored
-    ahead when it was written with the server's date.
+    Call this whenever the learner practises, after the save and in its transaction (with
+    `safe_check_streak` where a failure must not cost the learner their answer). The day
+    after the last active day adds one to the streak, and the same day changes nothing.
+    Neither does an earlier day than the last one: it is stored ahead when it was written
+    with the server's date. A later day starts again at 1, unless what the learner did fills
+    the gap: they moved east, or a day was not marked.
 
     Never awards XP, and only the streak fields are written, so a concurrent award_xp is
     never undone. A day that moves the streak also grants the streak badges it reaches.
@@ -112,13 +117,47 @@ def check_streak(user, today: Optional[date] = None) -> UserStats:
     if last is not None and last >= today:
         return stats
 
-    follows = last is not None and last == today - timedelta(days=1)
-    stats.current_streak = stats.current_streak + 1 if follows else 1
+    if last is None:
+        stats.current_streak = 1
+    elif last == today - timedelta(days=1):
+        stats.current_streak += 1
+    else:
+        stats.current_streak = _streak_after_gap(user, stats, today)
     stats.longest_streak = max(stats.longest_streak, stats.current_streak)
     stats.last_active_date = today
     stats.save(update_fields=_STREAK_FIELDS)
     check_badges(user, criteria_types=("streak_days",))
     return stats
+
+
+def _streak_after_gap(user, stats: UserStats, today: date) -> int:
+    """The streak on `today`, a day of practice, when the last marked day is before
+    yesterday: the run in the rows, or the stored one when no day since was missed."""
+    from apps.core import activity
+
+    days = {*activity.day_counts(user, activity.BEGINNING, today), today}
+    current = activity.runs(days, today).current
+    last = stats.last_active_date
+    missed = (last + timedelta(days=n) for n in range(1, (today - last).days))
+    if all(day in days for day in missed):
+        # The stored run may be longer than its rows (see recount_streak). The days since
+        # add none: after a move they may be days already counted, seen in another zone.
+        current = max(current, stats.current_streak + 1)
+    return current
+
+
+def safe_check_streak(user, today: Optional[date] = None) -> Optional[UserStats]:
+    """check_streak that never raises: a saved answer is worth more than its day.
+
+    An error, in the badges too, is logged and gives None. The work runs in its own
+    savepoint, so a database error cannot poison the caller's transaction.
+    """
+    try:
+        with transaction.atomic():
+            return check_streak(user, today)
+    except Exception:
+        logger.exception("check_streak failed")
+        return None
 
 
 def _session_date(user) -> date:
@@ -141,9 +180,11 @@ def recount_streak(user, today: Optional[date] = None, *, save: bool = True):
     """Rebuild the learner's streak from what they did; (before, after), each a tuple of
     current, longest and last active day.
 
-    The longest run never goes down. A streak still going that is longer than the rows can
-    explain is kept: some practice left no row (a repeated drill of a learner of English).
-    A learner with no practice gets no row.
+    The longest run never goes down. The days of a streak still going are joined to those
+    in the rows: some practice leaves no row on its day (a repeated drill of a learner of
+    English, a writing draft continued later), and without them the last active day could
+    move back and tomorrow's practice reset the streak. A learner with no practice gets no
+    row.
     """
     from apps.core import activity
 
@@ -152,14 +193,11 @@ def recount_streak(user, today: Optional[date] = None, *, save: bool = True):
     stats = UserStats.objects.select_for_update().filter(user=user).first() or UserStats(user=user)
     before = tuple(getattr(stats, field) for field in _STREAK_FIELDS)
     days = set(activity.day_counts(user, activity.BEGINNING, today))
-    found = activity.runs(days, today)
     last = stats.last_active_date
-    if last is not None and live_streak(stats, today) > found.current:
+    if last is not None and live_streak(stats, today):
         run = (last - timedelta(days=n) for n in range(stats.current_streak))
-        with_run = days | {day for day in run if day <= today}
-        kept = activity.runs(with_run, today)
-        if kept.current > found.current:
-            days, found = with_run, kept
+        days |= {day for day in run if day <= today}
+    found = activity.runs(days, today)
     after = (
         found.current,
         max(stats.longest_streak, found.best),

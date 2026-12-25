@@ -93,6 +93,13 @@ describe("The first questions", () => {
     expect(questions(words.languageTitle)).toHaveFocus();
   });
 
+  it("a new question starts at its top, also where the whole sheet scrolls", async () => {
+    const user = open();
+    questions(words.languageTitle).scrollTop = 120;
+    await user.click(next());
+    expect(questions(words.step1Title).scrollTop).toBe(0);
+  });
+
   it("say which answer is chosen", async () => {
     const user = open();
     expect(button(words.languageFrLabel)).toHaveAttribute("aria-pressed", "true");

@@ -10,7 +10,7 @@ export default function MessageBlocks({ blocks }) {
         const Renderer = RENDERERS[block?.type];
         if (!Renderer) return null;
         return (
-          <CardBoundary key={i}>
+          <CardBoundary key={i} card={block}>
             <Renderer block={block} />
           </CardBoundary>
         );

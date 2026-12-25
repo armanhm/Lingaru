@@ -129,6 +129,38 @@ describe("the client's refresh on 401", () => {
     expect(tokens()).toEqual(["new", "r2"]);
   });
 
+  it("sends a retried POST again with the body it had", async () => {
+    routes["POST /users/token/refresh/"] = { status: 200, data: { access: "new" } };
+    const bodies = [];
+    client.defaults.adapter = (config) => {
+      bodies.push(config.data);
+      return config.headers.Authorization === "Bearer new"
+        ? Promise.resolve({ status: 201, data: {}, headers: {}, config })
+        : refusedFor(config);
+    };
+    await client.post("/my-notes/", { title: "Il faut que" });
+    expect(bodies.map((body) => JSON.parse(body))).toEqual([{ title: "Il faut que" }, { title: "Il faut que" }]);
+  });
+
+  it("refreshes again, with the rotated token, when the new access token expires too", async () => {
+    const sent = [];
+    axios.defaults.adapter = (config) => {
+      sent.push(JSON.parse(config.data).refresh);
+      const n = sent.length + 1;
+      return Promise.resolve({ status: 200, data: { access: `a${n}`, refresh: `r${n}` }, headers: {}, config });
+    };
+    let good = "a2";
+    client.defaults.adapter = (config) =>
+      config.headers.Authorization === `Bearer ${good}`
+        ? Promise.resolve({ status: 200, data: {}, headers: {}, config })
+        : refusedFor(config);
+    await client.get("/a/");
+    good = "a3";
+    await client.get("/b/");
+    expect(sent).toEqual(["r", "r2"]);
+    expect(tokens()).toEqual(["a3", "r3"]);
+  });
+
   const refusedFor = (config) =>
     Promise.reject(
       new AxiosError("HTTP 401", AxiosError.ERR_BAD_RESPONSE, config, null, { status: 401, data: {}, headers: {}, config }),

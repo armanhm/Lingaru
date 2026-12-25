@@ -81,4 +81,17 @@ describe("MessageBlocks: a card that breaks", () => {
     expect(context).toEqual({ extra: { componentStack: expect.any(String) } });
     expect(`${error.message} ${JSON.stringify(context)}`).not.toContain("secret");
   });
+
+  // Another conversation puts its own cards in the same places (pages/AgentRun.jsx).
+  it("its line goes when another card takes the place, not when the same one is drawn again", () => {
+    Sentry.getClient.mockReturnValue({});
+    const line = () => screen.queryByText(en.common.cardError);
+    const { rerender } = render(<MessageBlocks blocks={[BROKEN]} />);
+    rerender(<MessageBlocks blocks={[BROKEN]} />);
+    expect(line()).toBeInTheDocument();
+    expect(Sentry.captureException).toHaveBeenCalledTimes(1);
+    rerender(<MessageBlocks blocks={[VOCAB]} />);
+    expect(line()).toBeNull();
+    expect(screen.getByText("la boulangerie")).toBeInTheDocument();
+  });
 });

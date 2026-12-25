@@ -12,7 +12,8 @@ import { SkyProvider, useSky, applyInitialSky } from "../SkyContext";
 import { skyFor } from "../../lib/sky";
 import { THEMES } from "../../design/themes";
 
-const FIXED = THEMES.filter((t) => t.fixed);
+// The painted themes are not drawn yet, so nothing offers them.
+const FIXED = THEMES.filter((t) => t.fixed && !t.scene);
 
 function Probe() {
   const { phase, livePhase, weather, dark, theme, setTheme } = useSky();
@@ -470,7 +471,7 @@ describe("first-paint script in index.html", () => {
         html.setAttribute("data-sky-phase", "none");
         applyInitialSky();
         expect(script, `${theme} ${hour}`).toEqual(page());
-        const known = THEMES.find((t) => t.id === theme && t.fixed);
+        const known = FIXED.find((t) => t.id === theme);
         if (known) expect(script).toEqual({ phase: theme, weather: "clear", dark: known.mode === "dark" });
       }
     }

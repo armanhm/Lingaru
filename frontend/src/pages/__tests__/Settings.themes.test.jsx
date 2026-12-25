@@ -5,7 +5,10 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import i18n from "../../i18n";
 import en from "../../locales/en.json";
 import fr from "../../locales/fr.json";
-import { THEMES } from "../../design/themes";
+import { THEMES as ALL_THEMES } from "../../design/themes";
+
+// The painted themes are left out until their pictures are drawn.
+const THEMES = ALL_THEMES.filter((theme) => !theme.scene);
 
 const setTheme = vi.fn();
 const sky = vi.hoisted(() => ({ theme: "sky" }));

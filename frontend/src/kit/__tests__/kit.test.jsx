@@ -422,7 +422,7 @@ describe("the UI kit", () => {
   it("the control bar has every theme of the app", () => {
     render(<KitBoard />);
     const radios = within(screen.getByRole("group", { name: "Theme" })).getAllByRole("radio");
-    expect(radios.map((r) => r.value)).toEqual(THEMES.map((theme) => theme.id));
+    expect(radios.map((r) => r.value)).toEqual(THEMES.filter((theme) => !theme.scene).map((theme) => theme.id));
     expect(readFrameParams("?frame=/today&theme=mist").state.theme).toBe("mist");
     expect(readFrameParams("?frame=/today&theme=purple").state.theme).toBe("sky");
   });

@@ -95,7 +95,7 @@ export function ThemePicker({ value, onChange }) {
   );
   return (
     <div role="radiogroup" aria-label={t("settings.sky.title")} className="flex flex-col gap-4">
-      {THEMES.filter((theme) => !theme.mode).map((theme) => card(theme, t("settings.sky.followHint")))}
+      {THEMES.filter((theme) => !theme.mode && !theme.scene).map((theme) => card(theme, t("settings.sky.followHint")))}
       {["light", "dark"].map((mode) => (
         <div key={mode} role="group" aria-labelledby={`${id}-${mode}`}>
           <p id={`${id}-${mode}`} className="m-0 mb-2 text-small font-medium text-fg-2">

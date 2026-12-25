@@ -49,13 +49,40 @@ export function themeColours(tokens) {
   }));
 }
 
+// The painted scenes, by day and by night. `id` is what the page wears as its
+// phase: "mountains-day". The colours are those behind and around the picture;
+// the picture itself is measured in scenes.data.json.
+export function sceneColours(tokens) {
+  return Object.entries(tokens.sky.scenes).flatMap(([scene, times]) =>
+    Object.entries(times).map(([time, c]) => ({
+      id: `${scene}-${time}`,
+      scene,
+      time,
+      mode: c.mode,
+      field: c.field,
+      glow: c.glow,
+      ground: c.ground,
+      glowOpacity: c.glowOpacity,
+    })),
+  );
+}
+
+// What a theme or a scene ("mountains-day") names for itself; nothing for a mode.
+export function ownColours(tokens, id) {
+  const cut = id.lastIndexOf('-');
+  return tokens.sky.themes[id] ?? tokens.sky.scenes[id.slice(0, cut)]?.[id.slice(cut + 1)] ?? {};
+}
+
 // Every colour that lies on a sky, for `id`: a mode ("light" or "dark", what
-// the living sky wears) or a theme, which is its mode with its own surfaces.
+// the living sky wears), a theme or a scene by day or by night, which is its mode
+// with its own surfaces.
 export function lookOf(tokens, id) {
-  const theme = tokens.sky.themes[id] ?? {};
+  const theme = ownColours(tokens, id);
   const mode = theme.mode ?? id;
   const { glass, sheet, bubble, menu } = tokens.sky;
-  const fill = (layer, own) => (own ? { ...layer[mode], fill: own } : layer[mode]);
+  const fill = (layer, own, alpha) => ({
+    ...layer[mode], ...(own ? { fill: own } : {}), ...(alpha ? { alpha } : {}),
+  });
   return {
     mode,
     semantic: {
@@ -63,10 +90,14 @@ export function lookOf(tokens, id) {
       ...theme.semantic,
     },
     ramps: { ...tokens.ramps, surface: { ...tokens.ramps.surface, ...theme.surface } },
-    glass: fill(glass, theme.glass),
-    sheet: fill(sheet, theme.sheet),
+    glass: fill(glass, theme.glass, theme.glassAlpha),
+    sheet: fill(sheet, theme.sheet, theme.sheetAlpha),
     bubble: bubble[mode],
-    menu: { ...fill(menu, theme.menu), ...(theme.menuSolid ? { solid: theme.menuSolid } : {}) },
+    menu: {
+      ...fill(menu, theme.menu),
+      ...(theme.menuSolid ? { solid: theme.menuSolid } : {}),
+      ...(theme.menuLabel ? { label: theme.menuLabel } : {}),
+    },
     extras: theme.extras ?? {},
   };
 }

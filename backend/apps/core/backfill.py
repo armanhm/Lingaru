@@ -83,7 +83,7 @@ def _exam_fields(row) -> dict:
         question = questions[row.question_index] if row.question_index < len(questions) else {}
         ratio = row.score / row.max_score if row.max_score else 0.0
         return {
-            "prompt": question.get("question", ""),
+            "prompt": question.get("prompt", ""),
             "expected_answer": question.get("correct_answer", ""),
             "is_correct": row.is_correct,
             "score": ratio,

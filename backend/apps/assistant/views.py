@@ -157,9 +157,10 @@ class ChatView(APIView):
         # Extract structured render blocks (audio, vocab_card, expression,
         # conjugation_table, quiz) emitted by the LLM in a fenced segment.
         # Falls back to (raw, []) if no fence, backwards-compatible.
-        from apps.assistant.blocks import extract_blocks
+        from apps.assistant.blocks import extract_blocks, mix_quizzes
 
         prose, blocks = extract_blocks(llm_response.content)
+        blocks = mix_quizzes(blocks, prose)
 
         # Save assistant response (with blocks attached for the frontend)
         assistant_message = Message.objects.create(
@@ -411,9 +412,10 @@ class VoiceChatView(APIView):
         # Strip any block fence from the prose so the spoken audio doesn't
         # narrate raw JSON. Voice replies don't usually emit blocks but the
         # parser is cheap and idempotent.
-        from apps.assistant.blocks import extract_blocks
+        from apps.assistant.blocks import extract_blocks, mix_quizzes
 
         prose, blocks = extract_blocks(llm_response.content)
+        blocks = mix_quizzes(blocks, prose)
 
         # Save assistant message
         Message.objects.create(

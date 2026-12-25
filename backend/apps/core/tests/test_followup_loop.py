@@ -299,12 +299,13 @@ def test_more_builds_three_practice_items_and_drops_repeat(user, daily):
 
     assert fu.status == "done"
     assert fu.answer == "Here you go."
-    assert fu.practice == [
+    # The options are stored mixed, whatever order the AI wrote them in.
+    assert [{**p, "options": sorted(p["options"])} for p in fu.practice] == [
         {
             "id": "1",
             "kind": "mcq",
             "prompt": "Nous ___ au cinéma.",
-            "options": ["allons", "allez"],
+            "options": ["allez", "allons"],
             "correct": "allons",
             "explanation": "Nous: allons.",
         },
@@ -312,7 +313,7 @@ def test_more_builds_three_practice_items_and_drops_repeat(user, daily):
             "id": "2",
             "kind": "mcq",
             "prompt": "Tu ___ à Paris.",
-            "options": ["vas", "va"],
+            "options": ["va", "vas"],
             "correct": "va",
             "explanation": "Because.",
         },
@@ -320,7 +321,7 @@ def test_more_builds_three_practice_items_and_drops_repeat(user, daily):
             "id": "3",
             "kind": "mcq",
             "prompt": "Elles ___ en ville.",
-            "options": ["vont", "va"],
+            "options": ["va", "vont"],
             "correct": "vont",
             "explanation": "Because.",
         },
@@ -328,6 +329,30 @@ def test_more_builds_three_practice_items_and_drops_repeat(user, daily):
     assert fu.blocks == [{"type": "expression", "fr": "aller", "en": "to go"}]
     system = pool.sent[0]["system"]
     assert "exactly one quiz block" in system and "3 questions" in system
+
+
+def test_more_mixes_the_options_it_stores(user, daily):
+    places = set()
+    for _ in range(12):
+        fu = followup(user, daily, kind="more", question="")
+        questions = [mcq(f"Nous ___ {n}.", ["allons", "allez", "vont"], 0) for n in range(3)]
+        run(fu, FakePool([quiz_reply(questions)]))
+        for item in fu.practice:
+            assert sorted(item["options"]) == ["allez", "allons", "vont"]
+            assert item["correct"] == "allons"
+            places.add(item["options"].index("allons"))
+    assert places == {0, 1, 2}
+
+
+def test_more_keeps_the_order_its_answer_talks_about(user, daily):
+    for _ in range(8):
+        fu = followup(user, daily, kind="more", question="")
+        reply = quiz_reply([mcq(f"Nous ___ {n}.", ["allons", "allez", "vont"]) for n in range(3)])
+        run(
+            fu, FakePool([text(reply.content.replace("Here you go.", "The second one is a trap."))])
+        )
+        assert fu.answer == "The second one is a trap."
+        assert [p["options"] for p in fu.practice] == [["allons", "allez", "vont"]] * 3
 
 
 def test_ask_keeps_blocks_but_not_quizzes(user, daily):

@@ -1,5 +1,6 @@
 from rest_framework import serializers
 
+from .exam_mode import shown_options
 from .models import ExamExercise, ExamResponse, ExamSession
 
 
@@ -16,6 +17,10 @@ class ExerciseListSerializer(serializers.ModelSerializer):
 
 
 class ExerciseDetailSerializer(serializers.ModelSerializer):
+    """An exercise of a practice session, whose id the context gives (`session_id`)."""
+
+    content = serializers.SerializerMethodField()
+
     class Meta:
         model = ExamExercise
         fields = (
@@ -28,6 +33,17 @@ class ExerciseDetailSerializer(serializers.ModelSerializer):
             "content",
             "time_limit_seconds",
         )
+
+    def get_content(self, obj):
+        content = obj.content or {}
+        if not content.get("questions"):
+            return content
+        session_id = self.context["session_id"]
+        questions = [
+            {**q, "options": shown_options(session_id, obj.id, i, q)}
+            for i, q in enumerate(content["questions"])
+        ]
+        return {**content, "questions": questions}
 
 
 class SessionStartSerializer(serializers.Serializer):

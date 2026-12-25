@@ -27,6 +27,9 @@ from __future__ import annotations
 import json
 import logging
 import re
+import unicodedata
+
+from apps.core.sampling import has_natural_order, mixed
 
 logger = logging.getLogger(__name__)
 
@@ -327,6 +330,98 @@ def _validate_quiz(b: dict) -> dict | None:
     if not cleaned:
         return None
     return {"type": "quiz", "questions": cleaned[:10]}
+
+
+# What may name an option by its place: an ordinal, "option 2", "la deux", "2)".
+_NAMES_A_PLACE = re.compile(
+    r"\b(?:premi(?:er|ère)|deuxième|seconde?|troisième|quatrième|cinquième|sixième|derni(?:er|ère)"
+    r"|first|third|fourth|fifth|sixth|last)s?\b"
+    r"|\b\d{1,2}(?:er|[èe]re|re|nde?|[èe]me|e|st|rd|th)s?\b"
+    r"|\b(?:option|réponse|choix|proposition|answer|choice|number|numéro)s?\b"
+    r"(?:[^.!?\n]{0,15}\b[1-6]\b|\s(?:one|two|three|four|five|six|deux|trois|quatre|cinq)\b)"
+    r"|\bla (?:deux|trois|quatre|cinq|six)\b"
+    r"|\b[1-6]\s?\)",
+    re.IGNORECASE,
+)
+_LONE_LETTER = re.compile(r"(?<![^\W_])[A-Fa-f](?![^\W_])")
+# "c'est", "D'abord", "a-t-il", "e.g.": part of a word, not a name.
+_IN_A_WORD = re.compile(r"'[^\W\d_]|-[a-zà-ÿ]|\.\s?g\b")
+# The ending in "on ajoute -e", unlike the "b" of "1-b".
+_AN_ENDING = re.compile(r"(?<![^\W_])-$")
+_SENTENCE_START = re.compile(r"(?:^|[.!?:;\n«\"(])\s*$")
+_NEXT_WORD = re.compile(r"\s+([^\W\d_]+)")
+# After an "A" that starts a sentence: "A est juste", not "A noun follows".
+_SAID_OF_AN_OPTION = frozenset(
+    "est était serait et ou ne n convient correspond va veut signifie "
+    "is isn was wasn would and or can cannot does doesn has means fits works says".split()
+)
+_BEFORE_A_NAME = re.compile(
+    r"\b(?:option|réponse|choix|proposition|answer|choice|letter|lettre)s?\s*:?\s*$", re.IGNORECASE
+)
+_CLAUSE_END = re.compile(r"\s*(?:[).,;:!?»\"']|$)")
+
+
+def _may_name_an_option(text: str) -> bool:
+    """Whether a text may point at an option by its letter or its place.
+
+    Cautious on purpose: a quiz left as written does no harm, a pointer to the wrong option
+    does. Only a French "a" or "à" and an English article "A" are told apart from a letter.
+    """
+    # Composed, so the "a" of a decomposed "à" does not stand alone.
+    text = unicodedata.normalize("NFC", text).replace("\u2019", "'")
+    if _NAMES_A_PLACE.search(text):
+        return True
+    for match in _LONE_LETTER.finditer(text):
+        before, letter, after = text[: match.start()], match[0], text[match.end() :]
+        if _IN_A_WORD.match(after) or _AN_ENDING.search(before):
+            continue
+        if letter == "a" and not (_CLAUSE_END.match(after) or _BEFORE_A_NAME.search(before)):
+            continue
+        if letter == "A" and _SENTENCE_START.search(before):
+            word = _NEXT_WORD.match(after)
+            if word and word[1].lower() not in _SAID_OF_AN_OPTION:
+                continue
+        return True
+    return False
+
+
+def _mix_question(question: dict) -> dict:
+    kind = question["kind"]
+    if kind not in ("mcq", "multi", "matching"):
+        return question
+    if _may_name_an_option(f"{question['prompt']}\n{question.get('explanation', '')}"):
+        return question
+    if kind == "matching":
+        # The pairs stay as they are; `order` is how their right sides are listed.
+        return {**question, "order": mixed(range(len(question["pairs"])))}
+    options, correct = question["options"], question["correct"]
+    if has_natural_order(options):
+        return question
+    # The old places, in their new order: `correct` holds places, so it follows them.
+    places = mixed(range(len(options)))
+    if kind == "mcq":
+        new_correct = places.index(correct)
+    else:
+        new_correct = sorted(places.index(i) for i in correct)
+    return {**question, "options": [options[i] for i in places], "correct": new_correct}
+
+
+def mix_quizzes(blocks: list[dict], prose: str) -> list[dict]:
+    """The blocks with their quizzes' options mixed, as a new list.
+
+    The AI tends to put the right option in the same place. Call it once on a reply's
+    blocks, before they are saved: the order is then kept with the message. A question
+    whose options have a natural order stays as the AI wrote it, and so does one that its
+    own text, or the `prose` around the quiz, may talk about by letter or place.
+    """
+    if _may_name_an_option(prose):
+        return blocks
+    return [
+        {**b, "questions": [_mix_question(q) for q in b["questions"]]}
+        if b.get("type") == "quiz"
+        else b
+        for b in blocks
+    ]
 
 
 BLOCK_VALIDATORS = {

@@ -29,15 +29,22 @@ class Command(BaseCommand):
             raise CommandError(f"There is no line {retake}: the script has {len(lines)} lines.")
 
         folder = VIDEO_DIR / "voice" / slug
+        self.stdout.write("Gemini takes a few lines a minute: pauses of up to a minute are normal.")
         total = 0
+        retaken = False
         try:
             for take in make_voice(lines, folder, retake):
                 total += take.seconds
+                retaken = retaken or bool(retake and take.made and take.text == lines[retake - 1])
                 state = "made" if take.made else "kept"
                 self.stdout.write(f"{take.number:>2}  {state}  {take.seconds:4.1f} s  {take.text}")
         except VoiceFailed as exc:
+            again = (
+                f"Line {retake} has its new recording: run the command again without --retake"
+                if retaken
+                else "Run the same command again"
+            )
             raise CommandError(
-                f"The voice stopped at {exc}. The lines already made are kept: "
-                "run the same command again to go on."
+                f"The voice stopped at {exc}. The lines already made are kept. {again} to go on."
             ) from exc
         self.stdout.write(self.style.SUCCESS(f"{len(lines)} lines, {total:.1f} s, in {folder}"))

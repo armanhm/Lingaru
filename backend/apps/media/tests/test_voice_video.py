@@ -26,21 +26,29 @@ SCRIPT = {
 LINES = ["Il pleuvait.", "Je lisais.", "Et toi ?", "Je dormais."]
 
 
+def quota_error():
+    message = "You exceeded your current quota.\n* Quota exceeded for metric: requests, limit: 3"
+    return errors.ClientError(
+        429,
+        {"error": {"code": 429, "status": "RESOURCE_EXHAUSTED", "message": message, "details": []}},
+    )
+
+
 class FakeModels:
     """Answers each call with its own length of sound, so recordings can be told apart."""
 
     def __init__(self):
         self.calls = []
         self.fail_on = None
+        self.error = quota_error()
+        self.samples = b"\x10\x00"
 
     def generate_content(self, **kwargs):
         text = kwargs["contents"][0].parts[0].text
         self.calls.append(kwargs)
         if text == self.fail_on:
-            raise errors.ClientError(
-                429, {"error": {"code": 429, "status": "RESOURCE_EXHAUSTED", "message": "quota"}}
-            )
-        samples = b"\x10\x00" * (RATE + 240 * len(self.calls))
+            raise self.error
+        samples = self.samples * (RATE + 240 * len(self.calls))
         blob = SimpleNamespace(data=samples, mime_type=f"audio/L16;codec=pcm;rate={RATE}")
         content = SimpleNamespace(parts=[SimpleNamespace(inline_data=blob)])
         return SimpleNamespace(candidates=[SimpleNamespace(content=content)])
@@ -62,9 +70,12 @@ def video(tmp_path, monkeypatch):
 def gemini(monkeypatch, settings):
     settings.GEMINI_API_KEY = "test-key"
     models = FakeModels()
-    monkeypatch.setattr(
-        video_voice.genai, "Client", lambda **kwargs: SimpleNamespace(models=models)
-    )
+
+    def client(**kwargs):
+        models.client_options = kwargs
+        return SimpleNamespace(models=models)
+
+    monkeypatch.setattr(video_voice.genai, "Client", client)
     return models
 
 
@@ -196,6 +207,81 @@ def test_a_reply_without_sound_is_a_failure(video, gemini, monkeypatch):
     with pytest.raises(CommandError, match="line 1 .*no audio"):
         run()
     assert not list((video / "voice" / "essai").glob("*.wav"))
+
+
+@pytest.mark.parametrize("samples", [b"", b"\x00\x00"], ids=["no samples", "only zeros"])
+def test_a_silent_recording_is_a_failure_and_is_not_kept(video, gemini, samples):
+    gemini.samples = samples
+    with pytest.raises(CommandError, match="line 1 .*(silent|no audio)"):
+        run()
+    assert not list((video / "voice" / "essai").iterdir())
+
+
+def test_a_silent_retake_keeps_the_old_recording(video, gemini):
+    run()
+    path = video / "voice" / "essai" / voice(video)["lines"][0]["file"]
+    old = path.read_bytes()
+    gemini.samples = b"\x00\x00"
+    with pytest.raises(CommandError):
+        run("--retake", "1")
+    assert path.read_bytes() == old
+
+
+def test_the_limit_of_gemini_is_waited_for(video, gemini):
+    """The free plan takes three requests a minute."""
+    run()
+    retry = gemini.client_options["http_options"].retry_options
+
+    assert retry.http_status_codes == [429]
+    assert retry.attempts == 3
+    assert retry.initial_delay == 30
+    # Both waits together go past the minute the limit counts.
+    assert retry.initial_delay * (1 + retry.exp_base) > 60
+
+
+def test_the_limit_reached_is_said_shortly(video, gemini):
+    gemini.fail_on = "Il pleuvait."
+    with pytest.raises(CommandError) as failure:
+        run()
+    message = str(failure.value)
+
+    assert "429 RESOURCE_EXHAUSTED: You exceeded your current quota." in message
+    assert "Wait a minute" in message and "today's limit is used up" in message
+    assert "metric" not in message and "{" not in message
+
+
+def test_another_error_of_gemini_is_said_without_the_advice_for_the_limit(video, gemini):
+    gemini.fail_on = "Il pleuvait."
+    gemini.error = errors.ClientError(
+        400, {"error": {"code": 400, "status": "INVALID_ARGUMENT", "message": "Bad voice\nmore"}}
+    )
+    with pytest.raises(CommandError, match="400 INVALID_ARGUMENT: Bad voice") as failure:
+        run()
+    assert "minute" not in str(failure.value) and "more" not in str(failure.value)
+
+
+def test_the_pauses_are_announced_once(video, gemini):
+    out = run()
+    assert out.count("pauses of") == 1
+    assert out.index("pauses of") < out.index("Il pleuvait.")
+
+
+def test_after_a_retake_that_worked_the_advice_is_to_go_on_without_it(video, gemini):
+    run()
+    write_script(
+        video, {**SCRIPT, "scenes": [*SCRIPT["scenes"], {"type": "outro", "lines": ["Fin."]}]}
+    )
+    gemini.fail_on = "Fin."
+    with pytest.raises(CommandError, match="again without --retake"):
+        run("--retake", "1")
+
+
+@pytest.mark.parametrize("failing", ["Il pleuvait.", "Je lisais."])
+def test_before_the_retake_has_worked_the_advice_keeps_it(video, gemini, failing):
+    gemini.fail_on = failing
+    with pytest.raises(CommandError, match="same command again") as failure:
+        run("--retake", "2")
+    assert "without" not in str(failure.value)
 
 
 def test_the_other_voice_is_never_used(video, gemini, monkeypatch):

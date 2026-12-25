@@ -14,17 +14,21 @@ from pathlib import Path
 
 from django.conf import settings
 from google import genai
-from google.genai import types
+from google.genai import errors, types
 
 from services.tts.files import write_atomically
 from services.tts.keys import GEMINI_VOICE
-from services.tts.wav import gemini_audio_to_wav
+from services.tts.wav import gemini_audio_to_wav, parse_wav
 
 # Goes beside the text, never in it: the model reads its text word for word.
 STYLE = "Read this in French from France, calmly and clearly, as a teacher speaking to a student."
 LANGUAGE = "fr-FR"
 TIMEOUT_MS = 60_000
 VOICE_FILE = "voice.json"
+# The free plan takes a few requests a minute, so a refusal is waited out: 30 s, then 60 s.
+RETRY = types.HttpRetryOptions(
+    attempts=3, initial_delay=30, exp_base=2, max_delay=60, http_status_codes=[429]
+)
 
 
 class VoiceFailed(Exception):
@@ -74,7 +78,7 @@ def make_voice(lines: list[str], folder: Path, retake: int | None = None) -> Ite
                 client = client or _client()
                 wav = _read_aloud(client, text)
             except Exception as exc:
-                raise VoiceFailed(number, text, str(exc) or type(exc).__name__) from exc
+                raise VoiceFailed(number, text, _reason(exc)) from exc
             write_atomically(path, lambda tmp, wav=wav: Path(tmp).write_bytes(wav))
         done.add(key)
         seconds = _seconds(path)
@@ -90,8 +94,21 @@ def _client():
         raise RuntimeError("GEMINI_API_KEY is not set")
     return genai.Client(
         api_key=settings.GEMINI_API_KEY,
-        http_options=types.HttpOptions(api_version="v1beta", timeout=TIMEOUT_MS),
+        http_options=types.HttpOptions(
+            api_version="v1beta", timeout=TIMEOUT_MS, retry_options=RETRY
+        ),
     )
+
+
+def _reason(exc: Exception) -> str:
+    """What went wrong, in one line: Gemini's own errors carry a page of details."""
+    if not isinstance(exc, errors.APIError):
+        return str(exc) or type(exc).__name__
+    first_line = (exc.message or "").strip().partition("\n")[0]
+    reason = f"Gemini answered {exc.code} {exc.status}: {first_line}"
+    if exc.code == 429:
+        reason += " Wait a minute; if it comes back, today's limit is used up"
+    return reason
 
 
 def _read_aloud(client, text: str) -> bytes:
@@ -116,7 +133,10 @@ def _read_aloud(client, text: str) -> bytes:
         data = None
     if not data:
         raise RuntimeError("Gemini sent no audio")
-    return gemini_audio_to_wav(data, mime_type)
+    wav = gemini_audio_to_wav(data, mime_type)
+    if not any(parse_wav(wav).data):
+        raise RuntimeError("Gemini sent a silent recording")
+    return wav
 
 
 def _seconds(path: Path) -> float:

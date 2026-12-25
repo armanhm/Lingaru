@@ -26,6 +26,7 @@ const renderLogin = (entry = "/login") =>
 
 beforeEach(async () => {
   auth.login.mockReset();
+  auth.deleted = false;
   nav.navigate.mockReset();
   await act(() => i18n.changeLanguage("en"));
 });
@@ -167,5 +168,30 @@ describe("Login, one glass panel on the sky in focus", () => {
     renderLogin();
     expect(screen.getByRole("button", { name: "Ouvrir mon cahier" })).toBeInTheDocument();
     expect(screen.getByText("Ton cahier de langues.")).toBeInTheDocument();
+  });
+});
+
+describe("Login after an account was deleted", () => {
+  it("says so, read out with the field that has the focus", () => {
+    auth.deleted = true;
+    renderLogin();
+    expect(screen.getByLabelText("Username")).toHaveFocus();
+    expect(screen.getByLabelText("Username")).toHaveAccessibleDescription(/account and your data are deleted/);
+  });
+
+  it("says nothing otherwise", () => {
+    renderLogin();
+    expect(screen.queryByText(/are deleted/)).toBeNull();
+  });
+
+  it("the next learner starts at home, not on the old account's page", async () => {
+    auth.deleted = true;
+    auth.login.mockResolvedValue({});
+    const user = userEvent.setup();
+    renderLogin({ pathname: "/login", state: { from: "/settings/security" } });
+    await user.type(screen.getByLabelText("Username"), "ben");
+    await user.type(screen.getByLabelText("Password"), "pw");
+    await user.click(screen.getByRole("button", { name: "Open my notebook" }));
+    expect(nav.navigate).toHaveBeenCalledWith("/", { replace: true });
   });
 });

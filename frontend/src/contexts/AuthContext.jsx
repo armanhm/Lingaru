@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 import client from "../api/client";
 import { clearMenuAttribute } from "../lib/menuPosition";
+import { forgetLearner } from "../lib/forgetLearner";
 import { forgetShown } from "../lib/lastShown";
 import { dropDrafts } from "../lib/sessionDrafts";
 
@@ -74,6 +75,9 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(() => Boolean(localStorage.getItem("access_token")));
   const [bootFailed, setBootFailed] = useState(false);
+
+  // The account was just deleted here: Login says so, until someone signs in.
+  const [deleted, setDeleted] = useState(false);
 
   const [retrying, setRetrying] = useState(false);
   const [retryFailed, setRetryFailed] = useState(false);
@@ -155,6 +159,7 @@ export function AuthProvider({ children }) {
     claimSessionStorage(userResponse.data);
     setUser(userResponse.data);
     setBootFailed(false);
+    setDeleted(false);
     return userResponse.data;
   };
 
@@ -191,11 +196,19 @@ export function AuthProvider({ children }) {
     setRetryFailed(false);
   };
 
+  // After the server has deleted the account: signs out and leaves nothing of
+  // the learner on this device.
+  const accountDeleted = () => {
+    if (user) forgetLearner(user);
+    setDeleted(true);
+    logout();
+  };
+
   const refreshUser = () =>
     client.get("/users/me/").then((res) => setUser(res.data));
 
   return (
-    <AuthContext.Provider value={{ user, loading, bootFailed, retrying, retryFailed, retryBoot, login, register, logout, refreshUser }}>
+    <AuthContext.Provider value={{ user, loading, bootFailed, retrying, retryFailed, retryBoot, login, register, logout, deleted, accountDeleted, refreshUser }}>
       {children}
     </AuthContext.Provider>
   );

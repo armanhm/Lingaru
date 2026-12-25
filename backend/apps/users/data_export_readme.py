@@ -13,12 +13,12 @@ TEXT = {
             "any text editor opens them. Times are in UTC."
         ),
         "what": "What is in it",
-        "rows": "{count} entries",
+        "rows": "entries: {count}",
         "profile": "your name, e-mail address, city and Telegram link",
         "settings": "the languages, the goal and the choices you made in Settings",
         "files": "files/: your documents, pictures and recordings ({count})",
         "links": (
-            'How it fits together: every entry has an "id". A message names its conversation '
+            'How it fits together: most entries have an "id". A message names its conversation '
             "by that number, an answer its session or card."
         ),
         "missing": "These files could not be read, or not to the end, so they are missing or cut:",
@@ -51,12 +51,12 @@ TEXT = {
             "simple : n'importe quel éditeur de texte les ouvre. Les heures sont en UTC."
         ),
         "what": "Ce qu'il y a dedans",
-        "rows": "{count} entrées",
+        "rows": "entrées : {count}",
         "profile": "ton nom, ton adresse e-mail, ta ville et ton lien Telegram",
         "settings": "les langues, l'objectif et tes choix dans les Réglages",
         "files": "files/ : tes documents, tes images et tes enregistrements ({count})",
         "links": (
-            'Comment tout se relie : chaque entrée a un "id". Un message indique sa '
+            'Comment tout se relie : la plupart des entrées ont un "id". Un message indique sa '
             "conversation par ce numéro, une réponse sa séance ou sa carte."
         ),
         "missing": (

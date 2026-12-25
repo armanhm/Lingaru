@@ -22,6 +22,8 @@ const api = vi.hoisted(() => ({
   get: vi.fn(),
 }));
 
+const auth = vi.hoisted(() => ({ language: "fr" }));
+
 vi.mock("../../../../api/content", async (importActual) => ({
   ...(await importActual()),
   getRandomVocabulary: api.getRandomVocabulary,
@@ -41,7 +43,7 @@ vi.mock("../../../../api/progress", () => ({
 vi.mock("../../../../api/grammar", () => ({ getGrammarTopic: api.getGrammarTopic }));
 vi.mock("../../../../api/client", () => ({ default: { get: api.get } }));
 vi.mock("../../../../contexts/AuthContext", () => ({
-  useAuth: () => ({ user: { id: 1, target_language: "fr" } }),
+  useAuth: () => ({ user: { id: 1, target_language: auth.language } }),
 }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (k) => k }) }));
 
@@ -76,6 +78,7 @@ function held(fn) {
 beforeEach(() => {
   vi.spyOn(Math, "random").mockReturnValue(0.99);
   localStorage.clear();
+  auth.language = "fr";
   for (const fn of Object.values(api)) fn.mockReset();
   api.generateTTS.mockResolvedValue({ data: { audio_url: "/media/gare.mp3" } });
   vi.stubGlobal("Audio", class { play() { return Promise.resolve(); } });
@@ -321,6 +324,60 @@ describe("chat widgets: the next round", () => {
     expect(screen.getByText("Chargement…")).toBeTruthy();
     release({ data: { slug: "subjonctif", title: "Le subjonctif" } });
     expect(await screen.findByText("Le subjonctif")).toBeTruthy();
+  });
+
+  it("grammar topic: level, summary and examples as the server names them", async () => {
+    api.getGrammarTopic.mockResolvedValue({ data: {
+      slug: "passe-compose",
+      title: "Le passé composé",
+      cefr_level: "A2",
+      summary: "Une action finie.",
+      examples: [
+        { phrase: "Forme inconnue" },
+        "Texte seul",
+        null,
+        { fr: { text: "Objet" }, en: "Object" },
+        { fr: "J'ai mangé.", en: "I ate." },
+        { fr: "Il est parti.", en: { text: "He left." } },
+        { fr: "Nous avons ri.", en: "We laughed." },
+      ],
+    } });
+    draw(<GrammarTopicInline config={{ slug: "passe-compose" }} />);
+    expect(await screen.findByText("A2")).toBeTruthy();
+    expect(screen.getByText("Une action finie.")).toBeTruthy();
+    expect(screen.getByText("J'ai mangé.").getAttribute("lang")).toBe("fr");
+    expect(screen.getByText("I ate.").getAttribute("lang")).toBe("en");
+    // An unknown shape takes no place, and an unknown translation is left out.
+    expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["J'ai mangé.I ate.", "Il est parti."]);
+  });
+
+  it("grammar topic: a learner of English reads the English first", async () => {
+    auth.language = "en";
+    api.getGrammarTopic.mockResolvedValue({ data: {
+      slug: "present-perfect", title: "Present perfect", examples: [{ fr: "J'ai fini.", en: "I have finished." }],
+    } });
+    draw(<GrammarTopicInline config={{ slug: "present-perfect" }} />);
+    expect((await screen.findByRole("listitem")).textContent).toBe("I have finished.J'ai fini.");
+    expect(screen.getByText("J'ai fini.").getAttribute("lang")).toBe("fr");
+  });
+
+  it("grammar topic: examples that are not a list are left out", async () => {
+    api.getGrammarTopic.mockResolvedValue({ data: { slug: "x", title: "Le futur", examples: { fr: "Je partirai." } } });
+    draw(<GrammarTopicInline config={{ slug: "x" }} />);
+    expect(await screen.findByText("Le futur")).toBeTruthy();
+    expect(screen.queryByRole("listitem")).toBeNull();
+  });
+
+  it("dictation: the score, from the accuracy the server sends", async () => {
+    api.startDictation.mockResolvedValue({ data: { audio_clip: { id: 5, audio_url: "/media/d.mp3" } } });
+    api.checkDictation.mockResolvedValue({
+      data: { correct: false, expected: "Le chat dort.", user_text: "Le chat dor.", accuracy: 0.82, feedback: "" },
+    });
+    const user = userEvent.setup();
+    draw(<DictationInline />);
+    await user.type(await screen.findByRole("textbox"), "Le chat dor.");
+    await user.click(screen.getByRole("button", { name: "Valider" }));
+    expect(await screen.findByText("82%")).toBeTruthy();
   });
 
   it("grammar topic: without a slug, the hint at once", () => {

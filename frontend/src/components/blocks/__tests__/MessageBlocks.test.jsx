@@ -1,7 +1,13 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen } from "@testing-library/react";
+import * as Sentry from "@sentry/react";
+import i18n from "../../../i18n";
+import en from "../../../locales/en.json";
+import fr from "../../../locales/fr.json";
 
 vi.mock("../../AudioPlayButton", () => ({ default: () => null }));
+
+vi.mock("@sentry/react", () => ({ captureException: vi.fn(), getClient: vi.fn() }));
 
 import MessageBlocks from "../MessageBlocks";
 import { RENDERERS } from "../renderers";
@@ -43,5 +49,36 @@ describe("MessageBlocks", () => {
     expect(Object.keys(RENDERERS).sort()).toEqual(
       ["action", "audio", "conjugation_table", "expression", "feature_widget", "quiz", "vocab_card"],
     );
+  });
+});
+
+describe("MessageBlocks: a card that breaks", () => {
+  // An object where a text belongs: React throws while it draws the card.
+  const BROKEN = { ...VOCAB, french: { fr: "le secret" } };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+  afterEach(async () => {
+    vi.restoreAllMocks();
+    await i18n.changeLanguage("en");
+  });
+
+  it.each([["en", en], ["fr", fr]])("says so in its place and keeps the other cards (%s)", async (lng, copy) => {
+    await i18n.changeLanguage(lng);
+    render(<MessageBlocks blocks={[BROKEN, VOCAB]} />);
+    expect(copy.common.cardError).toBeTruthy();
+    expect(screen.getByText(copy.common.cardError)).toBeInTheDocument();
+    expect(screen.getByText("la boulangerie")).toBeInTheDocument();
+  });
+
+  it("reports the error once, with the component stack and nothing of the card", () => {
+    Sentry.getClient.mockReturnValue({});
+    render(<MessageBlocks blocks={[BROKEN, VOCAB]} />);
+    expect(Sentry.captureException).toHaveBeenCalledTimes(1);
+    const [error, context] = Sentry.captureException.mock.calls[0];
+    expect(context).toEqual({ extra: { componentStack: expect.any(String) } });
+    expect(`${error.message} ${JSON.stringify(context)}`).not.toContain("secret");
   });
 });

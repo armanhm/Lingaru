@@ -128,7 +128,7 @@ export default function DictationInline() {
           <div className="flex items-baseline gap-2">
             <span className="text-[11px] uppercase tracking-[0.14em] font-semibold text-surface-500 dark:text-surface-400">Attendu :</span>
             <span className="text-[14px] font-semibold text-success-700 dark:text-success-300">
-              {result.expected ?? result.expected_text}
+              {result.expected}
             </span>
           </div>
           <div className="flex items-baseline gap-2">
@@ -137,9 +137,9 @@ export default function DictationInline() {
               {result.user_text}
             </span>
           </div>
-          {typeof result.score === "number" && (
+          {typeof result.accuracy === "number" && (
             <p className="text-[12px] text-surface-500 dark:text-surface-400">
-              Score : <span className="font-bold">{result.score}%</span>
+              Score : <span className="font-bold">{Math.round(result.accuracy * 100)}%</span>
             </p>
           )}
         </div>

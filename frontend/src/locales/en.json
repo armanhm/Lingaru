@@ -14,6 +14,7 @@
     "cancel": "Cancel",
     "loading": "Loading…",
     "pageError": "This page could not load.",
+    "cardError": "This card could not be shown.",
     "reload": "Reload",
     "error": "Error",
     "retry": "Retry",

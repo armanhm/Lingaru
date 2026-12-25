@@ -1,6 +1,6 @@
 """The flashcards of the day: a few new words and the reviews, never the whole pile."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 import pytest
 from django.contrib.auth import get_user_model
@@ -388,6 +388,49 @@ def test_the_number_of_queries_does_not_grow_with_the_cards(user, django_assert_
         _due(user, lesson, 40, prefix="encore")
 
 
+def _after(user):
+    plan = day_plan(user, NOW)
+    assert plan.finished is True
+    return plan.next_day, plan.more
+
+
+def test_when_the_next_cards_come(user):
+    lesson = _lesson()
+    assert _after(user) == (None, False)  # no card at all
+
+    _due(user, lesson, 1, interval=9, overdue=-6)
+    _due(user, lesson, 1, interval=9, overdue=-8)
+    assert _after(user) == (date(2026, 3, 16), False)
+
+    # New words come tomorrow already, unless the learner wants none.
+    _seed(user, lesson, 1)
+    _rate(user, day_plan(user, NOW).cards[0])
+    assert _after(user) == (date(2026, 3, 11), False)
+    _seed(user, lesson, 1, prefix="autre")
+    user.preferences = {"srs_new_per_day": 0}
+    SRSCard.objects.filter(last_reviewed_at=NOW).update(next_review_at=NOW + 7 * DAY)
+    assert _after(user) == (date(2026, 3, 16), True)
+    user.preferences = {"srs_new_per_day": 5}
+    assert day_plan(user, NOW).finished is False
+
+
+def test_reviews_beyond_the_day_come_tomorrow(user):
+    _due(user, _lesson(), 65, interval=5)
+    for card in day_plan(user, NOW).cards:
+        _rate(user, card)
+    assert day_plan(user, NOW).waiting == 5
+    assert _after(user) == (date(2026, 3, 11), True)
+
+
+def test_the_next_cards_never_come_today(user):
+    """On the day the clocks go back a day later is still today."""
+    user.timezone = "Europe/Paris"
+    (card,) = _seed(user, _lesson(), 1)
+    morning = datetime(2026, 10, 24, 1, 10, tzinfo=timezone.utc)
+    _rate(user, card, now=morning)
+    assert day_plan(user, morning).next_day == day_of(user, morning) + DAY
+
+
 # -- the places that show or count them ---------------------------------------------------
 
 
@@ -413,7 +456,15 @@ def test_the_due_endpoint_gives_the_plan(api, user, at_noon):
 
     data = api.get(DUE).data
 
-    assert data["plan"] == {"reviews": 12, "new": 5, "done": 0, "waiting": 0, "finished": False}
+    assert data["plan"] == {
+        "reviews": 12,
+        "new": 5,
+        "done": 0,
+        "waiting": 0,
+        "finished": False,
+        "next_day": None,
+        "more": False,
+    }
     assert data["count"] == len(data["cards"]) == 17
 
 
@@ -434,11 +485,20 @@ def test_more_cards_after_the_end_of_the_day(api, user, at_noon):
     assert api.get(DUE).data == {
         "cards": [],
         "count": 0,
-        "plan": {"reviews": 0, "new": 0, "done": 5, "waiting": 0, "finished": True},
+        "plan": {
+            "reviews": 0,
+            "new": 0,
+            "done": 5,
+            "waiting": 0,
+            "finished": True,
+            "next_day": date(2026, 3, 11),
+            "more": True,
+        },
     }
     more = api.get(DUE, {"more": 10}).data
     assert more["count"] == 10
-    assert more["plan"] == {"reviews": 0, "new": 10, "done": 5, "waiting": 0, "finished": False}
+    left = {name: more["plan"][name] for name in ("reviews", "new", "done", "finished")}
+    assert left == {"reviews": 0, "new": 10, "done": 5, "finished": False}
 
 
 def test_more_is_never_the_whole_pile(api, user, at_noon):

@@ -120,10 +120,11 @@ Base path `/api/progress/`. All endpoints require an authenticated user.
             "example_sentence": "...", "ease_factor": 2.5, "interval_days": 0,
             "next_review_at": "...", "repetitions": 0, "last_quality": 0}],
  "count": 1,
- "plan": {"reviews": 12, "new": 5, "done": 0, "waiting": 0, "finished": false}}
+ "plan": {"reviews": 12, "new": 5, "done": 0, "waiting": 0, "finished": false,
+          "next_day": null, "more": false}}
 ```
 
-The cards left today, reviews first. `count` is the number of `cards`. In `plan`, `reviews` and `new` are what is left today, `done` the cards already counted today, `waiting` the due reviews that do not fit in the day (never a number to show), and `finished` is true when nothing is left (`done` 0 as well: the learner has nothing to learn from yet, or chose no new words). `more` (at most 50) adds that many cards beyond the day and counts them in `reviews` and `new`. `limit` cuts `cards` and `count`, not the plan; pages from before the plan send it. A `more` or `limit` that is not a whole number from 0 is a `400`.
+The cards left today, reviews first. `count` is the number of `cards`. In `plan`, `reviews` and `new` are what is left today, `done` the cards already counted today, `waiting` the due reviews that do not fit in the day (never a number to show), and `finished` is true when nothing is left (`done` 0 as well: the learner has nothing to learn from yet, or chose no new words). Once finished, `next_day` is the session day that brings the next cards (null when none are planned), and `more` says whether the day can go on; before that they are null and false. `more` (at most 50) adds that many cards beyond the day and counts them in `reviews` and `new`. `limit` cuts `cards` and `count`, not the plan; pages from before the plan send it. A `more` or `limit` that is not a whole number from 0 is a `400`.
 
 Not DRF-paginated. Language-scoped: `vocabulary__language` for a vocabulary card, `language` for a personal one. A personal card fills the same fields (`pronunciation` is `""`, `example_sentence` the saved sentence).
 

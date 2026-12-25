@@ -84,6 +84,9 @@ class SRSDueCardsView(APIView):
                     "done": plan.done,
                     "waiting": plan.waiting,
                     "finished": plan.finished,
+                    # Read only once the day is done, for its last screen.
+                    "next_day": plan.next_day if plan.finished else None,
+                    "more": plan.finished and plan.more,
                 },
             }
         )

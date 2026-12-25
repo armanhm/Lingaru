@@ -6,7 +6,7 @@ comes from the review log, so a phone and a computer share one plan.
 """
 
 from dataclasses import dataclass, field
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 from functools import cached_property
 
 from django.db.models import (
@@ -16,6 +16,7 @@ from django.db.models import (
     ExpressionWrapper,
     F,
     IntegerField,
+    Min,
     OuterRef,
     Q,
     QuerySet,
@@ -24,6 +25,7 @@ from django.db.models import (
 )
 from django.utils import timezone
 
+from apps.core.activity import day_of
 from apps.core.learner.difficulty import effective_level
 from apps.core.map_builder import LEVELS
 from apps.core.sessions.builder import DAY_START_HOUR, local_now, session_date
@@ -46,8 +48,10 @@ class DayPlan:
     new: int  # new words left
     done: int  # cards already counted today
     waiting: int  # due reviews that do not fit in the day
+    _day: date = field(repr=False, compare=False)
     _user: object = field(repr=False, compare=False)
     _due: QuerySet = field(repr=False, compare=False)
+    _seen: QuerySet = field(repr=False, compare=False)
     _unseen: QuerySet = field(repr=False, compare=False)
 
     @property
@@ -58,6 +62,20 @@ class DayPlan:
     @property
     def finished(self) -> bool:
         return self.total == 0
+
+    @cached_property
+    def more(self) -> bool:
+        """Whether a finished day can go on: reviews waiting, or words never seen."""
+        return self.waiting > 0 or self._unseen.exists()
+
+    @cached_property
+    def next_day(self) -> date | None:
+        """After a finished day, the session day that brings the next cards."""
+        tomorrow = self._day + timedelta(days=1)
+        if self.waiting or (new_per_day(self._user) and self._unseen.exists()):
+            return tomorrow
+        first = self._seen.aggregate(first=Min("next_review_at"))["first"]
+        return max(tomorrow, day_of(self._user, first)) if first else None
 
     @cached_property
     def cards(self) -> list[SRSCard]:
@@ -112,9 +130,8 @@ def day_plan(user, now: datetime | None = None, extra: int = 0) -> DayPlan:
     cards = SRSCard.objects.filter(user=user).filter(cards_in_language(language))
     counted_today = ReviewLog.objects.filter(card=OuterRef("pk"), day=day, counted=True)
     # The log and not the clock: the day the clocks go back lasts 25 hours.
-    due = cards.filter(last_reviewed_at__isnull=False, next_review_at__lt=day_end).filter(
-        ~Exists(counted_today)
-    )
+    seen = cards.filter(last_reviewed_at__isnull=False)
+    due = seen.filter(next_review_at__lt=day_end).filter(~Exists(counted_today))
     unseen = cards.filter(last_reviewed_at__isnull=True)
 
     room = max(0, MAX_PER_DAY - done)
@@ -129,8 +146,10 @@ def day_plan(user, now: datetime | None = None, extra: int = 0) -> DayPlan:
         new=unseen.order_by()[:new].count(),
         done=done,
         waiting=due_count - reviews,
+        _day=day,
         _user=user,
         _due=due,
+        _seen=seen,
         _unseen=unseen,
     )
 

@@ -30,7 +30,7 @@ Content is read-only for learners and authored by seed commands or Django admin.
 | Topic | A themed unit ("Salutations", "Les voyages"), ordered by `order`, with a `difficulty_level`. |
 | Lesson | One unit of study inside a topic. `type` is `vocab`, `grammar` or `text`. `content` is free-form JSON the UI renders (e.g. `phrases`, `cultural_note`). |
 | Question | A quiz item for a lesson: `mcq`, `fill_blank`, `translate`, `match`, `listen`, `cloze`, `conjugation`. |
-| Question source | `source` says where a question comes from: `seed` (course), `video` (made from the lesson's video, replaced when the video is processed again) or `llm` (a quiz made from a study note). The lesson quiz gives them all. |
+| Question source | `source` says where a question comes from: `seed` (course), `video` (made from the lesson's video, replaced when the video is processed again) or `llm` (a quiz made from a study note). The lesson quiz gives them all; daily sessions and reviews leave the `video` ones out. |
 | `french` / `english` columns | On `Vocabulary`, `french` is the target-language term and `english` the gloss. For EN content the column names are historical. |
 
 ## How it works
@@ -44,7 +44,7 @@ On the frontend, Topics (`/topics`) and a topic (`/topics/:id`) are Library page
 | List topics | `GET /api/content/topics/` | Unpaginated list, language-filtered, ordered by `order`. `lesson_count` comes from a single `COUNT` annotation. |
 | Open a topic | `GET /api/content/topics/{id}/` | Topic plus a short lesson list (`id, type, title, order, difficulty`). Cross-language ids return 404. |
 | Open a lesson | `GET /api/content/lessons/{id}/` | Full lesson: topic stub, vocabulary, grammar rules, reading texts, questions, and the video (or `null`). One query per relation thanks to `select_related` + `prefetch_related`. Cross-language ids return 404. |
-| Random words | `GET /api/content/vocabulary/random/?count=&single_word=&gendered=` | Used by mini-games and pronunciation. `count` is capped at 20. `single_word=true` excludes multi-word entries and very short ones; `gendered=true` keeps only `m`/`f`. Returns one object when `count=1`, otherwise a list. |
+| Random words | `GET /api/content/vocabulary/random/?count=&single_word=&gendered=` | Used by mini-games and pronunciation. `count` is capped at 60. `single_word=true` excludes multi-word entries and very short ones; `gendered=true` keeps only `m`/`f`. Returns one object when `count=1`, otherwise a list. |
 
 ### Video lessons
 

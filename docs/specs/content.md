@@ -17,7 +17,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 | FR-3 | Topics are returned ordered by `order`, each with the number of lessons it contains, computed without one query per topic. |
 | FR-4 | Topic detail includes its lessons (ordered by `order`) in a compact form. |
 | FR-5 | Lesson detail returns the lesson with its topic stub, vocabulary, grammar rules, reading texts, questions and video (or `null`) using a bounded number of queries. |
-| FR-6 | Random vocabulary returns up to 20 random words; optional filters keep single words of 3+ characters or gendered (`m`/`f`) nouns only. |
+| FR-6 | Random vocabulary returns up to 60 random words; optional filters keep single words of 3+ characters or gendered (`m`/`f`) nouns only. |
 | FR-7 | Staff and superusers can attach or replace a YouTube video on a lesson. The video is processed asynchronously and its `status` moves `pending -> processing -> ready | failed`. |
 | FR-8 | Video processing stores the transcript in the lesson's language (required; captions in that language, manual or auto-generated) and the other language's transcript (optional), extracts 5-10 vocabulary items, 3-5 expressions and 5-8 questions via the LLM, and replaces any previously extracted items. |
 | FR-9 | Video-generated questions have `source="video"` and are replaced, not duplicated, on reprocessing, and carry the lesson's `language`. |
@@ -174,7 +174,7 @@ Only lessons in the learner's `target_language`; a lesson in the other language 
 
 | Param | Default | Effect |
 |-------|---------|--------|
-| `count` | 1 | Number of words, a whole number from 1, capped at 20. |
+| `count` | 1 | Number of words, a whole number from 1, capped at 60 (Speed round asks for two words for each of its 30 questions at most). |
 | `single_word` | false | `true`: exclude entries containing a space and entries shorter than 3 chars. |
 | `gendered` | false | `true`: only `gender` in `m`, `f`. |
 

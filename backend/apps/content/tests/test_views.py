@@ -216,7 +216,7 @@ class TestRandomVocabularyCount:
         topic = Topic.objects.create(name_fr="T", name_en="T", order=1, difficulty_level=1)
         lesson = Lesson.objects.create(topic=topic, type="vocab", title="L", order=1, difficulty=1)
         Vocabulary.objects.bulk_create(
-            Vocabulary(lesson=lesson, french=f"mot{i}", english=f"word{i}") for i in range(25)
+            Vocabulary(lesson=lesson, french=f"mot{i}", english=f"word{i}") for i in range(65)
         )
 
     @pytest.mark.parametrize("count", ["abc", "", "1.5", "0", "-3", "9" * 5000])
@@ -225,11 +225,16 @@ class TestRandomVocabularyCount:
         assert response.status_code == 400
         assert response.json() == {"count": ["Send a whole number from 1."]}
 
-    @pytest.mark.parametrize("count, given", [("2", 2), ("20", 20), ("21", 20), ("99999999", 20)])
+    @pytest.mark.parametrize("count, given", [("2", 2), ("60", 60), ("61", 60), ("99999999", 60)])
     def test_a_large_count_is_capped(self, authenticated_client, words, count, given):
         response = authenticated_client.get(self.URL, {"count": count})
         assert response.status_code == 200
         assert len(response.json()) == given
+
+    def test_the_longest_speed_round_gets_its_words(self, authenticated_client, words):
+        """The game's setting goes to 30 questions, and it asks for two words for each."""
+        response = authenticated_client.get(self.URL, {"count": 2 * 30, "single_word": "true"})
+        assert len(response.json()) == 60
 
     def test_without_a_count_it_is_one_word(self, authenticated_client, words):
         response = authenticated_client.get(self.URL)

@@ -15,8 +15,9 @@ from .serializers import (
     VocabularySerializer,
 )
 
-# The most words one request for random vocabulary gives.
-RANDOM_WORDS_MAX = 20
+# The most words one request for random vocabulary gives: Speed round asks for two
+# for each question, and its setting goes to 30 questions.
+RANDOM_WORDS_MAX = 60
 
 
 class TopicListView(generics.ListAPIView):

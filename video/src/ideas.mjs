@@ -1,10 +1,11 @@
 // The two ideas of a video, and the signs that stand for them. Signs come in pairs, each
-// sign being what the other is not. There are three families:
+// sign being what the other is not. There are four families:
 // - on a line of time, a bar for what was going on and a point for what happened;
 // - on a path, always with the same alphabet: a disc is what moves or acts, a ring is a
 //   place, a square is a thing, a dashed line is only imagined;
 // - around an upright mark: a small word that stands between two things, or a moment that
-//   something comes before or after.
+//   something comes before or after;
+// - two blocks for two words, a small one that has its place beside a wide one.
 import { IDEA_COLOURS } from "./theme.mjs";
 
 // Radius of the ring that stands for a place.
@@ -33,11 +34,17 @@ const AROUND = { earlier: 0.17, mark: 0.38, next: 0.6 };
 export const aroundOf = (l, r) =>
   Object.fromEntries(Object.entries(AROUND).map(([name, part]) => [name, l + part * (r - l)]));
 
+// Now, what comes soon after it, and what comes much later, as parts of the way.
+const AHEAD = { now: 0.06, soon: 0.24, later: 0.84 };
+export const aheadOf = (l, r) => Object.fromEntries(Object.entries(AHEAD).map(([name, part]) => [name, l + part * (r - l)]));
+
 // Where the label of a path starts: under its sign, away from the sentence, and clear of the
-// ring something comes out of, or after the moment something follows.
+// ring something comes out of, after the moment something follows, or on the later half of
+// the way.
 export function labelAt(sign, { left, right }, scale = 1) {
   if (sign === "out") return left + 2 * PLACE * scale + 24;
   if (sign === "next") return aroundOf(left, endOf({ left, right }, scale)).mark + 24;
+  if (sign === "later") return (left + endOf({ left, right }, scale)) / 2;
   return left;
 }
 // How far it may go: up to the ring something goes into; over an imagined road, as long as
@@ -50,7 +57,7 @@ export function labelEnd(sign, place, isAbove) {
   return fork + LOW * (end - fork);
 }
 // When both signs of a pair are drawn on the same way, one of them has its label above.
-export const isLabelAbove = (sign) => ["imagined", "earlier"].includes(sign);
+export const isLabelAbove = (sign) => ["imagined", "earlier", "soon"].includes(sign);
 
 const shared = (box) => [box, box];
 const halves = ({ left, right }) => {
@@ -80,6 +87,11 @@ export const PAIRS = [
   { signs: ["after", "before"], together: halves },
   { signs: ["some", "none"], together: halves },
   { signs: ["earlier", "next"], together: shared, always: true },
+  { signs: ["soon", "later"], together: shared, always: true },
+  { signs: ["ahead", "behind"], together: halves },
+  { signs: ["chosen", "nameless"], together: halves },
+  { signs: ["act", "anyone"], together: halves },
+  { signs: ["act", "blocked"], together: halves },
 ];
 
 export const pairOf = (a, b) => PAIRS.find(({ signs }) => a !== b && signs.includes(a) && signs.includes(b));

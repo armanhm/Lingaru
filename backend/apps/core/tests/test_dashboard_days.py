@@ -16,6 +16,7 @@ def test_nothing_before_the_first_day():
 
 def test_it_starts_on_the_monday_of_the_first_week():
     assert build_days({date(2026, 12, 16): 2, TODAY: 5}, TODAY, 1) == {
+        "first": "2026-12-16",
         "from": "2026-12-14",
         "to": "2026-12-24",
         "counts": [0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 5],
@@ -33,6 +34,7 @@ def test_at_most_twelve_weeks(today, length):
     counts = {today - timedelta(days=n): 1 for n in range(300)}
     days = build_days(counts, today, 0)
     assert days["from"] == "2026-10-05"
+    assert days["first"] == (today - timedelta(days=299)).isoformat()
     assert days["counts"] == [1] * length
     # The runs see the whole history, not only the squares.
     assert (days["current"], days["best"]) == (300, 300)

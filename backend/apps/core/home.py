@@ -355,13 +355,19 @@ def build_quick_ask(user, session: DailySession | None) -> dict:
     return {"suggestions": suggestions[:2], "agents": agents}
 
 
-def _part(name: str, build):
-    """One part of the page, or None when it fails: it never hides the others. The error's
+# The parts of the page that may fail on their own, in page order.
+PARTS = ("path", "compass", "days")
+
+
+def _part(failed: set, names: tuple, build):
+    """What `build` gives, or None when it fails, with the parts of the page this costs added to
+    `failed`: a failure never hides the other parts, nor looks like a new learner. The error's
     type only is logged, for a database message may hold the learner's text."""
     try:
         return build()
     except Exception as exc:
-        logger.error("Home part %s failed: %s", name, type(exc).__name__)
+        logger.error("Home part %s failed: %s", ", ".join(names), type(exc).__name__)
+        failed.update(names)
         return None
 
 
@@ -392,19 +398,27 @@ def build_home(user, now: datetime | None = None) -> dict:
         .count()
     )
     core_review = review.due_summary(user, now)
+    failed: set[str] = set()
     # The last seven session days, today's included.
     week = [local_date - timedelta(days=n) for n in range(WINDOW_DAYS - 1, -1, -1)]
     # Every active day so far: the week, the path and the days read it.
-    history = _part("history", lambda: activity.day_counts(user, activity.BEGINNING, local_date))
+    history = _part(
+        failed,
+        ("path", "days"),
+        lambda: activity.day_counts(user, activity.BEGINNING, local_date),
+    )
     xp = activity.xp_by_day(user, week[0], local_date)
-    done = xp if history is None else history
-    week_days = [
-        {"date": day.isoformat(), "active": day in done, "xp": xp.get(day, 0)} for day in week
-    ]
     path = days = None
+    week_days = []  # none, rather than days called inactive, when the history was not read
     if history is not None:
-        path = _part("path", lambda: load_path(user, now, local_date, history))
-        days = _part("days", lambda: build_days(history, local_date, stats.longest_streak))
+        best = stats.longest_streak
+        week_days = [
+            {"date": day.isoformat(), "active": day in history, "xp": xp.get(day, 0)}
+            for day in week
+        ]
+        path = _part(failed, ("path",), lambda: load_path(user, now, local_date, history, best))
+        days = _part(failed, ("days",), lambda: build_days(history, local_date, best))
+    compass = _part(failed, ("compass",), lambda: load_compass(user, local_date))
 
     return {
         "date": local_date.isoformat(),
@@ -421,6 +435,7 @@ def build_home(user, now: datetime | None = None) -> dict:
         "readiness": build_readiness(user, now),
         "quick_ask": build_quick_ask(user, session),
         "path": path,
-        "compass": _part("compass", lambda: load_compass(user, local_date)),
+        "compass": compass,
         "days": days,
+        "failed": [part for part in PARTS if part in failed],
     }

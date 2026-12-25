@@ -275,21 +275,47 @@ describe("Progress: the overview moved from the dashboard", () => {
     expect(within(stats).queryByText("0")).toBeNull();
   });
 
+  // GET /gamification/trend/, the keys pinned by backend/apps/gamification/tests/test_trend_report.py.
+  const activity = (activity_type, total, count) => ({ activity_type, total, count });
+  const mistake = (user_answer, correct_answer) => ({ user_answer, correct_answer, mistake_type: "other" });
+
   it("recent activity comes from the week's trend", async () => {
     setup({
       trend: ok({
-        week: { total_xp: 35 },
+        week: { total_xp: 1235 },
         streak: 4,
-        top_activities: [{ activity_type: "srs_review", count: 6, total_xp: 72 }],
-        sample_mistakes: [{ created_at: new Date().toISOString(), user_text: "au le marche", correct_text: "au marche" }],
+        top_activities: [activity("srs_review", 1163, 6), activity("quiz_correct", 72, 1)],
+        sample_mistakes: [mistake("au le marché", "au marché")],
       }),
     });
     renderPage();
-    const box = await screen.findByTestId("progress-recent");
-    expect(within(box).getByText("6 this week")).toBeInTheDocument();
-    expect(within(box).getByText("+72 XP")).toBeInTheDocument();
-    expect(within(box).getByText(/au le marche/)).toBeInTheDocument();
-    expect(within(box).getByText("4-day streak")).toBeInTheDocument();
+    const box = within(await screen.findByTestId("progress-recent"));
+    const rows = box.getAllByRole("listitem");
+    expect(rows).toHaveLength(4);
+    expect(rows[0]).toHaveTextContent("6 this week");
+    expect(rows[0]).toHaveTextContent("+1,163 XP");
+    expect(rows[1]).toHaveTextContent("+72 XP");
+    expect(rows[2]).toHaveTextContent('Mistake: "au le marché"');
+    // The report has no dates for them.
+    expect(rows[2]).toHaveTextContent("recently");
+    expect(rows[2]).toHaveTextContent("→ au marché");
+    expect(rows[3]).toHaveTextContent("4-day streak");
+  });
+
+  it("a mistake without an answer, or without a correction, still says what it is", async () => {
+    setup({
+      trend: ok({
+        week: { total_xp: 0 },
+        streak: 0,
+        top_activities: [],
+        sample_mistakes: [mistake("", "au marché"), mistake("au le marché", "")],
+      }),
+    });
+    renderPage();
+    const rows = within(await screen.findByTestId("progress-recent")).getAllByRole("listitem");
+    expect(rows[0]).toHaveTextContent("Recent mistake");
+    expect(rows[0]).toHaveTextContent("→ au marché");
+    expect(rows[1]).toHaveTextContent("to review");
   });
 
   it("the overview keeps one column: no empty second column beside the week", async () => {

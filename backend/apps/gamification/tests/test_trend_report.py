@@ -139,6 +139,20 @@ def test_report_for_a_learner_with_data():
 
 
 @pytest.mark.django_db
+def test_report_has_the_keys_the_progress_page_reads():
+    """Recent activity and the week's XP: frontend/src/components/progress/RecentActivity.jsx
+    and pages/Progress.jsx. A key renamed here must be renamed there too."""
+    body = _get(_learner_with_data()).json()
+
+    assert {"week", "streak", "top_activities", "sample_mistakes"} <= set(body)
+    assert "total_xp" in body["week"]
+    for activity in body["top_activities"]:
+        assert set(activity) == {"activity_type", "total", "count"}
+    for mistake in body["sample_mistakes"]:
+        assert set(mistake) == {"user_answer", "correct_answer", "mistake_type"}
+
+
+@pytest.mark.django_db
 def test_report_for_a_learner_with_no_data():
     user = UserFactory(target_language="fr", timezone="UTC")
 

@@ -63,15 +63,16 @@ const HISTORY = [
   { id: 96, activity_type: "streak_bonus", xp_amount: 25, description: "Streak bonus", created_at: daysAgo(3) },
 ];
 
+// The keys the backend sends (weekly_report in apps/gamification/trend.py).
 const TREND = {
   week: { total_xp: 185 },
   streak: 5,
   top_activities: [
-    { activity_type: "srs_review", count: 6, total_xp: 72 },
-    { activity_type: "quiz_correct", count: 4, total_xp: 48 },
+    { activity_type: "srs_review", total: 72, count: 6 },
+    { activity_type: "quiz_correct", total: 48, count: 4 },
   ],
   sample_mistakes: [
-    { created_at: daysAgo(1), user_text: "je suis allé au le marché", correct_text: "je suis allé au marché" },
+    { user_answer: "je suis allé au le marché", correct_answer: "je suis allé au marché", mistake_type: "other" },
   ],
 };
 

@@ -560,6 +560,7 @@ The owner asked whether the app learns how a learner learns. It did not: fixed r
 - **Simulate the work before promising it.** The first notes in Settings came from SM-2 and said 30 cards a day for five new words. With the new model it is about 35, and it depends on both choices, so each list now follows the other.
 - **A chart must say something on the first day.** The words chart was drawn twice before it was built, with 240 words and with the five of the first day. A line over time would have stayed empty for weeks, so it is bars by group.
 - **Let what stands below wait, not move.** The chart arrives after the rest of the page and may not come at all, so no room can be kept for it. The panels below it are drawn once its answer is known, and that answer has a time limit.
+- **Made-up data must have the real shape.** "Recent activity" on the same page said "+0 XP" and hid the learner's mistakes: the page, its test and the kit agreed on field names the server does not send. A backend test now pins the names the page reads.
 
 ---
 

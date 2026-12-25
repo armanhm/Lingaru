@@ -271,7 +271,7 @@ async function main(asked) {
   mkdirSync(PICTURES, { recursive: true });
   for (const [file, bytes] of files) writeFileSync(join(PICTURES, file), bytes);
   writeFileSync(DATA_FILE, `${JSON.stringify(data, null, 2)}\n`);
-  console.log(`\n${files.size} pictures and ${DATA_FILE} are written.`);
+  console.log(`\n${files.size} pictures and ${DATA_FILE} are written. Now run npm run tokens.`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(2));

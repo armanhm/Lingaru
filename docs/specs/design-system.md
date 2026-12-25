@@ -71,7 +71,7 @@ To add one:
 3. **Its colours,** under `sky.scenes` in `tokens.json`; then `npm run tokens`.
 4. **Its id** in the first-paint script of `index.html` (with the value 2), and the script's new hash in `nginx/security-headers-spa.conf`.
 
-The tests check the rest and name what is missing.
+The tests check the rest and name what is missing. After painting a picture again, run `npm run tokens` too: its soft version is part of `tokens.css`.
 
 **The live phase.** The theme pins only the look. Besides `phase` (pinned by every theme but `sky`), the provider gives `livePhase`, the phase of the real clock and sky before the pin. Whatever follows the time of day reads `livePhase`: Today's greeting says "Good evening" at 23:00 under Day or Garden and "Good afternoon" at 13:00 under Night or Black.
 

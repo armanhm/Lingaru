@@ -601,6 +601,12 @@
 :root:not([data-page-focus="false"]) [data-scene-picture] {
   display: none;
 }
+/* Paper stays paper: an image would be printed, a background is not. */
+@media print {
+  [data-scene-picture] {
+    display: none;
+  }
+}
 /* The big picture over the soft one, once it has loaded. */
 @utility scene-appear {
   animation: scene-appear 0.3s ease-out;

@@ -182,6 +182,12 @@ describe("Surface: a page declares where it sits", () => {
     expect(rules[0]).toMatch(/^:root:not\(\[data-page-focus="false"\]\) \[data-scene-picture\] \{\s*display: none;\s*\}$/);
   });
 
+  // Browsers leave backgrounds off the paper, but print an image.
+  it("the big picture is not printed", () => {
+    const print = css.match(/@media print \{\s*\[data-scene-picture\] \{\s*display: none;\s*\}\s*\}/g);
+    expect(print).toHaveLength(1);
+  });
+
   it("signing in and registering, in focus outside the shell, show the big picture", () => {
     render(<Surface sky focus><p>sign in</p></Surface>);
     expect(document.documentElement).toHaveAttribute("data-page-focus", "false");

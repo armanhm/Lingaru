@@ -38,6 +38,7 @@ urlpatterns = [
         views.SessionUnpauseView.as_view(),
         name="session-unpause",
     ),
+    path("training/unblock/", views.TrainingUnblockView.as_view(), name="training-unblock"),
     path("sessions/history/", views.SessionHistoryView.as_view(), name="session-history"),
     path(
         "responses/<int:response_id>/grading/",

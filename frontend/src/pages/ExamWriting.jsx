@@ -20,8 +20,10 @@ import {
   useWritingResult,
   WritingPane,
   WritingReview,
+  WritingTask,
 } from "../components/exam";
 import { mmss } from "../components/exam/mmss";
+import { settleWithin } from "../components/exam/settleWithin";
 import { CheckIcon } from "../components/icons";
 import { cx } from "../components/ui/cx";
 
@@ -58,23 +60,6 @@ import { cx } from "../components/ui/cx";
  */
 
 const FLUSH_LIMIT_MS = 5000;
-
-// What a save resolves to (true: all saved), or false after `ms`: a save
-// that hangs never holds up the page.
-const settleWithin = (promise, ms) =>
-  new Promise((resolve) => {
-    const timer = setTimeout(() => resolve(false), ms);
-    promise.then(
-      (saved) => {
-        clearTimeout(timer);
-        resolve(saved);
-      },
-      () => {
-        clearTimeout(timer);
-        resolve(false);
-      },
-    );
-  });
 
 const SECTION = "EE";
 
@@ -144,9 +129,9 @@ export default function ExamWriting() {
 
   const applyBody = useCallback(
     (data) => {
-      // A test of another section (a typed address) is not found here.
-      const section = data?.completed ? data.result?.section : data?.section;
-      if (section !== SECTION) {
+      // A test of another section, or a training (a typed address), is not found here.
+      const test = data?.completed ? data.result : data;
+      if (test?.section !== SECTION || test.kind === "training") {
         setFailure("notFound");
         setPhase("error");
         return;
@@ -486,31 +471,12 @@ export default function ExamWriting() {
 
   const content = (
     <div className="grid gap-6 md:grid-cols-2">
-      <section
-        aria-labelledby={headingId}
-        className="min-w-0 border-exam-line max-md:border-b max-md:pb-6 md:border-r md:pr-6"
-      >
-        <h2 id={headingId} ref={headingRef} tabIndex={-1} className="text-h4 text-exam-ink focus:outline-hidden">
-          {t("examMode.writing.task", { n: task.task_number })}
-        </h2>
-        <p lang="fr" className="mt-3 whitespace-pre-line break-words text-body text-exam-ink">
-          {task.prompt_fr}
-        </p>
-        {task.documents?.length > 0 && (
-          <div className="mt-6 grid gap-4">
-            {task.documents.map((doc, i) => (
-              <article key={i} className="rounded-md border border-exam-line p-3">
-                <h3 lang="fr" className="text-small font-semibold text-exam-ink">
-                  {doc.title}
-                </h3>
-                <p lang="fr" className="mt-1 whitespace-pre-line break-words text-body text-exam-ink">
-                  {doc.text}
-                </p>
-              </article>
-            ))}
-          </div>
-        )}
-      </section>
+      <WritingTask
+        task={task}
+        headingId={headingId}
+        headingRef={headingRef}
+        className="border-exam-line max-md:border-b max-md:pb-6 md:border-r md:pr-6"
+      />
       <div ref={writingRef} className="min-w-0">
         <WritingPane
           key={task.id}

@@ -21,6 +21,7 @@ vi.mock("../../api/examPrep", async (importOriginal) => {
     pollExamGrading: vi.fn(),
     completeExamSession: vi.fn(),
     startExamSession: vi.fn(),
+    startExamTraining: vi.fn(),
   };
 });
 vi.mock("../../api/media", () => ({ generateTTS: vi.fn(), transcribeAudio: vi.fn() }));
@@ -50,6 +51,7 @@ import {
   completeExamSession,
   pollExamGrading,
   startExamSession,
+  startExamTraining,
   submitExamResponse,
 } from "../../api/examPrep";
 import { generateTTS, transcribeAudio } from "../../api/media";
@@ -654,5 +656,62 @@ describe("ExamExercise", () => {
     expect(placeholder).toBe(fr.examPrep.exercise.writePlaceholder);
     expect(placeholder).not.toMatch(/\bvous\b|\bvotre\b|Écrivez/i);
     expect(screen.getByRole("button", { name: fr.examPrep.exercise.submit })).toBeInTheDocument();
+  });
+
+  describe("in training", () => {
+    const TIP = { fr: "Cherche les noms de lieux.", en: "Look for place names." };
+    const asTraining = (session) => ({
+      ...session,
+      kind: "training",
+      exercises: session.exercises.map((ex) => ({
+        ...ex,
+        content: { ...ex.content, questions: ex.content.questions.map((q) => ({ ...q, tip: TIP })) },
+      })),
+    });
+
+    it("shows a tip with each question, in the interface's language", async () => {
+      seed(asTraining(CE_SESSION));
+      open();
+      expect(within(card(Q1.prompt)).getByText(/Look for place names/)).toBeInTheDocument();
+      await act(() => i18n.changeLanguage("fr"));
+      expect(within(card(Q1.prompt)).getByText(/Cherche les noms de lieux/)).toBeInTheDocument();
+    });
+
+    it("practice shows no tip, whatever the session holds", () => {
+      seed({ ...asTraining(CE_SESSION), kind: undefined });
+      open();
+      expect(screen.queryByText(/Look for place names/)).toBeNull();
+    });
+
+    it("the recording may be played again", async () => {
+      sessionStorage.clear();
+      seed(asTraining(CO_SESSION));
+      open("CO");
+      await userEvent.click(screen.getByRole("button", { name: X.listen }));
+      act(() => sounds[0].onended());
+      await userEvent.click(screen.getByRole("button", { name: "Listen again" }));
+      expect(sounds).toHaveLength(2);
+      expect(sounds[1].play).toHaveBeenCalledTimes(1);
+    });
+
+    it("ends without a level and says why; Again and the way back stay in training", async () => {
+      const user = userEvent.setup();
+      seed(asTraining(CE_SESSION));
+      completeExamSession.mockResolvedValue({ data: { percentage: 67, cefr_estimate: "", xp_earned: 15 } });
+      startExamTraining.mockResolvedValue({ data: asTraining(NEXT_SESSION) });
+      open();
+      await playThroughCE(user);
+      const end = await screen.findByRole("region", { name: en.exercise.end.title });
+      expect(within(end).getByText(en.examTraining.notCounted)).toBeInTheDocument();
+      expect(within(end).queryByText(/Estimated level/)).toBeNull();
+      expect(within(end).getByRole("link", { name: X.backToSection })).toHaveAttribute(
+        "href",
+        "/exam-prep/CE/training?level=B1",
+      );
+      await user.click(within(end).getByRole("button", { name: en.exercise.end.again }));
+      await screen.findByRole("region", { name: NEXT_SESSION.exercises[0].content.questions[0].prompt });
+      expect(startExamTraining).toHaveBeenCalledWith("CE", { level: "B1" });
+      expect(startExamSession).not.toHaveBeenCalled();
+    });
   });
 });

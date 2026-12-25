@@ -14,7 +14,7 @@ User = get_user_model()
 
 
 @pytest.mark.django_db
-def test_hub_is_three_queries(django_assert_num_queries):
+def test_hub_is_four_queries(django_assert_num_queries):
     user = User.objects.create_user(
         username="exam_reader", email="er@example.com", password="x", target_language="fr"
     )
@@ -45,7 +45,7 @@ def test_hub_is_three_queries(django_assert_num_queries):
     client = APIClient()
     client.force_authenticate(user)
 
-    with django_assert_num_queries(3):
+    with django_assert_num_queries(4):
         response = client.get("/api/exam-prep/hub/")
 
     assert response.status_code == 200
@@ -64,6 +64,7 @@ def test_hub_is_three_queries(django_assert_num_queries):
                 "exam_short_available": True,
                 "unfinished_exam": None,
                 "exam_mode": {"max_questions": 15, "seconds_per_question": 60},
+                "training_available": True,
             },
             {
                 "code": "CE",
@@ -81,6 +82,7 @@ def test_hub_is_three_queries(django_assert_num_queries):
                     "paused": False,
                 },
                 "exam_mode": {"max_questions": 15, "seconds_per_question": 90},
+                "training_available": True,
             },
             {
                 "code": "EE",
@@ -91,6 +93,9 @@ def test_hub_is_three_queries(django_assert_num_queries):
                 "estimated_cefr": "",
                 "exam_short_available": False,
                 "unfinished_exam": None,
+                "training_available": False,
+                "unfinished_training": None,
+                "last_training": None,
                 "exam_mode": {
                     "full_seconds": 3600,
                     "tasks": [

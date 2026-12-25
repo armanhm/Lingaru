@@ -1,5 +1,6 @@
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import { useId, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { insertPhrase } from "../training/insertPhrase";
 import { cx } from "../ui/cx";
 import { countWords, wordStatus } from "./wordCount";
 
@@ -17,8 +18,12 @@ const MAX_CHARS = 5000;
  * along it, and an accent goes in at the textarea's caret, which then has focus.
  * `label` names the textarea; `onChange` gets the new text. `readOnly` holds
  * the text as it is (no typing, no accents).
+ *
+ * `ref` (training only) gives `insert(phrase)`: the phrase goes in at the caret,
+ * or at the end of a text the learner has not been in yet, and the textarea has
+ * focus. It answers false, and changes nothing, when the text would be too long.
  */
-export function WritingPane({ value, onChange, wordMin, wordMax, label, saveState, readOnly = false }) {
+export function WritingPane({ value, onChange, wordMin, wordMax, label, saveState, readOnly = false, ref }) {
   const { t } = useTranslation();
   const countId = useId();
   const area = useRef(null);
@@ -32,6 +37,20 @@ export function WritingPane({ value, onChange, wordMin, wordMax, label, saveStat
     area.current.setSelectionRange(caret.current, caret.current);
     caret.current = null;
   }, [value]);
+
+  // Whether the learner has been in the text: until then its caret is nowhere.
+  const visited = useRef(false);
+  useImperativeHandle(ref, () => ({
+    insert: (phrase) => {
+      if (readOnly) return true;
+      const next = insertPhrase(value, visited.current ? area.current.selectionEnd : value.length, phrase);
+      if (next.text.length > MAX_CHARS) return false;
+      caret.current = next.caret;
+      onChange(next.text);
+      area.current.focus();
+      return true;
+    },
+  }));
 
   const insert = (char) => {
     const { selectionStart, selectionEnd } = area.current;
@@ -100,6 +119,9 @@ export function WritingPane({ value, onChange, wordMin, wordMax, label, saveStat
         ref={area}
         value={value}
         onChange={(event) => onChange(event.target.value)}
+        onFocus={() => {
+          visited.current = true;
+        }}
         aria-label={label}
         aria-describedby={countId}
         readOnly={readOnly}

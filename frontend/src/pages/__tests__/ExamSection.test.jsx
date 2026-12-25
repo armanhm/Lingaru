@@ -6,10 +6,11 @@ import i18n from "../../i18n";
 import en from "../../locales/en.json";
 import { shellRoute } from "../../test/routeTable";
 
-const api = vi.hoisted(() => ({ getExamExercises: vi.fn(), startExamSession: vi.fn() }));
+const api = vi.hoisted(() => ({ getExamExercises: vi.fn(), startExamSession: vi.fn(), startExamTraining: vi.fn() }));
 vi.mock("../../api/examPrep", () => ({
   getExamExercises: api.getExamExercises,
   startExamSession: api.startExamSession,
+  startExamTraining: api.startExamTraining,
 }));
 
 import ExamSection from "../ExamSection";
@@ -229,5 +230,24 @@ describe("ExamSection", () => {
     await userEvent.click(screen.getByRole("button", { name: en.common.retry }));
     expect(await screen.findByRole("list", { name: en.examPrep.section.exercises })).toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole("heading", { level: 1 })).toHaveFocus());
+  });
+
+  it("in training, says so and starts a training at the level", async () => {
+    api.startExamTraining.mockResolvedValue({ data: { ...SESSION, kind: "training" } });
+    render(
+      <MemoryRouter initialEntries={["/exam-prep/CE/training?level=B1"]}>
+        <Routes>
+          <Route path="/exam-prep/:section/training" element={<ExamSection training />} />
+          <Route path="/exam-prep/:section/:sessionId" element={<p>Exam exercise</p>} />
+        </Routes>
+        <Probe />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText(en.examTraining.questions.line)).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole("button", { name: "Start training (2 exercises)" }));
+    await waitFor(() => expect(probe()).toBe("/exam-prep/CE/41"));
+    expect(api.startExamTraining).toHaveBeenCalledWith("CE", { level: "B1" });
+    expect(api.startExamSession).not.toHaveBeenCalled();
+    expect(JSON.parse(sessionStorage.getItem("exam_session_41")).kind).toBe("training");
   });
 });

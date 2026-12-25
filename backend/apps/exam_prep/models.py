@@ -71,6 +71,8 @@ class ExamSession(models.Model):
         ("training", "Training"),
     ]
     EXAM_KINDS = ("exam_short", "exam_full")
+    # With help and without a timer: never an exam, so not among EXAM_KINDS.
+    TRAINING = "training"
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="exam_sessions"
@@ -118,6 +120,16 @@ class ExamSession(models.Model):
         return self.kind in self.EXAM_KINDS
 
     @property
+    def is_training(self) -> bool:
+        return self.kind == self.TRAINING
+
+    @property
+    def is_writing_test(self) -> bool:
+        """Writing on the bank's tasks, in exam mode or in training: its texts are
+        drafts until it is completed, then each task is marked."""
+        return self.section == "EE" and (self.is_exam or self.is_training)
+
+    @property
     def is_paused(self) -> bool:
         return self.paused_at is not None
 
@@ -125,9 +137,11 @@ class ExamSession(models.Model):
     def taken(cls) -> models.Q:
         """Sessions that count as a test taken: practice and mock as always, an
         exam only with at least one answer (one closed empty, abandoned or
-        closed by the cleanup, does not)."""
+        closed by the cleanup, does not). Training never does: it is done with help."""
         answered = models.Exists(ExamResponse.objects.filter(session=models.OuterRef("pk")))
-        return ~models.Q(kind__in=cls.EXAM_KINDS) | models.Q(answered)
+        return ~models.Q(kind=cls.TRAINING) & (
+            ~models.Q(kind__in=cls.EXAM_KINDS) | models.Q(answered)
+        )
 
     def __str__(self):
         return f"{self.user.username}, {self.section}/{self.cefr_level} ({self.mode})"

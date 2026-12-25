@@ -6,7 +6,7 @@ The TCF report adds these weights up (`apps/core/report/bands.py`).
 LEVEL_ORDER = ["A1", "A2", "B1", "B2", "C1", "C2"]
 
 # (kind, with timer) -> weight: the closer to the real exam, the heavier. Pauses
-# change nothing. Anything else (practice mode, a mock included) weighs PRACTICE_WEIGHT.
+# change nothing. Practice mode, a mock included, weighs PRACTICE_WEIGHT.
 EXAM_WEIGHTS = {
     ("exam_full", True): 3.0,
     ("exam_full", False): 2.0,
@@ -14,12 +14,18 @@ EXAM_WEIGHTS = {
     ("exam_short", False): 1.0,
 }
 PRACTICE_WEIGHT = 0.5
+# Training weighs nothing: with starters, phrases and ideas at hand, a mark does not say
+# what the learner can write alone. It is left out of the report altogether
+# (`ExamSession.taken`) and shows no level.
+TRAINING_WEIGHT = 0.0
 
 # The most a writing task taken on its own can show; task 3 has no ceiling.
 TASK_CEILINGS = {1: "B1", 2: "B2"}
 
 
 def attempt_weight(kind: str, timed: bool) -> float:
+    if kind == "training":
+        return TRAINING_WEIGHT
     return EXAM_WEIGHTS.get((kind, timed), PRACTICE_WEIGHT)
 
 

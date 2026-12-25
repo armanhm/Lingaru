@@ -21,7 +21,12 @@ from apps.exam_prep.exam_mode import (
 )
 from apps.exam_prep.levels import capped_level
 from apps.exam_prep.models import ExamExercise, ExamResponse, ExamSession
-from apps.exam_prep.scoring import XP_EXAM_MOCK_COMPLETE, XP_EXAM_PERFECT, score_to_cefr
+from apps.exam_prep.scoring import (
+    XP_EXAM_MOCK_COMPLETE,
+    XP_EXAM_PERFECT,
+    XP_EXAM_PRACTICE,
+    score_to_cefr,
+)
 from apps.exam_prep.writing_bank import TASK_RANGES
 
 logger = logging.getLogger(__name__)
@@ -290,7 +295,8 @@ def finalize_writing(session_id: int) -> bool:
     its own shows at most its ceiling, whatever the score. Progress and
     XP follow once, as for any exam. It marks no day for the streak: each saved
     draft did. A test with nothing written never comes here: `complete_writing`
-    scores it.
+    scores it. A training is marked the same way, but shows no level, leaves the
+    progress alone and earns a practice's XP.
     """
     with transaction.atomic():
         locked = ExamSession.objects.select_for_update().get(pk=session_id)
@@ -306,13 +312,25 @@ def finalize_writing(session_id: int) -> bool:
         pct = round(score * 100 / MAX_SCORE, 1)
         locked.score = score
         locked.max_score = MAX_SCORE
-        # A full test's level comes from its three tasks together: no ceiling.
-        alone = (rows[0].exercise.content or {}).get("task_number") if len(rows) == 1 else None
-        locked.cefr_level = capped_level(score_to_cefr(pct), alone)
-        locked.save(update_fields=["score", "max_score", "cefr_level"])
-        record_progress(locked, pct, locked.cefr_level)
-    award_exam_xp(locked, XP_EXAM_MOCK_COMPLETE + (XP_EXAM_PERFECT if score == MAX_SCORE else 0))
+        if locked.is_training:
+            locked.save(update_fields=["score", "max_score"])
+        else:
+            _show_level(locked, rows, pct)
+    if locked.is_training:
+        xp = XP_EXAM_PRACTICE
+    else:
+        xp = XP_EXAM_MOCK_COMPLETE + (XP_EXAM_PERFECT if score == MAX_SCORE else 0)
+    award_exam_xp(locked, xp)
     return True
+
+
+def _show_level(session: ExamSession, rows: list[ExamResponse], pct: float) -> None:
+    """Save an exam's score with the level it shows, and count it in the progress."""
+    # A full test's level comes from its three tasks together: no ceiling.
+    alone = (rows[0].exercise.content or {}).get("task_number") if len(rows) == 1 else None
+    session.cefr_level = capped_level(score_to_cefr(pct), alone)
+    session.save(update_fields=["score", "max_score", "cefr_level"])
+    record_progress(session, pct, session.cefr_level)
 
 
 def _unscored_but_graded(session: ExamSession, responses: dict[int, ExamResponse]) -> bool:

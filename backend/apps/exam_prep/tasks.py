@@ -113,8 +113,9 @@ def grade_response(self, response_id: int) -> dict:
     if task_id and self.request.id is not None and self.request.id != task_id:
         return SUPERSEDED
 
-    # A writing exam's task: its session is scored once its last task is graded.
-    exam_writing = response.session.is_exam and response.session.section == "EE"
+    # A task of the writing bank, in exam mode or in training: its session is scored
+    # once its last task is graded.
+    exam_writing = response.session.is_writing_test
 
     if response.grading_status == ExamResponse.GRADING_DONE:
         # A previous attempt already finished, return the existing grading.
@@ -230,6 +231,7 @@ def grade_response(self, response_id: int) -> dict:
         score=ratio,
         prompt=task_prompt,
         user_answer=response.user_answer,
+        helped=response.session.is_training,
     )
     return grading
 

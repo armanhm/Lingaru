@@ -67,12 +67,12 @@ const examSection = (code, label, exercise_count, sessions_completed, estimated_
 const examHub = () => ({
   sections: [
     examSection("CO", "Compréhension orale", 4, 1, "A2", 55, {
-      exam_short_available: true,
+      exam_short_available: true, training_available: true,
       unfinished_exam: EXAM_MODE_UNFINISHED(),
       exam_mode: EXAM_MODE_SIZE.CO,
     }),
-    examSection("CE", "Compréhension écrite", 6, 2, "B1", 72, { exam_short_available: true, exam_mode: EXAM_MODE_SIZE.CE }),
-    examSection("EE", "Expression écrite", 3, 0, "", 0, { exam_short_available: true, exam_mode: EXAM_MODE_SIZE.EE }),
+    examSection("CE", "Compréhension écrite", 6, 2, "B1", 72, { exam_short_available: true, training_available: true, exam_mode: EXAM_MODE_SIZE.CE }),
+    examSection("EE", "Expression écrite", 3, 0, "", 0, { exam_short_available: true, training_available: true, last_training: { session_id: 99 }, exam_mode: EXAM_MODE_SIZE.EE }),
     examSection("EO", "Expression orale", 3, 0, "", 0),
   ],
 });

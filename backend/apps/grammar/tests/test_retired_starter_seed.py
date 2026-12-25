@@ -85,7 +85,7 @@ REWORDED = {
     },
     "questions": {
         "_____ tu viens avec nous ?": "_____ tu viens avec nous ? (question neutre, réponse par oui ou non)",
-        "Trouve l'erreur : « Va il à Paris ? »": "Corrige la phrase : « Va il à Paris ? »",
+        "Trouve l'erreur : « Va il à Paris ? »": "Corrige l'inversion : « Va il à Paris ? »",
         "_____ -tu (vouloir) un café ?": "_____ -tu (vouloir, au présent) un café ?",
     },
     "definite-articles": {
@@ -96,7 +96,7 @@ REWORDED = {
     "partitive-articles": {
         "Elle achète _____ pommes.": "Elle achète _____ pommes. (article, quantité non précisée)",
         "Il y a _____ confiture sur la table.": "Il y a _____ confiture sur la table. (article partitif)",
-        "Nous n'avons pas _____ argent.": "Nous n'avons pas _____ argent. (article partitif)",
+        "Nous n'avons pas _____ argent.": "Nous n'avons pas _____ argent : nos poches sont vides.",
     },
 }
 # Same prompt, so same row, with a corrected answer, type or options.

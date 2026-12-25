@@ -3267,7 +3267,7 @@
             },
             {
               "type": "transform",
-              "prompt": "Corrige la phrase : « Va il à Paris ? »",
+              "prompt": "Corrige l'inversion : « Va il à Paris ? »",
               "correct_answer": "Va-t-il à Paris ?",
               "explanation": "« Va » finit par une voyelle : tu ajoutes un -t- et deux traits d'union, « Va-t-il à Paris ? »",
               "difficulty": 2
@@ -3558,7 +3558,7 @@
             },
             {
               "type": "fill_blank",
-              "prompt": "Nous n'avons pas _____ argent. (article partitif)",
+              "prompt": "Nous n'avons pas _____ argent : nos poches sont vides.",
               "correct_answer": "d'",
               "explanation": "Après une négation, l'article partitif devient « de ». Devant une voyelle, tu écris « d' » : « pas d'argent ».",
               "difficulty": 2

@@ -18,12 +18,15 @@ import { Button, Dialog, IconButton, Input } from "../ui";
  * room for its whole placeholder. The form keeps 4 px around the field and
  * the button, so the panel's scrolling body does not cut their focus rings. The full dictionary page stays at
  * /dictionary. Escape closes the panel and focus returns to the button
- * (Dialog does both).
+ * (Dialog does both). The shell passes `open` and `onOpenChange` when another
+ * button opens the same panel too (the row in the left menu).
  */
-export default function DictionarySearch() {
+export default function DictionarySearch({ open: given, onOpenChange }) {
   const { t } = useTranslation();
   const { user } = useAuth();
-  const [open, setOpen] = useState(false);
+  const [own, setOwn] = useState(false);
+  const open = given ?? own;
+  const setOpen = onOpenChange ?? setOwn;
   const titleRef = useRef(null);
   const lookup = useLookup(lookupWord);
   const learnsEnglish = (user?.target_language || "fr") === "en";

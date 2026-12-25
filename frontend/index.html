@@ -78,7 +78,8 @@
     <script>
       // First paint: the menu's place (lib/menuPosition.js) from the device's copy, for a
       // signed-in learner on a wide screen, so the menu does not move once the bundle runs.
-      // Keep the key and the breakpoint in step with lib/menuPosition.js; a test runs it.
+      // On the left, also whether the open panel takes its room beside the page.
+      // Keep the keys and the breakpoints in step with lib/menuPosition.js; a test runs it.
       (function () {
         try {
           var ls = localStorage;
@@ -86,6 +87,9 @@
           if (!ls.getItem("access_token") || (p !== "top" && p !== "left")) return;
           if (window.matchMedia && window.matchMedia("(min-width: 64rem)").matches) {
             document.documentElement.setAttribute("data-menu", p);
+            if (p === "left" && ls.getItem("menu-side") !== "closed" && window.matchMedia("(min-width: 80rem)").matches) {
+              document.documentElement.setAttribute("data-menu-side", "open");
+            }
           }
         } catch (e) {}
       })();

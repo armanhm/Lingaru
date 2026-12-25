@@ -306,9 +306,9 @@ describe("Layout shell", () => {
 
 // The learner's place for the menu (Settings): a screen at or above the lg
 // breakpoint (`wide`) shows it, a narrower one keeps the bar at the bottom.
-function onScreen(wide) {
+function onScreen(wide, beside = false) {
   window.matchMedia = vi.fn((query) => ({
-    matches: query === "(min-width: 64rem)" ? wide : false,
+    matches: { "(min-width: 64rem)": wide, "(min-width: 80rem)": beside }[query] ?? false,
     media: query,
     addEventListener() {},
     removeEventListener() {},
@@ -369,14 +369,23 @@ describe("Layout: where the menu sits", () => {
     expect(screen.getByRole("main").firstElementChild).toHaveClass("pt-(--header-clearance)", "pb-(--menu-clearance)");
   });
 
-  it("on the left on a wide screen: the rail, the page kept clear of it", () => {
-    onScreen(true);
+  it("on the left on a wide screen: the side menu, the page kept clear of it", () => {
+    onScreen(true, true);
     authValue.user.preferences = { menu_position: "left" };
     renderAt("/settings");
     expect(root).toHaveAttribute("data-menu", "left");
     expect(nav()).toHaveAttribute("data-position", "left");
     expect(screen.getByRole("main")).toHaveClass("pl-(--menu-clearance-left)");
     expect(document.querySelector("[data-scroll-fade]")).toBeNull();
+    // The wordmark and the language stand in the menu, once; the header keeps
+    // the search button, at the right.
+    const header = document.querySelector("header");
+    expect(within(header).queryByText("Lingaru")).toBeNull();
+    expect(within(header).queryByRole("img")).toBeNull();
+    expect(header).toHaveClass("justify-end");
+    expect(within(header).getByRole("button", { name: en.shell.searchDictionary })).toBeInTheDocument();
+    expect(within(nav()).getByRole("link", { name: "Lingaru" })).toHaveAttribute("href", "/");
+    expect(within(nav()).getByRole("img", { name: /English/ })).toHaveTextContent("EN");
   });
 
   it("below the breakpoint the bar stays at the bottom whatever is saved", () => {
@@ -415,7 +424,7 @@ describe("Layout: where the menu sits", () => {
     const cases = {
       bottom: ["skip", "wordmark", "search", "page", "menu"],
       top: ["skip", "wordmark", "menu", "search", "page"],
-      left: ["skip", "wordmark", "search", "menu", "page"],
+      left: ["skip", "menu", "search", "page"],
     };
     for (const [place, expected] of Object.entries(cases)) {
       authValue.user.preferences = { menu_position: place };
@@ -448,12 +457,16 @@ describe("Layout: where the menu sits", () => {
     expect(top).toMatch(/--menu-clearance:\s*env\(safe-area-inset-bottom\);/);
     expect(top).toMatch(/--header-clearance:\s*4\.25rem;/);
     expect(left).toMatch(/--menu-clearance:\s*env\(safe-area-inset-bottom\);/);
-    expect(left).toMatch(/--menu-clearance-left:\s*8\.25rem;/);
+    // The strip (0.875rem from the edge, 4.5rem wide) and a gap; the open
+    // panel (16.5rem) and a gap.
+    expect(left).toMatch(/--menu-clearance-left:\s*6\.25rem;/);
+    expect(ruleFor(':root[data-menu-side="open"]')).toMatch(/--menu-clearance-left:\s*18\.5rem;/);
     expect(focus).toMatch(/--menu-clearance:\s*env\(safe-area-inset-bottom\);/);
     expect(focus).toMatch(/--menu-clearance-left:\s*0px;/);
     // Same weight of selector, so the later rule wins: focus comes last.
     const at = (sel) => css.indexOf(`${sel} {`);
     expect(at(':root[data-chrome="focus"]')).toBeGreaterThan(at(':root[data-menu="top"]'));
-    expect(at(':root[data-chrome="focus"]')).toBeGreaterThan(at(':root[data-menu="left"]'));
+    expect(at(':root[data-menu-side="open"]')).toBeGreaterThan(at(':root[data-menu="left"]'));
+    expect(at(':root[data-chrome="focus"]')).toBeGreaterThan(at(':root[data-menu-side="open"]'));
   });
 });

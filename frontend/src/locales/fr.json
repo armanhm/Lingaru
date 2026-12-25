@@ -959,7 +959,7 @@
       "size": "{{size}} Mo pour l'instant.",
       "done": "C'est fait. Le fichier est dans tes téléchargements.",
       "limited": "Tu as déjà téléchargé tes données plusieurs fois. Réessaie dans une heure.",
-      "failed": "Ça n'a pas marché. Réessaie dans un instant."
+      "failed": "Ça n'a pas marché et aucun fichier n'a été enregistré. Réessaie dans un instant."
     },
     "deleteAccount": {
       "button": "Supprimer mon compte",
@@ -975,7 +975,7 @@
       },
       "staysTitle": "Ce qui reste",
       "stays": {
-        "audio": "L'audio des textes lus à voix haute. Il n'est pas lié à toi, et il part quand personne ne l'a écouté depuis un moment.",
+        "audio": "L'audio des textes lus à voix haute, et le texte lui-même. Ils ne sont pas liés à toi, et ils partent quand personne ne les a écoutés depuis un moment.",
         "backups": "Les sauvegardes de la base peuvent encore contenir tes données jusqu'à ce que de plus récentes les remplacent."
       },
       "copyFirst": "Tu veux une copie ? Télécharge-la maintenant : après, il sera trop tard.",
@@ -983,6 +983,7 @@
       "confirmTitle": "Tu confirmes ?",
       "confirmBody": "Ton compte sera supprimé et ta session fermée sur tous tes appareils.",
       "noUndo": "Il n'y a pas de retour en arrière. Nous ne pouvons pas rétablir ton compte.",
+      "noCopy": "Ton dernier téléchargement n'a pas marché : il n'a enregistré aucune copie. Tu peux revenir en arrière et réessayer.",
       "typeUsername": "Écris ton nom d'utilisateur pour confirmer : {{username}}",
       "confirmButton": "Supprimer pour de bon",
       "wrongPassword": "Ce n'est pas ton mot de passe actuel. Rien n'a été supprimé.",

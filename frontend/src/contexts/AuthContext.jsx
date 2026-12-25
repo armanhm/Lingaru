@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 import client from "../api/client";
 import { clearMenuAttribute } from "../lib/menuPosition";
+import { dropDeletedNote, leaveDeletedNote } from "../lib/deletedNote";
 import { forgetLearner } from "../lib/forgetLearner";
 import { forgetShown } from "../lib/lastShown";
 import { dropDrafts } from "../lib/sessionDrafts";
@@ -53,6 +54,8 @@ const SESSION_OWNER = "lingaru:session-owner";
 // learner's exam in progress across the change, at the cost of one window
 // where another learner on the same tab could inherit it.
 function claimSessionStorage(me) {
+  // Someone is signed in: a deletion on this tab before is no longer news.
+  dropDeletedNote();
   if (me?.id == null) return;
   try {
     const owner = sessionStorage.getItem(SESSION_OWNER);
@@ -197,11 +200,13 @@ export function AuthProvider({ children }) {
   };
 
   // After the server has deleted the account: signs out and leaves nothing of
-  // the learner on this device.
+  // the learner on this device. The note is for a sign-in page that is loaded
+  // anew; logout() empties the storage, so it comes after.
   const accountDeleted = () => {
     if (user) forgetLearner(user);
     setDeleted(true);
     logout();
+    leaveDeletedNote();
   };
 
   const refreshUser = () =>

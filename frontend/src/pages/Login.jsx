@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../contexts/AuthContext";
+import { dropDeletedNote, hasDeletedNote } from "../lib/deletedNote";
 import { returnPath } from "../lib/returnPath";
 import { AuthPanel, AuthLink } from "../components/auth/AuthPanel";
 import { AUTH_ERROR_ID, NOTICE_ID } from "../components/auth/authIds";
@@ -15,7 +16,14 @@ export default function Login() {
   const [error, setError] = useState("");
   const [failures, setFailures] = useState(0); // bumps on every failed submit
   const [loading, setLoading] = useState(false);
-  const { login, deleted } = useAuth();
+  const { login, deleted: deletedNow } = useAuth();
+  // Said once from the note. While the app itself still knows, the note stays: a
+  // full page load may be on its way (api/client.js), and the next page needs it.
+  const [noted] = useState(hasDeletedNote);
+  const deleted = deletedNow || noted;
+  useEffect(() => {
+    if (!deletedNow) dropDeletedNote();
+  }, [deletedNow]);
   const navigate = useNavigate();
   const location = useLocation();
 

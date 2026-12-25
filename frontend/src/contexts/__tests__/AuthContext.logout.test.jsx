@@ -60,7 +60,8 @@ describe("AuthContext logout", () => {
     expect(screen.getByText("signed out")).toBeInTheDocument();
     expect(screen.getByText("account deleted")).toBeInTheDocument();
     expect(Object.keys(localStorage)).toEqual(["theme"]);
-    expect(sessionStorage.length).toBe(0);
+    // The note for the sign-in page, which says nothing of the learner.
+    expect(Object.entries(sessionStorage)).toEqual([["lingaru:account-deleted", "1"]]);
   });
 
   it("drops the texts not yet sent, which live in memory only", async () => {

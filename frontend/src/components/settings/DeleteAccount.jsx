@@ -35,8 +35,6 @@ export function DeleteAccount({ download }) {
   const field = useRef(null);
   const next = useRef(null);
   const cameBack = useRef(false);
-  // A try whose answer never came may have worked.
-  const unsure = useRef(false);
 
   // The button that was pressed is gone after each step: the focus goes to
   // what comes next, never back to the page.
@@ -52,6 +50,7 @@ export function DeleteAccount({ download }) {
 
   const withPassword = user?.has_password !== false;
   const downloading = download.state === "running";
+  const noCopy = download.state === "failed" || download.state === "limited";
 
   const close = () => {
     if (busy) return;
@@ -79,13 +78,13 @@ export function DeleteAccount({ download }) {
     try {
       await deleteMyAccount(withPassword ? { password: typed } : { username: typed });
     } catch (err) {
-      const status = err?.response?.status;
-      if (status === 401 && unsure.current) {
-        // The try before did work: nobody has this session any more.
+      const { status, data } = err?.response ?? {};
+      if (status === 401 && data?.code === "user_not_found") {
+        // Already gone: a try before did work and its answer was lost. Any other
+        // 401 is about the session only, and says nothing of the account.
         accountDeleted();
         return;
       }
-      unsure.current ||= !status || status >= 500;
       setError(refusal(err));
       setBusy(false);
       field.current?.focus();
@@ -129,6 +128,7 @@ export function DeleteAccount({ download }) {
               <WarningIcon mono size={18} className="mt-px shrink-0" />
               {t("settings.deleteAccount.noUndo")}
             </p>
+            {noCopy && <p className="m-0 text-small text-fg">{t("settings.deleteAccount.noCopy")}</p>}
             <Field
               label={withPassword ? t("settings.security.currentPassword") : t("settings.deleteAccount.typeUsername", { username: user?.username })}
               error={error}

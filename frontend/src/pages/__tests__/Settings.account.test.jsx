@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { zipBlob } from "../../test/wholeZip";
 import en from "../../locales/en.json";
 import fr from "../../locales/fr.json";
 
@@ -73,8 +74,8 @@ describe("Settings: your data", () => {
     await user.click(button); // a second press while it runs
     expect(get.mock.calls.filter(([u]) => u === "/users/me/export/")).toHaveLength(1);
 
-    await act(async () => finish({ data: "zip", headers: { "content-disposition": 'attachment; filename="lingaru-2026-12-25.zip"' } }));
-    expect(within(group).getByRole("status")).toHaveTextContent(DATA.done);
+    await act(async () => finish({ data: zipBlob(), headers: { "content-disposition": 'attachment; filename="lingaru-2026-12-25.zip"' } }));
+    await waitFor(() => expect(within(group).getByRole("status")).toHaveTextContent(DATA.done));
     expect(saved).toEqual([["blob:made", "lingaru-2026-12-25.zip"]]);
   });
 
@@ -86,6 +87,21 @@ describe("Settings: your data", () => {
     await user.click(within(group).getByRole("button", { name: DATA.button }));
     await waitFor(() => expect(within(group).getByRole("status")).toHaveTextContent(text));
     expect(saved).toEqual([]);
+  });
+
+  it("a ZIP that arrives cut off is not saved, and the next try can work", async () => {
+    get.mockResolvedValueOnce({ data: zipBlob(1), headers: {} }).mockResolvedValueOnce({ data: zipBlob(), headers: {} });
+    const user = userEvent.setup();
+    renderSecurity();
+    const group = screen.getByRole("region", { name: DATA.title });
+    const button = within(group).getByRole("button", { name: DATA.button });
+    await user.click(button);
+    await waitFor(() => expect(within(group).getByRole("status")).toHaveTextContent(DATA.failed));
+    expect(DATA.failed).toMatch(/no file was saved.*Try again/);
+    expect(saved).toEqual([]);
+    await user.click(button);
+    await waitFor(() => expect(within(group).getByRole("status")).toHaveTextContent(DATA.done));
+    expect(saved).toEqual([["blob:made", "lingaru.zip"]]);
   });
 });
 
@@ -102,6 +118,41 @@ describe("Settings: delete my account", () => {
     expect(within(dialog).getByRole("group", { name: D.title })).toHaveFocus();
     expect(within(dialog).queryByLabelText(en.settings.security.currentPassword)).toBeNull();
     expect(post).not.toHaveBeenCalled();
+  });
+
+  it.each([["cut off", () => Promise.resolve({ data: zipBlob(1), headers: {} })], ["refused", () => Promise.reject({ response: { status: 429 } })]])(
+    "after a download that was %s, the last step says that no copy was saved",
+    async (_, answer) => {
+      get.mockImplementation(answer);
+      const user = userEvent.setup();
+      renderSecurity();
+      const dialog = await openDialog(user);
+      await user.click(within(dialog).getByRole("button", { name: DATA.button }));
+      await waitFor(() => expect(within(dialog).getByRole("status")).toHaveTextContent(/./));
+      await waitFor(() => expect(screen.getByRole("button", { name: D.next })).toBeEnabled());
+      expect(within(dialog).queryByText(DATA.done)).toBeNull();
+      await user.click(screen.getByRole("button", { name: D.next }));
+      expect(await screen.findByText(D.noCopy)).toBeInTheDocument();
+    },
+  );
+
+  it("after a download that worked, or none, the last step does not mention it", async () => {
+    get.mockResolvedValue({ data: zipBlob(), headers: {} });
+    const user = userEvent.setup();
+    renderSecurity();
+    const dialog = await openDialog(user);
+    await user.click(screen.getByRole("button", { name: D.next }));
+    expect(screen.queryByText(D.noCopy)).toBeNull();
+    await user.click(screen.getByRole("button", { name: en.common.back }));
+    await user.click(within(dialog).getByRole("button", { name: DATA.button }));
+    await within(dialog).findByText(DATA.done);
+    await user.click(screen.getByRole("button", { name: D.next }));
+    expect(screen.queryByText(D.noCopy)).toBeNull();
+  });
+
+  it("says that the text that was read aloud stays with its audio", () => {
+    expect(en.settings.deleteAccount.stays.audio).toMatch(/audio.*text/i);
+    expect(fr.settings.deleteAccount.stays.audio).toMatch(/audio.*texte lui-même/i);
   });
 
   it("cancel closes it, deletes nothing and gives the focus back", async () => {
@@ -163,7 +214,7 @@ describe("Settings: delete my account", () => {
   });
 
   it("when the answer was lost, the next try finds the account gone and says so", async () => {
-    post.mockRejectedValueOnce(new Error("network")).mockRejectedValueOnce({ response: { status: 401 } });
+    post.mockRejectedValueOnce(new Error("network")).mockRejectedValueOnce({ response: { status: 401, data: { code: "user_not_found" } } });
     const user = userEvent.setup();
     renderSecurity();
     await toConfirm(user);
@@ -172,6 +223,19 @@ describe("Settings: delete my account", () => {
     expect(accountDeleted).not.toHaveBeenCalled();
     await user.keyboard("{Enter}");
     await waitFor(() => expect(accountDeleted).toHaveBeenCalledTimes(1));
+  });
+
+  it("a session that ran out is not taken for a deletion", async () => {
+    post.mockRejectedValueOnce(new Error("network")).mockRejectedValueOnce({ response: { status: 401, data: { code: "token_not_valid" } } });
+    const user = userEvent.setup();
+    renderSecurity();
+    await toConfirm(user);
+    await user.type(password(), "x{Enter}");
+    await screen.findByText(D.failed);
+    await user.keyboard("{Enter}");
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText(D.failed)).toBeInTheDocument();
+    expect(accountDeleted).not.toHaveBeenCalled();
   });
 
   it("cannot be closed or sent twice while it runs", async () => {

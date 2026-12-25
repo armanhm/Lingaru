@@ -959,7 +959,7 @@
       "size": "{{size}} MB so far.",
       "done": "Done. The file is in your downloads.",
       "limited": "You have downloaded your data several times already. Try again in an hour.",
-      "failed": "That did not work. Try again in a moment."
+      "failed": "That did not work and no file was saved. Try again in a moment."
     },
     "deleteAccount": {
       "button": "Delete my account",
@@ -975,7 +975,7 @@
       },
       "staysTitle": "What stays",
       "stays": {
-        "audio": "Audio of texts that were read aloud. It is not linked to you, and goes when nobody has played it for a while.",
+        "audio": "Audio of texts that were read aloud, and the text itself. Neither is linked to you, and both go when nobody has played them for a while.",
         "backups": "Backups of the database can still hold your data until newer ones replace them."
       },
       "copyFirst": "Do you want a copy? Download it now: afterwards it is too late.",
@@ -983,6 +983,7 @@
       "confirmTitle": "Are you sure?",
       "confirmBody": "This deletes your account and signs you out on every device.",
       "noUndo": "There is no way back. We cannot restore your account.",
+      "noCopy": "Your last download did not work: it saved no copy. You can go back and try again.",
       "typeUsername": "Type your user name to confirm: {{username}}",
       "confirmButton": "Delete for good",
       "wrongPassword": "That is not your current password. Nothing was deleted.",

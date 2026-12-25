@@ -60,7 +60,7 @@ export function AnswerButtons({ options, label, keysHint, disabled = false, busy
             className={cx(
               "glass min-h-12 min-w-20 cursor-pointer rounded-full px-4 text-body font-semibold sm:min-w-24 sm:px-7",
               TONES[tone] ?? TONES.neutral,
-              "transition-[background-color,transform] duration-150 ease-out hover:bg-(--sheet-fill) active:scale-95",
+              "transition-[background-color,transform] duration-150 ease-out hover:bg-(--control-hover) active:scale-95",
               "motion-reduce:transition-none motion-reduce:active:scale-100",
               "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent",
               "disabled:cursor-default disabled:opacity-60 aria-disabled:cursor-default aria-disabled:opacity-60",

@@ -5,9 +5,14 @@ import { cx } from "../ui";
 
 // A theme's sky with a panel on it: a line of text and one in the accent. The
 // living sky is four hours of its day side by side, with no room for a panel.
+// It is a picture of colours, so it keeps them when the system forces its own.
 function Preview({ skies }) {
   return (
-    <span aria-hidden="true" data-theme-preview="" className="flex h-16 overflow-hidden rounded-lg">
+    <span
+      aria-hidden="true"
+      data-theme-preview=""
+      className="flex h-16 overflow-hidden rounded-lg forced-color-adjust-none"
+    >
       {skies.map(({ field, glow, ground, panel, ink, accent }) => (
         <span
           key={field}

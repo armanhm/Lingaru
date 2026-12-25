@@ -617,11 +617,18 @@
   border-radius: 9999px;
 }
 
-/* The chosen item of a list on glass (the Settings sections, the chats): the
-   sheet's fill. The dark themes (tokens.json) give it a lighter one, because
-   their sheet and their glass are the same colour. */
+/* Two fills on glass. --item-chosen: the chosen item of a list (the Settings
+   sections, the chats) and the chosen tile of a quiz. --control-hover: a button
+   or a tile under the pointer. Both are the sheet's fill, which stands out from
+   the glass by day. At night the sheet and the glass are nearly one colour, so
+   the chosen item takes a light tint; the dark themes (tokens.json) bring a
+   lighter fill of their own for both. */
 :root {
   --item-chosen: var(--sheet-fill);
+  --control-hover: var(--sheet-fill);
+}
+.dark {
+  --item-chosen: rgba(200, 212, 255, 0.12);
 }
 
 /* The drawings of the first page (components/today/dashboard). One blue, on the

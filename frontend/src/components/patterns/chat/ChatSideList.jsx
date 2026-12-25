@@ -26,8 +26,9 @@ export function ChatSideList({ label, items, onSelect, onNew, newLabel, emptyLab
               aria-current={item.active ? "true" : undefined}
               className={cx(
                 "block min-h-11 w-full truncate rounded-xl px-3 py-2.5 text-left text-small text-fg",
-                "transition-colors duration-150 ease-out motion-reduce:transition-none hover:bg-(--sheet-fill)",
-                item.active && "bg-(--item-chosen) font-semibold",
+                "transition-colors duration-150 ease-out motion-reduce:transition-none",
+                // One or the other: a hover fill would take the chosen one's place.
+                item.active ? "bg-(--item-chosen) font-semibold" : "hover:bg-(--control-hover)",
                 GLASS_FOCUS,
               )}
             >
@@ -42,7 +43,7 @@ export function ChatSideList({ label, items, onSelect, onNew, newLabel, emptyLab
           onClick={onNew}
           className={cx(
             "mt-1 flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-left text-small font-semibold text-accent",
-            "transition-colors duration-150 ease-out motion-reduce:transition-none hover:bg-(--sheet-fill)",
+            "transition-colors duration-150 ease-out motion-reduce:transition-none hover:bg-(--control-hover)",
             GLASS_FOCUS,
           )}
         >

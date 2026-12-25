@@ -40,7 +40,7 @@ const TILE = cx(
 );
 const BUTTON_TILE = cx(
   TILE,
-  "cursor-pointer hover:bg-(--sheet-fill) aria-disabled:cursor-default aria-disabled:opacity-40",
+  "cursor-pointer hover:bg-(--control-hover) aria-disabled:cursor-default aria-disabled:opacity-40",
   GLASS_FOCUS,
 );
 // The answer slots and the tiles: the same lines (one when the word fits,

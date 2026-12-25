@@ -568,7 +568,7 @@ The app had one light look and one dark blue one. The owner asked for more: dark
 
 - **Ten themes in Settings, Appearance,** each with a small drawing of its colours. Follow the sky is still the start. Light: Day, Afternoon, Garden, Lilac, Mist. Dark: Night, Charcoal, Black, Forest.
 - **The new ones keep one colour,** whatever the hour and the weather. Day and Night still show the weather, and the greeting still knows what time it is.
-- **A theme fades into the next one** in three seconds, and a reload starts in the right colour.
+- **A theme fades into the next one** quickly, and a reload starts in the right colour.
 
 | | |
 |---|---|
@@ -584,7 +584,8 @@ The app had one light look and one dark blue one. The owner asked for more: dark
 **Lessons learned**
 
 - **"Dark" had meant "dark blue".** The mockups changed four colours. In the app the blue was also in the solid cards used without blur, the newsprint, the lines, the older components and the inside of the marks on the path. A dark theme now names all of them, and a test fails if one is missing.
-- **A gate on text does not see everything.** In Black the glass and the sheet have the same colour, so the chosen chat in the list passed every check and could not be seen. The pictures showed it.
+- **A gate on text does not see everything.** In Black the glass and the sheet have the same colour, so the chosen chat in the list passed every check and could not be seen. The pictures showed it. The gate now also asks whether a chosen or hovered piece can be told from what is around it.
+- **A slow fade suits the sky, not a choice.** Three seconds is pleasant when the evening comes. From Garden to Forest the text was light at once and the sky was not dark yet, so nothing on it could be read. A choice now takes 300 ms.
 - **The first frame is drawn before the app.** A reload showed cream paper for a moment before any sky, in Day as well. The page now has the colour of its sky from the start.
 
 ---

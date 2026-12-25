@@ -375,7 +375,7 @@ describe("Settings pattern details", () => {
   it("a stepper button at its limit keeps its glass fill on hover", () => {
     render(<Stepper label="Rounds" value={20} min={1} max={20} onChange={() => {}} />);
     const more = screen.getByRole("button", { name: "More: Rounds" });
-    expect(more).toHaveClass("glass-control", "not-aria-disabled:hover:bg-(--sheet-fill)");
+    expect(more).toHaveClass("glass-control", "not-aria-disabled:hover:bg-(--control-hover)");
     expect(more.className).not.toMatch(/aria-disabled:hover:bg-transparent/);
   });
 

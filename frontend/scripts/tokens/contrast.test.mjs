@@ -320,19 +320,68 @@ test('the open marks of the path are readable in every look', () => {
   assert.deepEqual(failures, []);
 });
 
-// The chosen item of a list on glass (--item-chosen): the sheet's fill in the
-// living sky. A dark theme's sheet has the colour of its glass, so it brings a
-// white tint of its own: text passes on it, and it can be told from the glass.
-test('the chosen item of a list is readable and visible in the dark themes', () => {
+// The fills that are not in the tokens for every look: index.css has the one of
+// the light looks (the sheet's) and the night's; a dark theme brings its own.
+const css = readFileSync(new URL('../../src/index.css', import.meta.url), 'utf8');
+const [, nightChosen] = css.match(/\n\.dark \{\n {2}--item-chosen: ([^;]+);/) ?? [];
+const rgba = (value) => {
+  const [, r, g, b, alpha] = value.match(/^rgba\((\d+), (\d+), (\d+), ([\d.]+)\)$/);
+  return { hex: `#${[r, g, b].map((v) => Number(v).toString(16).padStart(2, '0')).join('')}`, alpha: Number(alpha) };
+};
+// What lies under a piece on a sky: a panel's glass, a button on the bare sky
+// and a button on a panel (glass-control is 65 % of the glass).
+const under = ({ hex, look: { glass } }) => {
+  const panel = composite(glass.fill, glass.alpha, hex);
+  const control = (bg) => composite(glass.fill, glass.alpha * 0.65, bg);
+  return { panel, control: control(hex), tile: control(panel) };
+};
+const darkSkies = () => skyBackgrounds().filter((sky) => sky.look.mode === 'dark');
+
+// The chosen item of a list on glass and the chosen tile of a quiz
+// (--item-chosen): the sheet's fill in the light looks. In the dark ones the
+// sheet has nearly the colour of the glass, so each has a light tint: text and
+// the accent pass on it, and it can be told from the glass and from the tiles
+// beside it.
+test('a chosen item is readable and visible in every dark look', () => {
   const failures = [];
-  const own = skyBackgrounds().filter((sky) => sky.look.extras['item-chosen']);
+  assert.equal(css.match(/\n:root \{\n {2}--item-chosen: ([^;]+);/)?.[1], 'var(--sheet-fill)');
+  assert.ok(nightChosen, 'the night has a tint of its own');
+  assert.equal(darkSkies().filter((sky) => sky.look.extras['item-chosen']).length, 9);
+  for (const sky of darkSkies()) {
+    const { hex, alpha } = rgba(sky.look.extras['item-chosen'] ?? nightChosen);
+    const { panel, tile } = under(sky);
+    const item = composite(hex, alpha, panel);
+    for (const role of ['fg', 'accent']) {
+      if (contrastRatio(sky.look.semantic[role], item) < AA) failures.push(`${sky.label} ${role}`);
+    }
+    if (contrastRatio(item, panel) < 1.15) failures.push(`${sky.label} item on glass`);
+    if (contrastRatio(item, tile) < 1.15) failures.push(`${sky.label} item beside a tile`);
+  }
+  assert.deepEqual(failures, []);
+});
+
+// A button under the pointer (--control-hover): the sheet's fill, gated above
+// as a sheet. A dark theme's sheet has the colour of its glass, so it brings a
+// lighter fill, nearly opaque because some buttons lie on the bare sky. Every
+// text a surface may carry passes on it, and it can be told from the button.
+test('a hovered button is readable and visible in the dark themes', () => {
+  const failures = [];
+  assert.match(css, /\n:root \{[^}]*\n {2}--control-hover: var\(--sheet-fill\);/);
+  const own = skyBackgrounds().filter((sky) => sky.look.extras['control-hover']);
   assert.equal(own.length, 9);
-  for (const { label, hex, look } of own) {
-    const alpha = Number(look.extras['item-chosen'].match(/^rgba\(255, 255, 255, ([\d.]+)\)$/)[1]);
-    const glass = composite(look.glass.fill, look.glass.alpha, hex);
-    const item = composite('#FFFFFF', alpha, glass);
-    if (contrastRatio(look.semantic.fg, item) < AA) failures.push(`${label} text`);
-    if (contrastRatio(item, glass) < 1.15) failures.push(`${label} item on glass`);
+  for (const sky of own) {
+    const { hex, alpha } = rgba(sky.look.extras['control-hover']);
+    const { panel, control, tile } = under(sky);
+    for (const [where, bg] of [['panel', panel], ['control', control], ['tile', tile]]) {
+      // A panel as a whole, the bare button, the button on a panel.
+      const hover = composite(hex, alpha, where === 'control' ? sky.hex : panel);
+      for (const { fg, min } of onSurface) {
+        const ratio = contrastRatio(sky.look.semantic[fg], hover);
+        if (ratio < min) failures.push(`${sky.label} ${fg} on ${where}: ${ratio.toFixed(2)} < ${min}`);
+      }
+      const seen = contrastRatio(hover, bg);
+      if (seen < 1.1) failures.push(`${sky.label} ${where}: ${seen.toFixed(2)}`);
+    }
   }
   assert.deepEqual(failures, []);
 });

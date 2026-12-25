@@ -580,6 +580,7 @@
   --newsprint: #202124;
   --newsprint-line: #3C3E43;
   --item-chosen: rgba(255, 255, 255, 0.1);
+  --control-hover: rgba(54, 56, 61, 0.95);
   --draw-open: #1A1B1E;
 }
 
@@ -605,6 +606,7 @@
   --newsprint: #151618;
   --newsprint-line: #33353A;
   --item-chosen: rgba(255, 255, 255, 0.1);
+  --control-hover: rgba(44, 46, 51, 0.95);
   --draw-open: #0E0F11;
 }
 
@@ -630,6 +632,7 @@
   --newsprint: #16281F;
   --newsprint-line: #364E42;
   --item-chosen: rgba(255, 255, 255, 0.1);
+  --control-hover: rgba(38, 61, 51, 0.95);
   --draw-open: #10241D;
 }
 

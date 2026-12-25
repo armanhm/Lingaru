@@ -218,8 +218,9 @@ export default function Layout() {
             className="pointer-events-none fixed inset-x-0 bottom-0 z-20 h-14 bg-linear-to-b from-transparent to-(--sky-ground)/85"
           />
           {/* The shell's lower edge, where the bar hangs: `relative` alone, with no
-             z-index, so the bar's limit can blend with the page (BarGlass). */}
-          <div className="relative">
+             z-index, so the bar's limit can blend with the page (BarGlass). With very
+             large text the bar is wider than a phone: clipped, or the page would move. */}
+          <div className="relative overflow-x-clip">
             <GlassMenu position="bottom" />
           </div>
         </>

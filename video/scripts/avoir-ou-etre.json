@@ -1,0 +1,63 @@
+{
+  "slug": "avoir-ou-etre",
+  "title": "« Avoir » ou « être » ?",
+  "level": "A2",
+  "lesson": "passe-compose-etre",
+  "ideas": [
+    { "id": "avoir", "label": "avoir", "sign": "act" },
+    { "id": "etre", "label": "être", "sign": "move" }
+  ],
+  "scenes": [
+    {
+      "type": "hook",
+      "lines": ["J'ai mangé, et je suis parti.", "Pourquoi ?"],
+      "options": ["J'[ai|avoir] mangé", "Je [suis|etre] parti"]
+    },
+    {
+      "type": "rule",
+      "idea": "avoir",
+      "lines": ["La plupart des verbes prennent avoir.", "Souvent, tu agis sur quelque chose."]
+    },
+    {
+      "type": "example",
+      "idea": "avoir",
+      "lines": ["Paul a fermé la porte."],
+      "show": "Paul [a fermé] la porte.",
+      "translation": "Paul closed the door."
+    },
+    {
+      "type": "rule",
+      "idea": "etre",
+      "lines": [
+        "Quelques verbes prennent être, comme aller ou naître, et tous les verbes avec se.",
+        "Souvent, le sujet se déplace ou change."
+      ]
+    },
+    {
+      "type": "example",
+      "idea": "etre",
+      "lines": ["Claire est partie."],
+      "show": "Claire [est partie].",
+      "translation": "Claire left."
+    },
+    {
+      "type": "both",
+      "lines": ["Claire est sortie.", "Claire a sorti le chien.", "Avec un objet direct, c'est avoir."],
+      "show": "Claire [est sortie|etre]. Claire [a sorti|avoir] le chien.",
+      "note": "Avec un objet direct, c'est avoir."
+    },
+    {
+      "type": "question",
+      "lines": ["À toi. Elle est tombée, ou elle a tombé ?"],
+      "options": ["Elle est tombée", "Elle a tombé"],
+      "answer": 0,
+      "answerIdea": "etre",
+      "think": 3,
+      "answerLines": ["Elle est tombée : tomber prend être.", "Et le participe s'accorde : tombée."]
+    },
+    {
+      "type": "outro",
+      "lines": ["Retrouve la leçon et les exercices sur Lingaru."]
+    }
+  ]
+}

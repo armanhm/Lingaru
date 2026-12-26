@@ -52,7 +52,10 @@ TCF reading, listening and writing, with the timer of the real test or without i
 ### A tutor, and much more
 
 <div align="center">
-<img src="docs/evolution/2026-12/assistant-day.png" width="640" alt="A conversation with the assistant, with a correction beside it">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/chat-night.png">
+  <img src="docs/readme/chat-day.png" width="760" alt="A conversation with the assistant, with a correction under the learner's message">
+</picture>
 </div>
 
 - **Ask anything,** by text, voice or picture. Specialised tutors help with one skill at a time.
@@ -67,7 +70,7 @@ Nine fixed looks and a living sky, glass panels, and a menu at the bottom, at th
 
 | | |
 |---|---|
-| ![The Garden theme](docs/evolution/2026-12/theme-garden.png) | ![The Forest theme](docs/evolution/2026-12/theme-forest.png) |
+| ![The Garden theme](docs/readme/theme-garden.png) | ![The Forest theme](docs/readme/theme-forest.png) |
 
 ### Your data is yours
 

@@ -5,6 +5,7 @@ returns was wrapped again as if it were raw PCM, so its header and its C2PA
 chunk played as a click and about 160 ms of noise. The samples of the word
 are all there: the file is rewritten in place with those samples only (and
 a short fade at each edge). The row, its cache key and its URL stay.
+Clips stored as MP3 (compress_tts_clips) never have the noise.
 
 manage.py repair_tts_clips          # dry run: counts only, nothing written
 manage.py repair_tts_clips --apply  # rewrite the affected files

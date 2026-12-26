@@ -138,7 +138,7 @@ See [Mini-Games](Mini-Games.md) for the client side.
 
 | Model | Purpose | Key fields |
 |-------|---------|------------|
-| `UserStats` | Per-user totals (1:1 with user) | `total_xp`, `level`, `current_streak`, `longest_streak`, `streak_freeze_available`, `last_active_date` |
+| `UserStats` | Per-user totals (1:1 with user) | `total_xp`, `level`, `current_streak`, `longest_streak`, `last_active_date` |
 | `XPTransaction` | XP ledger | `user` FK, `activity_type`, `xp_amount`, `source_id`, `created_at`; newest first |
 | `Badge` | Badge definition | `name` (unique), `description`, `icon` (icon key, e.g. `trophy`), `criteria_type`, `criteria_value` |
 | `UserBadge` | Earned badge | `user` FK, `badge` FK, `earned_at`, `announced_at` (null until the app has shown it); unique `(user, badge)` |
@@ -158,4 +158,3 @@ None. Levels, badges, XP amounts and labels are constants in `apps/gamification/
 
 - Mini-game XP comes from the client-reported score, a whole number of at most 1000.
 - The trend report runs about 13 queries, buckets daily XP in Python, and its SRS counts are not filtered by `target_language` (they can differ from `srs/due/`).
-- `streak_freeze_available` is unused.

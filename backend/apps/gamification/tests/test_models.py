@@ -18,7 +18,6 @@ class TestUserStats:
         assert stats.level == 0
         assert stats.current_streak == 0
         assert stats.longest_streak == 0
-        assert stats.streak_freeze_available is False
         assert stats.last_active_date is None
 
     def test_one_to_one_with_user(self):

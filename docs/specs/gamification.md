@@ -35,7 +35,6 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 | `level` | `PositiveIntegerField` | 0 | Index into `LEVEL_THRESHOLDS` (0-5). |
 | `current_streak` | `PositiveIntegerField` | 0 | |
 | `longest_streak` | `PositiveIntegerField` | 0 | |
-| `streak_freeze_available` | `BooleanField` | False | Exposed by the API; not used by any logic. |
 | `last_active_date` | `DateField`, nullable | | |
 
 ### `XPTransaction` (`gamification_xp_transactions`), ordering `["-created_at"]`
@@ -66,7 +65,7 @@ Base path `/api/gamification/`. All endpoints require an authenticated user.
 
 ```json
 {"total_xp": 120, "level": 1, "level_name": "Explorateur", "current_streak": 3,
- "longest_streak": 5, "streak_freeze_available": false,
+ "longest_streak": 5,
  "last_active_date": "2026-11-10", "rank": 4,
  "next_level": 2, "xp_to_next_level": 380}
 ```
@@ -274,7 +273,7 @@ No Celery tasks or beat entries. Management commands:
 | D-6 | Resolved: `check_streak` grants streak badges itself. |
 | D-7 | Resolved (#91): one badge check per activity, with at most two count queries for the open default badges (quizzes, conversations). `test_record_activity.py` pins the queries of an activity. |
 | D-8 | Partly resolved (#90): the trend SRS counts and mistakes now read only the learner's `target_language` (same filter as `/api/progress/srs/due/`). XP and lesson counts stay across languages. The view still issues about 13 queries and buckets daily XP in Python. |
-| D-9 | Resolved (#91): the amounts are in `XPActivity`. `streak_freeze_available` is unused. |
+| D-9 | Resolved (#91): the amounts are in `XPActivity`. `streak_freeze_available`, which nothing ever set, is removed (#117). |
 | D-10 | Resolved (#91): the labels are in `XPActivity`; a test holds every one to a name in both locales. |
 | D-11 | The `level` badge criteria read the same number as `total_xp`. Two default badges use it, and the page draws them by it, so it stays. |
 | D-12 | Resolved (#91): an answer whose page shows the XP has it as `xp_earned`, 0 when nothing was given (games, lessons, quizzes, dictation, grammar, exams, Discover cards). New badges are not in the answers; the header and `badges/new/` tell them (section 5). |

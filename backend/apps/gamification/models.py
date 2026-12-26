@@ -15,7 +15,6 @@ class UserStats(models.Model):
     level = models.PositiveIntegerField(default=0)
     current_streak = models.PositiveIntegerField(default=0)
     longest_streak = models.PositiveIntegerField(default=0)
-    streak_freeze_available = models.BooleanField(default=False)
     last_active_date = models.DateField(null=True, blank=True)
 
     class Meta:

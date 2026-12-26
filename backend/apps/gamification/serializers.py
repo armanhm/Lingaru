@@ -35,7 +35,6 @@ class UserStatsSerializer(serializers.ModelSerializer):
             "level_name",
             "current_streak",
             "longest_streak",
-            "streak_freeze_available",
             "last_active_date",
             "rank",
             "next_level",

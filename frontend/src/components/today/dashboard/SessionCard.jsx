@@ -5,6 +5,7 @@ import { useRetryFocus } from "../../../hooks/useRetryFocus";
 import { REVIEW_LINK, useStartReview } from "../../../hooks/useStartReview";
 import { useTween } from "../../../hooks/useTween";
 import { lastShown, remember } from "../../../lib/lastShown";
+import { frenchSpaces } from "../../../lib/text";
 import { minutesLeft, sessionHolds, sessionPoints, sessionProgress, sessionSummary } from "../../../lib/todaySummary";
 import { CheckIcon } from "../../icons";
 import { Button, Skeleton, cx } from "../../ui";
@@ -108,7 +109,7 @@ function Holds({ session }) {
   // An ending such as "-ment" never leaves its hyphen at the end of a line, nor
   // a French quotation mark its word.
   const around = points.length
-    ? t("today.dash.session.around", { points: list }).replace(/(^|\s)-(?=\p{L})/gu, "$1-\u2060").replace(/« /g, "«\u00a0").replace(/ »/g, "\u00a0»")
+    ? frenchSpaces(t("today.dash.session.around", { points: list }), "fr").replace(/(^|\s)-(?=\p{L})/gu, "$1-\u2060")
     : sessionSummary(t, session);
   return (
     <>

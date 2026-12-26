@@ -5,6 +5,7 @@ import { listNotes, getNote, generateNoteQuiz } from "../api/notes";
 import { useAuth } from "../contexts/AuthContext";
 import { useRetryFocus } from "../hooks/useRetryFocus";
 import { noteName, notesLanguage } from "../components/notes/noteName";
+import { frenchSpaces } from "../lib/text";
 import { Example, GLASS_FOCUS, cx } from "../components/ui";
 import { Expandable, PageState } from "../components/patterns";
 import { SETTINGS_ITEM_CHOSEN, SETTINGS_ITEM_HOVER } from "../components/patterns/settings/styles";
@@ -341,7 +342,7 @@ export default function OurNotesReview() {
                 {w.definition && (
                   <>
                     {": "}
-                    <span className="text-fg-2">{w.definition}</span>
+                    <span className="text-fg-2">{frenchSpaces(w.definition, language)}</span>
                   </>
                 )}
               </p>

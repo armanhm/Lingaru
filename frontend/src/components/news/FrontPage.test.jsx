@@ -48,6 +48,19 @@ describe("FrontPage", () => {
     expect(screen.getByText("Titre 2").closest("a")).toHaveAttribute("href", "/news/2");
   });
 
+  it("keeps the French signs with their word; the summary is in the other language", () => {
+    const articles = [art(1, { title: "Qui gagne ?", summary: "Result : a draw" }), art(2, { title: "Lyon : la fête" })];
+    renderPage({ articles, lang: "fr" });
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Qui gagne\u00a0?", "Lyon\u00a0: la fête"]);
+    expect(screen.getByText("Result : a draw").textContent).toBe("Result : a draw");
+  });
+
+  it("an English title is shown as written, its French summary with its signs kept", () => {
+    renderPage({ articles: [art(1, { title: "Result : a draw", summary: "Qui gagne ?" })], lang: "en" });
+    expect(screen.getByText("Result : a draw").textContent).toBe("Result : a draw");
+    expect(screen.getByText("Qui gagne ?").textContent).toBe("Qui gagne\u00a0?");
+  });
+
   it("renders one article without a side column", () => {
     const { container } = render(
       <MemoryRouter>

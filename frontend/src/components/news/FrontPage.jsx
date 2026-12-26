@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Button, cx } from "../ui";
 import { PageState } from "../patterns";
 import { fullDate } from "../../lib/frenchDate";
+import { frenchSpaces } from "../../lib/text";
 import { NEWS_TOPICS } from "./topics";
 
 const TOPIC_LABEL = Object.fromEntries(NEWS_TOPICS.filter((t) => t.key).map((t) => [t.key, t.label]));
@@ -10,7 +11,7 @@ const TOPIC_LABEL = Object.fromEntries(NEWS_TOPICS.filter((t) => t.key).map((t) 
 const FOCUS =
   "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--newsprint)]";
 
-function Story({ article, lead = false }) {
+function Story({ article, lang, lead = false }) {
   const { t } = useTranslation();
   const topic = TOPIC_LABEL[article.topic];
   const minutes = lead && article.read_minutes ? t("news.readMinutes", { count: article.read_minutes }) : null;
@@ -21,7 +22,7 @@ function Story({ article, lead = false }) {
           to={`/news/${article.id}`}
           className={cx("rounded-sm hover:underline", FOCUS, article.seen ? "text-fg-3" : "text-fg")}
         >
-          {article.title}
+          {frenchSpaces(article.title, lang)}
           {article.seen && (
             <>
               {" "}
@@ -31,7 +32,7 @@ function Story({ article, lead = false }) {
         </Link>
       </h2>
       {lead && article.summary && (
-        <p className="m-0 mt-3 text-body-lg text-fg-2">{article.summary}</p>
+        <p className="m-0 mt-3 text-body-lg text-fg-2">{frenchSpaces(article.summary, lang === "en" ? "fr" : "en")}</p>
       )}
       <p className="m-0 mt-2 text-small text-fg-3">
         {topic && <span lang="fr">{topic}</span>}
@@ -60,9 +61,10 @@ function Story({ article, lead = false }) {
  * date, "New article", then the stories as h2s: the lead, up to three beside
  * it and the rest below. A magazine article (written by AI, not news) says
  * "Background" after its topic. Children replace the stories (the page's loading,
- * error and empty states).
+ * error and empty states). `lang` is the articles' language, the one being
+ * learned: their titles are in it, their summaries in the other one.
  */
-export function FrontPage({ date, articles, onGenerate, generating, children }) {
+export function FrontPage({ date, articles, lang = "fr", onGenerate, generating, children }) {
   const { t } = useTranslation();
   const [lead, ...others] = articles;
   const side = others.slice(0, 3);
@@ -76,11 +78,11 @@ export function FrontPage({ date, articles, onGenerate, generating, children }) 
       <>
         <div className={cx("grid gap-6", side.length > 0 && "lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-0")}>
           <div className={cx(side.length > 0 && "lg:pr-8")}>
-            <Story article={lead} lead />
+            <Story article={lead} lang={lang} lead />
           </div>
           {side.length > 0 && (
             <div className="flex flex-col gap-5 border-t border-[var(--newsprint-line)] pt-6 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
-              {side.map((a) => <Story key={a.id} article={a} />)}
+              {side.map((a) => <Story key={a.id} article={a} lang={lang} />)}
             </div>
           )}
         </div>
@@ -94,7 +96,7 @@ export function FrontPage({ date, articles, onGenerate, generating, children }) 
                   i % 2 === 0 ? "sm:pr-6" : "sm:border-l sm:border-[var(--newsprint-line)] sm:pl-6",
                 )}
               >
-                <Story article={a} />
+                <Story article={a} lang={lang} />
               </div>
             ))}
           </div>

@@ -27,6 +27,7 @@ import { markActivity, clearActivity } from "../../hooks/useResumeSession";
 import { enhanceQuestions } from "../../utils/quizEnhancer";
 import { shellRoute } from "../../test/routeTable";
 import Quiz from "../Quiz";
+import { frenchSpaces } from "../../lib/text";
 
 const Q1 = {
   id: "q1",
@@ -424,14 +425,14 @@ describe("Quiz", () => {
 
     it("asks the questions as sent: pairs and the odd word need English answers", async () => {
       open();
-      await screen.findByRole("region", { name: NOTE_Q.prompt });
+      await screen.findByRole("region", { name: frenchSpaces(NOTE_Q.prompt, "fr") });
       expect(enhanceQuestions).not.toHaveBeenCalled();
     });
 
     it("is marked as French: question, choices, result and the answers at the end", async () => {
       const user = userEvent.setup();
       open();
-      expect(await screen.findByRole("heading", { name: NOTE_Q.prompt })).toHaveAttribute("lang", "fr");
+      expect(await screen.findByRole("heading", { name: frenchSpaces(NOTE_Q.prompt, "fr") })).toHaveAttribute("lang", "fr");
       for (const name of NOTE_Q.options) {
         expect(screen.getByRole("button", { name })).toHaveAttribute("lang", "fr");
       }
@@ -447,6 +448,29 @@ describe("Quiz", () => {
       await user.click(screen.getByRole("button", { name: en.practice.quiz.showAnswers }));
       expect(screen.getByText(NOTE_Q.prompt)).toHaveAttribute("lang", "fr");
       expect(screen.getByText("dormir")).toHaveAttribute("lang", "fr");
+    });
+
+    it("keeps the French signs with their word on screen, and sends the choice as written", async () => {
+      const user = userEvent.setup();
+      const question = { ...NOTE_Q, prompt: "Il dit ?", options: ["Tu viens ?", "Non : jamais"] };
+      startQuiz.mockResolvedValue({ data: { session_id: "s1", note_id: 12, questions: [question] } });
+      submitAnswer.mockResolvedValue({
+        data: { is_correct: false, correct_answer: "Tu viens ?", explanation: "On dit : tu viens." },
+      });
+      open();
+      expect((await screen.findByText("Il dit ?")).textContent).toBe("Il dit\u00a0?");
+      expect(screen.getByRole("button", { name: "Tu viens\u00a0?" })).toBeInTheDocument();
+      await chooseByKey(user, "2");
+      expect(submitAnswer).toHaveBeenCalledWith("s1", "n1", "Non : jamais");
+      await screen.findByRole("button", { name: en.practice.quiz.continue });
+      for (const shown of ["Non\u00a0: jamais", "Tu viens\u00a0?", "On dit\u00a0: tu viens."]) {
+        expect(region().querySelector(".mt-6").textContent).toContain(shown);
+      }
+      await user.click(screen.getByRole("button", { name: en.practice.quiz.continue }));
+      expect((await screen.findByText("Quiz : Au bureau")).textContent).toBe("Quiz\u00a0: Au bureau");
+      await user.click(screen.getByRole("button", { name: en.practice.quiz.showAnswers }));
+      const list = screen.getByRole("list", { name: en.practice.quiz.answers });
+      for (const shown of ["Il dit\u00a0?", "Non\u00a0: jamais", "Tu viens\u00a0?"]) expect(list.textContent).toContain(shown);
     });
   });
 

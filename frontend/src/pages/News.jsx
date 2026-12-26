@@ -101,7 +101,13 @@ export default function News() {
         filters={{ options: TOPIC_OPTIONS, value: topic, onChange: chooseTopic, label: t("news.filtersLabel") }}
         titleRef={titleRef}
       />
-      <FrontPage date={new Date()} articles={articles ?? []} onGenerate={handleGenerate} generating={generating}>
+      <FrontPage
+        date={new Date()}
+        articles={articles ?? []}
+        lang={user?.target_language || "fr"}
+        onGenerate={handleGenerate}
+        generating={generating}
+      >
         {status}
       </FrontPage>
     </div>

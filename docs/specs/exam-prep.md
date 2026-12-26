@@ -130,10 +130,10 @@ The clock is `{timed, paused, paused_at, deadline_at, started_at, server_now, pa
 | Idle exam | completed after 7 days without activity; the idle time is not time used |
 | XP on completion | `practice` 15, `mock` 30; +50 when percentage == 100; `activity_type = "exam_<section>_<mode>"` |
 | Percentage | `round(score / max_score × 100, 1)` in serializers; the completion view uses unrounded `score / Σmax × 100` for XP and progress |
-| CEFR estimate | ≥95 C2, ≥85 C1, ≥75 B2, ≥65 B1, ≥50 A2, ≥30 A1, else "" |
+| CEFR estimate | ≥95 C2, ≥85 C1, ≥75 B2, ≥65 B1, ≥50 A2, ≥30 A1, else "". A practice or mock session shows at most the level the learner picked, the one of all its exercises (`levels.practice_level`); exam mode mixes levels and has no such ceiling |
 | Weight (`levels.py`) | Full test with timer 3, without 2; one writing task or a short test with timer 2, without 1; practice mode, mock included, 0.5. Pauses change nothing. The report adds these up ([core.md](core.md), "The exam practice band"); the weekly exam count and the memory context count attempts |
 | Level ceiling (`levels.py`) | A writing task taken on its own shows at most B1 (task 1) or B2 (task 2), whatever its score; task 3 and a full test have no ceiling. The result page says it beside the level: "Une tâche 1 seule peut montrer au plus le niveau B1." |
-| Progress | `best_score_pct` only increases; `estimated_cefr_level` is the highest level a session showed (an exam's `cefr_level`, a practice session's score), and never goes down |
+| Progress | `best_score_pct` only increases; `estimated_cefr_level` is the highest level a session showed (an exam's `cefr_level`, a practice session's score held at its picked level), and never goes down in use. `recount_exam_levels` lowers the ones stored before that ceiling |
 | Grading retries | `autoretry_for=(Exception,)`, `max_retries=2`, `retry_backoff=True`, `retry_backoff_max=60` |
 | Grading scale | 0-20 per EE/EO response (from the prompt) |
 | Writing exam word range | task 1 60 to 120, task 2 120 to 150, task 3 120 to 180; outside it a task scores at most 10 (`OUT_OF_RANGE_MAX_SCORE`) |
@@ -155,6 +155,7 @@ The clock is `{timed, paused, paused_at, deadline_at, started_at, server_now, pa
 | `seed_exam_exercises` | mgmt cmd | Initial CE/CO/EE/EO set; `get_or_create(section, cefr_level, title)` |
 | `seed_exam_all_levels` | mgmt cmd | A1-C2 set across all sections, same keying; then runs `load_exam_tcf_ee`, so it also loads the TCF writing bank (`data/exam_tcf_ee_fr.json`), and `load_exam_tcf_bank` for the reading and listening bank (`data/exam/tcf/`), and last `load_exam_speaking_writing` |
 | `load_exam_speaking_writing` | mgmt cmd | The speaking and writing exercises of practice (`data/exam_speaking_writing_fr.json`), keyed by `content.practice_slug`: creates the new ones, updates the changed ones in place, leaves `is_active` and every other exercise alone. They have no `bank_id`, so practice shows them and exam mode never draws them. `--dry-run`, `--path` |
+| `recount_exam_levels` | mgmt cmd | `[--dry-run]`: lowers each `estimated_cefr_level` to the best level the finished sessions show and prints a line per change. Never raises one, leaves one with no stored session; safe to re-run |
 | `load_exam_tcf_bank` | mgmt cmd | The TCF reading and listening bank, for the full test to come. Its rows are left out of practice mode and of the short test, checked or not; `warm_exam_audio` makes clips for the checked ones only. `check_exam_tcf_bank` marks items as checked in the files, tied to their content by a hash |
 
 ## 7. Dependencies

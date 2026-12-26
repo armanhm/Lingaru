@@ -10,6 +10,7 @@ import VideoSection from "../components/VideoSection";
 import { Button, Example, MarginNote, ReadingMarkdown, Formula, SheetHeading, SheetLine, SheetSection } from "../components/ui";
 import { PageState } from "../components/patterns";
 import { MarkedText, ReadingMeta, ReadingSheet, ReadingTools } from "../components/patterns/reading";
+import { frenchSpaces } from "../lib/text";
 
 /*
  * A lesson, opened: the Reading pattern on the sky (<Surface sky> in
@@ -135,7 +136,7 @@ function Reading({ texts, learnsEnglish, items, actions, t }) {
         const learned = inEnglish === learnsEnglish;
         return (
           <article key={text.id} className="mb-12 last:mb-0">
-            {text.title && <SheetHeading level={3}>{text.title}</SheetHeading>}
+            {text.title && <SheetHeading level={3}>{frenchSpaces(text.title, bodyLang)}</SheetHeading>}
             <MarkedText
               text={body || ""}
               items={learned ? items : NO_ITEMS}
@@ -265,7 +266,7 @@ function LessonSheet({ id }) {
     <ReadingSheet
       back={back}
       meta={typeKey ? <ReadingMeta chips={[t(`topic.types.${typeKey}`)]} /> : null}
-      title={!learnsEnglish && isFrenchTitle(lesson) ? <span lang="fr">{lesson.title}</span> : lesson.title}
+      title={!learnsEnglish && isFrenchTitle(lesson) ? <span lang="fr">{frenchSpaces(lesson.title, "fr")}</span> : lesson.title}
       titleRef={titleRef}
     >
       <VideoSection

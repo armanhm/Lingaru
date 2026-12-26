@@ -21,6 +21,7 @@ import {
   useLeaveGuard,
 } from "../components/exam";
 import { cx } from "../components/ui/cx";
+import { frenchSpaces } from "../lib/text";
 
 /*
  * Exam mode for reading (CE) and listening (CO) (/exam-prep/:section/exam/:sessionId):
@@ -439,7 +440,7 @@ export default function ExamMode() {
       <>
         {heading}
         <p lang="fr" className="mt-1 mb-3 text-body font-medium text-exam-ink">
-          {it.question.prompt}
+          {frenchSpaces(it.question.prompt, "fr")}
         </p>
         <AnswerChoices
           name={`q-${it.index}`}
@@ -459,11 +460,11 @@ export default function ExamMode() {
     section === "CO" ? (
       <div key={exercise.id}>
         <h2 ref={headingRef} tabIndex={-1} lang="fr" className="text-h4 text-exam-ink focus:outline-hidden">
-          {exercise.title}
+          {frenchSpaces(exercise.title, "fr")}
         </h2>
         {exercise.instructions_fr && (
           <p lang="fr" className="mt-1 text-small text-exam-ink-2">
-            {exercise.instructions_fr}
+            {frenchSpaces(exercise.instructions_fr, "fr")}
           </p>
         )}
         <div className="mt-4">
@@ -496,15 +497,15 @@ export default function ExamMode() {
           className="min-w-0 border-exam-line max-md:border-b max-md:pb-6 md:border-r md:pr-6"
         >
           <h2 lang="fr" className="text-h4 text-exam-ink">
-            {exercise.title}
+            {frenchSpaces(exercise.title, "fr")}
           </h2>
           {exercise.instructions_fr && (
             <p lang="fr" className="mt-1 text-small text-exam-ink-2">
-              {exercise.instructions_fr}
+              {frenchSpaces(exercise.instructions_fr, "fr")}
             </p>
           )}
           <p lang="fr" className="mt-4 whitespace-pre-line break-words text-body text-exam-ink">
-            {exercise.content?.text_fr}
+            {frenchSpaces(exercise.content?.text_fr, "fr")}
           </p>
         </section>
         <div className="min-w-0">

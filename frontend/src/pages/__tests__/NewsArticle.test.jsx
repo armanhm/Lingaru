@@ -132,6 +132,13 @@ describe("NewsArticle", () => {
     expect(sheet).toContainElement(screen.getByText("3 min"));
   });
 
+  it("keeps the French signs of the title with their word; the English summary is as written", async () => {
+    h.getNewsArticle.mockResolvedValue({ data: { ...ARTICLE, title: "Qui gagne ?", summary: "Result : a draw" } });
+    renderPage();
+    expect(await screen.findByRole("heading", { level: 1, name: "Qui gagne\u00a0?" })).toBeInTheDocument();
+    expect(screen.getByText("Result : a draw").textContent).toBe("Result : a draw");
+  });
+
   it("links to the source as an external link that says it opens the source", async () => {
     renderPage();
     const link = await screen.findByRole("link", { name: /Read the original article/ });

@@ -19,7 +19,7 @@ import { TodayRail } from "../TodayRail";
 import { MobilePlanBar } from "../MobilePlanBar";
 import { PlanPanel } from "../PlanPanel";
 import { FocusPanel } from "../FocusPanel";
-import { StreakPanel } from "../HomePanels";
+import { StreakPanel, WordPanel } from "../HomePanels";
 import { getStats } from "../../../api/gamification";
 import { getFlashcardPlan } from "../../../api/progress";
 import { getRandomVocabulary } from "../../../api/content";
@@ -59,6 +59,13 @@ beforeEach(async () => {
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+});
+
+describe("WordPanel", () => {
+  it("keeps the French signs of the example with their word", () => {
+    wrap(<WordPanel word={{ french: "flâner", english: "to stroll", example: "On flâne ?" }} />);
+    expect(screen.getByText("On flâne ?").textContent).toBe("On flâne\u00a0?");
+  });
 });
 
 describe("TodayRail", () => {

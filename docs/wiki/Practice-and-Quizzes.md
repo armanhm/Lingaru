@@ -52,7 +52,7 @@ sequenceDiagram
 
 1. Loads the session for the current user (404 otherwise). Completed sessions return `400`.
 2. Loads the question among the session's lesson questions (404 `Question not found.` if it is missing or belongs to another lesson). A second answer to the same question returns `400`.
-3. Grades with `answers_match(user_answer, correct_answer, strictness=Strictness.LENIENT)` (the shared grader in `apps/core/grading.py`):
+3. Grades with `check_quiz_answer()` (in the shared grader, `apps/core/grading.py`). A picked choice (`mcq`) must be the right one. A typed answer is right too when only case, spacing or the final mark differ, wrong when it is one of the question's `wrong_answers`, and otherwise compared leniently:
 
 | Rule | Example accepted |
 |------|------------------|
@@ -79,7 +79,7 @@ Completing a quiz does not create a `LessonCompletion`; the frontend calls `POST
 ### History and random lesson
 
 - `GET quiz/history/`: the user's sessions, newest first, DRF-paginated (`{count, next, previous, results}`, 20 per page).
-- `GET quiz/random-lesson/`: a random lesson that has at least one question and no `conjugation` questions; `{lesson_id, title}` or `404`.
+- `GET quiz/random-lesson/`: a random lesson that has at least one question other than `conjugation` ones, so never the conjugation drills; `{lesson_id, title}` or `404`.
 
 ## Data model
 
@@ -107,6 +107,6 @@ None specific. XP amounts are hard-coded in `apps/practice/views.py` (see [Gamif
 - Completing the same session twice concurrently can award XP twice (no lock or conditional update).
 - Two concurrent answers to the same question can raise a database error instead of the `400` response.
 - Accent-insensitive and one-typo matching also apply to conjugation and gender questions, where the accent or letter is the point.
-- The practice quiz grades leniently while conjugation drills, exam questions and the Telegram quiz grade exactly (`Strictness` in `apps/core/grading.py`).
+- The practice quiz grades typed answers leniently (`check_quiz_answer`; a picked choice must be the right one) while conjugation drills, exam questions and the Telegram quiz grade exactly (`Strictness` in `apps/core/grading.py`).
 - Quiz completion and lesson completion are separate concepts and separate calls; the lesson-completion score is reported by the client.
 - `QuizStartView` runs three queries (`exists`, `count`, list) where one would do.

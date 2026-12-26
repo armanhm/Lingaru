@@ -23,6 +23,7 @@ import { playOnce } from "../lib/playOnce";
 import { scoreLine } from "../lib/scoreLine";
 import { sessionLine, sessionProgress, sessionSummary, topicPhrase } from "../lib/todaySummary";
 import { Button, Example, Prose, Skeleton, TranslationToggle, cx } from "../components/ui";
+import { frenchSpaces } from "../lib/text";
 
 /*
  * Today's session, at /today/session, on the sky, for learners of French (a
@@ -184,7 +185,7 @@ const LIST_HEIGHT = "30rem";
 function Translated({ fr, en, clamp = false }) {
   const text = (
     <Prose>
-      <div lang="fr" className="whitespace-pre-line">{fr}</div>
+      <div lang="fr" className="whitespace-pre-line">{frenchSpaces(fr, "fr")}</div>
     </Prose>
   );
   return (
@@ -426,7 +427,7 @@ function SessionPage() {
 
       {article && (
         <Section id="today-read" title={t("today.read")}>
-          <p lang="fr" className="m-0 mb-3 text-[1.375rem] font-semibold leading-[1.25] text-fg">{article.title}</p>
+          <p lang="fr" className="m-0 mb-3 text-[1.375rem] font-semibold leading-[1.25] text-fg">{frenchSpaces(article.title, "fr")}</p>
           {article.is_magazine && <p className="m-0 mb-3 text-small text-fg-2">{t("news.magazineSource")}</p>}
           <Translated fr={article.article_fr} en={article.article_en} clamp />
           {article.key_vocabulary?.length > 0 && (

@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { getNote } from "../api/notes";
 import { useAuth } from "../contexts/AuthContext";
 import { useRetryFocus } from "../hooks/useRetryFocus";
+import { frenchSpaces } from "../lib/text";
 import AudioPlayButton from "../components/AudioPlayButton";
 import NoteAssistant from "../components/notes/NoteAssistant";
 import NoteActions from "../components/notes/NoteActions";
@@ -53,7 +54,7 @@ function Word({ item, language }) {
       </div>
       {definition && (
         <p lang={language} className="m-0 text-body text-fg-2">
-          {definition}
+          {frenchSpaces(definition, language)}
         </p>
       )}
       {item.english && (

@@ -1,4 +1,4 @@
-from django.db.models import Count
+from django.db.models import Count, Q
 from django.utils import timezone
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
@@ -6,7 +6,7 @@ from rest_framework.views import APIView
 
 from apps.content.models import Lesson, Question
 from apps.core.attempts import safe_record_attempt
-from apps.core.grading import Strictness, answers_match
+from apps.core.grading import check_quiz_answer
 from apps.core.sampling import random_row
 from apps.core.skills import quiz_skill
 from apps.core.tagging import points_for_question
@@ -101,8 +101,11 @@ class QuizAnswerView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        is_correct = answers_match(
-            user_answer, question.correct_answer, strictness=Strictness.LENIENT
+        is_correct = check_quiz_answer(
+            user_answer,
+            question.correct_answer,
+            question.wrong_answers,
+            picked=question.type == "mcq",
         )
 
         answer = QuizAnswer.objects.create(
@@ -205,16 +208,15 @@ class QuizCompleteView(APIView):
 
 
 class RandomQuizLessonView(APIView):
-    """Return a random lesson ID that has questions."""
+    """A random lesson with questions; one of conjugation prompts only is the drill, no quiz."""
 
     permission_classes = (permissions.IsAuthenticated,)
 
     def get(self, request):
         lesson = random_row(
             course_only(Lesson.objects.filter(language=request.user.target_language), "topic__")
-            .annotate(qc=Count("questions"))
+            .annotate(qc=Count("questions", filter=~Q(questions__type="conjugation")))
             .filter(qc__gt=0)
-            .exclude(questions__type="conjugation")
         )
         if not lesson:
             return Response({"detail": "No quizzes available."}, status=status.HTTP_404_NOT_FOUND)

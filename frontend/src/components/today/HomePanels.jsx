@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useAuth } from "../../contexts/AuthContext";
 import { useHomeData } from "../../hooks/useHomeData";
 import { cardsLeftText } from "../../lib/flashcardRound";
+import { frenchSpaces } from "../../lib/text";
 import AudioPlayButton from "../AudioPlayButton";
 import { cx } from "../ui";
 
@@ -109,7 +110,7 @@ export function WordPanel({ word, compact = false }) {
       )}
       {example && (
         <p lang={lang} className="m-0 mt-2 break-words text-small text-fg-2">
-          {example}
+          {frenchSpaces(example, lang)}
         </p>
       )}
     </Panel>

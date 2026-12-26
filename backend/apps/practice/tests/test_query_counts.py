@@ -69,7 +69,8 @@ def test_quiz_start_without_questions(client, topic, django_assert_num_queries):
 def test_random_quiz_lesson_avoids_order_by_random(client, topic, django_assert_num_queries):
     eligible = {_lesson(topic, i, ["mcq", "translate"]).id for i in range(4)}
     _lesson(topic, 10, [])  # no questions
-    _lesson(topic, 11, ["mcq", "conjugation"])  # has a conjugation question
+    eligible.add(_lesson(topic, 11, ["mcq", "conjugation"]).id)  # one among others
+    _lesson(topic, 12, ["conjugation"] * 3)  # the drills
 
     seen = set()
     for _ in range(60):

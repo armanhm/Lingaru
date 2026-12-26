@@ -8,7 +8,8 @@ Each caller says how strict it is:
 - NORMALIZED: compared after normalize() (Unicode NFC, curly apostrophes, inner
   spacing, final . ! ? and ...); accents count. Today, review and follow-up items.
 - LENIENT: forgives case, one leading article, missing or wrong accents and a single
-  one-letter typo on answers of 4 or more letters. The lesson practice quiz.
+  one-letter typo on answers of 4 or more letters. What is typed in the lesson quiz,
+  through check_quiz_answer(): a picked choice must be the right one.
 
 Typed grammar answers have their own check, check_typed_grammar(), used by the grammar
 drills and by Today and review items on a grammar point: a missed accent is right and the
@@ -125,6 +126,24 @@ def answers_match(given: str, expected: str, *, strictness: Strictness) -> bool:
     if strictness == Strictness.NORMALIZED:
         return normalize(given) == normalize(expected)
     return _lenient_match(given, expected)
+
+
+def check_quiz_answer(given: str, correct: str, wrong_answers: Iterable, *, picked: bool) -> bool:
+    """A lesson quiz answer. `picked` is one of the choices shown, and must be the right one.
+    A typed answer is NORMALIZED or LENIENT, but never right when it is one of the wrong answers stored
+    with the question ("gras" for "bras")."""
+    given, correct = given.strip(), correct.strip()
+    wrong = [str(answer).strip() for answer in wrong_answers or ()]
+    # As written first: two choices may differ only by a capital or a final mark.
+    if given == correct:
+        return True
+    if given in wrong:
+        return False
+    if answers_match(given, correct, strictness=Strictness.NORMALIZED):
+        return True
+    if picked or normalize(given) in map(normalize, wrong):
+        return False
+    return answers_match(given, correct, strictness=Strictness.LENIENT)
 
 
 class Verdict(NamedTuple):

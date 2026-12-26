@@ -32,6 +32,16 @@ export function accentFixes(given, expected) {
   return fixes;
 }
 
+// A French text as a page shows it: the space before : ; ? ! », and the one after «,
+// becomes a no-break space, so the sign never stands alone on a line. One character for
+// one, so places in the text stay the same. Any other `lang`, and anything not a string
+// (an AI reply may hold a list), is given back as it is. For display only: send, compare
+// and copy the text as written.
+export function frenchSpaces(text, lang) {
+  if (lang !== "fr" || typeof text !== "string") return text;
+  return text.replace(/ (?=[:;?!»])|(?<=«) /g, "\u00a0");
+}
+
 // Fisher-Yates on a copy. `random` is there for tests.
 export function shuffle(items, random = Math.random) {
   const a = [...items];

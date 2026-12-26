@@ -2,9 +2,11 @@
 
 import json
 from datetime import timedelta
+from io import StringIO
 from unittest.mock import MagicMock, patch
 
 import pytest
+from django.core.management import call_command
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
 from django.utils import timezone
@@ -209,14 +211,14 @@ def _write(client, capture, score, kind="exam_full", **extra):
     return session
 
 
-def _practice(client, user, section, score, max_score, mode="practice"):
+def _practice(client, user, section, score, max_score, mode="practice", level="B1"):
     """A practice session at a picked level, closed with this score."""
     session = ExamSession.objects.create(
-        user=user, section=section, cefr_level="B1", mode=mode, max_score=max_score
+        user=user, section=section, cefr_level=level, mode=mode, max_score=max_score
     )
     ExamResponse.objects.create(
         session=session,
-        exercise=ExamExercise.objects.create(section=section, cefr_level="B1", title="P"),
+        exercise=ExamExercise.objects.create(section=section, cefr_level=level, title="P"),
         user_answer="a",
         score=score,
         max_score=max_score,
@@ -262,19 +264,86 @@ def test_hub_estimate_respects_the_ceiling_and_is_never_lowered(
     _practice(client, user, "EE", 11, 20)
     assert _estimate(client) == "B1"
     # 80 % is B2: practice still raises it, though the best score stays 100 %.
-    _practice(client, user, "EE", 16, 20)
+    _practice(client, user, "EE", 16, 20, level="C1")
     assert _estimate(client) == "B2"
     _write(client, django_capture_on_commit_callbacks, 20, kind="exam_short", task_number=1)
     assert _estimate(client) == "B2"
 
 
-def test_hub_estimate_of_practice_follows_the_score_as_before(client, user):
-    _practice(client, user, "CE", 8, 10)
+def test_hub_estimate_of_practice_follows_the_score_up_to_its_level(client, user):
+    _practice(client, user, "CE", 8, 10, level="C2")
     assert _estimate(client, "CE") == "B2"
-    _practice(client, user, "CE", 3, 10)
+    _practice(client, user, "CE", 3, 10, level="C2")
     assert _estimate(client, "CE") == "B2"
-    _practice(client, user, "CE", 10, 10)
+    # All right at A1 shows A1, so nothing moves.
+    _practice(client, user, "CE", 10, 10, level="A1")
+    assert _estimate(client, "CE") == "B2"
+    _practice(client, user, "CE", 10, 10, level="C1")
+    assert _estimate(client, "CE") == "C1"
+
+
+@pytest.mark.parametrize("mode", ["practice", "mock"])
+@pytest.mark.parametrize(
+    "level,score,shown", [("A1", 95, "A1"), ("B1", 100, "B1"), ("B1", 55, "A2"), ("A1", 10, "")]
+)
+def test_practice_shows_at_most_the_level_of_its_exercises(client, user, mode, level, score, shown):
+    session = _practice(client, user, "CE", score, 100, mode=mode, level=level)
+    result = client.get(f"/api/exam-prep/sessions/{session.id}/").json()["result"]
+    assert (result["percentage"], result["cefr_estimate"]) == (score, shown)
+    assert _estimate(client, "CE") == shown
+
+
+# ---- Estimates stored too high -------------------------------------------------
+
+
+def _recount(*args):
+    out = StringIO()
+    call_command("recount_exam_levels", *args, stdout=out)
+    return out.getvalue()
+
+
+def _stored(user, section, level):
+    ExamProgress.objects.filter(user=user, section=section).update(estimated_cefr_level=level)
+
+
+def test_recount_lowers_an_estimate_to_what_the_sessions_show(client, user):
+    _practice(client, user, "CE", 95, 100, level="A1")
+    _practice(client, user, "CE", 55, 100, level="B1")
+    _stored(user, "CE", "C2")
+    shown = _recount("--dry-run")
+    assert "CE C2 -> A2" in shown and "Would change: 1" in shown
     assert _estimate(client, "CE") == "C2"
+    assert "Changed: 1" in _recount()
+    assert _estimate(client, "CE") == "A2"
+    assert ExamProgress.objects.get(user=user, section="CE").best_score_pct == 95
+    assert "Changed: 0" in _recount()
+
+
+def test_recount_keeps_what_an_exam_showed_and_leaves_training_out(
+    client, user, django_capture_on_commit_callbacks
+):
+    _practice(client, user, "EE", 100, 100, level="A1")
+    _write(client, django_capture_on_commit_callbacks, 20, kind="exam_short", task_number=2)
+    ExamSession.objects.create(
+        user=user,
+        section="EE",
+        cefr_level="C1",
+        kind="training",
+        score=20,
+        max_score=20,
+        completed_at=timezone.now(),
+    )
+    _stored(user, "EE", "C2")
+    _recount()
+    assert _estimate(client) == "B2"
+
+
+def test_recount_never_raises_and_leaves_an_estimate_with_no_sessions(client, user):
+    _practice(client, user, "CE", 100, 100, level="B1")
+    _stored(user, "CE", "A2")
+    ExamProgress.objects.create(user=user, section="CO", estimated_cefr_level="C1")
+    assert "Changed: 0" in _recount()
+    assert (_estimate(client, "CE"), _estimate(client, "CO")) == ("A2", "C1")
 
 
 # ---- Migration ---------------------------------------------------------------

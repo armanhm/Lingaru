@@ -26,6 +26,13 @@ describe("GradingResult", () => {
     expect(screen.getByText("Clear and well built.")).toHaveAttribute("lang", "en");
   });
 
+  it("shows a grade whose texts came as lists", () => {
+    const odd = { ...grading, feedback_fr: ["Bien.", "Continue."], corrected_text: ["Un texte."] };
+    render(<GradingResult grading={odd} criteria={CRITERIA.EE} feedbackLang="fr" />);
+    expect(screen.getByText("Bien.Continue.")).toBeInTheDocument();
+    expect(screen.getByText("Un texte.")).toBeInTheDocument();
+  });
+
   it("shows a note under the score", () => {
     render(<GradingResult grading={grading} criteria={CRITERIA.EE} scoreNote="Une note." />);
     expect(screen.getByText("Une note.")).toBeInTheDocument();

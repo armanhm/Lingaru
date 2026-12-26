@@ -72,6 +72,11 @@ describe("TopicVideo", () => {
     expect(video).toHaveFocus();
   });
 
+  it("keeps the French signs of what is said with their word", () => {
+    show({ transcript: ["Tu viens ?"] });
+    expect(screen.getByText("Tu viens ?").textContent).toBe("Tu viens\u00a0?");
+  });
+
   it("opens and closes what is said, in French, one line per caption", async () => {
     show();
     const button = screen.getByRole("button", { name: en.grammar.topic.video.transcript });

@@ -288,7 +288,7 @@ describe("OurNotesReview", () => {
     });
     h.getNote.mockImplementation((id) =>
       Promise.resolve({
-        data: { id, words: [{ id: 7, word: `mot-${id}`, definition: "Un mot.", english: "a word", example: "Voici un mot." }] },
+        data: { id, words: [{ id: 7, word: `mot-${id}`, definition: "Un mot : court.", english: "a word", example: "Voici un mot !" }] },
       }),
     );
     open("/our-notes/review/1");
@@ -297,7 +297,9 @@ describe("OurNotesReview", () => {
     expect(within(note).getByRole("heading", { name: "Au bureau" })).toHaveAttribute("lang", "fr");
     expect((await within(note).findByText("mot-1")).closest("[lang]")).toHaveAttribute("lang", "fr");
     expect(within(note).getByText("a word")).toHaveAttribute("lang", "en");
-    expect(within(note).getByText("Voici un mot.").closest("[lang]")).toHaveAttribute("lang", "fr");
+    expect(within(note).getByText("Un mot : court.").textContent).toBe("Un mot\u00a0: court.");
+    expect(within(note).getByText("Voici un mot !").textContent).toBe("Voici un mot\u00a0!");
+    expect(within(note).getByText("Voici un mot !").closest("[lang]")).toHaveAttribute("lang", "fr");
     await user.click(within(jumpList()).getByRole("button", { name: "Au téléphone" }));
     await word("mot-2");
     expect(screen.getByRole("region", { name: "Au téléphone" })).toHaveFocus();

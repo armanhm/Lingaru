@@ -72,7 +72,7 @@ function Word({ item, learnsEnglish, lang }) {
         {item.pos && <MarginNote full={item.pos} lang="fr" />}
         <AudioPlayButton text={headword} lang={lang} />
       </div>
-      <p className="m-0 text-body text-fg-2">{translation}</p>
+      <p lang={learnsEnglish ? "fr" : "en"} className="m-0 text-body text-fg-2">{translation}</p>
       <FrenchExample text={item.example_fr} learnsEnglish={learnsEnglish} className="mt-2" />
     </li>
   );
@@ -89,7 +89,7 @@ function Expression({ item, learnsEnglish, lang }) {
         </span>
         <AudioPlayButton text={headword} lang={lang} />
       </div>
-      <p className="m-0 text-body text-fg-2">{translation}</p>
+      <p lang={learnsEnglish ? "fr" : "en"} className="m-0 text-body text-fg-2">{translation}</p>
       {item.note && <p className="m-0 mt-1 max-w-[70ch] text-small text-fg-2">{item.note}</p>}
     </li>
   );
@@ -223,10 +223,14 @@ function ArticleSheet({ id }) {
           <span lang="fr">{paper}</span>
         </ReadingMeta>
       }
-      title={frenchSpaces(article.title, lang)}
+      title={<span lang={lang}>{frenchSpaces(article.title, lang)}</span>}
       titleRef={titleRef}
     >
-      {article.summary && <p className="m-0 mb-4 text-body leading-[1.6] text-fg-2">{frenchSpaces(article.summary, translationLang)}</p>}
+      {article.summary && (
+        <p lang={translationLang} className="m-0 mb-4 text-body leading-[1.6] text-fg-2">
+          {frenchSpaces(article.summary, translationLang)}
+        </p>
+      )}
 
       {article.is_magazine && <p className="m-0 mb-8 text-small text-fg-2">{t("news.magazineSource")}</p>}
 

@@ -68,6 +68,14 @@ describe("GrammarHub", () => {
     expect(header.innerHTML).not.toMatch(/text-fg-[23]/);
   });
 
+  it("marks the topic titles as French, in the continue card and the tiles", async () => {
+    renderPage();
+    await screen.findByText("L'imparfait");
+    const titles = [...screen.getAllByText("Le passé composé"), screen.getByText("L'imparfait")];
+    expect(titles).toHaveLength(3);
+    for (const title of titles) expect(title).toHaveAttribute("lang", "fr");
+  });
+
   it.each([
     ["not_started", "Recommended for you"],
     ["learning", "Continue with"],

@@ -64,6 +64,17 @@ describe("TopicDetail", () => {
     expect(screen.queryByText("🍽")).not.toBeInTheDocument();
   });
 
+  it("marks the lesson titles known to be French", async () => {
+    const lessons = [{ id: 11, title: "Vocabulaire : Les repas", type: "vocab" }, { id: 12, title: "At the table", type: "vocab" }];
+    api.getTopic.mockResolvedValue({ data: { ...TOPIC, lessons } });
+    api.getTopicProgress.mockResolvedValue({ data: { completed_lesson_ids: [] } });
+    renderPage();
+    const titles = await screen.findAllByText("Vocabulaire : Les repas");
+    expect(titles).toHaveLength(2); // the continue card and the tile
+    for (const title of titles) expect(title).toHaveAttribute("lang", "fr");
+    expect(screen.getByText("At the table").closest('[lang="fr"]')).toBeNull();
+  });
+
   it("does not repeat the name when both are equal", async () => {
     api.getTopic.mockResolvedValue({ data: { ...TOPIC, name_fr: "Food", name_en: "Food" } });
     renderPage();

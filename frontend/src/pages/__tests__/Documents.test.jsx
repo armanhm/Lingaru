@@ -58,6 +58,7 @@ describe("Documents", () => {
   it("lists the documents with their status, pages and chunks", async () => {
     await renderPage();
     const listEl = screen.getByRole("list", { name: "Your documents" });
+    expect(listEl).toHaveAttribute("role", "list");
     expect(listEl).toHaveClass("grid", "items-stretch");
     expect(within(listEl).getAllByRole("listitem")).toHaveLength(3);
 

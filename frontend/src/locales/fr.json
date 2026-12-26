@@ -1619,7 +1619,7 @@
       },
       "explanation": "Explication",
       "mistakes": "Erreurs fréquentes",
-      "mistakeReading": "Faux : {{wrong}}. Juste : {{right}}.",
+      "mistakeReading": "Faux : <w>{{wrong}}</w>. Juste : <r>{{right}}</r>.",
       "mastered": "Maîtrisé",
       "inProgress": "En cours {{percent}} %",
       "notStarted": "Pas commencé",

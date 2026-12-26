@@ -66,6 +66,17 @@ describe("VideoSection failure text", () => {
   });
 });
 
+describe("VideoSection words", () => {
+  it.each([[false, "en"], [true, "fr"]])("marks the translations (learns English: %s) as %s", (learnsEnglish, lang) => {
+    const vocabulary = [{ id: 1, french: "la gare", english: "the station" }];
+    const expressions = [{ id: 1, expression_fr: "à demain", expression_en: "see you" }];
+    show(video({ status: "ready", vocabulary, expressions }), { learnsEnglish });
+    for (const text of lang === "en" ? ["the station", "see you"] : ["la gare", "à demain"]) {
+      expect(screen.getByText(text)).toHaveAttribute("lang", lang);
+    }
+  });
+});
+
 describe("VideoSection transcript", () => {
   const ready = { status: "ready" };
 

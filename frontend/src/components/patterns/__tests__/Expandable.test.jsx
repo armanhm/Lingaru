@@ -39,6 +39,7 @@ describe("Expandable by items", () => {
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     const list = screen.getByRole("list", { name: "Words" });
     expect(list.id).not.toBe("");
+    expect(list).toHaveAttribute("role", "list");
     expect(toggle).toHaveAttribute("aria-controls", list.id);
   });
 

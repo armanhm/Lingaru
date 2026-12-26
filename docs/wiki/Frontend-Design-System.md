@@ -350,7 +350,7 @@ A lesson and a dictionary entry are sheets built from `Prose`, `Example`, `Trans
 
 - **The language being learned comes first.** The sentence is the `Example`'s `text` with `lang` set; the translation is beneath, never above. For a learner of English the page swaps the two (it reads `user.target_language`) and passes `lang="en"`, so screen readers use the right voice. The toggle says "Show the translation", never "Show the English".
 - **No fills.** A formula is a `Formula` (an indented block with a 2 px left rule that wraps, never scrolls sideways); tables are plain with hairline row lines; code has a hairline border.
-- **`AudioPlayButton`** now uses the drawn Play icon and the sheet focus ring and 44 px target (`sheet-hit`); it takes `size` (`xs`, `sm`, `md`) and `tone="on-dark"` for chat bubbles.
+- **`AudioPlayButton`** now uses the drawn Play icon, a focus outline and the 44 px target (`sheet-hit`); it takes `size` (`xs`, `sm`, `md`) and `tone="on-dark"` for chat bubbles.
 - **The dictionary uses the real `Tabs`** (Dictionary and Conjugator are two panels), which added about 7.6 KB gzipped to the bundle. Use `Tabs` for panels and the filter group (above) for filters.
 - **The lesson and the dictionary are Reading pattern pages now** (on the sky, inside one `ReadingSheet`). They keep these parts; a lesson's reading text is a `MarkedText` with `ReadingTools` (Listen, the translation), and the dictionary's word or verb is the reading title (`pages/dictionary/EntryTitle.jsx`).
 

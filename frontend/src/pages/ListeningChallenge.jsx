@@ -138,7 +138,7 @@ function Board({ word, last, answer, onNext }) {
   // Asks for the clip, then plays it, unless the word went meanwhile.
   const ask = useCallback(
     (gen) => {
-      generateTTS(word.french).then(
+      generateTTS(word.french, "fr").then(
         (res) => {
           if (gen !== genRef.current) return;
           urlRef.current = resolveMediaUrl(res?.data?.audio_url);

@@ -196,7 +196,7 @@ Default badges (`DEFAULT_BADGES`, seeded by `seed_badges`): First Quiz (1 quiz),
 
 1. `check_badges` notes the learner of a new badge on commit (`new_badges.tell`), so a badge that was rolled back is never told. When nothing was earned this costs nothing: no query and no header.
 2. `NewBadgesMiddleware` (`apps/gamification/new_badges.py`) puts `X-New-Badges` on the answer. No caller of the services takes part.
-3. The page (`frontend/src/components/BadgeMoment.jsx`) asks for the new badges when it sees the header, and once when it starts: a badge from the Telegram bot, from a background job, or from just before the page closed has no answer to carry the header.
+3. The page (`frontend/src/components/BadgeMoment.jsx`) asks for the new badges when it sees the header, and once when it starts: a badge from the Telegram bot, from a background job, or from just before the page closed has no answer to carry the header. If that question fails, it asks again when the browser is online or the page visible again, once each time and never on a timer.
 4. It shows them in one message for 8 seconds and marks them as announced once they are on the screen. While an exam session is open (`/exam-prep/<section>/exam/...`, its review included) or the tab is in the background, they wait. If marking fails, the badge is told again on another visit: twice rather than never.
 
 ### XP sources (`XPActivity` in `constants.py`)

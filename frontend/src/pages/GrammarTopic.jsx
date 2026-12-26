@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { useRetryFocus } from "../hooks/useRetryFocus";
 import { getGrammarTopic, startGrammarSession } from "../api/grammar";
 import { holdSession } from "../lib/heldSession";
@@ -121,19 +121,29 @@ function TopicSheet({ slug }) {
   return (
     <ReadingSheet
       back={back}
-      meta={<ReadingMeta chips={[topic.cefr_level, topic.category_name, masteryNote(topic, t)]} />}
+      meta={
+        <ReadingMeta
+          chips={[
+            topic.cefr_level,
+            topic.category_name && <span lang={lang}>{topic.category_name}</span>,
+            masteryNote(topic, t),
+          ]}
+        />
+      }
       title={<span lang={lang}>{topic.title}</span>}
       titleRef={titleRef}
     >
-      {topic.summary && <p className="m-0 mb-8 text-body leading-[1.6] text-fg-2">{topic.summary}</p>}
+      {topic.summary && <p lang={lang} className="m-0 mb-8 text-body leading-[1.6] text-fg-2">{topic.summary}</p>}
 
       {topic.video && <TopicVideo video={topic.video} title={topic.title} />}
 
       <SheetSection id="topic-explanation" title={t("grammar.topic.explanation")}>
-        <ReadingMarkdown>{topic.explanation}</ReadingMarkdown>
-        {topic.formula && (
-          <Formula>{topic.formula}</Formula>
-        )}
+        <div lang={lang}>
+          <ReadingMarkdown>{topic.explanation}</ReadingMarkdown>
+          {topic.formula && (
+            <Formula>{topic.formula}</Formula>
+          )}
+        </div>
       </SheetSection>
 
       {topic.examples?.length > 0 && (
@@ -154,7 +164,7 @@ function TopicSheet({ slug }) {
 
       {topic.exceptions?.length > 0 && (
         <SheetSection id="topic-exceptions" title={t("lesson.exceptions")}>
-          <ul className="m-0 list-disc pl-6 text-body text-fg marker:text-fg-3">
+          <ul lang={lang} className="m-0 list-disc pl-6 text-body text-fg marker:text-fg-3">
             {topic.exceptions.map((ex, i) => (
               <li key={i} className="my-1 leading-[1.6]">{ex}</li>
             ))}
@@ -171,9 +181,15 @@ function TopicSheet({ slug }) {
                   <span lang={lang} aria-hidden="true" className="text-err line-through">{m.wrong}</span>
                   <span aria-hidden="true" className="px-2 text-fg-3">{"→"}</span>
                   <span lang={lang} aria-hidden="true" className="text-ok">{m.right}</span>
-                  <span className="sr-only">{t("grammar.topic.mistakeReading", { wrong: m.wrong, right: m.right })}</span>
+                  <span className="sr-only">
+                    <Trans
+                      i18nKey="grammar.topic.mistakeReading"
+                      values={{ wrong: m.wrong, right: m.right }}
+                      components={{ w: <span lang={lang} />, r: <span lang={lang} /> }}
+                    />
+                  </span>
                 </p>
-                {m.note && <p className="m-0 mt-0.5 text-small text-fg-2">{m.note}</p>}
+                {m.note && <p lang={lang} className="m-0 mt-0.5 text-small text-fg-2">{m.note}</p>}
               </li>
             ))}
           </ul>

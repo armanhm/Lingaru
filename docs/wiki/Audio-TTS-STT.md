@@ -137,10 +137,7 @@ Request `{text (≤ `TTS_MAX_CHARS`, default 1000, non-blank after strip), langu
 
 ## Known gaps
 
-- `AudioPlayButton` and `api/media.js::generateTTS` send only `text`, so `audio` blocks' `lang` is ignored and the clip is read in the learner's `target_language` (#202).
-- `TTSView` has no error handling. An unsupported `language` (gTTS `ValueError`) or a provider failure returns 500. Concurrent first requests for the same text can hit the unique constraint.
-- A unique index on a free `TextField` is fragile for long texts (for example long voice-chat replies). A hash key column would be safer.
-- Gemini TTS output is uncompressed WAV (about 48 KB/s). Voice chat synthesises the entire reply with no length cap.
+- Gemini TTS output is uncompressed WAV (about 48 KB/s).
 - `AudioClip.PROVIDER_CHOICES` does not list `gemini_tts`.
 - The Gemini TTS model is a preview model.
 - Provider calls have no explicit timeouts, and TTS and STT run synchronously in the request.

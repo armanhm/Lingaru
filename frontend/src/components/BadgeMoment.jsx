@@ -16,7 +16,8 @@ import { GLASS_FOCUS, MarkWord, cx } from "./ui";
  * Progress page. It asks the server which badges are new once at the start
  * (one earned in the Telegram bot, by a background job, or just before the
  * page closed) and then only when an answer says that there is one
- * (lib/newBadges.js).
+ * (lib/newBadges.js), or when the last question failed and the browser is
+ * online or the page visible again.
  *
  * Badges found together share one message. It waits while an exam runs and
  * while the tab is in the background, and only a message on the screen is
@@ -67,6 +68,7 @@ function Moment({ userId, cardSlot, statusSlot }) {
     let live = true;
     let looking = false;
     let again = false;
+    let unanswered = true;
     const found = new Set();
 
     const look = async () => {
@@ -79,6 +81,7 @@ function Moment({ userId, cardSlot, statusSlot }) {
         again = false;
         try {
           const { data } = await getNewBadges();
+          unanswered = false;
           // Another tab may have signed someone else in: these are theirs.
           const owner = tokenOwner(localStorage.getItem("access_token"));
           if (!live || (owner !== null && owner !== String(userId))) break;
@@ -91,6 +94,7 @@ function Moment({ userId, cardSlot, statusSlot }) {
           if (fresh.length > 0) dispatch({ type: "found", badges: fresh });
         } catch {
           // They stay new on the server: the next look finds them.
+          unanswered = true;
         }
       } while (again && live);
       looking = false;
@@ -98,9 +102,18 @@ function Moment({ userId, cardSlot, statusSlot }) {
 
     look();
     const stop = onNewBadges(look);
+    // A look that failed is made again once for each time the connection or
+    // the learner comes back, never on a timer.
+    const lookAgain = () => {
+      if (unanswered && tabIsVisible()) look();
+    };
+    const stopWatching = watchTab(lookAgain);
+    window.addEventListener("online", lookAgain);
     return () => {
       live = false;
       stop();
+      stopWatching();
+      window.removeEventListener("online", lookAgain);
     };
   }, [userId]);
 

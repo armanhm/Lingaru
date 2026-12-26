@@ -112,7 +112,8 @@ export default function Assistant() {
   // chat it was for until it is sent or discarded, or the page is left.
   const [recordings, setRecordings] = useState([]);
   const recordingIdRef = useRef(0);
-  // Bumped after each turn, so the list of chats has the open one on top.
+  // Bumped after each turn: only a turn changes the list of chats, which is
+  // then read again, the open one on top.
   const [turns, setTurns] = useState(0);
   const [imageFile, setImageFile] = useState(null);
   // The corrections a "Not a mistake" is removing, as "messageId:correctionId"
@@ -249,7 +250,7 @@ export default function Assistant() {
     getConversations()
       .then((res) => setConversations(res.data.results || []))
       .catch(() => {});
-  }, [conversationId, turns]);
+  }, [turns]);
 
   // Asks for a conversation and shows it; sets nothing until the answer comes.
   const fetchConversation = useCallback((id) => {

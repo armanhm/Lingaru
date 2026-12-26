@@ -556,6 +556,20 @@ describe("Assistant: the chat it opens", () => {
     expect(await screen.findByRole("button", { name: "Le week-end, encore" })).toBeInTheDocument();
     expect(api.getConversations.mock.calls.length).toBe(before + 1);
   });
+
+  it("the list is not read again when another chat is opened, or a new one", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await resumed();
+    await user.click(button("Au café"));
+    await within(log()).findByText("Tout de suite !");
+    await user.click(within(screen.getByRole("navigation", { name: en.assistant.recentSessions })).getByRole("button", { name: en.assistant.newChat }));
+    expect(api.getConversations).toHaveBeenCalledTimes(1);
+    // The turn that begins the new chat reads it, once.
+    await user.type(field(), "Bonjour{Enter}");
+    await within(log()).findByText("Voilà.");
+    expect(api.getConversations).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe("Assistant: leaving before the answer", () => {

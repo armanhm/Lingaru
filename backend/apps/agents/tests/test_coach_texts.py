@@ -13,7 +13,7 @@ from apps.agents.coach.texts import explain, own_explanation, reason
 from apps.agents.models import CoachRound, CoachSession
 from apps.assistant.level import level_section
 from apps.assistant.models import Conversation, Message
-from apps.grammar.models import GrammarDrillItem
+from apps.grammar.models import GrammarDrillItem, GrammarSession
 from tests.factories import UserFactory
 
 from .coach_library import attempt, client_of, coach_agent, make_topic
@@ -196,6 +196,29 @@ def test_the_answer_of_a_question_that_is_open_again_is_not_told(ai, api, user, 
     assert prompt not in ai.message
     _answer(api, second, item, "as")
     assert _reason(api, path, item).status_code == 200
+
+
+def test_a_round_left_behind_does_not_hide_the_mistakes_for_good(ai, user, topic):
+    """Nobody goes on with a drill begun days ago: its questions are not open any more."""
+    drill = topic.drills.first()
+    attempt(user, topic, False, prompt=drill.prompt, user_answer="elle a parti")
+    left = GrammarSession.objects.create(
+        user=user, topic=topic, total=1, items=[{"id": drill.pk, "options": []}]
+    )
+    explain(user, topic)
+    assert "elle a parti" not in ai.message
+    GrammarSession.objects.filter(pk=left.pk).update(
+        started_at=timezone.now() - timedelta(hours=25)
+    )
+    explain(user, topic)
+    assert "elle a parti" in ai.message
+
+
+def test_a_quiz_in_the_text_of_an_explanation_is_not_used(ai, user, topic):
+    """The page makes a quiz of this fence, and the coach has only the app's questions."""
+    quiz = '{"questions": [{"question": "?", "options": ["a", "b"], "correct": 0}]}'
+    ai.reply = f"{SAID}\n\n```quiz\n{quiz}\n```"
+    assert explain(user, topic) == own_explanation(topic)
 
 
 def test_a_card_a_model_adds_is_dropped(ai, user, topic):

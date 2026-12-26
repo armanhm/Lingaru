@@ -22,6 +22,8 @@ MISSED_SINCE = timedelta(days=30)
 # Right answers without help since the last mistake that end a weak point.
 RIGHT_TO_LEAVE = 4
 CHECK_QUESTIONS = 8
+# How long a session, and a question left open anywhere, is one the learner goes on with.
+CONTINUE_FOR = timedelta(hours=24)
 
 LEVELS = ("A1", "A2", "B1", "B2", "C1", "C2")
 # The library ends here: C1 and C2 begin with it too.

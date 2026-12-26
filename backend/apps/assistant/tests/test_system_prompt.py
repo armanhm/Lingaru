@@ -11,6 +11,7 @@ from apps.assistant.prompt_parts import (
     AGENTIC_FOOTER,
     BLOCK_INSTRUCTION,
     DOCUMENTS_HEADING,
+    LED_BLOCK_INSTRUCTION,
     summary_section,
 )
 from apps.assistant.system_prompt import PART_ORDER, compose_system_prompt, prompt_parts
@@ -43,6 +44,7 @@ def test_part_order_is_fixed_and_documented():
         "learner_context",
         "base",
         "picture",
+        "coach",
         "level",
         "points",
         "corrections",
@@ -104,6 +106,14 @@ def test_no_optional_part_gives_the_mode_prompt():
     )
 
 
+def test_a_led_session_has_its_own_persona_and_no_quiz():
+    prompt = compose_system_prompt(
+        _user(), agent=_agent(), persona="You lead.", coach="Where the session is."
+    )
+    assert prompt == f"You lead.\n\nWhere the session is.\n\n{LED_BLOCK_INSTRUCTION}"
+    assert "quiz" not in prompt
+
+
 @pytest.mark.parametrize("language", ["fr", "en"])
 def test_all_parts_in_order_joined_by_a_blank_line(language):
     user = _user(language, "agentic")
@@ -114,6 +124,7 @@ def test_all_parts_in_order_joined_by_a_blank_line(language):
         "summary": "Recap.",
         "card_lines": True,
         "mention": "vocab",
+        "coach": "Where the session is.",
         "level": "The level.",
         "points": "The points.",
         "corrections": "The corrections.",

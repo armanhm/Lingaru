@@ -28,6 +28,9 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 - **FR-8** Agent rows store the persona only. `strip_block_instruction(prompt)` removes the legacy marker `<!-- structured-payloads:v1 -->` together with one of the two frozen wordings once written behind it, and keeps any text before and after it. A prompt whose text after the marker is not a known wording (edited by hand) is returned unchanged. Migration `0005` does the same to both prompt fields with its own frozen copy, and the composer applies it again as a guard.
 - **FR-9** `seed_agents` upserts the 9 FR agents by slug, personas only. `--clear` deletes all agents first.
 - **FR-10** `seed_agents_en` fills empty `_en` fields and `system_prompt_en` for known slugs. `--force` overwrites. Unknown slugs are reported and skipped.
+- **FR-11** Grammar Coach leads a learner of French (`apps/agents/coach/`): a plan, an explanation, rounds of five checked questions, reasons and the next point. Its addresses answer 404 for a learner of another language, another learner's session, and when the agent is inactive. The session goes on when no AI answers.
+- **FR-12** A message typed in a led session is answered with the coach's own persona and the state of the session. The open question is told without its answer, a quiz in the reply is dropped, and the question counts as helped once a reply is stored.
+- **FR-13** A chat message with an `agent_slug` and no `conversation_id` creates the conversation and its `AgentRun` with the reply. A failed reply creates neither.
 
 ## 3. Data model
 
@@ -64,6 +67,9 @@ Ordering `order, name`. There is no `language` discriminator: language is handle
 
 Ordering `-started_at`. Index `(user, agent, -started_at)`.
 
+### `CoachSession` (`agents_coach_sessions`) and `CoachRound` (`agents_coach_rounds`)
+A session is one to one with a `Conversation` and has a `topic` (null during the check). A round is one to one with a `GrammarSession` and keeps the coach's `reasons`. Which part a session is in follows from these.
+
 ## 4. API contract
 
 Base `/api/agents/`. Auth: JWT `IsAuthenticated` (401 otherwise).
@@ -74,6 +80,14 @@ Base `/api/agents/`. Auth: JWT `IsAuthenticated` (401 otherwise).
 | GET | `<slug>/` | | 200 `{slug, name, emoji, tint, tagline, description, best_for, capabilities, suggested_questions, mode, output_shape}`; 404 |
 | POST | `<slug>/start/` | empty body | 201 `{agent: <detail shape>, conversation_id, run_id}`; 404 |
 | GET | `<slug>/runs/` | | 200 `[{id, conversation_id, title, started_at, message_count}]`, at most 20, newest first; 404 if the agent is inactive or missing |
+| GET | `coach/` | | 200 `{check, point, others, open}`; creates nothing |
+| POST | `coach/` | `{topic: slug or null}` | 201 the session, 200 one that goes on: `{conversation_id, topic, messages, round, next}` |
+| GET | `coach/<conversation_id>/` | | 200 the session at its place |
+| POST | `coach/<conversation_id>/round/` | | 201 a new round, 200 the open one |
+| POST | `coach/<conversation_id>/topic/` | `{topic: slug}` | 200 the session on another point |
+| POST | `coach/<conversation_id>/reason/` | `{item_id}` | 200 `{reason: text or null}` |
+
+The coach's addresses answer 409 `{code}` when the session is not at a place for it: `starting`, `round_open`, `no_topic`, `no_questions`.
 
 Language scoping: display fields per FR-4. Runs are always filtered to `request.user`.
 

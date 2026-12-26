@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import i18n from "../../i18n";
 import en from "../../locales/en.json";
 
@@ -11,6 +11,10 @@ import KitBoard from "../KitBoard";
 import FrameApp from "../FrameApp";
 import { DEFAULT_STATE, PATTERN_SCREENS, PLACE_SCREENS } from "../kitState";
 import { ASK_SCREENS } from "../places/ask";
+
+beforeAll(() => {
+  Element.prototype.scrollIntoView = vi.fn();
+});
 
 beforeEach(async () => {
   localStorage.clear();
@@ -47,6 +51,16 @@ describe("the UI kit: the Ask place", () => {
     const main = await screen.findByRole("main", {}, { timeout: 4000 });
     const list = await within(main).findByRole("list", { name: en.agents.listLabel }, { timeout: 4000 });
     expect(within(list).getAllByRole("link").length).toBeGreaterThanOrEqual(4);
+    expect(main.textContent).not.toMatch(/something went wrong/i);
+  });
+
+  it("the Grammar Coach frame shows the plan, and a round begins", async () => {
+    render(<FrameApp route="/agents/grammar-coach" initial={DEFAULT_STATE} />);
+    const main = await screen.findByRole("main", {}, { timeout: 4000 });
+    expect(await within(main).findByRole("heading", { name: /^Today: / }, { timeout: 4000 })).toBeInTheDocument();
+    fireEvent.click(within(main).getByRole("button", { name: en.coach.start }));
+    fireEvent.click(await within(main).findByRole("button", { name: en.coach.practise }, { timeout: 4000 }));
+    expect(await within(main).findByText("Question 1 of 5", {}, { timeout: 4000 })).toBeInTheDocument();
     expect(main.textContent).not.toMatch(/something went wrong/i);
   });
 

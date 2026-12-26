@@ -13,12 +13,14 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
 from django.db import transaction
 from django.utils import timezone
 
+from apps.agents.coach.sessions import TypedIn, note_help, typed_in
+from apps.agents.coach.texts import coach_persona, without_quiz
 from apps.core.learner.ranking import missed_points
 from services.llm.factory import create_llm_router
 from services.memory import assemble_user_context, is_memory_enabled
@@ -90,6 +92,9 @@ class Turn:
     # The place lets the learner choose. Elsewhere the level is the automatic one, whatever the
     # chat keeps.
     level_choice: bool = True
+    # In a session the grammar coach leads: the learner sees the question that is open. False
+    # while the page still shows the verdict on the one before.
+    question_shown: bool = True
 
 
 @dataclass(frozen=True)
@@ -98,6 +103,8 @@ class Prepared:
     history: ChatHistory
     system_prompt: str
     rag_used: bool
+    # Set in a session the grammar coach leads (apps/agents/coach).
+    led: TypedIn | None = None
 
 
 @dataclass(frozen=True)
@@ -111,6 +118,10 @@ class Reply:
 def prepare(turn: Turn) -> Prepared:
     """The instructions and the history of one turn. The notes, the documents or the points
     that cannot be read are left out."""
+    led = typed_in(turn.user, turn.conversation, question_shown=turn.question_shown)
+    if led is not None:
+        # Also where the page did not name the agent, as on the Ask page and by voice.
+        turn = replace(turn, agent=led.agent)
     asked = turn.said if turn.asked is None else turn.asked
     history = build_history(turn.conversation or Conversation(), new_message=asked)
     documents = _documents(turn, asked)
@@ -125,9 +136,11 @@ def prepare(turn: Turn) -> Prepared:
         cards=turn.cards,
         picture=turn.picture is not None,
         card_lines=history.card_lines,
+        persona=coach_persona() if led else "",
+        coach=led.state if led else "",
         **_level_parts(turn),
     )
-    return Prepared(turn, history, system_prompt, rag_used=bool(documents))
+    return Prepared(turn, history, system_prompt, rag_used=bool(documents), led=led)
 
 
 def _documents(turn: Turn, asked: str) -> str | None:
@@ -200,6 +213,8 @@ def send(prepared: Prepared) -> Reply:
         )
     prose, blocks = extract_blocks(response.content)
     prose = drop_card_notes(prose)
+    if prepared.led is not None:
+        prose, blocks = without_quiz(prose, blocks)
     if not prepared.turn.cards:
         blocks = []
     if not blocks and not prose.strip():
@@ -235,7 +250,8 @@ def store(
                 conversation.save(update_fields=["level"])
         if conversation.pk is None:
             conversation.save()
-        _name_agent_session(conversation, turn.said)
+        if prepared.led is None:  # a led session keeps the name of its point
+            _name_agent_session(conversation, turn.said)
         user_message = Message.objects.create(
             conversation=conversation,
             role="user",
@@ -252,6 +268,8 @@ def store(
             provider=reply.provider,
             tokens_used=reply.tokens_used,
         )
+        if prepared.led is not None:
+            note_help(prepared.led)
         if also is not None:
             also(user_message, reply_message)
     # The reply is sized as the next turn sends it, its cards named.

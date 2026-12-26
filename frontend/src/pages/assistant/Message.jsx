@@ -6,6 +6,7 @@ import AudioPlayButton from "../../components/AudioPlayButton";
 import QuizBlock from "../../components/QuizBlock";
 import { splitChatMessage } from "../../lib/quizMarkdown";
 import CardBoundary from "../../components/blocks/CardBoundary";
+import { GrammarRoundLine, roundCard } from "../../components/blocks/GrammarRoundLine";
 import MessageBlocks from "../../components/blocks/MessageBlocks";
 import { Bubble, Correction } from "../../components/patterns/chat";
 import { MENTION_KEYS, PROSE, TUTOR, plainText } from "./content";
@@ -114,6 +115,7 @@ export const AssistantMessage = memo(function AssistantMessage({ msg, onUndoMemo
   const { t } = useTranslation();
   const isUser = msg.role === "user";
   const speech = plainText(msg.content);
+  const round = roundCard(msg);
   const issues = isUser && Array.isArray(msg.issues) ? msg.issues : [];
 
   const footer = (
@@ -179,6 +181,9 @@ export const AssistantMessage = memo(function AssistantMessage({ msg, onUndoMemo
       )}
     </>
   );
+
+  // A session of Grammar Coach opened here: its rounds are a line each.
+  if (round) return <GrammarRoundLine card={round} />;
 
   return (
     <Bubble

@@ -1,26 +1,18 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import {
-  submitGrammarAnswer,
-  completeGrammarSession,
-  getGrammarSession,
-  startGrammarSession,
-} from "../api/grammar";
+import { completeGrammarSession, getGrammarSession, startGrammarSession } from "../api/grammar";
 import { useToast } from "../contexts/ToastContext";
 import { markActivity, clearActivity } from "../hooks/useResumeSession";
 import { useReopenedSession } from "../hooks/useReopenedSession";
 import { holdSession } from "../lib/heldSession";
-import { Field, Input, cx } from "../components/ui";
+import { GrammarQuestion } from "../components/grammar/GrammarQuestion";
 import { ProgressBar } from "../components/ui/ProgressBar";
 import { PageState } from "../components/patterns";
 import {
-  AnswerButtons,
   ExerciseBar,
   ExerciseCard,
   ExerciseEnd,
-  ExerciseFeedback,
-  useExerciseKeys,
   focusExerciseCard,
   EXERCISE_ACTION,
   EXERCISE_BODY,
@@ -32,21 +24,11 @@ import {
  * item at a time. The topic page starts the session and hands its items over
  * (lib/heldSession); any later opening of the address, a reload too, reads the
  * session from the server and goes on at the first item without an answer. A
- * finished session shows its result. A
- * choice item is answered with the answer buttons under the card (keys 1 to
- * 4), the other items in a field in the card. Each answer is sent to the
- * server, which checks it (the check Today uses) and records it; the verdict
- * shows when its reply is in. The end shows the score and the topic's
- * mastery, and Again starts a new drill of the same topic in place.
+ * finished session shows its result. Each item is a GrammarQuestion
+ * (components/grammar), which sends the answer and shows the verdict. The end
+ * shows the score and the topic's mastery, and Again starts a new drill of the
+ * same topic in place.
  */
-
-// The least time between an answer and its verdict, so the learner sees what
-// they chose before the result lands. The server's reply is usually in by then.
-const FEEDBACK_DELAY = 350;
-// How long the learner waits before a line says the answer is being checked.
-const SLOW_AFTER = 1000;
-// The server refuses a longer answer (grading.MAX_ANSWER_LENGTH).
-const MAX_ANSWER_LENGTH = 2000;
 
 const isTextItem = (item) => item?.type !== "mcq";
 
@@ -158,12 +140,6 @@ function DrillRound({ sessionId, data, old, again, onStarted, onOver }) {
   const [idx, setIdx] = useState(data.position === null ? items.length : (data.position ?? 0));
   const [answered, setAnswered] = useState(() => items.filter((i) => i.answer).length);
   const [score, setScore] = useState(data.score ?? 0);
-  const [text, setText] = useState("");
-  const [locked, setLocked] = useState(false);       // answered: the verdict is coming or shown
-  const [feedback, setFeedback] = useState(null);    // { correct, given, repeat, spelling, expected, why }
-  const [unsent, setUnsent] = useState(null);        // an answer that could not be sent, for Retry
-  const [refused, setRefused] = useState(false);     // the server cannot check this item: go on without it
-  const [slow, setSlow] = useState(false);           // the reply takes long enough to say so
   const [expired, setExpired] = useState(false);     // the server does not know this session
   const [completing, setCompleting] = useState(false);
   const [completeFailed, setCompleteFailed] = useState(false);
@@ -171,23 +147,18 @@ function DrillRound({ sessionId, data, old, again, onStarted, onOver }) {
   const [starting, setStarting] = useState(false);   // Again: a new session is on its way
   const [startFailed, setStartFailed] = useState(false);
 
-  // One answer per item: a second press before the verdict shows is ignored.
-  const answeringRef = useRef(false);
-  // False once the round is gone: a timer or a result that comes back after
-  // that is dropped.
+  // False once the round is gone: a result that comes back after that is dropped.
   const aliveRef = useRef(true);
-  const timerRef = useRef(null);
   useEffect(() => {
     aliveRef.current = true;
     return () => {
       aliveRef.current = false;
-      clearTimeout(timerRef.current);
     };
   }, []);
 
-  // Asks the card to take focus after the next render: after an answer, a
-  // Next, the end, a Retry or a new round, each of which removes the control
-  // that had focus. A new text item's field takes focus itself instead.
+  // Asks the card to take focus after the next render: after a Next, the end,
+  // a Retry or a new round, each of which removes the control that had focus.
+  // A new text item's field takes focus itself instead.
   const [cardFocus, setCardFocus] = useState(0);
   const focusCard = useCallback(() => setCardFocus((n) => n + 1), []);
   useEffect(() => {
@@ -213,70 +184,15 @@ function DrillRound({ sessionId, data, old, again, onStarted, onOver }) {
     if (again && !typesFirstRef.current) focusExerciseCard();
   }, [again]);
 
-  const answer = useCallback(
-    async (given) => {
-      if (answeringRef.current || !item) return;
-      answeringRef.current = true;
-      setLocked(true);
-      setUnsent(null);
-      // The control just used is disabled or gone until the verdict.
-      focusCard();
-      const pause = new Promise((resolve) => {
-        timerRef.current = setTimeout(resolve, FEEDBACK_DELAY);
-      });
-      try {
-        const [res] = await Promise.all([submitGrammarAnswer(sessionId, item.id, given), pause]);
-        if (!aliveRef.current) return;
-        const { correct, spelling, correct_answer: expected, explanation: why, already_answered: repeat } = res.data;
-        setAnswered((n) => n + 1);
-        if (correct) setScore((s) => s + 1);
-        setFeedback({
-          correct,
-          spelling,
-          repeat,
-          // Answered already, in another tab say: the first answer counts, so it shows.
-          given: (repeat ? res.data.user_answer : given).trim(),
-          expected: expected ?? item.correct_answer,
-          why: why ?? item.explanation,
-        });
-      } catch (err) {
-        if (!aliveRef.current) return;
-        // Refused: asking again cannot help. The session was finished elsewhere
-        // (its result shows), it is gone, or this item is skipped (it is gone,
-        // say). Anything else, a timeout included, can be sent again, and
-        // counts once.
-        const { status, data: body } = err?.response ?? {};
-        if (body?.code === "session_over") {
-          onOver();
-          return;
-        }
-        if (![400, 404].includes(status)) setUnsent(given);
-        else if (body?.code === "session_not_found") setExpired(true);
-        else {
-          setAnswered((n) => n + 1);
-          setRefused(true);
-        }
-        answeringRef.current = false;
-      }
-      focusCard();
-    },
-    [item, sessionId, focusCard, onOver],
-  );
-
-  const waiting = locked && !feedback && unsent === null && !refused;
-  useEffect(() => {
-    if (!waiting) return undefined;
-    const timer = setTimeout(() => setSlow(true), SLOW_AFTER);
-    return () => {
-      clearTimeout(timer);
-      setSlow(false);
-    };
-  }, [waiting]);
-
-  const submitText = (e) => {
-    e.preventDefault();
-    if (text.trim()) answer(text);
-  };
+  const onAnswered = useCallback(({ correct }) => {
+    setAnswered((n) => n + 1);
+    if (correct) setScore((s) => s + 1);
+  }, []);
+  const onRefused = useCallback(() => setAnswered((n) => n + 1), []);
+  const onGone = useCallback(() => {
+    setExpired(true);
+    focusCard();
+  }, [focusCard]);
 
   const complete = useCallback(async () => {
     setCompleteFailed(false);
@@ -303,19 +219,13 @@ function DrillRound({ sessionId, data, old, again, onStarted, onOver }) {
   }, [sessionId, showToast, focusCard, onOver, t]);
 
   const handleNext = useCallback(() => {
-    if (!feedback && !refused) return;
-    setFeedback(null);
-    setRefused(false);
-    setText("");
-    setLocked(false);
-    answeringRef.current = false;
     if (nextIdx >= 0) {
       setIdx(nextIdx);
       if (!isTextItem(items[nextIdx])) focusCard();
     } else {
       complete();
     }
-  }, [feedback, refused, items, nextIdx, complete, focusCard]);
+  }, [items, nextIdx, complete, focusCard]);
 
   // Again: a new session of the same topic, as the topic page starts one.
   const startAgain = useCallback(async () => {
@@ -334,18 +244,6 @@ function DrillRound({ sessionId, data, old, again, onStarted, onOver }) {
       focusCard();
     }
   }, [topic, data.mode, onStarted, focusCard]);
-
-  // While the verdict (or a refusal) shows, Enter or Space goes on (Escape is the bar's,
-  // the digits the answer buttons').
-  const keys = useMemo(() => {
-    if (!feedback && !refused) return {};
-    const next = (e) => {
-      e.preventDefault();
-      handleNext();
-    };
-    return { Enter: next, " ": next };
-  }, [feedback, refused, handleNext]);
-  useExerciseKeys({ bindings: keys });
 
   if (expired) {
     return (
@@ -447,109 +345,18 @@ function DrillRound({ sessionId, data, old, again, onStarted, onOver }) {
     );
   }
 
-  const last = nextIdx < 0;
-  const open = !feedback && !refused && unsent === null;  // to answer, or being checked
-  const nextButton = (
-    <div className="mt-6">
-      <button type="button" onClick={handleNext} className={EXERCISE_ACTION.primary}>
-        {last ? t("grammar.drill.seeResults") : t("grammar.drill.next")}
-      </button>
-    </div>
-  );
-
   return page(
-    <>
-      <ExerciseCard labelledBy={cardId}>
-        {topic?.cefr_level && <p className="m-0 mb-2 text-small text-fg-2">{topic.cefr_level}</p>}
-        <h2 id={cardId} className="m-0 text-h3 break-words text-fg">
-          {item.prompt}
-        </h2>
-
-        {isTextItem(item) && open && (
-          <form key={item.id} onSubmit={submitText} className="mx-auto mt-8 max-w-sm">
-            <div className="text-left">
-              <Field label={t(`grammar.drill.label.${item.type}`, { defaultValue: t("grammar.drill.label.default") })}>
-                <Input
-                  value={text}
-                  onChange={(e) => setText(e.target.value)}
-                  placeholder={t("grammar.drill.placeholder")}
-                  disabled={locked}
-                  maxLength={MAX_ANSWER_LENGTH}
-                  autoFocus
-                  autoComplete="off"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                />
-              </Field>
-            </div>
-            <button
-              type="submit"
-              disabled={!text.trim() || locked}
-              className={cx(EXERCISE_ACTION.primary, "mt-4 w-full disabled:cursor-not-allowed disabled:opacity-50")}
-            >
-              {t("grammar.drill.check")}
-            </button>
-          </form>
-        )}
-
-        {/* On the page before its text comes, so it is read out. */}
-        {open && (
-          <p role="status" className={cx("m-0 text-small text-fg-2", slow && "mt-4")}>
-            {slow ? t("grammar.drill.checking") : ""}
-          </p>
-        )}
-
-        {unsent !== null && (
-          <div className="mt-6">
-            <PageState
-              kind="error"
-              on="panel"
-              message={t("grammar.drill.answerError")}
-              onRetry={() => answer(unsent)}
-            />
-          </div>
-        )}
-
-        {refused && (
-          <>
-            <p role="alert" className="m-0 mt-6 text-body text-fg">
-              {t("grammar.drill.refused")}
-            </p>
-            {nextButton}
-          </>
-        )}
-
-        {feedback && (
-          <>
-            <ExerciseFeedback
-              key={item.id}
-              correct={feedback.correct}
-              given={feedback.given}
-              repeat={feedback.repeat}
-              spelling={feedback.spelling}
-              expected={feedback.expected}
-              why={feedback.why}
-            />
-            {nextButton}
-          </>
-        )}
-      </ExerciseCard>
-
-      {item.type === "mcq" && !refused && unsent === null && (
-        // Held to the card's width, so a long option wraps.
-        <div className="mx-auto w-full max-w-xl">
-          <AnswerButtons
-            label={t("grammar.drill.choices")}
-            disabled={locked}
-            options={(item.options ?? []).map((option, i) => ({
-              key: `${i}-${option}`,
-              label: option,
-              tone: "neutral",
-              onChoose: () => answer(option),
-            }))}
-          />
-        </div>
-      )}
-    </>,
+    <GrammarQuestion
+      key={item.id}
+      sessionId={sessionId}
+      item={item}
+      top={topic?.cefr_level}
+      last={nextIdx < 0}
+      onAnswered={onAnswered}
+      onRefused={onRefused}
+      onNext={handleNext}
+      onOver={onOver}
+      onGone={onGone}
+    />,
   );
 }

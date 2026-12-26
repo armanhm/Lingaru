@@ -11,6 +11,7 @@ first notes since when a text is being written, the second stores it. While it i
 another request is told "starting"; one that was given up is written by the next opening.
 """
 
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from django.contrib.auth import get_user_model
@@ -33,14 +34,13 @@ from apps.grammar.models import (
 from apps.grammar.reopen import open_body, topic_body
 from apps.grammar.serializers import CompleteSessionSerializer
 
-from .points import Choice, check_questions, choices
-from .texts import explain, reason
+from .points import CONTINUE_FOR, LANGUAGE, Choice, check_questions, choices
+from .texts import coach_state, explain, reason
 
 COACH_SLUG = "grammar-coach"
 OTHERS = 3
 ROUND_QUESTIONS = 5
 SEEN_LATELY = timedelta(days=14)
-CONTINUE_FOR = timedelta(hours=24)
 MESSAGES = 50
 # A text that takes longer was given up: the pool stops after 20 seconds.
 WRITING_FOR = timedelta(seconds=60)
@@ -325,6 +325,53 @@ def _say(coach: CoachSession, text: str, blocks: list[dict] | None = None) -> No
     Message.objects.create(
         conversation=coach.conversation, role="assistant", content=text, blocks=blocks or []
     )
+
+
+# --- what the learner types -----------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class TypedIn:
+    """A led session as a message typed in it finds it: what the coach is told, and the
+    question that is before the learner, which a reply is help with."""
+
+    agent: Agent
+    state: str
+    round_session_id: int | None = None
+    open_item_id: int | None = None
+
+
+def typed_in(user, conversation: Conversation | None, *, question_shown: bool) -> TypedIn | None:
+    """None outside a led session, for a learner of another language, and when the agent is
+    switched off. `question_shown`: the learner sees the open question already."""
+    if conversation is None or conversation.pk is None or user.target_language != LANGUAGE:
+        return None
+    agent = Agent.objects.filter(slug=COACH_SLUG, is_active=True).first()
+    coach = find(user, conversation.pk)
+    if agent is None or coach is None:
+        return None
+    last = current_round(coach)
+    if last is None:
+        return TypedIn(agent, coach_state(coach.topic, None, None))
+    shown = _round_body(last)
+    place = shown["position"] if question_shown else None
+    item = None if place is None else shown["items"][place]
+    return TypedIn(
+        agent, coach_state(coach.topic, shown, item), last.session_id, item and item["id"]
+    )
+
+
+def note_help(typed: TypedIn) -> None:
+    """The learner got a reply while a question was open. One answered meanwhile had no help.
+    Called in the transaction that stores the reply."""
+    if typed.open_item_id is None:
+        return
+    session = GrammarSession.objects.select_for_update().filter(pk=typed.round_session_id).first()
+    if session is None or typed.open_item_id in session.helped:
+        return
+    if not session.answers.filter(drill_item_id=typed.open_item_id).exists():
+        session.helped = [*session.helped, typed.open_item_id]
+        session.save(update_fields=["helped"])
 
 
 # --- what the page is sent ----------------------------------------------------------

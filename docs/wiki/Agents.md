@@ -65,6 +65,26 @@ Both live in the Ask place, on the sky, each on a page pattern (see [specs/desig
 
 **Agent runs are never corrected.** The learner's messages in a run are not checked for mistakes: the server skips any turn with an `agent_slug` or in a conversation whose `context` starts with `agent:`, and the run page draws no correction and polls for none. Corrections are for the Assistant's own chat (see [AI Assistant](AI-Assistant.md#corrections-in-the-chat)).
 
+### Grammar Coach leads
+
+For a learner of French, Grammar Coach does not wait for a question. Its page (`pages/AgentRun.jsx` with `pages/agentRun/CoachPlan.jsx`, `CoachRound.jsx` and `useCoach.js`) opens with the learner's point, explains it, asks five questions and says what comes next. Learners of English and Telegram keep the ordinary agent. The design is in [specs/2026-12-26-smarter-agents-design.md](../superpowers/specs/2026-12-26-smarter-agents-design.md), Step 1.
+
+| Step | Who | Where |
+|---|---|---|
+| The point: missed lately, due, new, weakest, or a check of 8 questions when nothing is known | the app, no AI | `coach/points.py`, `GET /api/agents/coach/` |
+| The explanation | the AI once, else the topic's summary, formula and two examples | `coach/texts.py` `explain`, `POST /api/agents/coach/` |
+| A round of five questions, the verdicts and the score | the app: an ordinary `GrammarSession`, answered through `/api/grammar/` | `coach/sessions.py`, `POST coach/<id>/round/` |
+| The reason after a wrong answer | the AI once for each, else nothing: the stored explanation is there | `texts.py` `reason`, `POST coach/<id>/reason/` |
+| Another point in the same session | the app, then an explanation | `POST coach/<id>/topic/` |
+| A question the learner types | the chat engine, with the coach's own text | `texts.py` `coach_persona`, `coach_state` |
+
+- **Opening creates nothing.** A session exists from Start (`CoachSession`), or from the first typed message, which makes an ordinary session of the agent.
+- **409 `starting`** means a text of the coach is being written, in another tab say. The page asks again every two seconds. Start and round pressed twice give the same row.
+- **Typed questions.** In a led session the engine replaces the stored persona by the coach's and adds the part `coach`: the point, the answers of the round, and the open question with the rule to give a hint. The answer of an open question is not in the prompt. A quiz a model writes is dropped. A reply marks the open question as helped (`GrammarSession.helped`): a right answer then counts in the round, but as practice only on the learner's map.
+- **After a verdict** the next question is open on the server before the learner sees it. The page then sends `question_shown: false` with a message, so the reply neither speaks of that question nor counts as help with it.
+- **When the plan does not load,** the page is the ordinary agent page.
+- **The UI kit** has the page with a made-up coach that remembers (`src/kit/fixtures/coach.js`): `/agents/grammar-coach`, with `?coach=new` for the check and `?coach=used-up` for a day without AI.
+
 ### Seeded catalogue
 
 `seed_agents` (FR) seeds 9 agents:
@@ -88,6 +108,8 @@ The full prompts and metadata are in `apps/agents/management/commands/seed_agent
 | Model | Table | Purpose | Key fields |
 |---|---|---|---|
 | `Agent` | `agents_agent` | Catalogue entry | `slug` (unique), `name`/`name_en`, `emoji`, `tint`, `tagline(_en)`, `description(_en)`, `best_for(_en)`, `capabilities(_en)`, `suggested_questions(_en)` (JSON lists), `system_prompt`, `system_prompt_en`, `mode` (conversation / grammar_correction / grammar_explanation), `output_shape` (free_text / structured), `order`, `is_active`, timestamps |
+| `CoachSession` | `agents_coach_sessions` | A session Grammar Coach leads | `conversation` (one to one), `topic` (null during the check), `topic_at`, `explaining_since` |
+| `CoachRound` | `agents_coach_rounds` | One round of it | `coach`, `session` (one to one with a `GrammarSession`), `reasons`, `asked` |
 | `AgentRun` | `agents_run` | User's session with an agent | `user`, `agent`, `conversation` (FK to `assistant.Conversation`), `started_at`. Index `(user, agent, -started_at)`. |
 
 ## Configuration
@@ -107,6 +129,7 @@ Tests: `apps/agents/tests/`:
 - `test_models.py`
 - `test_serializers.py`: EN override behaviour.
 - `test_runs_view_perf.py`: query count.
+- `test_coach_points.py`, `test_coach_sessions.py`, `test_coach_texts.py`, `test_coach_chat.py`: the led session. The page: `frontend/src/pages/__tests__/AgentRun.coach.test.jsx`.
 
 Agent prompt selection in chat is covered by `apps/assistant/tests/test_chat_language.py`.
 
@@ -114,6 +137,6 @@ Agent prompt selection in chat is covered by `apps/assistant/tests/test_chat_lan
 
 - The block instruction for learners of English offers no `vocab_card` and no `expression`, as those cards show their French field first. Their agents give audio, conjugation tables and quizzes, and in agentic mode buttons and widgets too.
 - Some FR prompts (grammar-coach, exam-coach) describe both the legacy ` ```quiz ` fence and `quiz` blocks.
-- `Conversation.context` (`agent:<slug>`) is read only to keep agent runs out of the chat corrections and to title a session by its first message. The agent is chosen per request from `agent_slug`, not from the conversation.
+- `Conversation.context` (`agent:<slug>`) is read only to keep agent runs out of the chat corrections and to title a session by its first message. The agent is chosen per request from `agent_slug`, not from the conversation, except in a session Grammar Coach leads.
 - There are no view tests for list, detail and start (only perf and serializer tests).
 - The `seed_agents` docstring and help text say "8 starter agents". The seed has 9.

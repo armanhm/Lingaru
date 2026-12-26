@@ -8,16 +8,18 @@ order is fixed:
 1. ``learner_context``: the LEARNER CONTEXT block from the memory layer.
 2. ``base``: the agent's persona (``system_prompt_en`` for EN learners when
    set, else ``system_prompt``), or the prompt for the language and mode. A
-   picture in a plain conversation has the ``image_query`` prompt.
+   picture in a plain conversation has the ``image_query`` prompt. In a session the
+   grammar coach leads, ``persona``: the coach's own text, kept in the code.
 3. ``picture``: what to do with a picture sent in any other mode or to an
    agent, which keep their own ``base``. A scene and an agent are told the
    language to answer in, the grammar modes are not.
+   ``coach``, after it: where a led session is (``apps/agents/coach/texts.py``).
 4. ``level``, ``points``, ``corrections`` (``level.py``, #127): the level the
    tutor speaks at, what the learner missed lately, and whether corrections
    show under the message. For learners of French; the engine says which of
    the three a turn has.
 5. ``block_instruction``: the ```blocks schema, on agent turns and for
-   agentic users, where cards can be shown.
+   agentic users, where cards can be shown. A led session has one without a quiz.
 6. ``documents``: the learner's retrieved excerpts, in a delimited section.
 7. ``agentic_footer``: the ``action`` and ``feature_widget`` blocks, for
    agentic users, where cards can be shown.
@@ -53,6 +55,7 @@ from .mentions import mention_section
 from .prompt_parts import (
     AGENTIC_FOOTER,
     BLOCK_INSTRUCTION,
+    LED_BLOCK_INSTRUCTION,
     card_lines_section,
     clip_documents,
     clip_lines,
@@ -65,6 +68,7 @@ PART_ORDER = (
     "learner_context",
     "base",
     "picture",
+    "coach",
     "level",
     "points",
     "corrections",
@@ -118,6 +122,8 @@ def prompt_parts(
     level: str = "",
     points: str = "",
     corrections: str = "",
+    persona: str = "",
+    coach: str = "",
 ) -> dict[str, str]:
     """Every part of the prompt by name, in ``PART_ORDER``; absent parts are ''."""
     language = prompt_language(user)
@@ -134,13 +140,16 @@ def prompt_parts(
         mode = "image_query"
     speaks_the_language = agent is not None or mode.startswith("roleplay_")
     block_instruction = BLOCK_INSTRUCTION[language] if cards and (agent or agentic) else ""
+    if block_instruction and persona:
+        block_instruction = LED_BLOCK_INSTRUCTION
     agentic_footer = AGENTIC_FOOTER[language] if cards and agentic else ""
     return {
         "learner_context": learner_context,
-        "base": base_prompt(language, mode, agent).strip(),
+        "base": persona or base_prompt(language, mode, agent).strip(),
         "picture": picture_section(language, in_the_language=speaks_the_language)
         if picture and in_role
         else "",
+        "coach": coach,
         "level": level,
         "points": points,
         "corrections": corrections,
@@ -170,6 +179,8 @@ def compose_system_prompt(
     level: str = "",
     points: str = "",
     corrections: str = "",
+    persona: str = "",
+    coach: str = "",
 ) -> str:
     """The system prompt for one chat turn of ``user``.
 
@@ -180,7 +191,8 @@ def compose_system_prompt(
     of the turn's @-mention or None, ``cards`` whether the place shows cards,
     ``picture`` whether the learner sent one with the message, ``card_lines``
     whether the history names cards, ``level``, ``points`` and ``corrections``
-    the texts of ``level.py`` or ''.
+    the texts of ``level.py`` or '', ``persona`` and ``coach`` the two texts of
+    a session the grammar coach leads or ''.
     Parts are joined by a blank line. A part is not added again when its
     exact text is already in the prompt, and the block instruction or the
     footer is not added when its heading (first line) is already in the
@@ -202,6 +214,8 @@ def compose_system_prompt(
         level=level,
         points=points,
         corrections=corrections,
+        persona=persona,
+        coach=coach,
     )
     composed = ""
     for name in PART_ORDER:

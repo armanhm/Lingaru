@@ -1,0 +1,110 @@
+[
+  {
+    "type": "mcq",
+    "prompt": "Choisis le mot : « _____ habites-tu ? À Lyon ou à Nice ? »",
+    "options": [
+      "Quand",
+      "Où",
+      "Qui",
+      "Comment"
+    ],
+    "correct_answer": "Où",
+    "explanation": "« À Lyon ou à Nice » donne un lieu : tu poses la question avec « où ». « Comment » demanderait la manière.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "_____ coûte ce canapé ? (tu demandes le prix)",
+    "correct_answer": "Combien",
+    "explanation": "Pour demander un prix ou une quantité, tu commences la question par « combien ».",
+    "difficulty": 1
+  },
+  {
+    "type": "transform",
+    "prompt": "Pose la question avec « est-ce que » : « Vous acceptez les cartes. »",
+    "correct_answer": "Est-ce que vous acceptez les cartes ?",
+    "explanation": "Tu ajoutes « est-ce que » au début et tu gardes l'ordre normal : sujet, puis verbe.",
+    "difficulty": 1
+  },
+  {
+    "type": "error_detect",
+    "prompt": "Trouve l'erreur : « Quelle âge a ta fille ? »",
+    "correct_answer": "Quelle",
+    "explanation": "« Quel » s'accorde avec le nom qui suit : « âge » est masculin, donc tu écris « quel âge », même pour une fille.",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis le début : « _____ tu cherches dans ce tiroir ? »",
+    "options": [
+      "Qu'est-ce qui",
+      "Que",
+      "Quoi",
+      "Qu'est-ce que"
+    ],
+    "correct_answer": "Qu'est-ce que",
+    "explanation": "Le sujet est « tu », et tu demandes l'objet de « cherches » : « qu'est-ce que ». « Que » seul demande l'inversion : « Que cherches-tu ? ».",
+    "difficulty": 2
+  },
+  {
+    "type": "transform",
+    "prompt": "Pose la question avec l'inversion : « Tu as réservé une chambre. »",
+    "correct_answer": "As-tu réservé une chambre ?",
+    "explanation": "Au passé composé, tu inverses le sujet et l'auxiliaire, avec un trait d'union : « as-tu », puis le participe.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Combien de temps cette visite dure-_____-elle ? (lettre de liaison)",
+    "correct_answer": "t",
+    "explanation": "« Dure » finit par une voyelle et « elle » commence par une voyelle : tu ajoutes « -t- » entre les deux.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "_____ (quel) bus vont à l'aéroport ?",
+    "correct_answer": "Quels",
+    "explanation": "« Quel » s'accorde avec « bus ». Le verbe « vont » te montre que « bus » est ici au pluriel : « quels ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis le mot pour une personne : « _____ as-tu invité à ton anniversaire ? »",
+    "options": [
+      "Qui",
+      "Qu'",
+      "Quoi",
+      "Qui est-ce que"
+    ],
+    "correct_answer": "Qui",
+    "explanation": "Pour une personne, tu mets « qui », même comme objet. Avec « qui est-ce que », tu ne fais pas l'inversion : « qui est-ce que tu as invité ? ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Quand les résultats seront-_____ publiés ? (pronom)",
+    "correct_answer": "ils",
+    "explanation": "Avec un nom sujet, tu gardes le nom devant et tu ajoutes le pronom après le verbe : « les résultats » devient « ils ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Quelle question est correcte dans une lettre formelle ?",
+    "options": [
+      "Pourquoi les clients-ils attendent ?",
+      "Pourquoi est-ce que les clients attendent-ils ?",
+      "Pourquoi les clients attendent-ils ?",
+      "Pourquoi les clients attendent-elles ?"
+    ],
+    "correct_answer": "Pourquoi les clients attendent-ils ?",
+    "explanation": "Tu gardes le nom devant le verbe et tu ajoutes le pronom « ils » après. Tu ne mélanges pas « est-ce que » et l'inversion.",
+    "difficulty": 3
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Il y a trois dossiers sur la table : _____ as-tu besoin ? (de + lequel ; un seul dossier)",
+    "correct_answer": "duquel",
+    "explanation": "Tu as besoin de quelque chose : « de » + « lequel » se contracte en « duquel », au masculin singulier comme « dossier ».",
+    "difficulty": 3
+  }
+]

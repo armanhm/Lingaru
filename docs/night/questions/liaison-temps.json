@@ -1,0 +1,110 @@
+[
+  {
+    "type": "fill_blank",
+    "prompt": "Je prépare le dîner _____ que tu mets la table. (en même temps, sept lettres)",
+    "correct_answer": "pendant",
+    "explanation": "Les deux actions se passent en même temps : tu dis « pendant que » + indicatif.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Rentrons avant qu'il ne _____ (faire) nuit.",
+    "correct_answer": "fasse",
+    "explanation": "« Avant que » demande toujours le subjonctif : tu dis « qu'il fasse ». Le « ne » n'est pas négatif.",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis le mot : « _____ j'étais petit, nous passions l'été chez ma tante. »",
+    "options": [
+      "Avant que",
+      "Jusqu'à ce que",
+      "Quand",
+      "En attendant que"
+    ],
+    "correct_answer": "Quand",
+    "explanation": "« J'étais » est à l'indicatif et donne l'époque : tu mets « quand ». Les trois autres demandent le subjonctif.",
+    "difficulty": 1
+  },
+  {
+    "type": "error_detect",
+    "prompt": "Trouve l'erreur : « Nous restons à l'hôtel jusqu'à ce que l'appartement est prêt. »",
+    "correct_answer": "est",
+    "explanation": "« Jusqu'à ce que » demande le subjonctif : tu dis « jusqu'à ce que l'appartement soit prêt ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Une fois que tu _____ (finir, au futur antérieur) tes études, tu pourras voyager.",
+    "correct_answer": "auras fini",
+    "explanation": "La fin des études vient avant le voyage, dans le futur : après « une fois que », tu mets le futur antérieur.",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la forme correcte : « Je t'enverrai l'adresse dès que je la _____. »",
+    "options": [
+      "sais",
+      "saurai",
+      "sache",
+      "savais"
+    ],
+    "correct_answer": "saurai",
+    "explanation": "« Je t'enverrai » est au futur : après « dès que », tu mets aussi le futur. Le présent « sais » est le piège, surtout si tu penses à l'anglais.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Depuis que j'_____ (changer, au passé composé) de travail, je dors mieux.",
+    "correct_answer": "ai changé",
+    "explanation": "« Depuis que » demande l'indicatif : tu mets le passé composé pour l'événement qui a commencé la nouvelle situation.",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la forme de la norme écrite : « Il m'a rappelé après que je lui _____ un message. »",
+    "options": [
+      "aie laissé",
+      "laisserai",
+      "laisse",
+      "ai laissé"
+    ],
+    "correct_answer": "ai laissé",
+    "explanation": "Avec « après que », la norme est l'indicatif : « ai laissé ». Tu entends souvent le subjonctif « aie laissé », mais tu l'évites à l'écrit formel.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Je voudrais te parler avant que tu ne _____ (prendre) ta décision.",
+    "correct_answer": "prennes",
+    "explanation": "« Avant que » demande le subjonctif : prendre donne « que tu prennes », avec deux n.",
+    "difficulty": 2
+  },
+  {
+    "type": "transform",
+    "prompt": "Relie les deux phrases avec « jusqu'à ce que » : « Je reste ici. Tu reviens. »",
+    "correct_answer": "Je reste ici jusqu'à ce que tu reviennes.",
+    "explanation": "Après « jusqu'à ce que », tu mets le subjonctif : « tu reviens » devient « que tu reviennes ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis l'expression : « _____ le plombier soit là, ferme le robinet principal. »",
+    "options": [
+      "Dès que",
+      "En attendant que",
+      "Pendant que",
+      "Aussitôt que"
+    ],
+    "correct_answer": "En attendant que",
+    "explanation": "« Soit » est au subjonctif : tu mets « en attendant que ». « Dès que » est le piège : il demande l'indicatif, « dès que le plombier sera là ».",
+    "difficulty": 3
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Aussitôt que nous _____ (recevoir, au futur antérieur) votre paiement, nous enverrons le colis.",
+    "correct_answer": "aurons reçu",
+    "explanation": "Le paiement vient avant l'envoi, dans le futur : après « aussitôt que », tu mets le futur antérieur, « aurons reçu ».",
+    "difficulty": 3
+  }
+]

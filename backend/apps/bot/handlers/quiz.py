@@ -40,6 +40,9 @@ def pick_quiz_lesson(topic_name: str | None, language: str) -> Lesson | None:
         .select_related("topic")
         .annotate(question_count=Count("questions"))
         .filter(question_count__gt=0)
+        # Hundreds of raw prompts for the conjugation drill, not a quiz. The web's random
+        # quiz (RandomQuizLessonView) leaves them out too.
+        .exclude(questions__type="conjugation")
     )
 
     if topic_name:

@@ -74,7 +74,7 @@ sequenceDiagram
     participant B as Bot
     participant DB as ORM
     U->>B: /quiz [topic]
-    B->>DB: pick random Lesson with >=1 Question (optional topic name match)
+    B->>DB: pick random Lesson with >=1 Question, none a conjugation drill (optional topic name match)
     B->>DB: create QuizSession, load Question ids (shuffled)
     B-->>U: header + question 1
     loop each answer

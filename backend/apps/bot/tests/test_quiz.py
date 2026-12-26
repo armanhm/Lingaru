@@ -115,6 +115,23 @@ class TestPickQuizLesson:
         result = pick_quiz_lesson(topic_name="Empty", language="fr")
         assert result is None
 
+    def test_the_conjugation_drills_are_never_picked(self, topic_with_lessons):
+        topic, lesson = topic_with_lessons
+        lesson.questions.all().delete()
+        drills = Lesson.objects.create(
+            topic=topic, type="grammar", title="Drills", content={}, order=2, difficulty=1
+        )
+        for pronoun in ("je", "tu"):
+            Question.objects.create(
+                lesson=drills,
+                type="conjugation",
+                prompt=f"Conjugate avoir (present, {pronoun})",
+                correct_answer="ai",
+                difficulty=1,
+            )
+        assert pick_quiz_lesson(topic_name=None, language="fr") is None
+        assert pick_quiz_lesson(topic_name="Greetings", language="fr") is None
+
     def test_pick_lesson_returns_none_when_db_empty(self, db):
         result = pick_quiz_lesson(topic_name=None, language="fr")
         assert result is None

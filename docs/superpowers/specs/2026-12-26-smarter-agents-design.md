@@ -1,6 +1,6 @@
 # Smarter agents: a coach that leads, and tools for every agent
 
-**Status:** draft, waits for the owner's approval.
+**Status:** approved by the owner on 26 Dec 2026.
 **Date:** 26 Dec 2026
 **Builds on:** the shared chat engine (#84) and the tutor's level (#127). Covers issue #122.
 
@@ -130,9 +130,9 @@ The check and the new topics start at the learner's level, the one of the daily 
 
 ### How it is built
 
-- `CoachSession`: one to one with a `Conversation`, its topic, its current round (a `GrammarSession`), the questions asked with help, when it ended. The part the session is in follows from these; it is not stored twice.
+- `CoachSession`: one to one with a `Conversation`, and its topic. `CoachRound`: one to one with a `GrammarSession`, with the reasons the coach gave. The part the session is in follows from these; it is not stored twice.
 - A round is an ordinary `GrammarSession` of five questions, answered and completed through the grammar addresses that exist. So mastery, points, streak and the learner's map work as they do on the grammar pages; the one addition is that an answer can be marked as helped. The coach's page shows the question with the exercise parts the grammar page uses.
-- Explanation, reasons and round results are messages of the conversation. A round is a card, `grammar_round`, that only the app can add; one written by a model is dropped. In the history it is one short line with the topic and the result. The details are in the instructions of the turn: the questions of the current round with the learner's answers and the right ones, and the open question without its answer.
+- Explanations are messages of the conversation. So is a round: a card, `grammar_round`, that only the app can add; one written by a model is dropped. In the history it is one short line with the topic and the result. The details are in the instructions of the turn: the questions of the current round with the learner's answers and the right ones, and the open question without its answer.
 - The learner's typed questions go through `run_turn` with a coach's text of their own, kept in the code, and one more part: the topic, where the session is, and the hint rule while a question is open. The agent's stored text stays for learners of English and Telegram.
 - New addresses under `/api/agents/coach/`, beside the ones all agents have: the plan (read), start with a topic or the check, a new round, the reason for an answer. Each acts on the learner's own session only. Start and round pressed twice give the same session and round.
 - Explanations and reasons use the pool's `chat` job. The learner's answers are quoted to the model as text to explain, not as instructions.

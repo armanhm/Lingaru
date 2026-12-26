@@ -5,7 +5,7 @@ The model answers either with raw 16-bit PCM (mime type like
 whole WAV file: RIFF header, fmt, data, then a C2PA provenance chunk of about
 7.7 kB. Which one is told by the bytes, not the mime type. Only the samples of
 the data chunk are kept, and both edges get a short fade so the clip neither
-starts nor stops with a click.
+starts nor stops with a click. services/tts/mp3.py then makes it small.
 """
 
 import array

@@ -3,9 +3,12 @@
 That the text stays out of the logs is tested in test_no_text_in_logs.py.
 """
 
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 from services.tts.gemini_provider import GeminiTTSProvider
+from services.tts.tests.mp3_file import read_mp3
+from services.tts.wav import is_wav
 
 
 def _audio_response():
@@ -114,3 +117,73 @@ def test_a_reply_without_audio_raises_no_audio(settings, tmp_path):
         with pytest.raises(GeminiTTSNoAudio):
             GeminiTTSProvider().synthesize("bonjour", language="fr")
     assert not list(tmp_path.rglob("*.wav"))
+
+
+def _synthesize(text="bonjour"):
+    """The stored clip, and how often Gemini was asked."""
+    with patch("services.tts.gemini_provider.genai.Client") as client:
+        client.return_value.models.generate_content.return_value = _audio_response()
+        result = GeminiTTSProvider().synthesize(text, language="fr")
+        return result, client.return_value.models.generate_content.call_count
+
+
+def test_a_new_clip_is_stored_as_mp3_only(settings, tmp_path):
+    settings.MEDIA_ROOT = str(tmp_path)
+
+    result, _ = _synthesize()
+
+    assert result.audio_path.endswith(".mp3") and result.provider == "gemini_tts"
+    stored = read_mp3((tmp_path / result.audio_path).read_bytes())
+    assert (stored.rate, stored.channels) == (24000, 1)
+    assert [p.name for p in (tmp_path / "audio").iterdir()] == [Path(result.audio_path).name]
+
+
+def test_a_clip_that_cannot_be_encoded_is_stored_as_wav(settings, tmp_path, caplog):
+    settings.MEDIA_ROOT = str(tmp_path)
+
+    with patch("services.tts.gemini_provider.wav_to_mp3", side_effect=RuntimeError("bonjour")):
+        result, _ = _synthesize()
+
+    assert result.audio_path.endswith(".wav")
+    assert is_wav((tmp_path / result.audio_path).read_bytes())
+    assert "RuntimeError" in caplog.text and "bonjour" not in caplog.text
+
+
+def test_a_wav_stored_earlier_is_still_found(settings, tmp_path):
+    settings.MEDIA_ROOT = str(tmp_path)
+    with patch("services.tts.gemini_provider.wav_to_mp3", side_effect=RuntimeError):
+        old, _ = _synthesize()
+
+    assert _synthesize() == (old, 0)
+
+
+def test_the_mp3_is_taken_when_both_files_are_there(settings, tmp_path):
+    settings.MEDIA_ROOT = str(tmp_path)
+    new, _ = _synthesize()
+    (tmp_path / new.audio_path).with_suffix(".wav").write_bytes(b"old")
+
+    assert _synthesize() == (new, 0)
+
+
+def test_an_empty_file_on_disk_is_not_a_clip(settings, tmp_path):
+    settings.MEDIA_ROOT = str(tmp_path)
+    new, _ = _synthesize()
+    mp3 = tmp_path / new.audio_path
+    sound = mp3.read_bytes()
+
+    mp3.write_bytes(b"")
+    mp3.with_suffix(".wav").write_bytes(b"")
+    assert _synthesize() == (new, 1)
+    assert mp3.read_bytes() == sound
+
+
+def test_a_wav_is_taken_when_the_mp3_beside_it_is_empty(settings, tmp_path):
+    settings.MEDIA_ROOT = str(tmp_path)
+    new, _ = _synthesize()
+    mp3 = tmp_path / new.audio_path
+    mp3.write_bytes(b"")
+    mp3.with_suffix(".wav").write_bytes(b"sound")
+
+    result, calls = _synthesize()
+
+    assert calls == 0 and result.audio_path == new.audio_path.replace(".mp3", ".wav")

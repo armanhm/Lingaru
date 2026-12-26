@@ -48,7 +48,7 @@
   },
   {
     "type": "fill_blank",
-    "prompt": "La mairie vous _____ (envoyer, au futur simple) une réponse sous dix jours.",
+    "prompt": "La mairie vous _____ (envoyer, au futur simple) une réponse la semaine prochaine.",
     "correct_answer": "enverra",
     "explanation": "Envoyer a le radical irrégulier enverr-, avec deux r. Le sujet est « la mairie », pas « vous » : tu ajoutes -a.",
     "difficulty": 2

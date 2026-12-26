@@ -41,7 +41,7 @@
   },
   {
     "type": "fill_blank",
-    "prompt": "Le dimanche, il n'y a jamais _____ courrier.",
+    "prompt": "Le dimanche, il n'y a jamais _____ courrier. (écris la forme que prend « du »)",
     "correct_answer": "de",
     "explanation": "« Ne... jamais » est une négation, comme « ne... pas » : « du » devient « de ».",
     "difficulty": 2
@@ -55,7 +55,7 @@
   },
   {
     "type": "fill_blank",
-    "prompt": "Je ne déteste pas _____ hiver, mais je préfère l'été. (l'hiver en général)",
+    "prompt": "Je ne déteste pas _____ hiver, mais je préfère l'été. (en général)",
     "correct_answer": "l'",
     "explanation": "« Détester » présente une généralité : l'article défini reste après la négation. Devant le h muet de « hiver », tu écris « l' ».",
     "difficulty": 2

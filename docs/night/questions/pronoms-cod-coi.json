@@ -15,7 +15,7 @@
   },
   {
     "type": "mcq",
-    "prompt": "Choisis le pronom : « Ma directrice est exigeante, mais je _____ respecte. »",
+    "prompt": "Choisis le pronom : « Ma directrice est sévère, mais je _____ respecte. »",
     "options": [
       "lui",
       "leur",
@@ -62,9 +62,9 @@
   },
   {
     "type": "fill_blank",
-    "prompt": "Les enfants ont faim : je vais _____ préparer un repas.",
+    "prompt": "Les enfants ont faim : je vais _____ préparer un repas. (aux enfants)",
     "correct_answer": "leur",
-    "explanation": "Tu prépares un repas à quelqu'un : « les enfants » est ici un COI au pluriel, donc « leur », avant l'infinitif.",
+    "explanation": "Tu prépares un repas à quelqu'un : « aux enfants » est un COI au pluriel, donc « leur », avant l'infinitif.",
     "difficulty": 2
   },
   {

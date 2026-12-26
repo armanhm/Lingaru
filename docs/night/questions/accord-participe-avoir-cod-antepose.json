@@ -76,7 +76,7 @@
   },
   {
     "type": "fill_blank",
-    "prompt": "Les maisons que j'ai _____ (voir) construire dans ce quartier sont en bois. (règle générale)",
+    "prompt": "Les maisons que j'ai _____ (voir) construire dans ce quartier sont en bois. (règle du participe suivi d'un infinitif)",
     "correct_answer": "vu",
     "explanation": "Les maisons ne font pas l'action de construire : le COD n'est pas le sujet de l'infinitif, donc tu ne fais pas l'accord.",
     "difficulty": 3

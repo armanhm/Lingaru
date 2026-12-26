@@ -49,7 +49,7 @@
  },
  {
   "type": "fill_blank",
-  "prompt": "Les maisons que j'ai _____ (voir) construire dans ce quartier sont en bois. (règle générale)"
+  "prompt": "Les maisons que j'ai _____ (voir) construire dans ce quartier sont en bois. (règle du participe suivi d'un infinitif)"
  },
  {
   "type": "mcq",

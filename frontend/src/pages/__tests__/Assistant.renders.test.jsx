@@ -14,6 +14,7 @@ import en from "../../locales/en.json";
  */
 
 const api = vi.hoisted(() => ({
+  getAutomaticLevel: vi.fn(() => Promise.resolve({ data: { automatic: "B1" } })),
   sendChatMessage: vi.fn(),
   getConversations: vi.fn(),
   getConversation: vi.fn(),

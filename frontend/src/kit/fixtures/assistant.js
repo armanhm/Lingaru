@@ -78,18 +78,23 @@ const NOTES = {
   en: () => [note(3, "Léa likes examples from cooking.", "preference", "user", 1)],
 };
 
+// The level each chat was given in this frame, "" when it is automatic.
+const levels = {};
+
 export const assistantRoutes = [
+  { method: "get", path: "/assistant/level/", reply: () => ({ automatic: "B1" }) },
   { method: "get", path: "/assistant/conversations/", reply: ({ learner }) => ({ count: CHATS[learner].length, results: CHATS[learner] }) },
   {
     method: "get",
     path: /^\/assistant\/conversations\/\d+\/$/,
-    reply: ({ learner }) => ({ ...CHATS[learner][0], messages: MESSAGES[learner] }),
+    reply: ({ learner }) => ({ ...CHATS[learner][0], level: levels[learner] ?? "", messages: MESSAGES[learner] }),
   },
   {
     method: "post",
     path: "/assistant/chat/",
-    reply: ({ learner }) => ({
+    reply: ({ learner, body }) => ({
       reply: learner === "en" ? "Got it. Tell me more!" : "D'accord. Raconte-moi la suite !",
+      level: (levels[learner] = body?.level ?? levels[learner] ?? ""),
       conversation_id: CHATS[learner][0].id,
       provider: "kit",
       blocks: [],

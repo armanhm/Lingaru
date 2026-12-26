@@ -1,6 +1,6 @@
 # Memory
 
-> Gives the assistant continuity across conversations. Before each turn of every chat (typed, spoken, a picture, Telegram's `/chat` in a private chat) the chat engine puts first in the prompt a compact **LEARNER CONTEXT** block: profile, goals, recent mistakes, weakest grammar topics, this week's activity, and the user's notes. After a message typed on the web it can detect "remember that..." requests and save them as notes. Users manage their notes in **Settings > Memory**.
+> Gives the assistant continuity across conversations. Before each turn of every chat (typed, spoken, a picture, Telegram's `/chat` in a private chat) the chat engine puts first in the prompt a compact **LEARNER CONTEXT** block: profile, goals, recent mistakes (learners of English), weakest grammar topics, this week's activity, and the user's notes. After a message typed on the web it can detect "remember that..." requests and save them as notes. Users manage their notes in **Settings > Memory**.
 
 **Code:** `backend/apps/memory/`, `backend/services/memory/` · **Spec:** [specs/memory.md](../specs/memory.md) · Design history: `docs/superpowers/specs/2026-05-17-assistant-memory-layer-design.md`
 
@@ -53,7 +53,7 @@ Sections are built in this order. Each runs in its own `try/except`, and a faili
 |---|---|---|---|
 | 1 | `**Profile:**` | `User` | `target_level`, `proficiency_level`, `mode`, `native_language`, `daily_goal_minutes` (only the fields that are set) |
 | 2 | `**Goals:**` | `MemoryNote` | active, `category=goal`, matching language, the newest 10, oldest first (every kind is loaded in one query) |
-| 3 | `**Recent mistakes (last 7 days):**` | `progress.MistakeEntry` | top 3 `mistake_type` values by count, matching `MistakeEntry.language` (chat corrections included) |
+| 3 | `**Recent mistakes (last 7 days):**` | `progress.MistakeEntry` | top 3 `mistake_type` values by count, matching `MistakeEntry.language` (chat corrections included). For learners of English only: the French tutor is told the missed points by name, in a part of its own ([The level of the tutor](AI-Assistant.md#the-level-of-the-tutor)) |
 | 4 | `**Weakest grammar topics:**` | `grammar.GrammarMastery` | bottom 3 by `mastery_score`, `attempts > 0`, topic in the matching language |
 | 5 | `**This week:**` | `LessonCompletion`, `ExamSession(mode=mock)` (an exam-mode test only with at least one answer), flashcard reviews | counts over the last 7 days in the matching language, omitted if all are zero. Reviews are read from the `srs_review` XP awards (one per card per day, the only record of when a review was done; `progress.services.srs_reviews_since`), scoped to cards in the language |
 | 6 | Preferences / Weaknesses (user-reported) / Background | `MemoryNote` | active, matching language, the newest 10 of each category (oldest first), grouped by category. The chat composer also cuts the whole block to `CHAT_LEARNER_CONTEXT_MAX_TOKENS` (600) |
@@ -66,10 +66,10 @@ Example:
 ```
 ## LEARNER CONTEXT
 
-**Profile:** B2 target . B1 . mode=exam . native=en . 15 min/day goal
+**Profile:** B2 target . B1 . mode=exam . native=fr . 15 min/day goal
 
 **Goals:**
-- User is preparing for the TCF exam on June 15
+- User is preparing for an English exam on June 15
 
 **Recent mistakes (last 7 days):** gender (3x), agreement (2x)
 ```

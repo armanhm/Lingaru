@@ -1164,6 +1164,17 @@
     "thinking": "Réflexion…",
     "recentSessions": "Récents",
     "noSessions": "Aucune conversation pour l'instant",
+    "level": {
+      "label": "Niveau {{level}}",
+      "change": "Niveau {{level}}, changer",
+      "title": "{{name}} parle au niveau {{level}}",
+      "automatic": "Suit tes séances du jour",
+      "chosen": "Ton choix pour cette conversation",
+      "simpler": "Plus simple",
+      "harder": "Plus difficile",
+      "back": "Revenir à l'automatique",
+      "note": "Cela compte dès ton prochain message."
+    },
     "memory": {
       "saved": "Enregistré en mémoire",
       "undo": "Annuler",

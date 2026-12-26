@@ -28,16 +28,17 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 - **FR-3** A new conversation is titled with the first 50 chars of the message (plus `...` if truncated).
 - **FR-4** Nothing is persisted before the reply. After a successful call the new conversation, the user message and the assistant message are persisted in one transaction, the assistant message with `provider`, `tokens_used` and `blocks`.
 - **FR-5** The LLM receives `build_history(conversation, new_message=...)` (`apps/assistant/history.py`), which the engine (FR-18) calls for every turn, in every place: the newest messages, oldest first, as `{role, content}`, within `CHAT_HISTORY_MAX_TOKENS` (6000 approximate tokens, characters / 4, the rolling summary included). The new learner message is always sent. A reply that had cards is sent with one short line for each, which names the widget of a `feature_widget` and the route of an `action`. A stored message with no text and no card is not sent. Messages the summary covers are never sent again; a window cut by the budget starts on a learner message.
-- **FR-6** `compose_system_prompt(user, mode=, agent=, documents=, learner_context=, summary=, mention=, cards=, picture=, card_lines=)` (`apps/assistant/system_prompt.py`) builds the system prompt at request time from these parts, in this fixed order (`PART_ORDER`), joined by a blank line. Each part is optional and appears at most once:
+- **FR-6** `compose_system_prompt(user, mode=, agent=, documents=, learner_context=, summary=, mention=, cards=, picture=, card_lines=, level=, points=, corrections=)` (`apps/assistant/system_prompt.py`) builds the system prompt at request time from these parts, in this fixed order (`PART_ORDER`), joined by a blank line. Each part is optional and appears at most once:
   1. Learner context: if `LINGARU_MEMORY_ENABLED` and `assemble_user_context` is non-empty; cut on a line end to `CHAT_LEARNER_CONTEXT_MAX_TOKENS` (600).
   2. Base: the active agent's persona (`system_prompt_en` for `target_language == "en"` when non-empty, else `system_prompt`, with a known legacy `structured-payloads:v1` copy removed), else `get_system_prompt(target_language, mode)`, or the `image_query` prompt for a picture in a plain conversation.
   3. Picture (`picture_section`): for a picture sent in any other mode, which keeps its own base. It names the language to answer in for a scene (`roleplay_*`) or an agent, not in the grammar modes.
-  4. Block instruction (`BLOCK_INSTRUCTION[lang]`): on agent turns and for `user.mode == "agentic"`, where cards can be shown.
-  5. Documents: if `mode == "conversation"`, no agent is active, no picture was sent and RAG returns excerpts, a section with the excerpts between `<documents>` tags; whole excerpts, most relevant first, within `CHAT_DOCUMENTS_MAX_TOKENS` (1600).
-  6. Agentic footer (`AGENTIC_FOOTER[lang]`): if `user.mode == "agentic"`, where cards can be shown.
-  7. Summary: the conversation's rolling summary between `<summary>` tags, under "Earlier in this conversation", after the rules so the messages read as its continuation.
-  8. Card lines (`card_lines_section`): when the history sent holds a line that names a card (`ChatHistory.card_lines`), that the app added it and that the model never writes one; when part 4 or 6 applies, also that a card is given with the blocks fence.
-  9. Mention: the instruction of the turn's @-mention (FR-17), last because it is about the newest message only.
+  4. Level, points, corrections (`level.py`, FR-19): for learners of French.
+  5. Block instruction (`BLOCK_INSTRUCTION[lang]`): on agent turns and for `user.mode == "agentic"`, where cards can be shown.
+  6. Documents: if `mode == "conversation"`, no agent is active, no picture was sent and RAG returns excerpts, a section with the excerpts between `<documents>` tags; whole excerpts, most relevant first, within `CHAT_DOCUMENTS_MAX_TOKENS` (1600).
+  7. Agentic footer (`AGENTIC_FOOTER[lang]`): if `user.mode == "agentic"`, where cards can be shown.
+  8. Summary: the conversation's rolling summary between `<summary>` tags, under "Earlier in this conversation", after the rules so the messages read as its continuation.
+  9. Card lines (`card_lines_section`): when the history sent holds a line that names a card (`ChatHistory.card_lines`), that the app added it and that the model never writes one; when part 5 or 7 applies, also that a card is given with the blocks fence.
+  10. Mention: the instruction of the turn's @-mention (FR-17), last because it is about the newest message only.
 - **FR-7** RAG and memory-assembly failures never fail the turn. They are logged and skipped.
 - **FR-8** If both LLM providers fail, the endpoint returns 503 with a generic message and stores nothing (text, voice and image alike). Ask and the agent page remove the bubble, put the text back in the field with the focus, and say so in the UI language; a picture is attached again in the chat it was for. A text whose page was left before the answer comes back when that page opens again, unless its turn was stored, and is never sent by itself. The same send repeated with its `send_key` is stored once, and nothing that runs after the turn is stored fails its reply.
 - **FR-9** The reply is passed through `extract_blocks`. The stored `content` is the prose with block fences removed, and `blocks` is the validated list.
@@ -59,6 +60,11 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 **@-mentions**
 - **FR-17** `mention` is the key of the @-mention that counts, the last one in the message: `grammar`, `correct`, `vocab`, `conjugate`, `translate`, `idiom`, `culture`, `pron` or `exam`. The server (`apps/assistant/mentions.py`) sets the turn's mode from it, whatever `mode` says, and adds its instruction to the system prompt, French or English by `target_language`. The model (and the document search) gets the message without its mentions, or as written when nothing else is left. The message is stored, and sent as history later, as the learner wrote it. It is never checked for mistakes. Messages stored before this (#106) still hold the instruction the page used to put in them.
 
+**The level**
+- **FR-19** For learners of French every turn's prompt names one level, A1 to C2, with its fixed rule: the learner's choice for the chat, else `effective_level(user)`, else B1 when that cannot be read. In a conversation or a role play it also names up to three points missed lately (`missed_points`), when there are any and the place is not a Telegram group, and says whether corrections show under the message. Own text (correcting, translating) and exam questions keep their level. A turn needs no extra AI request for it. For learners of English nothing of it applies.
+- **FR-20** The learner can choose a level for a chat. The choice comes with a message, a recording or a picture (`level`), is stored in the turn's transaction, and holds for the chat until it changes; `""` is back to automatic, null or a missing field is no news. It is ignored for an agent, an agent's chat and a learner of English; Telegram has no control. A reply that fails stores no choice, and a repeated `send_key` answers with the chat's level without storing a new one.
+- **FR-21** The bar of `/assistant` shows learners of French the level as a button, in place of a scene's level, with a panel: one level simpler or harder a press, off at A1 and C2, and back to automatic when a level is chosen. The page sends the choice only until an answer carries it, and keeps it when a send fails. Opening a chat shows its choice, a new chat the automatic level. No button when `GET level/` fails or the chat is an agent's.
+
 ## 3. Data model
 
 ### `Conversation` (`assistant_conversations`)
@@ -68,6 +74,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 | `user` | FK `users.User`, CASCADE | related_name `conversations` |
 | `title` | CharField(300) | |
 | `context` | CharField(200), null/blank | `agent:<slug>` for agent runs, `telegram` for the bot's chats; otherwise null |
+| `level` | CharField(2), blank, default `""`, A1 to C2 | the learner's choice (FR-20); empty when automatic |
 | `created_at` | DateTimeField auto_now_add | |
 | `summary` | TextField, blank, default `""` | rolling recap of the part not sent (FR-16) |
 | `summary_through` | PositiveBigIntegerField, null | id of the last message the summary covers |
@@ -115,6 +122,7 @@ Request (JSON):
 | `conversation_id` | int \| null | no | |
 | `agent_slug` | string \| null \| "" | no | an unknown or inactive slug is ignored |
 | `mention` | enum \| null | no | the key of an @-mention (FR-17); an unknown one is a 400 on this field |
+| `level` | `""`, `A1` to `C2`, null | no | the learner's new choice for the chat (FR-20); another value is a 400 |
 | `check_mistakes` | boolean | no (default true) | sent as false by pages from before `mention`; still honoured |
 | `send_key` | string, at most 64 characters | no | repeated for the same send after a failure: the first answer comes back, or 409 while it is still being made (`send_once.py`) |
 
@@ -127,10 +135,11 @@ Request (JSON):
   "provider": "gemini|groq",
   "tokens_used": 123,
   "rag_used": false,
+  "level": "",
   "memory_saved": {"id": 1, "content": "...", "category": "goal"}
 }
 ```
-`memory_saved` is present only when a note was saved. Errors: 404 `{"detail": "Conversation not found."}`, 503 `{"detail": "AI service is temporarily unavailable. Please try again."}`.
+`memory_saved` is present only when a note was saved. `level` is the chat's choice, `""` when automatic, here and in the other answers. Errors: 404 `{"detail": "Conversation not found."}`, 503 `{"detail": "AI service is temporarily unavailable. Please try again."}`.
 
 ### `POST voice-chat/` (multipart)
 | Field | Type | Required |
@@ -138,9 +147,10 @@ Request (JSON):
 | `audio` | file | yes |
 | `conversation_id` | int \| null | no |
 | `mode` | the modes of `chat/` | no (default `conversation`) |
+| `level` | as in `chat/`; left out when there is no news | no |
 | `send_key` | string, at most 64 characters | no |
 
-200: `{transcription, ai_response_text, blocks, ai_response_audio_url (absolute URL or null), conversation_id, provider, tokens_used}`.
+200: `{transcription, ai_response_text, blocks, ai_response_audio_url (absolute URL or null), conversation_id, provider, tokens_used, level}`.
 Errors:
 - 404 when the conversation is not found.
 - 422 when no words were heard.
@@ -153,11 +163,15 @@ Errors:
 | `image` | image file (Pillow-validated) | yes |
 | `question` | string, may be blank | no |
 | `mode` | the modes of `chat/` | no (default `conversation`) |
+| `level` | as in `chat/`; left out when there is no news | no |
 | `send_key` | string, at most 64 characters | no |
 | `conversation_id` | int \| null | no |
 
-200: `{image_query_id, ai_response, blocks, conversation_id, provider, tokens_used}`.
+200: `{image_query_id, ai_response, blocks, conversation_id, provider, tokens_used, level}`.
 Errors: 404 when the conversation is not found; 503 `{"detail": "AI vision service is temporarily unavailable. Please try again."}`.
+
+### `GET level/`
+200: `{automatic}`, the level the tutor speaks at in a chat without a choice.
 
 ### `GET sends/<key>/`
 200: `{status: "stored", conversation_id}`, `{status: "running"}` or `{status: "unknown"}` for one of the caller's own send keys, for a day. 503 when the cache cannot say.
@@ -166,7 +180,7 @@ Errors: 404 when the conversation is not found; 503 `{"detail": "AI vision servi
 Paginated (`PageNumberPagination`, 20): `{count, next, previous, results: [{id, title, context, created_at, message_count}]}`. Only the caller's conversations are returned, the newest activity first (the last message, or when the conversation was made), then by `id`.
 
 ### `GET conversations/<id>/`
-Query: `before` (a message id, optional) and `limit` (default 50, at most 100). 200: `{id, title, context, created_at, messages: [{id, role, content, blocks, provider, tokens_used, created_at, corrections, correction_status}], has_more, next_before}`: the newest `limit` messages before `before` (or the newest overall), oldest first; `next_before` is the cursor for the page before, null when `has_more` is false. 400 on a bad `before` or `limit`, 404 if not owned.
+Query: `before` (a message id, optional) and `limit` (default 50, at most 100). 200: `{id, title, context, created_at, level, messages: [{id, role, content, blocks, provider, tokens_used, created_at, corrections, correction_status}], has_more, next_before}`: the newest `limit` messages before `before` (or the newest overall), oldest first; `next_before` is the cursor for the page before, null when `has_more` is false. 400 on a bad `before` or `limit`, 404 if not owned.
 
 ## 5. Business rules & invariants
 

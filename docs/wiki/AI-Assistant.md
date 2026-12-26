@@ -25,6 +25,7 @@ What the tutor knows and does in each place:
 | Their documents | plain conversation | no | plain conversation | no | yes | no | no |
 | Cards | yes | yes | yes | yes | no | no | no |
 | Points at the 5th message | yes | yes | yes | yes | yes | yes | no |
+| The [level](#the-level-of-the-tutor) (learners of French) | the chat's | automatic | the chat's | the chat's | automatic | automatic | automatic |
 | Saves a note | yes | yes | no | no | no | no | no |
 | The message is checked for mistakes | yes, [when it qualifies](#corrections-in-the-chat) | no | no | no | no | no | no |
 
@@ -49,15 +50,15 @@ Two read endpoints list and open conversations. Two more serve the corrections o
 
 ### One turn (`engine.py`)
 
-A `Turn` says who speaks (`user`, `conversation`), what is stored (`said`), what the model reads instead when that differs (`asked`), and what the place can do (`mode`, `agent`, `mention`, `picture`, `cards`, `knows_learner`). It is answered in three steps:
+A `Turn` says who speaks (`user`, `conversation`), what is stored (`said`), what the model reads instead when that differs (`asked`), and what the place can do (`mode`, `agent`, `mention`, `picture`, `cards`, `knows_learner`, `checked`, `level`, `level_choice`). It is answered in three steps:
 
-1. **`prepare`** builds what the model is told: the history (`build_history`), the notes, the documents and the system prompt. Notes or documents that cannot be read are logged by error type and left out.
+1. **`prepare`** builds what the model is told: the history (`build_history`), the notes, the documents, the level with its points, and the system prompt. Notes, documents or points that cannot be read are logged by error type and left out; a level that cannot be read is B1.
 2. **`send`** asks the AI pool, live: the `chat` job, or the `vision` job for a picture. It takes the cards out of the text, and the card lines the model copied from the history. In a place without cards they are dropped. A reply with nothing left to read or use raises `EmptyReply`.
-3. **`store`** saves the conversation when it is new, the learner's message and the reply in one transaction. The place can add its own last step to it (`also`). After the commit come the summary, if due, and the points at the 5th message; neither can fail the reply.
+3. **`store`** saves the conversation when it is new, the level chosen for it, the learner's message and the reply in one transaction. The place can add its own last step to it (`also`). After the commit come the summary, if due, and the points at the 5th message; neither can fail the reply.
 
 `run_turn` does all three, for voice and pictures on the web; `ChatView` calls them one by one, as it answers whether documents were read. The Telegram bot calls them one by one too: `prepare` and `store` on its database thread, `send` on a thread of its own, so that no database connection waits for the AI. It handles one update after the other, so a slow reply does hold up the other learners. A reply that fails stores nothing, in every place.
 
-The history sent to the model names the cards and quizzes a reply had, in one short line each (`blocks.cards_note`), so the tutor knows what it gave; the line of an inline widget or a button says which widget or page (`[card: feature_widget, news]`, `[card: action, /grammar]`). When the history sent holds such a line, the prompt says what it is (part 8 below). A stored message with no text and no card is not sent.
+The history sent to the model names the cards and quizzes a reply had, in one short line each (`blocks.cards_note`), so the tutor knows what it gave; the line of an inline widget or a button says which widget or page (`[card: feature_widget, news]`, `[card: action, /grammar]`). When the history sent holds such a line, the prompt says what it is (part 11 below). A stored message with no text and no card is not sent.
 
 ### Text chat turn (`ChatView.post`)
 
@@ -73,7 +74,7 @@ sequenceDiagram
     participant LLM as AIPool (chat job)
     participant GM as gamification
 
-    FE->>CV: POST /api/assistant/chat/ {message, mode, conversation_id?, agent_slug?, mention?}
+    FE->>CV: POST /api/assistant/chat/ {message, mode, conversation_id?, agent_slug?, mention?, level?}
     CV->>DB: get Conversation(pk, user), or a new one not saved yet (title = first 50 chars)
     opt agent_slug
         CV->>DB: Agent(slug, is_active=True)
@@ -87,7 +88,10 @@ sequenceDiagram
     opt LINGARU_MEMORY_ENABLED
         EN->>MEM: assemble_user_context(user)
     end
-    Note over EN: compose_system_prompt(user, mode, agent, excerpts, learner context, summary, mention)
+    opt learner of French
+        Note over EN: the level; in a talk also the missed points and who corrects (level.py)
+    end
+    Note over EN: compose_system_prompt(user, mode, agent, excerpts, learner context, level parts, summary, mention)
     CV->>EN: send(prepared)
     EN->>LLM: generate(history, prompt)
     LLM-->>EN: LLMResponse(content, provider, tokens)
@@ -104,7 +108,7 @@ sequenceDiagram
         CV->>MEM: maybe_extract_note(user, message, text)
         Note over MEM: when the message may ask to remember something: a second LLM call (light job), may save a MemoryNote
     end
-    CV-->>FE: {reply, blocks, conversation_id, provider, tokens_used, rag_used, memory_saved?, user_message_id, corrections_pending}
+    CV-->>FE: {reply, blocks, conversation_id, provider, tokens_used, rag_used, memory_saved?, user_message_id, corrections_pending, level}
 ```
 
 How the system prompt is assembled: `compose_system_prompt` (`apps/assistant/system_prompt.py`) joins these parts, in this fixed order, with a blank line. Each part is optional and appears once (#78):
@@ -114,12 +118,15 @@ How the system prompt is assembled: `compose_system_prompt` (`apps/assistant/sys
 | 1. learner context | memory flag on and context non-empty | the LEARNER CONTEXT block |
 | 2. base | always | the agent's persona (EN persona for EN learners when set) or `get_system_prompt(user.target_language, mode)`; a picture in a plain conversation has the `image_query` prompt |
 | 3. picture | a picture sent in another mode | what to do with it while staying in the role; in a scene or with an agent also the language to answer in |
-| 4. block instruction | the place shows cards, and an agent is active or `user.mode == "agentic"` | the ```blocks schema, per language |
-| 5. documents | `mode == "conversation"`, no agent, no picture, RAG returned excerpts | the excerpts between `<documents>` tags |
-| 6. agentic footer | the place shows cards, and `user.mode == "agentic"` | `action` routes, `feature_widget` keys, rules, per language |
-| 7. summary | the conversation has a rolling summary | the recap between `<summary>` tags |
-| 8. card lines | the history sent holds a line that names a card | that the app added such lines and the model never writes one; with part 4 or 6, that a card is given with the blocks fence |
-| 9. mention | the message calls an @-mention | that mention's instruction, per language, for this message only |
+| 4. level | a learner of French, every turn | the level and its rule ([below](#the-level-of-the-tutor)) |
+| 5. points | a learner of French, in a talk, who missed something lately | up to three points by name |
+| 6. corrections | a learner of French, in a talk | whether the corrections show under the message |
+| 7. block instruction | the place shows cards, and an agent is active or `user.mode == "agentic"` | the ```blocks schema, per language |
+| 8. documents | `mode == "conversation"`, no agent, no picture, RAG returned excerpts | the excerpts between `<documents>` tags |
+| 9. agentic footer | the place shows cards, and `user.mode == "agentic"` | `action` routes, `feature_widget` keys, rules, per language |
+| 10. summary | the conversation has a rolling summary | the recap between `<summary>` tags |
+| 11. card lines | the history sent holds a line that names a card | that the app added such lines and the model never writes one; with part 7 or 9, that a card is given with the blocks fence |
+| 12. mention | the message calls an @-mention | that mention's instruction, per language, for this message only |
 
 Error handling:
 - An unknown or foreign `conversation_id` returns **404**.
@@ -128,6 +135,42 @@ Error handling:
 - **Leaving before the answer.** The page keeps the sent words on the device, per learner, until they are answered (`frontend/src/lib/unsentChat.js`, at most a day, gone at sign-out; what is older goes, for every learner, when the app starts). When it opens again it asks `GET /api/assistant/sends/<key>/` what became of the send, and puts the words back in the field only when the turn was not stored, with a polite line for screen readers.
 - RAG and memory failures are logged and skipped. They never fail the turn.
 
+### The level of the tutor
+
+For learners of French the tutor speaks at one level (#127, `apps/assistant/level.py`). Learners of English have none of this: no level in the prompt, no button.
+
+**Which level.** The learner's choice for the chat, else the automatic one: `effective_level(user)`, the level of the daily session (the one in Settings, or one below the target, moved a step by sessions that were too easy or too hard). When it cannot be read it is B1. Agents and Telegram are always automatic.
+
+**What a level means** (`LEVEL_RULES`):
+
+| Level | French | Help |
+|---|---|---|
+| A1 | very short sentences, present tense, everyday words | the English of a hard word in brackets; a rule in English |
+| A2 | short sentences, present, passé composé, near future | the English of a hard word now and then; a rule in simple French, then in English |
+| B1 | the usual tenses, common linking words | a hard word explained in simple French |
+| B2 | all the usual tenses, the subjunctive, some idioms | rare words only |
+| C1, C2 | natural French, nuance, register | only when asked |
+
+The part says that it goes before any other level the instructions name, as an agent's stored persona may name one.
+
+**Who gets which part:**
+
+| Turn | Level | Points | Corrections |
+|---|---|---|---|
+| a conversation or a role play, typed and checked | yes | yes | shown under the message, so the reply does not repeat them |
+| the same by voice, in Telegram, unchecked, or a picture in a role play | yes | yes | nothing shows, so the reply may name one mistake |
+| a picture in a plain conversation, `grammar_explanation`, most @-mentions, most agents | yes | no | no |
+| `grammar_correction`, `@correct`, `@translate`, an agent of that mode, `translation-lab` | yes, but the learner's own text keeps its level | no | no |
+| `@exam`, `exam-coach` | yes, but questions and marks keep the exam's level | no | no |
+
+The points are up to three words, grammar points or traps the learner missed lately (`missed_points`, `apps/core/learner/ranking.py`). They work with the notes switched off too. A Telegram group gets none, as others read the answer there.
+
+**The learner's choice.** In the bar of `/assistant` a button names the level ("Level B1", on a phone "B1"; `pages/assistant/LevelButton.jsx`), in place of a scene's fixed level. Its panel has Simpler and Harder, one level a press from A1 to C2, and "Back to automatic" once a level is chosen. The choice counts from the next message and belongs to the chat (`Conversation.level`, empty when automatic); a new chat starts automatic. There is no button in an agent's chat, or when the automatic level cannot be read.
+
+`useChatLevel.js` keeps the choice until the server has it. It goes as `level` with the next message, recording or picture: a level, or `""` for back to automatic. Without news the field is left out, in form data above all, where a null would become the text "null". Every answer tells the chat's `level`, and only an answer with the level that was chosen settles the choice. A send that fails keeps it, also when the learner left the chat meanwhile and is back in it; so does the same send repeated with its `send_key`, which gives the old turn and does not store a new level. A choice not sent yet goes when the learner opens another chat or leaves the page.
+
+`GET /api/assistant/level/` gives `{"automatic": "B1"}`. The page does not ask for it for learners of English.
+
 ### Voice chat (`VoiceChatView.post`)
 
 1. Transcribe the uploaded audio with Groq Whisper (`services/stt/groq_whisper.py`), in the learner's `target_language`. An STT failure returns **503** and a recording without words **422**; the page keeps the recording in its chat, with "Send again" and "Discard the recording", until one of them is pressed or the page is left.
@@ -135,14 +178,14 @@ Error handling:
 3. `run_turn` with the transcription and the `mode` the page sent, so a role play stays one. A reply that fails returns **503** with the `transcription`, which the page puts in the field; nothing is stored.
 4. Synthesise the text of the stored reply with `get_or_create_audio`, in the learner's `target_language`. A TTS failure gives `ai_response_audio_url: null`.
 
-Response: `{transcription, ai_response_text, blocks, ai_response_audio_url, conversation_id, provider, tokens_used}`.
+Response: `{transcription, ai_response_text, blocks, ai_response_audio_url, conversation_id, provider, tokens_used, level}`.
 
 ### Image query (`ImageQueryView.post`)
 
 1. Find the conversation, or prepare a new one (title `Image: <question[:40]>` or `Image query`; `Image : ...` or `Question sur une image` when `ui_language` is `fr`).
 2. `run_turn` with the image, the question and the `mode` the page sent. Vision job, Gemini models only. The earlier messages go along as text, an earlier picture itself does not.
 3. The turn is stored as two messages, `[Image uploaded] <question>` (or `[Image uploaded for analysis]`) and the reply, with an `ImageQuery` row (file under `image_queries/`) in the same transaction. `keeping_picture` (`pictures.py`, used by the bot too) makes the row, and deletes its file when the turn is not stored after all.
-4. Return `{image_query_id, ai_response, blocks, conversation_id, provider, tokens_used}`; a failed reply is a **503**.
+4. Return `{image_query_id, ai_response, blocks, conversation_id, provider, tokens_used, level}`; a failed reply is a **503**.
 
 ### Conversations
 
@@ -150,11 +193,12 @@ Response: `{transcription, ai_response_text, blocks, ai_response_audio_url, conv
 |---|---|
 | `GET /api/assistant/conversations/` | The user's conversations, paginated (20 per page), each with `message_count`; the newest message first. One where nothing was said is not listed: opening an agent's page makes one each time. Ask opens the first one that has messages and is no agent's (`context` `agent:<slug>`), or a new chat when the page of 20 has none. |
 | `GET /api/assistant/sends/<key>/` | What became of a send: `{status: "stored", conversation_id}`, `running` or `unknown` (it failed or never arrived). 503 when the cache cannot say. |
-| `GET /api/assistant/conversations/<id>/` | One conversation with a page of its messages (`id, role, content, blocks, provider, tokens_used, created_at, corrections, correction_status`): the newest 50 by default (`?limit=` up to 100), oldest first within the page, with `has_more` and `next_before`; `?before=<message id>` gives the page before that message. 400 on a bad cursor, 404 if not owned. The chat page shows the newest page and a "Show earlier messages" button that loads the page before. |
+| `GET /api/assistant/level/` | `{automatic}`: the level of a chat without a choice. |
+| `GET /api/assistant/conversations/<id>/` | One conversation with its `level` (the choice, `""` when automatic) and a page of its messages (`id, role, content, blocks, provider, tokens_used, created_at, corrections, correction_status`): the newest 50 by default (`?limit=` up to 100), oldest first within the page, with `has_more` and `next_before`; `?before=<message id>` gives the page before that message. 400 on a bad cursor, 404 if not owned. The chat page shows the newest page and a "Show earlier messages" button that loads the page before. |
 
 ### Corrections in the chat
 
-A message the learner types on the Assistant page is checked for mistakes in the background, beside the tutor's reply; the reply and its prompt are unchanged. The full rules are in [specs/core.md, "Chat corrections"](../specs/core.md#chat-corrections).
+A message the learner types on the Assistant page is checked for mistakes in the background, beside the tutor's reply. For learners of French the prompt says that the corrections show under the message, so the reply does not repeat them ([the level of the tutor](#the-level-of-the-tutor)); for learners of English it is unchanged. The full rules are in [specs/core.md, "Chat corrections"](../specs/core.md#chat-corrections).
 
 **What is checked.** Typed messages from a learner of French or English who keeps the setting on, in every mode but `grammar_correction` (the role-plays included), with at least 3 words and at most 1500 characters. Never agent runs, `@agent` turns, voice messages or image questions.
 
@@ -172,7 +216,7 @@ Nothing about a check is logged but the message id and an error type name.
 
 | Model | Purpose | Key fields |
 |---|---|---|
-| `Conversation` (`assistant_conversations`) | A chat thread | `user`, `title` (300), `context` (nullable, `agent:<slug>`), `created_at`, `summary` (rolling recap of the part not sent), `summary_through` (id of the last message it covers), `summary_updated_at`. Ordering `-created_at`. |
+| `Conversation` (`assistant_conversations`) | A chat thread | `user`, `title` (300), `context` (nullable, `agent:<slug>`), `level` (the learner's choice, `""` when automatic), `created_at`, `summary` (rolling recap of the part not sent), `summary_through` (id of the last message it covers), `summary_updated_at`. Ordering `-created_at`. |
 | `Message` (`assistant_messages`) | One turn | `conversation`, `role` (`user`/`assistant`), `content`, `blocks` (JSON list), `provider` (`gemini`/`groq`, nullable), `tokens_used`, `corrections` (JSON list, the check's corrections of a learner message), `correction_status` (`""`, `pending`, `done`, `failed`), `created_at`. Ordering `created_at`. |
 | `ImageQuery` (`assistant_image_queries`) | Audit of an image question | `user`, `conversation` (SET_NULL), `image_file`, `question`, `ai_response`, `created_at` |
 
@@ -194,7 +238,9 @@ Nothing about a check is logged but the message id and an error type name.
 
 - **Tests** live in `backend/apps/assistant/tests/`:
   - `test_engine.py`: the three steps of a turn, and what voice and pictures get from them.
+  - `test_level.py`: the level, the points and the corrections part, and who gets which.
   - `test_views.py`: chat and conversations.
+  - The button: `frontend/src/pages/__tests__/Assistant.level.test.jsx`.
   - `test_chat_language.py`: FR/EN prompt and agent selection.
   - `test_chat_rag.py`
   - `test_chat_with_memory.py`: pins "memory never breaks chat".

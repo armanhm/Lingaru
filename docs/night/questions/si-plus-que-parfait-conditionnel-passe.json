@@ -55,7 +55,7 @@
   },
   {
     "type": "fill_blank",
-    "prompt": "Si tu avais mis de la crème hier, tu n'_____ (avoir) pas mal aujourd'hui.",
+    "prompt": "Si tu avais mis de la crème solaire hier, tu n'_____ (avoir) pas mal aux épaules aujourd'hui.",
     "correct_answer": "aurais",
     "explanation": "La condition est passée, mais la conséquence touche le présent (« aujourd'hui ») : tu mets le conditionnel présent.",
     "difficulty": 2

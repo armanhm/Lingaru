@@ -3,7 +3,7 @@ import io
 import logging
 
 from django.core.files.base import ContentFile
-from telegram import Update
+from telegram import Chat, Update
 from telegram.ext import (
     CommandHandler,
     ContextTypes,
@@ -38,11 +38,16 @@ def _create_conversation(user):
     )
 
 
-def _get_conversation(context):
-    """The learner's conversation with its user, or None when either is gone (sync ORM call)."""
+def _get_conversation(context, telegram_id):
+    """The learner's conversation with its user, or None when either is gone or the account is
+    not linked to this Telegram account (sync ORM call)."""
     return (
         Conversation.objects.select_related("user")
-        .filter(pk=context.user_data["conversation_id"], user_id=context.user_data.get("user_id"))
+        .filter(
+            pk=context.user_data["conversation_id"],
+            user_id=context.user_data.get("user_id"),
+            user__telegram_id=telegram_id,
+        )
         .first()
     )
 
@@ -116,10 +121,16 @@ async def _open_conversation(update, context) -> Conversation | None:
     if not context.user_data.get("conversation_id"):
         await update.message.reply_text("No active chat. Use /chat to start one.")
         return None
-    conversation = await db_sync_to_async(_get_conversation)(context)
+    conversation = await db_sync_to_async(_get_conversation)(context, update.effective_user.id)
     if conversation is None:
         await update.message.reply_text(CHAT_LOST)
     return conversation
+
+
+def _in_private(update) -> bool:
+    """Whether only the learner reads the answer. Elsewhere, as in a group, the tutor answers
+    without their notes and documents."""
+    return update.effective_chat.type == Chat.PRIVATE
 
 
 async def _take_turn(update, turn: Turn, *, unavailable: str, spoken: bool = False) -> int:
@@ -168,6 +179,7 @@ async def chat_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> in
         conversation=conversation,
         said=update.message.text,
         cards=False,
+        knows_learner=_in_private(update),
     )
     return await _take_turn(
         update,
@@ -198,6 +210,7 @@ async def chat_photo(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
         asked=caption,
         picture=Picture(image_data, mime_type),
         cards=False,
+        knows_learner=_in_private(update),
     )
     return await _take_turn(
         update, turn, unavailable="Sorry, image analysis is temporarily unavailable."
@@ -229,7 +242,13 @@ async def chat_voice(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
         return CHATTING
     await update.message.reply_text(f'I heard: "{user_text}"')
 
-    turn = Turn(user=user, conversation=conversation, said=user_text, cards=False)
+    turn = Turn(
+        user=user,
+        conversation=conversation,
+        said=user_text,
+        cards=False,
+        knows_learner=_in_private(update),
+    )
     return await _take_turn(
         update,
         turn,

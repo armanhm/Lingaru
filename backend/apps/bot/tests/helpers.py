@@ -2,12 +2,13 @@
 
 from unittest.mock import AsyncMock, MagicMock
 
-from telegram import Update
+from telegram import Chat, Update
 from telegram import User as TGUser
 
 
-def make_update(text="", user_id=4242):
+def make_update(text="", user_id=4242, chat_type=Chat.PRIVATE):
     update = MagicMock(spec=Update)
+    update.effective_chat.type = chat_type
     update.effective_user = MagicMock(spec=TGUser)
     update.effective_user.id = user_id
     update.effective_user.first_name = "Tester"

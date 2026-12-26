@@ -101,6 +101,20 @@ class TestMeView:
         registered_user.refresh_from_db()
         assert registered_user.first_name == "Camille"
 
+    @pytest.mark.parametrize("linked", [None, 4242])
+    def test_the_telegram_account_is_read_only(self, api_client, registered_user, linked):
+        registered_user.telegram_id = linked
+        registered_user.save(update_fields=["telegram_id"])
+        api_client.force_authenticate(user=registered_user)
+        url = reverse("users:me")
+        response = api_client.patch(
+            url, {"telegram_id": 5353, "daily_goal_minutes": 30}, format="json"
+        )
+        assert response.status_code == 200
+        assert response.data["telegram_id"] == linked
+        registered_user.refresh_from_db()
+        assert (registered_user.telegram_id, registered_user.daily_goal_minutes) == (linked, 30)
+
 
 @pytest.mark.django_db
 class TestChangePasswordView:

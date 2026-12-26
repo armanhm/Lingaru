@@ -6,6 +6,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from asgiref.sync import sync_to_async
 from django.core.files.storage import default_storage
+from telegram import Chat
 from telegram.ext import ConversationHandler
 
 from apps.assistant.blocks import cards_note
@@ -90,11 +91,12 @@ def chat(learner):
     return Conversation.objects.create(user=learner, title="Telegram chat", context="telegram")
 
 
-async def say(kind, chat, said=SAID):
-    """One message of the learner: the state the handler gives, and the texts of the bot."""
+async def say(kind, chat, said=SAID, **sent):
+    """One message of the learner: the state the handler gives, and the texts of the bot.
+    ``sent`` says from which account (``user_id``) and where (``chat_type``)."""
     context = make_context()
     context.user_data.update(conversation_id=chat.pk, user_id=chat.user_id)
-    update = make_update(said)
+    update = make_update(said, **sent)
     update.message.caption = said
     file = MagicMock(download_as_bytearray=AsyncMock(return_value=bytearray(b"bytes")))
     update.message.photo = [MagicMock(get_file=AsyncMock(return_value=file))]
@@ -152,6 +154,20 @@ async def test_notes_and_documents_that_fail_cost_no_reply(settings, router, cha
     ):
         state, texts = await say(kind, chat)
     assert (state, texts[-1]) == (CHATTING, "D'accord.")
+
+
+@pytest.mark.parametrize("where", [Chat.GROUP, Chat.SUPERGROUP, Chat.CHANNEL])
+@pytest.mark.parametrize("kind", KINDS)
+async def test_outside_a_private_chat_the_tutor_has_no_notes_and_no_documents(
+    settings, router, documents, learner, chat, kind, where
+):
+    settings.LINGARU_MEMORY_ENABLED = True
+    await remember(learner, "Pass the TCF in June")
+    state, texts = await say(kind, chat, chat_type=where)
+    assert (state, texts[-1]) == (CHATTING, "D'accord.")
+    mode = "image_query" if kind == "photo" else "conversation"
+    assert asked(router, kind)["system_prompt"] == get_system_prompt("fr", mode)
+    documents.assert_not_called()
 
 
 @pytest.mark.parametrize("kind", KINDS)
@@ -290,3 +306,20 @@ async def test_a_chat_deleted_before_the_message_ends(router, chat, kind):
     assert await say(kind, chat) == (ConversationHandler.END, [LOST])
     router.generate.assert_not_called()
     router.generate_with_image.assert_not_called()
+
+
+@pytest.mark.parametrize("linked_now", [None, 5353])
+@pytest.mark.parametrize("kind", KINDS)
+async def test_an_open_chat_follows_the_linked_telegram_account(
+    router, learner, chat, kind, linked_now
+):
+    await User.objects.filter(pk=learner.pk).aupdate(telegram_id=linked_now)
+    assert await say(kind, chat) == (ConversationHandler.END, [LOST])
+    router.generate.assert_not_called()
+    router.generate_with_image.assert_not_called()
+    assert await stored() == ([], 0)
+
+
+async def test_an_open_chat_goes_on_for_the_account_that_is_linked(router, learner, chat):
+    await User.objects.filter(pk=learner.pk).aupdate(telegram_id=5353)
+    assert (await say("text", chat, user_id=5353))[0] == CHATTING

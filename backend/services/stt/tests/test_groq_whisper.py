@@ -1,7 +1,9 @@
 import io
 from unittest.mock import MagicMock, patch
 
+import httpx
 import pytest
+from groq import APITimeoutError, Groq
 from groq.types.audio import Transcription
 
 from services.stt.base import BaseSTTProvider, HeardWord, STTResult
@@ -148,3 +150,39 @@ def test_a_reply_without_word_times_is_an_error(MockGroq):
     create.return_value = Transcription.construct(text="Il pleuvait.")
     with pytest.raises(RuntimeError, match="no word times"):
         GroqWhisperProvider(api_key="fake-key").hear_words(_upload("take.wav"), language="fr")
+
+
+def _slow_groq(monkeypatch, sent):
+    """The real SDK over a line on which Groq never answers; `sent` gets each request."""
+
+    def no_answer(request):
+        sent.append(request)
+        raise httpx.ReadTimeout("no answer", request=request)
+
+    line = httpx.Client(transport=httpx.MockTransport(no_answer))
+    monkeypatch.setattr(
+        "services.stt.groq_whisper.Groq", lambda **kwargs: Groq(http_client=line, **kwargs)
+    )
+
+
+def test_a_learner_waits_once_and_no_longer_than_the_limit(monkeypatch, settings):
+    settings.STT_TIMEOUT_SECONDS = 7
+    sent = []
+    _slow_groq(monkeypatch, sent)
+
+    with pytest.raises(APITimeoutError):
+        GroqWhisperProvider(api_key="fake-key").transcribe(_upload("a.webm"), language="fr")
+
+    assert len(sent) == 1
+    assert set(sent[0].extensions["timeout"].values()) == {7}
+
+
+@patch("services.stt.groq_whisper.Groq")
+def test_the_video_tools_keep_the_longer_limit_of_the_sdk(MockGroq):
+    create = MockGroq.return_value.audio.transcriptions.create
+    create.return_value = Transcription.construct(text="", words=[])
+
+    GroqWhisperProvider(api_key="fake-key").hear_words(_upload("take.wav"), language="fr")
+
+    assert MockGroq.call_args.kwargs == {"api_key": "fake-key"}
+    assert "timeout" not in create.call_args.kwargs

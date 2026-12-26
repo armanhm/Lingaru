@@ -216,6 +216,9 @@ TTS_MAX_CHARS = config("TTS_MAX_CHARS", default=1000, cast=int)
 TTS_GEMINI_COOLDOWN_SECONDS = config("TTS_GEMINI_COOLDOWN_SECONDS", default=3600, cast=int)
 
 GROQ_API_KEY = config("GROQ_API_KEY", default="")
+# Speech recognition for a learner (services/stt/groq_whisper.py) gives up when Groq
+# is silent for this long, without a second try; the learner can send it again.
+STT_TIMEOUT_SECONDS = config("STT_TIMEOUT_SECONDS", default=10, cast=int)
 GROQ_MODEL = config("GROQ_MODEL", default="openai/gpt-oss-120b")
 
 # Free-tier AI pool (services/llm/catalog.py). Numbers are the free-tier

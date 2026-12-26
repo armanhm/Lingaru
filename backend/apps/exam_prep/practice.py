@@ -6,8 +6,10 @@ mode and writing training are resumed by `SessionResumeView` instead.
 
 import hashlib
 from collections.abc import Callable, Iterator
-from datetime import datetime
+from datetime import UTC, datetime
 from itertools import groupby
+
+from django.db.models import Max
 
 from apps.exam_prep.exam_mode import shown_options
 from apps.exam_prep.models import ExamExercise, ExamResponse, ExamSession
@@ -17,6 +19,10 @@ from apps.exam_prep.writing import _grading, is_stalled
 CHOICE_SECTIONS = ("CE", "CO")
 # A text is marked out of 20 (the AI's scale), a question out of 1.
 TEXT_POINTS = 20
+# How many exercises one session takes, for a text: a writing one is 5 to 30 minutes of
+# work, a speaking one 1 to 5. Reading and listening take every exercise of the level.
+TEXTS_PER_SESSION = {"EE": 1, "EO": 2}
+_NEVER = datetime.min.replace(tzinfo=UTC)
 # What of an exercise's content goes out with a reopened session, by section: an
 # allowlist, so a key added later stays on the server until it is named here. The
 # transcript, the translation and the rubric are not in it.
@@ -26,6 +32,38 @@ REOPENED_CONTENT_KEYS = {
     "EE": ("prompt_fr", "prompt_en", "word_limit"),
     "EO": ("prompt_fr", "prompt_en", "duration_seconds"),
 }
+
+
+def next_exercises(user, exercises: list[ExamExercise]) -> list[ExamExercise]:
+    """Those of the exercises the learner's next session takes, at each section and level.
+
+    Writing and speaking take TEXTS_PER_SESSION: the ones the learner has not done first,
+    in their order, then the ones done longest ago. Done is a text sent to marking whose
+    marking did not fail. One query at most.
+    """
+    groups: dict[tuple[str, str], list[ExamExercise]] = {}
+    for ex in exercises:
+        groups.setdefault((ex.section, ex.cefr_level), []).append(ex)
+    to_choose = [
+        ex.id
+        for (section, _), group in groups.items()
+        if len(group) > TEXTS_PER_SESSION.get(section, len(group))
+        for ex in group
+    ]
+    done = {}
+    if to_choose:
+        done = dict(
+            ExamResponse.objects.filter(session__user=user, exercise__in=to_choose)
+            .exclude(grading_status=ExamResponse.GRADING_FAILED)
+            .order_by()
+            .values_list("exercise_id")
+            .annotate(Max("answered_at"))
+        )
+    chosen = []
+    for (section, _), group in groups.items():
+        group = sorted(group, key=lambda ex: done.get(ex.id, _NEVER))
+        chosen += group[: TEXTS_PER_SESSION.get(section)]
+    return chosen
 
 
 def drawn_questions(section: str, exercises: list[ExamExercise]) -> list[dict]:

@@ -34,7 +34,14 @@ from .exam_mode import (
 )
 from .levels import attempt_weight
 from .models import ExamExercise, ExamProgress, ExamResponse, ExamSession
-from .practice import CHOICE_SECTIONS, drawn_questions, points, questions_left, reopened_body
+from .practice import (
+    CHOICE_SECTIONS,
+    drawn_questions,
+    next_exercises,
+    points,
+    questions_left,
+    reopened_body,
+)
 from .scoring import XP_EXAM_MOCK_COMPLETE, XP_EXAM_PERFECT, XP_EXAM_PRACTICE, score_to_cefr
 from .serializers import (
     DraftSerializer,
@@ -192,7 +199,8 @@ def _unfinished_body(session, now):
 
 
 class ExerciseListView(APIView):
-    """List exercises filtered by section and optional CEFR level."""
+    """List exercises filtered by section and optional CEFR level, each with whether the
+    learner's next session takes it."""
 
     permission_classes = (permissions.IsAuthenticated,)
 
@@ -206,7 +214,9 @@ class ExerciseListView(APIView):
             qs = qs.filter(section=section)
         if level:
             qs = qs.filter(cefr_level=level)
-        return Response(ExerciseListSerializer(qs, many=True).data)
+        exercises = list(qs.order_by("order", "cefr_level", "id"))
+        taken = {ex.id for ex in next_exercises(request.user, exercises)}
+        return Response(ExerciseListSerializer(exercises, many=True, context={"taken": taken}).data)
 
 
 class SessionStartView(APIView):
@@ -247,8 +257,9 @@ class SessionStartView(APIView):
                 is_active=True,
                 language=request.user.target_language,
                 bank_id__isnull=True,
-            ).order_by("order")
+            ).order_by("order", "id")
         )
+        exercises = next_exercises(request.user, exercises)
 
         if not exercises:
             return Response(

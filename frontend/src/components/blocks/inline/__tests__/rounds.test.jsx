@@ -473,4 +473,14 @@ describe("chat widgets: the next round", () => {
     expect(screen.getByText("Au musée")).toBeTruthy();
     expect(screen.queryByText("Du sport")).toBeNull();
   });
+
+  it("news widget: a magazine article is not called today's news and says that an AI wrote it", async () => {
+    const release = held(api.get);
+    render(<MemoryRouter><FeatureWidgetBlock block={{ widget: "news", title: "Les actus du jour" }} /></MemoryRouter>);
+    release({ data: { results: { articles: [{ id: 3, title: "Le mètre", topic: "science", is_magazine: true }] } } });
+    expect(await screen.findByText("Le mètre")).toBeTruthy();
+    expect(screen.getByText("Article de fond")).toBeTruthy();
+    expect(screen.getByText(/Écrit par une IA/)).toBeTruthy();
+    expect(screen.queryByText("Les actus du jour")).toBeNull();
+  });
 });

@@ -1399,6 +1399,8 @@
     "articleLabel": "Article",
     "sourceLabel": "Source",
     "readOriginal": "Read the original article",
+    "magazine": "Background",
+    "magazineSource": "Background article, written by AI for Lingaru",
     "listenArticle": "Listen to the article",
     "wordsInArticle": "Words in this article",
     "tabs": {

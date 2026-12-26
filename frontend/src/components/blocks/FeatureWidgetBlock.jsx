@@ -76,7 +76,8 @@ function WidgetCard({ title, ctaTo, ctaLabel, children }) {
 
 // ── News ─────────────────────────────────────────────────────
 function NewsWidget({ config, title }) {
-  // Pulls one fresh news article from /api/news/. Optional config.topic
+  // Pulls one fresh news article from /api/news/ (or, without fresh news, a
+  // magazine article, which says that an AI wrote it). Optional config.topic
   // narrows by topic. The agent sets this when the user says "show me
   // news about politics", it's a hint, not a hard filter.
   const [article, setArticle] = useState(null);
@@ -110,7 +111,7 @@ function NewsWidget({ config, title }) {
 
   return (
     <WidgetCard
-      title={title || "Actualité du jour"}
+      title={article?.is_magazine ? "Article de fond" : title || "Actualité du jour"}
       ctaTo="/news"
       ctaLabel="Toutes les news →"
     >
@@ -147,7 +148,7 @@ function NewsWidget({ config, title }) {
             </p>
           )}
           <p className="text-[11px] uppercase tracking-[0.12em] font-semibold text-surface-500 dark:text-surface-400 mt-1.5">
-            {article.source_name || article.topic} · {article.read_minutes || 1} min
+            {article.is_magazine ? "Écrit par une IA" : article.source_name || article.topic} · {article.read_minutes || 1} min
           </p>
         </Link>
       )}

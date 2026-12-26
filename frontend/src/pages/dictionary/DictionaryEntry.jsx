@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import AudioPlayButton from "../../components/AudioPlayButton";
 import { READING_FOCUS } from "../../components/patterns/reading";
 import { Example, MarginNote, cx, SheetSection } from "../../components/ui";
+import { frenchSpaces } from "../../lib/text";
 import { EntryTitle } from "./EntryTitle";
 import { isPlainClick } from "./isPlainClick";
 
@@ -62,11 +63,11 @@ export function DictionaryEntry({ entry, learnsEnglish, onConjugate, titleRef })
               return (
                 <li key={i} className="my-3 max-w-[70ch] pl-1">
                   <p lang={d.lang} className="m-0 text-body leading-[1.6] text-fg">
-                    {d.text}
+                    {frenchSpaces(d.text, d.lang)}
                   </p>
                   {d.translation && (
                     <p lang={d.lang === "fr" ? "en" : "fr"} className="m-0 mt-0.5 text-small leading-[1.5] text-fg-2">
-                      {d.translation}
+                      {frenchSpaces(d.translation, d.lang === "fr" ? "en" : "fr")}
                     </p>
                   )}
                 </li>

@@ -7,6 +7,7 @@ import { generateTTS } from "../api/media";
 import { useToast } from "../contexts/ToastContext";
 import { useAuth } from "../contexts/AuthContext";
 import { markActivity, clearActivity } from "../hooks/useResumeSession";
+import { frenchSpaces } from "../lib/text";
 import { enhanceQuestions } from "../utils/quizEnhancer";
 import { Field, Input, cx } from "../components/ui";
 import { PageState, Expandable } from "../components/patterns";
@@ -366,7 +367,7 @@ function QuizRound({ onAgain, again }) {
           }
         >
           {summary.lesson_title && (
-            <p lang={lang} className="m-0 text-small font-medium break-words text-fg-2">{summary.lesson_title}</p>
+            <p lang={lang} className="m-0 text-small font-medium break-words text-fg-2">{frenchSpaces(summary.lesson_title, lang)}</p>
           )}
           {answers.length > 0 && (
             <Expandable
@@ -424,7 +425,7 @@ function QuizRound({ onAgain, again }) {
       >
         {!enhanced && (
           <h2 id={cardId} lang={lang} className="m-0 text-h3 break-words text-fg">
-            {question.prompt}
+            {frenchSpaces(question.prompt, lang)}
           </h2>
         )}
 
@@ -525,9 +526,9 @@ function QuizRound({ onAgain, again }) {
             <ExerciseFeedback
               key={question.id}
               correct={feedback.correct}
-              given={feedback.given}
-              expected={feedback.expected}
-              why={feedback.why}
+              given={frenchSpaces(feedback.given, lang)}
+              expected={frenchSpaces(feedback.expected, lang)}
+              why={frenchSpaces(feedback.why, lang)}
               lang={lang}
               whyLang={lang}
             />
@@ -549,7 +550,7 @@ function QuizRound({ onAgain, again }) {
             disabled={locked}
             options={(question.options ?? []).map((option, i) => ({
               key: `${i}-${option}`,
-              label: option,
+              label: frenchSpaces(option, lang),
               lang,
               tone: "neutral",
               onChoose: () => handleAnswer(option),
@@ -568,16 +569,16 @@ function AnswerLine({ answer, lang, hidden }) {
   return (
     <li hidden={hidden} className="border-t border-(--glass-edge) py-3 first:border-t-0">
       <div className="text-left">
-        <p lang={lang} className="m-0 text-small break-words text-fg-2">{answer.prompt}</p>
+        <p lang={lang} className="m-0 text-small break-words text-fg-2">{frenchSpaces(answer.prompt, lang)}</p>
         {answer.correct ? (
           <p className="m-0 mt-1 text-body font-semibold break-words">
             <span className="sr-only">{t("exercise.feedback.right")} </span>
-            <span lang={lang} className="text-ok">{answer.given ?? answer.expected}</span>
+            <span lang={lang} className="text-ok">{frenchSpaces(answer.given ?? answer.expected, lang)}</span>
           </p>
         ) : (
           <StruckAnswer
-            wrong={answer.given}
-            right={answer.expected}
+            wrong={frenchSpaces(answer.given, lang)}
+            right={frenchSpaces(answer.expected, lang)}
             wrongLabel={t("exercise.feedback.given")}
             rightLabel={t("exercise.feedback.expected")}
             lang={lang}

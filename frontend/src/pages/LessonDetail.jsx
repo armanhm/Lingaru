@@ -136,7 +136,7 @@ function Reading({ texts, learnsEnglish, items, actions, t }) {
         const learned = inEnglish === learnsEnglish;
         return (
           <article key={text.id} className="mb-12 last:mb-0">
-            {text.title && <SheetHeading level={3}>{text.title}</SheetHeading>}
+            {text.title && <SheetHeading level={3}>{frenchSpaces(text.title, bodyLang)}</SheetHeading>}
             <MarkedText
               text={body || ""}
               items={learned ? items : NO_ITEMS}

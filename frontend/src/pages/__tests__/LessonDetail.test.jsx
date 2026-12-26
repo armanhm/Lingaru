@@ -308,6 +308,15 @@ describe("LessonDetail of a note's quiz", () => {
   });
 });
 
+describe("LessonDetail reading titles", () => {
+  it("keep their French signs with their word", async () => {
+    const texts = [{ ...LESSON.reading_texts[0], title: "Où aller ?" }];
+    h.getLesson.mockResolvedValue({ data: { ...LESSON, reading_texts: texts } });
+    renderPage();
+    expect(await screen.findByRole("heading", { level: 3, name: "Où aller\u00a0?" })).toBeInTheDocument();
+  });
+});
+
 describe("LessonDetail title language", () => {
   const titled = async (title) => {
     h.getLesson.mockResolvedValue({ data: { ...LESSON, title } });

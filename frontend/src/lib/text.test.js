@@ -62,3 +62,8 @@ test("frenchSpaces leaves other languages and an empty text alone", () => {
   assert.equal(frenchSpaces(null, "fr"), null);
   assert.equal(frenchSpaces(undefined, "fr"), undefined);
 });
+
+test("frenchSpaces gives back what is not a text as it is", () => {
+  const list = ["Bien !", "Continue."];
+  for (const value of [list, { a: 1 }, 7, true]) assert.equal(frenchSpaces(value, "fr"), value);
+});

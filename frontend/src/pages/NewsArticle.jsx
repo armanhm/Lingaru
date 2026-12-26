@@ -226,7 +226,7 @@ function ArticleSheet({ id }) {
       title={frenchSpaces(article.title, lang)}
       titleRef={titleRef}
     >
-      {article.summary && <p className="m-0 mb-4 text-body leading-[1.6] text-fg-2">{frenchSpaces(article.summary, lang)}</p>}
+      {article.summary && <p className="m-0 mb-4 text-body leading-[1.6] text-fg-2">{frenchSpaces(article.summary, translationLang)}</p>}
 
       {article.is_magazine && <p className="m-0 mb-8 text-small text-fg-2">{t("news.magazineSource")}</p>}
 

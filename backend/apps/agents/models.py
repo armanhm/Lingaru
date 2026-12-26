@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
 
 
 class Agent(models.Model):
@@ -100,3 +101,48 @@ class AgentRun(models.Model):
 
     def __str__(self):
         return f"{self.user_id} · {self.agent.slug}"
+
+
+class CoachSession(models.Model):
+    """A grammar session the coach leads, in a conversation of its own. Which part it is in
+    follows from its topic and its rounds (coach/sessions.py)."""
+
+    conversation = models.OneToOneField(
+        "assistant.Conversation", on_delete=models.CASCADE, related_name="coach"
+    )
+    # Null during the check, which looks for the first point.
+    topic = models.ForeignKey(
+        "grammar.GrammarTopic",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="coach_sessions",
+    )
+    # When the session came to its topic: rounds from before belong to an earlier one.
+    topic_at = models.DateTimeField(default=timezone.now)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "agents_coach_sessions"
+        ordering = ["-created_at", "-id"]
+
+    def __str__(self):
+        return f"Coach session {self.pk}"
+
+
+class CoachRound(models.Model):
+    """The questions of one round: an ordinary grammar session, and what the coach said."""
+
+    coach = models.ForeignKey(CoachSession, on_delete=models.CASCADE, related_name="rounds")
+    session = models.OneToOneField(
+        "grammar.GrammarSession", on_delete=models.CASCADE, related_name="coach_round"
+    )
+    # {question id: the coach's reason after a wrong answer}
+    reasons = models.JSONField(default=dict, blank=True)
+
+    class Meta:
+        db_table = "agents_coach_rounds"
+        ordering = ["id"]
+
+    def __str__(self):
+        return f"Round {self.pk} of coach session {self.coach_id}"

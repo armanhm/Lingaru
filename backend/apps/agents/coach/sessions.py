@@ -1,0 +1,305 @@
+"""A led grammar session: its topic, its rounds of questions and what comes next.
+
+A session is a conversation of the Grammar Coach agent. The part it is in is read from its
+rows: no round for its topic yet (the explanation is there to read), an open round, or a
+finished one. A round is an ordinary GrammarSession, answered and completed through
+/api/grammar/, so its score, points and mastery are those of the grammar pages.
+
+Two presses of one button give one row: a start waits for the learner's row, a new round and
+a new topic for the session's.
+"""
+
+from datetime import datetime, timedelta
+
+from django.contrib.auth import get_user_model
+from django.db import transaction
+from django.utils import timezone
+
+from apps.agents.models import Agent, AgentRun, CoachRound, CoachSession
+from apps.assistant.blocks import grammar_round_block
+from apps.assistant.models import Conversation, Message
+from apps.assistant.serializers import MessageSerializer
+from apps.assistant.titles import check_title
+from apps.core.sampling import mixed
+from apps.grammar.models import (
+    GrammarAnswer,
+    GrammarDrillItem,
+    GrammarMastery,
+    GrammarSession,
+    GrammarTopic,
+)
+from apps.grammar.reopen import open_body, topic_body
+from apps.grammar.serializers import CompleteSessionSerializer
+
+from .points import Choice, check_questions, choices
+
+COACH_SLUG = "grammar-coach"
+OTHERS = 3
+ROUND_QUESTIONS = 5
+SEEN_LATELY = timedelta(days=14)
+CONTINUE_FOR = timedelta(hours=24)
+MESSAGES = 50
+
+
+class CannotGoOn(Exception):
+    """The session is not at a place where this can be done. `code` tells the page why."""
+
+    def __init__(self, code: str):
+        super().__init__(code)
+        self.code = code
+
+
+# --- the questions of a round -------------------------------------------------------
+
+
+def pick_questions(user, topic: GrammarTopic, n: int = ROUND_QUESTIONS) -> list[GrammarDrillItem]:
+    """Up to `n` questions of the topic, easier ones first. Chosen in this order: not answered
+    for two weeks, the last answer wrong, then the longest ago."""
+    last = {
+        answer["drill_item_id"]: answer
+        for answer in GrammarAnswer.objects.filter(session__user=user, drill_item__topic=topic)
+        .order_by("answered_at", "id")
+        .values("drill_item_id", "is_correct", "answered_at")
+    }
+    lately = timezone.now() - SEEN_LATELY
+
+    def turn(drill):
+        answer = last.get(drill.pk)
+        if answer is None or answer["answered_at"] <= lately:
+            return 0, 0, drill.difficulty, drill.pk
+        if not answer["is_correct"]:
+            return 1, 0, drill.difficulty, drill.pk
+        return 2, answer["answered_at"].timestamp(), drill.difficulty, drill.pk
+
+    chosen = sorted(topic.drills.all(), key=turn)[:n]
+    return sorted(chosen, key=lambda drill: drill.difficulty)
+
+
+# --- where a session is -------------------------------------------------------------
+
+
+def current_round(coach: CoachSession) -> CoachRound | None:
+    """The last round of the topic the session is on. One that is open and lost all its
+    questions is none: there is nothing left to answer in it."""
+    last = (
+        coach.rounds.filter(session__started_at__gte=coach.topic_at)
+        .select_related("session__user", "session__topic")
+        .last()
+    )
+    if last is None or last.session.completed_at or _questions_left(last.session):
+        return last
+    return None
+
+
+def _questions_left(session: GrammarSession) -> bool:
+    return GrammarDrillItem.objects.filter(
+        pk__in=[row["id"] for row in session.items or []]
+    ).exists()
+
+
+def _is_open(round_: CoachRound | None) -> bool:
+    return round_ is not None and round_.session.completed_at is None
+
+
+def _something_left(coach: CoachSession) -> bool:
+    """An explanation not practised yet, an open round, or a check whose point was not begun."""
+    last = current_round(coach)
+    return last is None or _is_open(last) or coach.topic_id is None
+
+
+def _recent(user, now: datetime):
+    return (
+        CoachSession.objects.filter(conversation__user=user, created_at__gte=now - CONTINUE_FOR)
+        .select_related("topic", "conversation__user")
+        .order_by("-created_at", "-id")
+    )
+
+
+def open_session(user, now: datetime) -> CoachSession | None:
+    """The newest session of the last 24 hours with something left to do."""
+    return next((coach for coach in _recent(user, now) if _something_left(coach)), None)
+
+
+def find(user, conversation_id: int) -> CoachSession | None:
+    return (
+        CoachSession.objects.select_related("topic", "conversation__user")
+        .filter(conversation_id=conversation_id, conversation__user=user)
+        .first()
+    )
+
+
+# --- what the learner does ----------------------------------------------------------
+
+
+def start(user, topic: GrammarTopic | None) -> tuple[CoachSession, bool]:
+    """A session on `topic`, or the check when it is None, and whether it is new. One begun
+    on the same in the last 24 hours, with something left to do, goes on instead."""
+    with transaction.atomic():
+        get_user_model().objects.select_for_update(no_key=True).get(pk=user.pk)
+        topic_id = topic and topic.pk
+        for coach in _recent(user, timezone.now()):
+            if coach.topic_id == topic_id and _something_left(coach):
+                return coach, False
+        questions = check_questions(user) if topic is None else []
+        if topic is None and not questions:
+            raise CannotGoOn("no_questions")
+        conversation = Conversation.objects.create(
+            user=user,
+            title=topic.title if topic else check_title(user),
+            context=f"agent:{COACH_SLUG}",
+        )
+        agent = Agent.objects.get(slug=COACH_SLUG)
+        AgentRun.objects.create(user=user, agent=agent, conversation=conversation)
+        coach = CoachSession.objects.create(conversation=conversation, topic=topic)
+        if topic is None:
+            _add_round(coach, questions)
+        else:
+            _say(coach, own_explanation(topic))
+    return coach, True
+
+
+def new_round(coach: CoachSession) -> tuple[CoachRound, bool]:
+    """Five more questions on the session's topic, and whether they are new: an open round
+    goes on."""
+    with transaction.atomic():
+        coach = _locked(coach)
+        last = current_round(coach)
+        if _is_open(last):
+            return last, False
+        if coach.topic is None:
+            raise CannotGoOn("no_topic")
+        questions = pick_questions(coach.conversation.user, coach.topic)
+        if not questions:
+            raise CannotGoOn("no_questions")
+        return _add_round(coach, questions), True
+
+
+def change_topic(coach: CoachSession, topic: GrammarTopic) -> None:
+    """Go on with another point in the same session. The one it is on already changes nothing."""
+    with transaction.atomic():
+        coach = _locked(coach)
+        if coach.topic_id == topic.pk:
+            return
+        if _is_open(current_round(coach)):
+            raise CannotGoOn("round_open")
+        coach.topic = topic
+        coach.topic_at = timezone.now()
+        coach.save(update_fields=["topic", "topic_at"])
+        coach.conversation.title = topic.title
+        coach.conversation.save(update_fields=["title"])
+        _say(coach, own_explanation(topic))
+
+
+def _locked(coach: CoachSession) -> CoachSession:
+    """The session as it is now, locked. The topic may be null, so the lock names the row."""
+    return (
+        CoachSession.objects.select_for_update(of=("self",))
+        .select_related("topic", "conversation__user")
+        .get(pk=coach.pk)
+    )
+
+
+def _add_round(coach: CoachSession, questions: list[GrammarDrillItem]) -> CoachRound:
+    """The round and its card in the conversation."""
+    user, topic = coach.conversation.user, coach.topic
+    before = None
+    if topic is not None:
+        mastery, _ = GrammarMastery.objects.get_or_create(user=user, topic=topic)
+        before = mastery.mastery_score
+    session = GrammarSession.objects.create(
+        user=user,
+        topic=topic,
+        mode="diagnostic" if topic is None else "drill",
+        total=len(questions),
+        items=[{"id": q.pk, "options": mixed(q.options)} for q in questions],
+        mastery_before=before,
+    )
+    title = topic.title if topic else check_title(user)
+    _say(coach, "", [grammar_round_block(session.pk, title, len(questions))])
+    return CoachRound.objects.create(coach=coach, session=session)
+
+
+def _say(coach: CoachSession, text: str, blocks: list[dict] | None = None) -> None:
+    Message.objects.create(
+        conversation=coach.conversation, role="assistant", content=text, blocks=blocks or []
+    )
+
+
+def own_explanation(topic: GrammarTopic) -> str:
+    """The explanation without the AI: the topic's summary, formula and two examples."""
+    parts = [topic.summary or topic.title]
+    if topic.formula:
+        parts.append(f"**Formule :** {topic.formula}")
+    examples = [e for e in topic.examples or [] if isinstance(e, dict) and e.get("fr")][:2]
+    if examples:
+        lines = [f"- {e['fr']}" + (f" ({e['en']})" if e.get("en") else "") for e in examples]
+        parts.append("\n".join(["**Exemples :**", "", *lines]))
+    return "\n\n".join(parts)
+
+
+# --- what the page is sent ----------------------------------------------------------
+
+
+def choice_body(choice: Choice) -> dict:
+    return {
+        "slug": choice.topic.slug,
+        "title": choice.topic.title,
+        "cefr_level": choice.topic.cefr_level,
+        "why": choice.why,
+        "times": choice.times,
+    }
+
+
+def next_body(found: list[Choice]) -> dict:
+    first, *others = [choice_body(choice) for choice in found[: 1 + OTHERS]] or [None]
+    return {"point": first, "others": others}
+
+
+def _round_body(round_: CoachRound) -> dict:
+    session = round_.session
+    shown = open_body(session) or {"position": None, "score": session.score, "items": []}
+    done = session.completed_at is not None
+    return {
+        "session_id": session.pk,
+        "completed": done,
+        **shown,
+        "position": None if done else shown["position"],
+        "result": CompleteSessionSerializer(session).data if done else None,
+        "reasons": round_.reasons,
+    }
+
+
+def _what_next(coach: CoachSession, last: CoachRound | None) -> list[Choice]:
+    """The points to go on with, without the one the session is on. After the check: the topic
+    of its first wrong answer, or a new one when there is none."""
+    found = choices(coach.conversation.user, timezone.now(), limit=None)
+    if coach.topic_id is not None or last is None:
+        return [choice for choice in found if choice.topic.pk != coach.topic_id]
+    by_topic = {choice.topic.pk: choice for choice in found}
+    wrong = dict(
+        last.session.answers.filter(is_correct=False).values_list(
+            "drill_item_id", "drill_item__topic_id"
+        )
+    )
+    missed = [wrong[row["id"]] for row in last.session.items if row["id"] in wrong]
+    first = next((by_topic[pk] for pk in missed if pk in by_topic), None)
+    if first is not None:
+        point = Choice(first.topic, "missed", max(first.times, 1))
+    else:
+        point = first = next((choice for choice in found if choice.why == "new"), None)
+    if first is None:
+        return found
+    return [point, *(choice for choice in found if choice is not first)]
+
+
+def body(coach: CoachSession) -> dict:
+    """The session as the page shows it. An open question comes without its answer."""
+    last = current_round(coach)
+    newest = Message.objects.filter(conversation=coach.conversation_id).order_by("-pk")[:MESSAGES]
+    return {
+        "conversation_id": coach.conversation_id,
+        "topic": topic_body(coach),
+        "messages": MessageSerializer(reversed(newest), many=True).data,
+        "round": _round_body(last) if last else None,
+        "next": None if _is_open(last) else next_body(_what_next(coach, last)),
+    }

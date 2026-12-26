@@ -13,12 +13,14 @@ TITLES = {
         "voice": "Voice: {text}",
         "image": "Image: {text}",
         "picture": "Image query",
+        "check": "My weak points",
     },
     "fr": {
         "agent": "{text}, nouvelle session",
         "voice": "Voix\u00a0: {text}",
         "image": "Image\u00a0: {text}",
         "picture": "Question sur une image",
+        "check": "Mes points faibles",
     },
 }
 
@@ -41,3 +43,8 @@ def voice_title(user, said: str) -> str:
 
 def image_title(user, question: str) -> str:
     return _title(user, "image", question[:EXCERPT]) if question else _title(user, "picture")
+
+
+def check_title(user) -> str:
+    """The grammar coach's check, which has no topic yet."""
+    return _title(user, "check")

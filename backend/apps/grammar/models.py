@@ -190,6 +190,9 @@ class GrammarSession(models.Model):
     # [{"id": drill item id, "options": [str]}]. Null for a session begun before this was
     # kept: it cannot be shown again.
     items = models.JSONField(null=True, blank=True)
+    # Ids of the questions the learner had help with: a right answer to one counts in the
+    # session, but on the learner's map as practice only.
+    helped = models.JSONField(default=list, blank=True)
 
     class Meta:
         db_table = "grammar_sessions"

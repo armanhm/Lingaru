@@ -26,7 +26,9 @@ from dataclasses import dataclass, field
 
 from django.conf import settings
 
-from .blocks import cards_note, has_card_note
+from apps.grammar.models import GrammarSession
+
+from .blocks import GRAMMAR_ROUND, cards_note, has_card_note
 from .models import Message
 
 CHARS_PER_TOKEN = 4
@@ -43,15 +45,41 @@ def approx_tokens(text: str | None) -> int:
 
 def sent_rows(rows) -> list[tuple[int, str, str]]:
     """(pk, role, text as the model is sent it) for each message of the ``rows`` queryset,
-    in its order, in one query."""
+    in its order, in one query; one more when a reply holds a round of the grammar coach."""
+    read = list(rows.values_list("pk", "role", "content", "blocks"))
+    results = _round_results(read)
     return [
-        (pk, role, with_cards(content, blocks) if role == "assistant" else content)
-        for pk, role, content, blocks in rows.values_list("pk", "role", "content", "blocks")
+        (pk, role, with_cards(content, blocks, results) if role == "assistant" else content)
+        for pk, role, content, blocks in read
     ]
 
 
-def with_cards(content: str, blocks) -> str:
-    """A tutor's reply as the model is sent it: its text, then a line for each card."""
+def _round_results(read) -> dict[int, dict]:
+    """{session id: its score and total} of the finished rounds among the cards."""
+    ids = {
+        block.get("session_id")
+        for _, role, _, blocks in read
+        if role == "assistant" and isinstance(blocks, list)
+        for block in blocks
+        if isinstance(block, dict) and block.get("type") == GRAMMAR_ROUND
+    }
+    if not ids:
+        return {}
+    done = GrammarSession.objects.filter(pk__in=ids, completed_at__isnull=False)
+    return {row.pop("pk"): row for row in done.values("pk", "score", "total")}
+
+
+def with_cards(content: str, blocks, results: dict[int, dict] | None = None) -> str:
+    """A tutor's reply as the model is sent it: its text, then a line for each card.
+    ``results``: how the rounds of the grammar coach among them ended."""
+    if results:
+        blocks = [
+            {**block, **results.get(block.get("session_id"), {})}
+            if block.get("type") == GRAMMAR_ROUND
+            else block
+            for block in blocks
+            if isinstance(block, dict)
+        ]
     return "\n".join(part for part in (content, cards_note(blocks)) if part)
 
 

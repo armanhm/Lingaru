@@ -470,6 +470,7 @@ class SubmitAnswerView(APIView):
             expected_answer=drill.correct_answer,
             points=lambda: points_for_drill_item(drill),
             spot=spots_drill(drill),
+            helped=is_correct and drill.id in session.helped,
         )
         safe_check_streak(user)
 

@@ -1,0 +1,124 @@
+[
+  {
+    "type": "fill_blank",
+    "prompt": "Le médecin veut que je _____ (boire) plus d'eau.",
+    "correct_answer": "boive",
+    "explanation": "« Vouloir que » demande le subjonctif. Tu pars de « ils boivent » : boiv- + -e.",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Tu désires un autre poste. Que dis-tu ?",
+    "options": [
+      "Je veux que je change de poste.",
+      "Je veux changer de poste.",
+      "Je veux de changer de poste.",
+      "Je veux que changer de poste."
+    ],
+    "correct_answer": "Je veux changer de poste.",
+    "explanation": "C'est la même personne qui veut et qui change : tu mets l'infinitif. « Que » + subjonctif demande deux sujets différents.",
+    "difficulty": 1
+  },
+  {
+    "type": "error_detect",
+    "prompt": "Trouve l'erreur : « J'ai peur que le train est en retard. »",
+    "correct_answer": "est",
+    "explanation": "« Avoir peur que » exprime une émotion : tu mets le subjonctif, « que le train soit en retard ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Nous souhaitons que toute la famille _____ (venir) à notre mariage.",
+    "correct_answer": "vienne",
+    "explanation": "« Souhaiter que » exprime une volonté : tu mets le subjonctif. Tu pars de « ils viennent » : vienn- + -e.",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la bonne forme : « Je pense que Luc _____ malade aujourd'hui. »",
+    "options": [
+      "soit",
+      "ait",
+      "être",
+      "est"
+    ],
+    "correct_answer": "est",
+    "explanation": "« Penser que » à la forme affirmative demande l'indicatif : « est ». « Soit » est le piège : il va plutôt avec « je ne pense pas que ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Nous sommes contents que vous _____ (avoir) enfin un logement.",
+    "correct_answer": "ayez",
+    "explanation": "« Être contents que » exprime une émotion : tu mets le subjonctif. Avoir est irrégulier : tu écris « ayez », sans i après le y.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Bien que mes voisins _____ (faire) beaucoup de bruit, je les aime bien.",
+    "correct_answer": "fassent",
+    "explanation": "« Bien que » demande le subjonctif. Faire a le radical irrégulier fass- : avec « mes voisins », tu ajoutes -ent.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Je ne pense pas que Sophie _____ (aller, au subjonctif) à la fête ce soir.",
+    "correct_answer": "aille",
+    "explanation": "« Penser que » à la forme négative est le plus souvent suivi du subjonctif. Aller est irrégulier : « qu'elle aille ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis : « _____ tu partes, donne-moi ta nouvelle adresse. »",
+    "options": [
+      "Avant que",
+      "Dès que",
+      "Quand",
+      "Parce que"
+    ],
+    "correct_answer": "Avant que",
+    "explanation": "« Partes » est au subjonctif, et « avant que » le demande. « Dès que », « quand » et « parce que » sont suivis de l'indicatif.",
+    "difficulty": 2
+  },
+  {
+    "type": "transform",
+    "prompt": "Relie les deux parties : « Il est possible que + il pleut ce soir. »",
+    "correct_answer": "Il est possible qu'il pleuve ce soir.",
+    "explanation": "« Il est possible que » demande le subjonctif : « pleut » devient « pleuve ». Devant « il », tu écris « qu' ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Je vous prête ma voiture à condition que vous me la _____ (rendre) demain.",
+    "correct_answer": "rendiez",
+    "explanation": "« À condition que » demande le subjonctif. Avec « vous », tu prends une forme comme à l'imparfait : « rendiez ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la bonne forme : « La directrice exige que nous _____ à l'heure. »",
+    "options": [
+      "sommes",
+      "soyions",
+      "soyons",
+      "serons"
+    ],
+    "correct_answer": "soyons",
+    "explanation": "« Exiger que » demande le subjonctif, et être est irrégulier : « soyons », sans i après le y. « Soyions » est une faute fréquente.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Je suis surprise que mes parents ne _____ (vouloir) pas nous accompagner.",
+    "correct_answer": "veuillent",
+    "explanation": "« Être surprise que » demande le subjonctif. Vouloir est irrégulier : veuill- + -ent avec « mes parents ».",
+    "difficulty": 3
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Il est possible que ce vieux meuble _____ (valoir) très cher.",
+    "correct_answer": "vaille",
+    "explanation": "« Il est possible que » demande le subjonctif. Valoir est irrégulier : « qu'il vaille ».",
+    "difficulty": 3
+  }
+]

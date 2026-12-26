@@ -80,6 +80,13 @@ def _smallest(wav: bytes) -> tuple[bytes, str]:
         return wav, ".wav"
 
 
+def _has_content(path: Path) -> bool:
+    try:
+        return path.stat().st_size > 0
+    except FileNotFoundError:
+        return False
+
+
 class GeminiTTSProvider(BaseTTSProvider):
     """Text-to-speech using Google Gemini TTS (v1beta API)."""
 
@@ -96,10 +103,10 @@ class GeminiTTSProvider(BaseTTSProvider):
         text_hash = hashlib.md5(f"gemini-tts:{language}:{VOICE_NAME}:{text}".encode()).hexdigest()
         folder = Path(settings.MEDIA_ROOT) / "audio"
 
-        # Return cached file if it already exists. A WAV was made before clips were
-        # stored as MP3, or could not be encoded.
+        # Return cached file if it already exists and holds something. A WAV was made
+        # before clips were stored as MP3, or could not be encoded.
         for suffix in (".mp3", ".wav"):
-            if (folder / f"{text_hash}{suffix}").exists():
+            if _has_content(folder / f"{text_hash}{suffix}"):
                 relative_path = f"audio/{text_hash}{suffix}"
                 logger.debug("Gemini TTS cache hit (disk): %s", relative_path)
                 return TTSResult(audio_path=relative_path, provider="gemini_tts")

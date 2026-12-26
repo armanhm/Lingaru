@@ -163,3 +163,27 @@ def test_the_mp3_is_taken_when_both_files_are_there(settings, tmp_path):
     (tmp_path / new.audio_path).with_suffix(".wav").write_bytes(b"old")
 
     assert _synthesize() == (new, 0)
+
+
+def test_an_empty_file_on_disk_is_not_a_clip(settings, tmp_path):
+    settings.MEDIA_ROOT = str(tmp_path)
+    new, _ = _synthesize()
+    mp3 = tmp_path / new.audio_path
+    sound = mp3.read_bytes()
+
+    mp3.write_bytes(b"")
+    mp3.with_suffix(".wav").write_bytes(b"")
+    assert _synthesize() == (new, 1)
+    assert mp3.read_bytes() == sound
+
+
+def test_a_wav_is_taken_when_the_mp3_beside_it_is_empty(settings, tmp_path):
+    settings.MEDIA_ROOT = str(tmp_path)
+    new, _ = _synthesize()
+    mp3 = tmp_path / new.audio_path
+    mp3.write_bytes(b"")
+    mp3.with_suffix(".wav").write_bytes(b"sound")
+
+    result, calls = _synthesize()
+
+    assert calls == 0 and result.audio_path == new.audio_path.replace(".mp3", ".wav")

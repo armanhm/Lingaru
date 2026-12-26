@@ -22,6 +22,7 @@ from apps.assistant.level import (
     points_section,
     talks,
     turn_level,
+    without_glosses,
 )
 from apps.assistant.mentions import MENTION_MODES, mention_section
 from apps.assistant.models import Conversation
@@ -112,6 +113,22 @@ def test_who_corrects():
     assert corrections_section(shown_under=True, points=False) == SHOWN_UNDER_NO_POINTS
     for points in (True, False):
         assert corrections_section(shown_under=False, points=points) == NOTHING_UNDER
+
+
+@pytest.mark.parametrize(
+    ("level", "text", "heard"),
+    [
+        ("A1", "La boulangerie (bakery) est là.", "La boulangerie est là."),
+        ("A2", "Un pain (bread), un café (coffee).", "Un pain, un café."),
+        # Not a gloss: an ending, and a link.
+        ("A1", "Tu es fatigué(e) ? [Lis](/news).", "Tu es fatigué(e) ? [Lis](/news)."),
+        ("A1", "(Bonjour)", "(Bonjour)"),
+        # Nothing asks for English at these levels: the brackets are French.
+        ("B1", "Le TGV (un train rapide) part.", "Le TGV (un train rapide) part."),
+    ],
+)
+def test_the_french_voice_does_not_read_the_english_of_a_hard_word(level, text, heard):
+    assert without_glosses(text, level) == heard
 
 
 # --- the level -------------------------------------------------------------------

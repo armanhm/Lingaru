@@ -176,7 +176,7 @@ The points are up to three words, grammar points or traps the learner missed lat
 1. Transcribe the uploaded audio with Groq Whisper (`services/stt/groq_whisper.py`), in the learner's `target_language`. An STT failure returns **503** and a recording without words **422**; the page keeps the recording in its chat, with "Send again" and "Discard the recording", until one of them is pressed or the page is left.
 2. Find the conversation, or prepare a new one (title `Voice: <first 40 chars>`, or `Voix : ...` when `ui_language` is `fr`).
 3. `run_turn` with the transcription and the `mode` the page sent, so a role play stays one. A reply that fails returns **503** with the `transcription`, which the page puts in the field; nothing is stored.
-4. Synthesise the text of the stored reply with `get_or_create_audio`, in the learner's `target_language`. A TTS failure gives `ai_response_audio_url: null`.
+4. Synthesise the text of the stored reply with `get_or_create_audio`, in the learner's `target_language`. At A1 and A2 the English that the tutor puts in brackets stays on the screen and is not read by the French voice (`read_aloud`, `level.py`; the Telegram bot does the same). A TTS failure gives `ai_response_audio_url: null`.
 
 Response: `{transcription, ai_response_text, blocks, ai_response_audio_url, conversation_id, provider, tokens_used, level}`.
 

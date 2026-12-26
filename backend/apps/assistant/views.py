@@ -16,7 +16,7 @@ from services.tts.service import get_or_create_audio, speakable
 
 from .corrections import public_corrections, should_check
 from .engine import Picture, ReplyFailed, Turn, prepare, run_turn, send, store
-from .level import automatic_level
+from .level import automatic_level, read_aloud
 from .mentions import MENTION_MODES, without_mentions
 from .models import Conversation, Message
 from .pictures import keeping_picture
@@ -315,10 +315,12 @@ class VoiceChatView(APIView):
         return Response(self.answer(request, user_message, reply))
 
     def answer(self, request, user_message, reply):
+        level = _level_after(request.user, reply)
         # 3. TTS: generate audio of the response (made once, then read from the cache)
         try:
             clip = get_or_create_audio(
-                text=speakable(reply.content), language=request.user.target_language
+                text=speakable(read_aloud(request.user, reply.content, level)),
+                language=request.user.target_language,
             )
             audio_url = request.build_absolute_uri(clip.audio_file.url)
         except Exception as exc:
@@ -333,7 +335,7 @@ class VoiceChatView(APIView):
             "conversation_id": reply.conversation_id,
             "provider": reply.provider,
             "tokens_used": reply.tokens_used,
-            "level": _level_after(request.user, reply),
+            "level": level,
         }
 
 

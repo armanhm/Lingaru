@@ -17,6 +17,7 @@ finds the level and the points and puts the parts together (``engine.py``); the 
 from __future__ import annotations
 
 import logging
+import re
 from typing import TYPE_CHECKING
 
 from apps.core.learner.difficulty import effective_level
@@ -58,6 +59,11 @@ LEVEL_RULES = {
     "C1": _NATURAL,
     "C2": _NATURAL,
 }
+
+# The levels whose rule asks for the English of a hard word in brackets, and that English with
+# the space before it: "fatigué(e)" and a link have none.
+GLOSSED_LEVELS = ("A1", "A2")
+_GLOSS = re.compile(r"[ \u00a0]\([^()\n]*\)")
 
 # What the level does not change in a tool, said after the level's own rule.
 KEEP_TRANSLATION = "Keep a translation the task asks for."
@@ -109,6 +115,21 @@ def turn_level(turn: Turn) -> str:
         elif turn.conversation is not None:
             choice = turn.conversation.level
     return choice or automatic_level(turn.user)
+
+
+def without_glosses(text: str, level: str) -> str:
+    """``text`` as the French voice reads it: without the English words in brackets that the
+    tutor adds at the first levels. They stay in the text on the screen."""
+    if level not in GLOSSED_LEVELS:
+        return text
+    return _GLOSS.sub("", text).strip() or text
+
+
+def read_aloud(user: User, text: str, chosen: str = "") -> str:
+    """The reply as it is spoken to this learner. ``chosen``: the choice of the chat."""
+    if prompt_language(user) != "fr":
+        return text
+    return without_glosses(text, chosen or automatic_level(user))
 
 
 # --- what kind of turn it is ---------------------------------------------------------

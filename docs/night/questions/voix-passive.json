@@ -1,0 +1,110 @@
+[
+  {
+    "type": "fill_blank",
+    "prompt": "Chaque matin, les visiteurs _____ (accueillir, à la voix passive, au présent) par Karima.",
+    "correct_answer": "sont accueillis",
+    "explanation": "Tu mets être au présent, « sont », puis le participe, accordé avec « les visiteurs », au masculin pluriel.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Votre commande _____ (livrer, à la voix passive, au futur simple) demain matin.",
+    "correct_answer": "sera livrée",
+    "explanation": "Tu mets être au futur, « sera », puis le participe, accordé avec « votre commande », au féminin singulier.",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la préposition : « Ce tunnel a été creusé _____ une entreprise suisse. »",
+    "options": [
+      "de",
+      "à",
+      "par",
+      "en"
+    ],
+    "correct_answer": "par",
+    "explanation": "« Creuser » est une action : « par » introduit celui qui la fait. « De » va surtout avec un sentiment ou une description.",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Quelle phrase a le même sens que « Le musée a été rénové » ?",
+    "options": [
+      "On a rénové le musée.",
+      "On rénove le musée.",
+      "On va rénover le musée.",
+      "Le musée a rénové."
+    ],
+    "correct_answer": "On a rénové le musée.",
+    "explanation": "Tu peux remplacer un passif sans agent par « on » + verbe actif au même temps, ici le passé composé.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "À cette époque, le journal _____ (imprimer, à la voix passive, à l'imparfait) pendant la nuit.",
+    "correct_answer": "était imprimé",
+    "explanation": "Tu mets être à l'imparfait, « était », puis le participe « imprimé », au masculin singulier.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Ces maisons _____ (construire, à la voix passive, au passé composé) en 1970.",
+    "correct_answer": "ont été construites",
+    "explanation": "Être au passé composé donne « ont été ». Tu accordes « construites » avec « ces maisons », mais « été » ne change jamais.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Leur maison est entourée _____ grands arbres. (par ou de)",
+    "correct_answer": "de",
+    "explanation": "« Entourée » décrit ici un état, pas une action : tu introduis le complément par « de ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Mets à la voix passive : « La mairie fermera les deux piscines. »",
+    "options": [
+      "Les deux piscines sont fermées par la mairie.",
+      "Les deux piscines seront fermés par la mairie.",
+      "Les deux piscines fermeront par la mairie.",
+      "Les deux piscines seront fermées par la mairie."
+    ],
+    "correct_answer": "Les deux piscines seront fermées par la mairie.",
+    "explanation": "« Fermera » est au futur : tu mets être au futur, « seront ». Le participe s'accorde avec « piscines », au féminin pluriel.",
+    "difficulty": 2
+  },
+  {
+    "type": "transform",
+    "prompt": "Mets à la voix passive : « Un expert examine les documents. »",
+    "correct_answer": "Les documents sont examinés par un expert.",
+    "explanation": "Le COD « les documents » devient le sujet. Tu mets être au présent, comme « examine », et tu accordes le participe.",
+    "difficulty": 2
+  },
+  {
+    "type": "error_detect",
+    "prompt": "Trouve l'erreur : « La facture a été payé par mon assurance. »",
+    "correct_answer": "payé",
+    "explanation": "Au passif, le participe s'accorde avec le sujet : « la facture » est au féminin, donc tu écris « payée ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Ce formulaire doit _____ (signer, à la voix passive) avant vendredi.",
+    "correct_answer": "être signé",
+    "explanation": "Après « doit », le verbe est à l'infinitif : tu mets donc être à l'infinitif, puis le participe « signé ».",
+    "difficulty": 3
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis : « Dans le métro, ma sœur s'est _____ son sac. »",
+    "options": [
+      "faite voler",
+      "fait voler",
+      "fait volé",
+      "faite volée"
+    ],
+    "correct_answer": "fait voler",
+    "explanation": "« Se faire » + infinitif a un sens passif : quelqu'un a volé son sac. « Fait » reste invariable devant un infinitif.",
+    "difficulty": 3
+  }
+]

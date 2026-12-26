@@ -135,7 +135,7 @@ Request `{text (≤ `TTS_MAX_CHARS`, default 1000, non-blank after strip), langu
   - `services/tts/tests/test_take.py`: cutting one recording into the lines of a script.
   - `services/stt/tests/`: Whisper provider, scoring.
   - `apps/media/tests/`: models, serializers, views.
-- `services/` tests are outside `pytest.ini`'s `testpaths`, so run `python -m pytest services/tts services/stt` explicitly.
+- `pytest` alone runs these too (`testpaths = apps services tests` in `pytest.ini`); `python -m pytest services/tts services/stt` runs only the providers' tests.
 - **Mocking:** patch `services.tts.service.GeminiTTSProvider` / `GTTSProvider` and `apps.media.views.GroqWhisperProvider`.
 - **Change voice or model:** the voice is part of the Gemini file hash and of `cache_key` (`GEMINI_VOICE` in `services/tts/keys.py`), so a new voice makes new clips and the old ones age out through the prune. The model name is not in the key: cached clips keep playing after a model change. Changing the key rules needs a migration that recomputes every key (see `apps/media/migrations/0003`).
 - **The voice of our lesson videos** is separate: `manage.py voice_video <slug>` (`services/tts/video_voice.py`) makes all lines in one Gemini request, cuts them with Whisper's word times (`services/tts/take.py`) and writes WAV files into `video/voice/`. It never touches `AudioClip`, `MEDIA_ROOT` or gTTS. See [`video/README.md`](../../video/README.md).
@@ -143,6 +143,5 @@ Request `{text (≤ `TTS_MAX_CHARS`, default 1000, non-blank after strip), langu
 
 ## Known gaps
 
-- `AudioClip.PROVIDER_CHOICES` does not list `gemini_tts`.
-- The Gemini TTS model is a preview model.
 - TTS and STT run synchronously in the request.
+- A phrase that has an `AudioClip` row is served without a look at its file: a file that is empty or gone behind a row is not made again.

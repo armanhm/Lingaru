@@ -142,7 +142,7 @@ RSS articles expire after 7 days, so without a fetch the News page would be empt
 
 ### News reading
 
-- `GET /api/news/?topic=` lists non-expired news cards in the user's language, unseen first, real news before the magazine, 24 per page, together with topic counts.
+- `GET /api/news/?topic=` lists non-expired news cards in the user's language, unseen first, real news before the magazine, 24 per page (`{count, next, previous, results}`), with the topic counts beside them as `topics`.
 - `GET /api/news/<id>/` returns the full article and marks it seen (no XP).
 - On the frontend, News (`/news`) is a Library page on the sky (the header holds the title, the level and the French topic chips, over the newsprint front page), and an article (`/news/:id`) is a Reading page whose marked words offer Look it up and Save to flashcards ([Frontend Design System](Frontend-Design-System.md)).
 

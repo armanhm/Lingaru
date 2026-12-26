@@ -119,4 +119,3 @@ See [Configuration and Settings](Configuration-and-Settings.md).
 - `LEVEL_CHOICES` and `PROFICIENCY_CHOICES` duplicate the A1-C2 list.
 - The `ui_language` help text still says the learned language is "always French", which predates `target_language`.
 - The README lists change-password as `POST`; the view accepts `PUT`/`PATCH` only.
-- `ChangePasswordView` returns its error as a bare string (`{"old_password": "Wrong password."}`) rather than DRF's list form.

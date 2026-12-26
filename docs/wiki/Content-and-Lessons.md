@@ -44,7 +44,7 @@ On the frontend, Topics (`/topics`) and a topic (`/topics/:id`) are Library page
 | List topics | `GET /api/content/topics/` | Unpaginated list, language-filtered, ordered by `order`. `lesson_count` comes from a single `COUNT` annotation. |
 | Open a topic | `GET /api/content/topics/{id}/` | Topic plus a short lesson list (`id, type, title, order, difficulty`). Cross-language ids return 404. |
 | Open a lesson | `GET /api/content/lessons/{id}/` | Full lesson: topic stub, vocabulary, grammar rules, reading texts, questions, and the video (or `null`). One query per relation thanks to `select_related` + `prefetch_related`. Cross-language ids return 404. |
-| Random words | `GET /api/content/vocabulary/random/?count=&single_word=&gendered=` | Used by mini-games and pronunciation. `count` is capped at 60. `single_word=true` excludes multi-word entries and very short ones; `gendered=true` keeps only `m`/`f`. Returns one object when `count=1`, otherwise a list. |
+| Random words | `GET /api/content/vocabulary/random/?count=&single_word=&gendered=` | Used by mini-games and pronunciation. `count` is capped at 60. `single_word=true` excludes multi-word entries and very short ones; `gendered=true` keeps only `m`/`f`. Always returns a list, for one word too, and an empty one when there is none. |
 
 ### Video lessons
 

@@ -92,7 +92,7 @@ Ordering: `order`, `cefr_level`.
 
 ## 4. API contract
 
-Base path `/api/exam-prep/`. Every endpoint requires `IsAuthenticated`. None are paginated.
+Base path `/api/exam-prep/`. Every endpoint requires `IsAuthenticated`. None are paginated: the lists are short or cut (20 past sessions). An unknown `section` or `level` of `exercises/` matches nothing, as the page takes them from its address; an unknown `section` of `sessions/history/` is a 400.
 
 | Method | Path | Request | Responses |
 |---|---|---|---|

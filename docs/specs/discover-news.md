@@ -126,7 +126,7 @@ All endpoints require JWT authentication (`IsAuthenticated`). All are language-s
 
 - **Query:** `topic` (optional slug), `page`.
 - **Scope:** `type=news`, language-scoped, `expires_at` null or in the future.
-- **200:** `{count, next, previous, results: {articles: NewsList[], topics: [{topic, count}]}}`, 24 per page.
+- **200:** `{count, next, previous, results: NewsList[], topics: [{topic, count}]}`, 24 per page: the usual page, with `topics` beside it.
 - **NewsList fields:** `id, title, summary, topic, level, source_url, source_name, source_domain, is_magazine, image_url, generated_at, read_minutes, seen, interacted, in_today_session`. `source_name` and `source_domain` are empty for a magazine article.
 - `read_minutes` = max(1, round(words in `article_fr` / 130)).
 - `topics` counts the same live (non-expired) news cards as the list, before the topic filter.

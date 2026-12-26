@@ -103,7 +103,7 @@ Inside `preferences`, `srs_new_per_day` is also validated: 0, 5, 10 or 20 new fl
 | Auth | Authenticated |
 | Request | `{old_password, new_password}` |
 | 200 | `{detail: "Password updated successfully."}` |
-| 400 | `{old_password: "Wrong password."}` or `{new_password: "Password must be at least 8 characters."}` |
+| 400 | `{old_password: ["Wrong password."]}` or `{new_password: ["Password must be at least 8 characters."]}` |
 | 405 | `POST` is not accepted |
 
 ### Language scoping

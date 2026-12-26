@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useRetryFocus } from "../hooks/useRetryFocus";
 import { getGrammarTopics } from "../api/grammar";
+import { useAuth } from "../contexts/AuthContext";
 import { PageState } from "../components/patterns";
 import { LIBRARY_PAGE, LIBRARY_SKY_LINK, LibraryHeader, Tile, TileGrid } from "../components/patterns/library";
 
@@ -18,6 +19,8 @@ const STATUSES = ["not_started", "learning", "practiced", "mastered"];
  */
 export default function GrammarLibrary() {
   const { t } = useTranslation();
+  const { user } = useAuth();
+  const lang = user?.target_language === "en" ? "en" : "fr"; // of the titles and categories
   const [params, setParams] = useSearchParams();
   const [topics, setTopics] = useState(null);
   const [failed, setFailed] = useState(false);
@@ -88,7 +91,7 @@ export default function GrammarLibrary() {
       label: t("grammar.library.category"),
       options: [
         { value: "", label: t("grammar.library.allCategories") },
-        ...categories.map(([slug, name]) => ({ value: slug, label: name })),
+        ...categories.map(([slug, name]) => ({ value: slug, label: name, lang })),
       ],
       value: category,
       onChange: (slug) => setParam("category", slug),
@@ -133,7 +136,7 @@ export default function GrammarLibrary() {
         {visible.map((topic) => (
           <Tile
             key={topic.id}
-            title={topic.title}
+            title={<span lang={lang}>{topic.title}</span>}
             status={statusOf(topic)}
             progress={(topic.mastery || 0) / 100}
             to={`/grammar/topics/${topic.slug}`}

@@ -66,6 +66,12 @@ describe("WordPanel", () => {
     wrap(<WordPanel word={{ french: "flâner", english: "to stroll", example: "On flâne ?" }} />);
     expect(screen.getByText("On flâne ?").textContent).toBe("On flâne\u00a0?");
   });
+
+  it("marks the word and its meaning, each in its language", () => {
+    wrap(<WordPanel word={{ french: "flâner", english: "to stroll" }} />);
+    expect(screen.getByText("flâner")).toHaveAttribute("lang", "fr");
+    expect(screen.getByText("to stroll")).toHaveAttribute("lang", "en");
+  });
 });
 
 describe("TodayRail", () => {

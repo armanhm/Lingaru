@@ -123,7 +123,7 @@ export default function ExamSection({ training = false }) {
         {choosing && (
           <p className="m-0 mb-4 text-small text-fg">{t("examPrep.section.perSession", { count: taken })}</p>
         )}
-        <ol aria-label={t("examPrep.section.exercises")} className="m-0 list-none space-y-2 p-0">
+        <ol role="list" aria-label={t("examPrep.section.exercises")} className="m-0 list-none space-y-2 p-0">
           {exercises.map((ex, i) => (
             <li key={ex.id} className="glass flex items-center gap-3 rounded-lg p-4">
               <span aria-hidden="true" className="w-6 shrink-0 text-body font-semibold text-fg-2">

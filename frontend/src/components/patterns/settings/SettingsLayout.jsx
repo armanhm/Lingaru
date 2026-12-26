@@ -84,7 +84,7 @@ export function SettingsLayout({ title, sections, current, basePath, children })
 
       <div className="lg:grid lg:grid-cols-[13.5rem_minmax(0,1fr)] lg:items-start lg:gap-8">
         <nav aria-label={title} className={cx("lg:sticky lg:top-[calc(var(--header-clearance)+1rem)]", current && "hidden lg:block")}>
-          <ul className="glass m-0 list-none divide-y divide-line rounded-panel p-1.5 lg:grid lg:gap-1 lg:divide-y-0">
+          <ul role="list" className="glass m-0 list-none divide-y divide-line rounded-panel p-1.5 lg:grid lg:gap-1 lg:divide-y-0">
             {sections.map((section) => {
               const isCurrent = section.key === current;
               // At basePath a wide screen shows the first section: it reads as

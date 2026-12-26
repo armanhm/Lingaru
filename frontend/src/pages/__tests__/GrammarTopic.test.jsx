@@ -105,12 +105,23 @@ describe("GrammarTopic", () => {
 
   it("shows each common mistake struck through in err, the right form in ok, and a note, with text for screen readers", async () => {
     renderPage();
-    const wrong = await screen.findByText("Je suis mange");
+    const wrong = await screen.findByText("Je suis mange", { selector: ".text-err" });
     expect(wrong).toHaveClass("line-through", "text-err");
     expect(wrong).toHaveAttribute("lang", "fr");
     expect(screen.getByText("J'ai mange", { selector: ".text-ok" })).toBeInTheDocument();
     expect(screen.getByText("Manger takes avoir.")).toBeInTheDocument();
-    expect(screen.getByText("Wrong: Je suis mange. Right: J'ai mange.")).toHaveClass("sr-only");
+    const spoken = document.querySelector("li .sr-only");
+    expect(spoken).toHaveTextContent("Wrong: Je suis mange. Right: J'ai mange.");
+    expect([...spoken.querySelectorAll('[lang="fr"]')].map((el) => el.textContent)).toEqual(["Je suis mange", "J'ai mange"]);
+  });
+
+  it("marks what the topic says with the language being learned", async () => {
+    renderPage();
+    const said = ["TOPIC-SUMMARY", "Use it for finished actions.", "avoir + participe", "Verbs of motion take etre.", "Manger takes avoir."];
+    for (const text of said) {
+      const el = await screen.findByText(text);
+      expect(el.closest("[lang]"), text).toHaveAttribute("lang", "fr");
+    }
   });
 
   it("starts a drill with the same call and route as before", async () => {

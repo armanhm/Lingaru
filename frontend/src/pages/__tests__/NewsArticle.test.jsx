@@ -125,7 +125,8 @@ describe("NewsArticle", () => {
     expect(screen.getByText("Politics")).toBeInTheDocument();
     expect(screen.getByText("B1")).toBeInTheDocument();
     expect(screen.getByText("3 min")).toBeInTheDocument();
-    expect(screen.getByText("Un petit résumé")).toBeInTheDocument();
+    expect(screen.getByText("Un petit résumé")).toHaveAttribute("lang", "en");
+    expect(screen.getByText("Le titre du jour")).toHaveAttribute("lang", "fr");
     expect(screen.getByRole("link", { name: "Back to news" })).toHaveAttribute("href", "/news");
     const sheet = title.closest("[data-reading-sheet]");
     expect(sheet.className).toMatch(/bg-\(--sheet-fill\)/);

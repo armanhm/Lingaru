@@ -106,7 +106,7 @@ function VideoVocabularyEntry({ word, learnsEnglish }) {
         <AudioPlayButton text={headword} lang={lang} />
       </div>
       {word.pronunciation && !learnsEnglish && <p className="m-0 text-small text-fg-2">{word.pronunciation}</p>}
-      <p className="m-0 text-body text-fg-2">{translation}</p>
+      <p lang={learnsEnglish ? "fr" : "en"} className="m-0 text-body text-fg-2">{translation}</p>
       {word.example_sentence && (
         <div className="mt-2 flex items-start gap-1">
           <Example text={word.example_sentence} lang={lang} />
@@ -127,7 +127,7 @@ function VideoExpressionEntry({ expr, learnsEnglish }) {
         <span lang={lang} className="text-body text-fg [overflow-wrap:anywhere]">{phrase}</span>
         <AudioPlayButton text={phrase} lang={lang} />
       </div>
-      <p className="m-0 text-body text-fg-2">{translation}</p>
+      <p lang={learnsEnglish ? "fr" : "en"} className="m-0 text-body text-fg-2">{translation}</p>
       {expr.context_sentence && (
         <div className="mt-2">
           <Example text={expr.context_sentence} lang={lang} />

@@ -336,6 +336,21 @@ describe("LessonDetail title language", () => {
     },
   );
 
+  it.each([["fr", "apple", "en"], ["en", "la pomme", "fr"]])(
+    "for a learner of %s the meaning %s is marked %s",
+    async (learned, meaning, lang) => {
+      h.user = { target_language: learned };
+      h.getLesson.mockResolvedValue({ data: { ...LESSON, reading_texts: [] } });
+      renderPage();
+      expect(await screen.findByText(meaning)).toHaveAttribute("lang", lang);
+    },
+  );
+
+  it("marks the title of a reading text", async () => {
+    await titled("At the market");
+    expect(screen.getByRole("heading", { level: 3, name: "Au marche" }).querySelector('[lang="fr"]')).not.toBeNull();
+  });
+
   it("leaves an English title unmarked", async () => {
     expect((await titled("At the market")).querySelector("[lang]")).toBeNull();
   });

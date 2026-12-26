@@ -257,7 +257,7 @@ function Drill() {
             <p lang="fr" className="m-0 text-small font-medium text-fg-2">
               {verbName} · {tenseName}
             </p>
-            <ul aria-label={t("practice.conjugation.results")} className="m-0 mt-3 flex list-none flex-col gap-2 p-0">
+            <ul role="list" aria-label={t("practice.conjugation.results")} className="m-0 mt-3 flex list-none flex-col gap-2 p-0">
               {results.map((r) => (
                 <li key={r.subject} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
                   <span lang="fr" className="text-body text-fg-2">{r.subject === "j'" ? "je" : r.subject}</span>

@@ -84,6 +84,9 @@ describe("accessibility follow-ups", () => {
     );
     expect(screen.getByRole("link", { name: "Neige (read)" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Vent" })).toBeInTheDocument();
+    // The title in its language, the hidden word in the interface's.
+    expect(screen.getByText("Neige")).toHaveAttribute("lang", "fr");
+    expect(screen.getByText("(read)").closest('[lang="fr"]')).toBeNull();
   });
 });
 

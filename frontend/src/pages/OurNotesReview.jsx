@@ -334,7 +334,7 @@ export default function OurNotesReview() {
       content = <PageState kind="loading" on="panel" />;
     } else {
       content = (
-        <ul lang={language} className="m-0 list-none space-y-5 p-0 text-left">
+        <ul role="list" lang={language} className="m-0 list-none space-y-5 p-0 text-left">
           {words.map((w) => (
             <li key={w.id ?? w.word}>
               <p className="m-0 text-body text-fg [overflow-wrap:anywhere]">

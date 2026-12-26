@@ -34,6 +34,7 @@ export function Bubble({ from, label, action, footer, children }) {
           {children}
           {action && (
             <div
+              data-hit="bubble"
               className={cx(
                 "absolute -bottom-3 opacity-0 transition-opacity duration-150 motion-reduce:transition-none",
                 "group-hover/bubble:opacity-100 focus-within:opacity-100",

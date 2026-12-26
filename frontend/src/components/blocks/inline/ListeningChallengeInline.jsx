@@ -29,7 +29,7 @@ export default function ListeningChallengeInline() {
       setWord(vocab);
       // Generate audio (fire-and-forget; user can replay if it fails)
       try {
-        const tts = await generateTTS(vocab.french);
+        const tts = await generateTTS(vocab.french, "fr");
         setAudioUrl(resolveMediaUrl(tts.data.audio_url));
       } catch {
         /* TTS may fail in offline / no-key environments; user sees no replay */

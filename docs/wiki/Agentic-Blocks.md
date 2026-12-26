@@ -143,6 +143,5 @@ The prompt texts live in code only, so a wording change needs no data migration.
 - The agent run page (`/agents/<slug>`, `pages/AgentRun.jsx`) does not render `Message.blocks`. Content blocks that agents emit are stripped from the prose and never shown there.
 - Two quiz formats coexist in stored messages: the legacy ` ```quiz ` fence (frontend-parsed) and `quiz` blocks (backend-validated). Agent rows seeded before #78 keep the legacy wording until `seed_agents` runs again.
 - `vocab_card` and `expression` show the French field as the headword with French audio, so EN learners are not taught them.
-- `audio.lang` is validated but the frontend `AudioPlayButton` does not forward it, so TTS uses the server default (`fr`).
 - Blocks are removed from `Message.content`, so the LLM does not see them in later history.
 - Image-query replies are not parsed for blocks.

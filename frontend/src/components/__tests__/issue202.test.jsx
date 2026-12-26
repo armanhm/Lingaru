@@ -11,6 +11,7 @@ import ReadingMarkdownImpl from "../ui/ReadingMarkdownImpl";
 import { FrontPage } from "../news/FrontPage";
 import ConjugationTableBlock from "../blocks/ConjugationTableBlock";
 import { AssistantMessage } from "../../pages/assistant/Message";
+import { Bubble } from "../patterns/chat";
 
 const css = readFileSync("src/index.css", "utf8");
 
@@ -36,6 +37,13 @@ describe("AudioPlayButton language", () => {
     render(<AudioPlayButton text="the house" lang="en" />);
     await userEvent.click(screen.getByRole("button"));
     await waitFor(() => expect(generateTTS).toHaveBeenCalledWith("the house", "en"));
+  });
+
+  // A colour in the gap of the ring shows on every surface but its own.
+  it("has a focus outline with a clear gap", () => {
+    render(<AudioPlayButton text="six" lang="fr" />);
+    expect(screen.getByRole("button")).toHaveClass("focus-visible:outline-2", "focus-visible:outline-offset-2");
+    expect(screen.getByRole("button").className).not.toMatch(/ring-offset/);
   });
 
   it("asks again when only the language changes", async () => {
@@ -116,6 +124,11 @@ describe("play button hit area where 44 px would lie over a neighbour", () => {
     const row = rule('[data-hit="row"] .sheet-hit::after');
     expect(row).toContain("height: calc(100% + 6px)");
     expect(row).toContain("left: calc(50% + 3px)");
+  });
+
+  it("is marked by the bubble itself, so every chat page has it", () => {
+    render(<Bubble from="tutor" action={<AudioPlayButton text="Bonjour." size="xs" />}>Bonjour.</Bubble>);
+    expect(screen.getByRole("button").closest('[data-hit="bubble"]')).not.toBeNull();
   });
 
   it("only reaches down from the button under a chat bubble's text", () => {

@@ -15,7 +15,7 @@
   },
   {
     "type": "fill_blank",
-    "prompt": "Voilà le bâtiment _____ nous travaillons depuis dix ans.",
+    "prompt": "Voilà le bâtiment _____ nous travaillons depuis dix ans. (pronom relatif, un seul mot)",
     "correct_answer": "où",
     "explanation": "Tu travailles dans ce bâtiment : c'est un complément de lieu, donc « où », avec un accent.",
     "difficulty": 1
@@ -116,7 +116,7 @@
   },
   {
     "type": "fill_blank",
-    "prompt": "J'ai trois frères, _____ deux vivent à l'étranger.",
+    "prompt": "J'ai trois frères, _____ deux vivent à l'étranger. (pronom relatif, un seul mot)",
     "correct_answer": "dont",
     "explanation": "Tu veux dire « deux de mes frères » : « dont » remplace ce complément avec « de ».",
     "difficulty": 3

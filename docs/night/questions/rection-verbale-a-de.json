@@ -96,7 +96,7 @@
   },
   {
     "type": "mcq",
-    "prompt": "Choisis la suite : « Je connais cette actrice, mais je ne me rappelle pas _____. »",
+    "prompt": "Choisis la suite, en français soigné : « Je connais cette actrice, mais je ne me rappelle pas _____. »",
     "options": [
       "de son nom",
       "à son nom",
@@ -104,7 +104,7 @@
       "sur son nom"
     ],
     "correct_answer": "son nom",
-    "explanation": "« Se rappeler » est suivi directement du nom. « De son nom » est le piège : « de » va avec « se souvenir ».",
+    "explanation": "« Se rappeler » est suivi directement du nom. « De son nom » s'entend à l'oral, mais en français soigné, « de » va avec « se souvenir ».",
     "difficulty": 3
   }
 ]

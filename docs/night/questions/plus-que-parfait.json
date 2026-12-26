@@ -55,7 +55,7 @@
   },
   {
     "type": "fill_blank",
-    "prompt": "Si nous _____ (savoir), nous serions venus plus tôt.",
+    "prompt": "Si nous _____ (savoir) hier que tu étais seul, nous serions venus.",
     "correct_answer": "avions su",
     "explanation": "« Nous serions venus » parle d'un passé irréel : après « si », tu mets le plus-que-parfait. Le participe de savoir est « su ».",
     "difficulty": 2
@@ -69,9 +69,9 @@
   },
   {
     "type": "error_detect",
-    "prompt": "Trouve l'erreur : « Mes voisins avaient déjà parti quand le facteur est passé. »",
-    "correct_answer": "avaient",
-    "explanation": "Partir se conjugue avec être, au plus-que-parfait aussi : tu dis « étaient déjà partis ».",
+    "prompt": "Trouve l'erreur : « Mon voisin avait déjà parti quand le facteur est passé. »",
+    "correct_answer": "avait",
+    "explanation": "Partir se conjugue avec être, au plus-que-parfait aussi : tu dis « était déjà parti ».",
     "difficulty": 2
   },
   {
@@ -89,7 +89,7 @@
   },
   {
     "type": "fill_blank",
-    "prompt": "Elle ne reconnaissait plus la ville : en dix ans, tout _____ (changer).",
+    "prompt": "Elle ne reconnaissait plus la ville : en dix ans, tout _____ (changer, au plus-que-parfait).",
     "correct_answer": "avait changé",
     "explanation": "Les changements ont eu lieu avant le moment où « elle ne reconnaissait plus » la ville : tu mets le plus-que-parfait.",
     "difficulty": 2

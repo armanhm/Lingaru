@@ -68,7 +68,7 @@
   },
   {
     "type": "fill_blank",
-    "prompt": "Nous _____ (habiter) deux ans à Lille, puis nous avons acheté une maison à la campagne.",
+    "prompt": "Nous _____ (habiter, au passé composé ou à l'imparfait) deux ans à Lille, puis nous avons acheté une maison à la campagne.",
     "correct_answer": "avons habité",
     "explanation": "« Deux ans » donne une durée limitée, terminée avant « puis » : tu mets le passé composé, même si l'action a duré.",
     "difficulty": 2
@@ -80,7 +80,7 @@
       "arrivait, a été",
       "est arrivée, a été",
       "est arrivée, était",
-      "arrivait, était"
+      "est arrivée, est"
     ],
     "correct_answer": "est arrivée, était",
     "explanation": "L'arrivée est un événement, donc le passé composé. « Était déjà loin » décrit la situation à ce moment-là, donc l'imparfait.",
@@ -88,9 +88,9 @@
   },
   {
     "type": "transform",
-    "prompt": "Raconte au passé, avec un verbe à l'imparfait et un verbe au passé composé : « Elle traverse la rue quand un vélo tombe. »",
-    "correct_answer": "Elle traversait la rue quand un vélo est tombé.",
-    "explanation": "Traverser est l'action en cours, à l'imparfait. La chute du vélo est l'événement après « quand », au passé composé.",
+    "prompt": "Raconte au passé, avec un verbe à l'imparfait et un verbe au passé composé : « Il dort quand le chien aboie. »",
+    "correct_answer": "Il dormait quand le chien a aboyé.",
+    "explanation": "Dormir est l'action en cours, à l'imparfait. « Aboyer » est l'événement qui l'interrompt, après « quand » : tu le mets au passé composé.",
     "difficulty": 2
   },
   {

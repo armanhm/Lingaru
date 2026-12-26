@@ -76,15 +76,15 @@
   },
   {
     "type": "mcq",
-    "prompt": "Réponds avec un pronom : « Tu as fini le gâteau ? »",
+    "prompt": "Réponds avec un pronom : « Tu as rangé le garage ? »",
     "options": [
-      "Oui, j'en ai fini.",
-      "Oui, j'y ai fini.",
-      "Oui, je lui ai fini.",
-      "Oui, je l'ai fini."
+      "Oui, j'en ai rangé.",
+      "Oui, j'y ai rangé.",
+      "Oui, je lui ai rangé.",
+      "Oui, je l'ai rangé."
     ],
-    "correct_answer": "Oui, je l'ai fini.",
-    "explanation": "« Le gâteau » est un nom défini : tu mets « le », ici « l' ». « En » est le piège : il remplacerait « du gâteau ».",
+    "correct_answer": "Oui, je l'ai rangé.",
+    "explanation": "« Le garage » est un nom défini et le COD de « ranger » : tu mets « le », ici « l' ». « Y » est le piège : ce n'est pas un complément de lieu ici.",
     "difficulty": 2
   },
   {

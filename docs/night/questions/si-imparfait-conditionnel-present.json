@@ -88,9 +88,9 @@
   },
   {
     "type": "error_detect",
-    "prompt": "Trouve l'erreur : « Si je parlais japonais, je travaillerai à Tokyo. »",
-    "correct_answer": "travaillerai",
-    "explanation": "Après « si je parlais », à l'imparfait, tu mets le conditionnel : « travaillerais », avec un -s. « Travaillerai » est le futur.",
+    "prompt": "Trouve l'erreur : « Si j'étais plus jeune, je partirai vivre à Tokyo. »",
+    "correct_answer": "partirai",
+    "explanation": "Après « si j'étais », à l'imparfait, tu mets le conditionnel : « partirais », avec un -s. « Partirai » est le futur.",
     "difficulty": 2
   },
   {
@@ -109,7 +109,7 @@
   },
   {
     "type": "fill_blank",
-    "prompt": "C'est pourtant mon amie, mais elle me regarde comme si elle ne me _____ (connaître) pas.",
+    "prompt": "C'est mon amie, mais aujourd'hui, elle me regarde comme si elle ne me _____ (connaître) pas.",
     "correct_answer": "connaissait",
     "explanation": "« Comme si » compare à une situation irréelle : tu mets l'imparfait, même après le présent « regarde ».",
     "difficulty": 3

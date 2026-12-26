@@ -89,7 +89,7 @@
   },
   {
     "type": "fill_blank",
-    "prompt": "Ce formulaire doit _____ (signer, à la voix passive) avant vendredi.",
+    "prompt": "Ce formulaire doit _____ (signer, à la voix passive, à l'infinitif présent) avant vendredi.",
     "correct_answer": "être signé",
     "explanation": "Après « doit », le verbe est à l'infinitif : tu mets donc être à l'infinitif, puis le participe « signé ».",
     "difficulty": 3

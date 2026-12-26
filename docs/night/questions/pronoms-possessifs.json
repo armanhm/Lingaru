@@ -8,14 +8,14 @@
   },
   {
     "type": "fill_blank",
-    "prompt": "Ton café est froid ? _____ est encore chaud, j'en bois une gorgée. (= mon café ; pronom possessif, avec l'article)",
+    "prompt": "Ton café est froid ? Prends _____, il est encore chaud. (= mon café ; pronom possessif, avec l'article)",
     "correct_answer": "le mien",
     "explanation": "Tu remplaces « mon café », masculin singulier : « le mien ».",
     "difficulty": 1
   },
   {
     "type": "fill_blank",
-    "prompt": "Ils ont leurs habitudes et nous avons _____. (pronom possessif, avec l'article)",
+    "prompt": "Ils ont leurs habitudes et nous avons _____. (= nos habitudes ; pronom possessif, avec l'article)",
     "correct_answer": "les nôtres",
     "explanation": "Tu remplaces « nos habitudes », au pluriel : « les nôtres », la même forme au masculin et au féminin.",
     "difficulty": 1

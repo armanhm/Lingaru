@@ -1,7 +1,7 @@
 [
   {
     "type": "fill_blank",
-    "prompt": "Au marché, une cliente dit : « J'_____ (aimer, au conditionnel) un kilo de tomates. »",
+    "prompt": "Dans un magasin, une cliente dit : « J'_____ (aimer, au conditionnel) essayer cette veste, s'il vous plaît. »",
     "correct_answer": "aimerais",
     "explanation": "Pour demander poliment, tu mets le conditionnel : l'infinitif « aimer » + -ais. « Aimerai », sans -s, est le futur.",
     "difficulty": 1
@@ -28,7 +28,7 @@
   },
   {
     "type": "transform",
-    "prompt": "Mets le verbe au conditionnel pour être plus poli : « Vous avez une chambre libre ? »",
+    "prompt": "Mets le verbe au conditionnel pour être plus poli, sans changer l'ordre des mots : « Vous avez une chambre libre ? »",
     "correct_answer": "Vous auriez une chambre libre ?",
     "explanation": "Le conditionnel adoucit ta question. Avoir a le radical aur- : avec « vous », tu écris « auriez ».",
     "difficulty": 1
@@ -42,7 +42,7 @@
   },
   {
     "type": "fill_blank",
-    "prompt": "En vélo, vous _____ (aller, au conditionnel) plus vite au bureau qu'en voiture.",
+    "prompt": "À vélo, vous _____ (aller, au conditionnel) plus vite au bureau qu'en voiture.",
     "correct_answer": "iriez",
     "explanation": "Tu imagines une situation : c'est le conditionnel. Aller a le radical ir-, comme au futur, et « vous » demande -iez.",
     "difficulty": 2

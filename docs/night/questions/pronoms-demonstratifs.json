@@ -35,7 +35,7 @@
   },
   {
     "type": "fill_blank",
-    "prompt": "Cette salle est plus claire que _____ où nous travaillons d'habitude.",
+    "prompt": "Cette salle est plus claire que _____ où nous travaillons d'habitude. (pronom démonstratif)",
     "correct_answer": "celle",
     "explanation": "Tu remplaces « la salle », féminin singulier : « celle », suivi ici du relatif « où ».",
     "difficulty": 2

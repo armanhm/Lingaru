@@ -8,7 +8,7 @@
   },
   {
     "type": "fill_blank",
-    "prompt": "Les clients attendent depuis une heure. Je vais _____ expliquer le problème.",
+    "prompt": "Les clients attendent depuis une heure. Je vais _____ expliquer le problème. (aux clients)",
     "correct_answer": "leur",
     "explanation": "Tu expliques quelque chose aux clients : COI pluriel, donc « leur », placé devant l'infinitif.",
     "difficulty": 1

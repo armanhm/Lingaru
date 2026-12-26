@@ -82,9 +82,9 @@
   },
   {
     "type": "fill_blank",
-    "prompt": "Hier, Paul et moi, nous _____ (se perdre, au passé composé) dans la vieille ville.",
-    "correct_answer": "nous sommes perdus",
-    "explanation": "Le pronom réfléchi de « nous » est « nous », et l'auxiliaire est être. Paul est un homme : tu accordes au masculin pluriel.",
+    "prompt": "Hier, Paul et Sonia _____ (se perdre, au passé composé) dans la vieille ville.",
+    "correct_answer": "se sont perdus",
+    "explanation": "Tu conjugues avec être. « Se » est COD : tu accordes avec le sujet, un homme et une femme, donc au masculin pluriel.",
     "difficulty": 2
   },
   {

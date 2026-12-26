@@ -10,6 +10,8 @@ The better voice (Gemini) has a small daily quota, so many passages get the free
 another day for the rest. The free clip is kept; the better one is played once it is there.
 """
 
+import time
+
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.db.models import Q
@@ -17,6 +19,9 @@ from django.db.models import Q
 from apps.exam_prep.models import ExamExercise
 from services.tts.gemini_provider import is_provider_outage
 from services.tts.service import find_cached_audio, get_or_create_audio, upgrade_audio
+
+# The free plan allows 3 calls a minute.
+SECONDS_BETWEEN_CALLS = 21
 
 
 class Command(BaseCommand):
@@ -72,7 +77,9 @@ class Command(BaseCommand):
             if clip is not None and clip.provider == "gtts":
                 free.append((passage, language))
         upgraded = failed = 0
-        for passage, language in [] if dry_run else free:
+        for i, (passage, language) in enumerate([] if dry_run else free):
+            if i:
+                time.sleep(SECONDS_BETWEEN_CALLS)
             try:
                 upgrade_audio(passage, language=language)
                 upgraded += 1

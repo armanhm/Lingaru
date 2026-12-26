@@ -74,6 +74,9 @@ def test_warm_exam_audio_creates_missing_and_continues_on_failure():
 # --upgrade: the better voice for the passages that have only the free one
 
 
+WARM = "apps.exam_prep.management.commands.warm_exam_audio"
+
+
 @pytest.fixture
 def gemini(settings):
     """The Gemini voice, faked; the free one must not be asked."""
@@ -81,11 +84,13 @@ def gemini(settings):
     with (
         mock.patch("services.tts.service.GeminiTTSProvider") as provider,
         mock.patch("services.tts.service.GTTSProvider") as free,
+        mock.patch(f"{WARM}.time.sleep") as sleep,
     ):
         speak = provider.return_value.synthesize
         speak.side_effect = lambda text, language: mock.Mock(
             audio_path=f"audio/better-{len(text)}.wav", provider="gemini_tts"
         )
+        speak.pauses = sleep
         yield speak
         free.assert_not_called()
 
@@ -134,6 +139,14 @@ def test_upgrade_goes_on_after_a_passage_that_fails(gemini):
     made = mock.Mock(audio_path="audio/b.wav", provider="gemini_tts")
     gemini.side_effect = [RuntimeError("provider said: Passage un"), made]
     assert _run("--upgrade") == "free=2 upgraded=1 failed=1"
+
+
+def test_upgrade_waits_between_calls_as_gemini_takes_three_a_minute(gemini):
+    for text in ("Passage un", "Passage deux", "Passage trois"):
+        _co(text)
+        _clip(text)
+    assert _run("--upgrade") == "free=3 upgraded=3 failed=0"
+    assert [call.args for call in gemini.pauses.call_args_list] == [(21,), (21,)]
 
 
 def test_upgrade_dry_run_counts_and_asks_for_nothing(gemini):

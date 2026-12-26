@@ -114,7 +114,8 @@ How the system prompt is assembled: `compose_system_prompt` (`apps/assistant/sys
 | 1. learner context | memory flag on and context non-empty | the LEARNER CONTEXT block |
 | 2. base | always | the agent's persona (EN persona for EN learners when set) or `get_system_prompt(user.target_language, mode)`; a picture in a plain conversation has the `image_query` prompt |
 | 3. picture | a picture sent in another mode | what to do with it while staying in the role; in a scene or with an agent also the language to answer in |
-| 4. block instruction | the place shows cards, and an agent is active or `user.mode == "agentic"` | the ```blocks schema, per language |
+| 3b. coach | a session Grammar Coach leads (see [Agents](Agents.md#grammar-coach-leads)); its base is the coach's own text | the point, the round's answers, and the open question with a hint rule and without its answer |
+| 4. block instruction | the place shows cards, and an agent is active or `user.mode == "agentic"` | the ```blocks schema, per language; in a led session one without a quiz |
 | 5. documents | `mode == "conversation"`, no agent, no picture, RAG returned excerpts | the excerpts between `<documents>` tags |
 | 6. agentic footer | the place shows cards, and `user.mode == "agentic"` | `action` routes, `feature_widget` keys, rules, per language |
 | 7. summary | the conversation has a rolling summary | the recap between `<summary>` tags |
@@ -210,7 +211,7 @@ Nothing about a check is logged but the message id and an error type name.
 
 ## Known gaps
 
-- Voice and image requests carry no `agent_slug`: an agent answers typed messages only.
+- Voice and image requests carry no `agent_slug`: an agent answers typed messages only. A session Grammar Coach leads is known by its conversation, whatever the request names.
 - The history window counts approximate tokens (characters / 4), not a provider's tokenizer. A conversation summarised for the first time after it grew long keeps a recap of only the newest part of what is not sent (`CHAT_SUMMARY_INPUT_MAX_TOKENS`). In steady state, at most about one exchange is briefly neither sent nor summarised, between the turn that cuts the window and its refresh.
 - Memory extraction runs inside the request: a typed message that may ask to remember something waits for a second LLM call.
 - A chat message whose check is left pending (a queue that was down, a worker that stopped) is never queued again.

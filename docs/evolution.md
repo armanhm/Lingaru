@@ -43,7 +43,8 @@ This is the story of Lingaru, a French and English learning app, from its first 
 23. [Exam training, with help](#23-exam-training-with-help)
 24. [Your data is yours](#24-your-data-is-yours)
 25. [Painted backgrounds](#25-painted-backgrounds)
-26. [Where things stand](#where-things-stand)
+26. [Grammar Coach leads](#26-grammar-coach-leads)
+27. [Where things stand](#where-things-stand)
 
 ---
 
@@ -752,6 +753,35 @@ The owner showed a menu they love: frosted glass over a real landscape. Lingaru'
 - **What changes together must change at the same speed.** At sunset the words changed at once and the picture took three seconds, so for a moment light words stood on a light picture. Only a screenshot in the middle of the change showed it.
 
 **Pull request:** #341.
+
+---
+
+## 26. Grammar Coach leads
+
+Until now an agent waited for a question. Asked what should happen when Grammar Coach opens, the owner said: "start with my weak points, explain, then give me exercises". That is what it does now. The design is in [`specs/2026-12-26-smarter-agents-design.md`](superpowers/specs/2026-12-26-smarter-agents-design.md), the plan in [`plans/2026-12-26-grammar-coach.md`](superpowers/plans/2026-12-26-grammar-coach.md).
+
+**For a learner of French.**
+
+- **It begins with you.** The point you missed most lately, else one that is due, else a new one. Somebody new gets a check of eight questions.
+- **It explains, then asks.** Five questions with a verdict at once, and a sentence about what you wrote when it was wrong.
+- **You can ask anything.** The round waits. About the open question the coach gives a hint, not the answer.
+- **It keeps your place,** and it goes on without the AI: the library's own explanation takes over.
+
+| | |
+|---|---|
+| The plan ![Today's point and why it comes now](evolution/2026-12/coach-start.jpg) | The explanation, at night ![The coach's explanation with the practice button](evolution/2026-12/coach-explanation-night.jpg) |
+| A typed question during a round ![A hint above the open question](evolution/2026-12/coach-question.jpg) | A wrong answer on a phone ![The right answer, the explanation and the coach's reason](evolution/2026-12/coach-wrong-phone.jpg) |
+| The end of a round ![The score, what to look at again and three choices](evolution/2026-12/coach-end-phone.jpg) | The first check ![Eight short questions to find the weak points](evolution/2026-12/coach-check-phone.jpg) |
+
+**For a developer.**
+
+- The app keeps the plan, the questions and the verdicts; the AI only explains and answers. A round is an ordinary grammar session, so points, mastery and the learner's map work as on the grammar pages.
+- One question of a drill is a component now (`components/grammar/GrammarQuestion.jsx`), used by both pages.
+
+**Lessons learned**
+
+- **Look in a real browser.** All tests of the page passed while it crashed at the first verdict: a newer Chromium answers `scrollIntoView` with a promise, and an effect returned it. The tests' stand-in does the same now.
+- **What the server calls open, the learner may not see yet.** After a verdict the next question is open on the server. A "why?" about the last one would have counted as help with it, so the page says what is on screen.
 
 ---
 

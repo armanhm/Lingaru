@@ -1,5 +1,5 @@
-import { useState, useRef, useEffect, useLayoutEffect, useCallback, useMemo, useId } from "react";
-import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { useState, useRef, useEffect, useLayoutEffect, useCallback, useMemo } from "react";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   sendChatMessage,
@@ -11,33 +11,29 @@ import {
 } from "../api/assistant";
 import { deleteMemoryNote, getMemoryCount, listMemoryNotes } from "../api/memory";
 import useUnsentChat from "../hooks/useUnsentChat";
-import useVoiceRecorder from "../hooks/useVoiceRecorder";
 import { useAuth } from "../contexts/AuthContext";
 import { Button, cx } from "../components/ui";
 import { PageState } from "../components/patterns";
-import { CHAT_PAGE, CHAT_TOOL, ChatSideList, ChatThread, Composer } from "../components/patterns/chat";
+import { CHAT_PAGE, ChatSideList, ChatThread } from "../components/patterns/chat";
 import {
   MODE_OPTIONS,
   PROMPT_TEMPLATES_EN,
   PROMPT_TEMPLATES_FR,
   ROLEPLAY_SCENARIOS_EN,
   ROLEPLAY_SCENARIOS_FR,
-  findActiveMention,
   parseMentions,
   toIssues,
   withIssues,
 } from "./assistant/content";
 import { AssistantBar, MemoryNotes } from "./assistant/AssistantBar";
-import { ImagePreviewBanner, MentionEcho, MentionPopover, RecordingLine } from "./assistant/ComposerParts";
+import { AssistantComposer } from "./assistant/AssistantComposer";
 import { EmptyThread } from "./assistant/EmptyThread";
 import { ErreursDrawer, HistoryDrawer, TuteurDrawer } from "./assistant/Drawers";
 import { AssistantMessage, TypingIndicator } from "./assistant/Message";
-import { GlobeGlyph, ImageGlyph, MicGlyph } from "./assistant/icons";
 import { KeptRecordings } from "./assistant/KeptRecordings";
 import { RestoredLine } from "./assistant/RestoredLine";
-import { focusField, sendErrorLine } from "./assistant/sendErrors";
+import { sendErrorLine } from "./assistant/sendErrors";
 import useCorrectionsPoll from "./assistant/useCorrectionsPoll";
-import useMentions from "./assistant/useMentions";
 
 /*
  * The Assistant (/assistant), on the Chat pattern (components/patterns/chat),
@@ -51,6 +47,14 @@ import useMentions from "./assistant/useMentions";
 // The chat Ask opens by itself: one with messages, and not an agent's (their
 // `context` is "agent:<slug>"), which would go on without its agent here.
 const canResume = (c) => c.message_count > 0 && !(c.context || "").startsWith("agent:");
+
+// A message made here has no id yet: it gets a key of its own, which it keeps
+// once the server has named it, and wherever it moves in the thread.
+let made = 0;
+const withKey = (message) => {
+  made += 1;
+  return { key: `n${made}`, ...message };
+};
 
 const prefersReducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
@@ -92,7 +96,6 @@ export default function Assistant() {
     const prompt = fromState || searchParams.get("prompt") || "";
     return { prompt, send: Boolean(prompt.trim()) && location.state?.sendPrompt === true };
   });
-  const [input, setInput] = useState(arrival.prompt);
   // It is read once: taken out of the address and the state, it is neither
   // filled in nor sent again by a reload or back/forward to this entry.
   useEffect(() => {
@@ -101,7 +104,7 @@ export default function Assistant() {
     rest.delete("prompt");
     const search = rest.toString();
     navigate(location.pathname + (search ? `?${search}` : ""), { replace: true, state: null });
-    // Only on arrival: the prompt was copied into the input above.
+    // Only on arrival: the prompt was copied into `arrival` above.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const [loading, setLoading] = useState(false);
@@ -115,7 +118,6 @@ export default function Assistant() {
   // Bumped after each turn: only a turn changes the list of chats, which is
   // then read again, the open one on top.
   const [turns, setTurns] = useState(0);
-  const [imageFile, setImageFile] = useState(null);
   // The corrections a "Not a mistake" is removing, as "messageId:correctionId"
   // (the state draws them; the ref guards against a second press).
   const [dismissing, setDismissing] = useState(() => new Set());
@@ -143,25 +145,8 @@ export default function Assistant() {
   const [memoryPopoverNotes, setMemoryPopoverNotes] = useState([]);
 
   const messagesEndRef = useRef(null);
-  const fileInputRef = useRef(null);
-  const textareaRef = useRef(null);
-  const mentionListId = useId();
-  const { isRecording, startRecording, stopRecording } = useVoiceRecorder();
-
-  // @-mention state
-  const [mention, setMention] = useState(null); // { start, end, query } when active
-  const [mentionIndex, setMentionIndex] = useState(0);
-  const mentions = useMentions();
-  const mentionMatches = useMemo(() => {
-    if (!mention) return [];
-    const q = mention.query.toLowerCase();
-    if (!q) return mentions;
-    return mentions.filter((a) =>
-      a.key.startsWith(q) || a.label.toLowerCase().startsWith(q)
-    );
-  }, [mention, mentions]);
-  // A shorter list takes the choice back to its first agent.
-  if (mentionIndex !== 0 && mentionIndex >= mentionMatches.length) setMentionIndex(0);
+  // The composer's own state (AssistantComposer), given to and taken from here.
+  const composerRef = useRef(null);
 
   // The Erreurs drawer lists every correction of the learner's messages in
   // this thread (each message's `issues`, from its stored corrections).
@@ -230,7 +215,7 @@ export default function Assistant() {
     }
   };
 
-  const handleUndoMemorySave = async (msg) => {
+  const handleUndoMemorySave = useCallback(async (msg) => {
     if (!msg.memory_saved) return;
     try {
       await deleteMemoryNote(msg.memory_saved.id);
@@ -244,7 +229,7 @@ export default function Assistant() {
       // Silent: a failed undo is cosmetic, the chip stays put
       console.error("Failed to undo memory save:", exc);
     }
-  };
+  }, [refreshMemoryCount]);
 
   useEffect(() => {
     getConversations()
@@ -287,17 +272,6 @@ export default function Assistant() {
     return fetchConversation(id);
   }, [fetchConversation]);
 
-  // Words that were sent and not answered are back in the field, after
-  // anything already there.
-  const giveBack = useCallback((text) => {
-    if (text) setInput((now) => (now.trim() ? `${now}\n${text}` : text));
-  }, []);
-  // Bumped when they come back, or a send failed: the field takes the focus.
-  const [backCount, setBackCount] = useState(0);
-  useEffect(() => {
-    if (backCount) focusField(textareaRef.current);
-  }, [backCount]);
-
   // Auto-resume the most recent conversation on first mount so the user
   // doesn't lose context after a page reload. Skipped when the user
   // explicitly hit "Nouvelle conversation" (startNewChat sets
@@ -305,10 +279,10 @@ export default function Assistant() {
   const resumedRef = useRef(Boolean(arrival.prompt));
   // Words left unsent when the page was last open come back first, in the chat
   // they were for (a new one when they were to start it).
-  const { settled, restored, begin, answered, failed } = useUnsentChat("ask", input, {
+  const { settled, restored, begin, answered, failed, typed } = useUnsentChat("ask", arrival.prompt, {
     enabled: !arrival.prompt,
     onBack: (entry, atOnce) => {
-      giveBack(entry.text);
+      composerRef.current?.giveBack(entry.text);
       if (!atOnce || resumedRef.current) return;
       resumedRef.current = true;
       if (entry.chat) fetchConversation(entry.chat);
@@ -360,21 +334,11 @@ export default function Assistant() {
     setLoadingEarlier(false);
     setConversationId(null);
     setError(null);
-    setImageFile(null);
+    composerRef.current?.setImageFile(null);
     // Mark resume as done so the auto-resume effect doesn't immediately
     // pull the previous conversation back when the list refreshes.
     resumedRef.current = true;
   }, [stopCorrections]);
-
-  // Image upload
-  const handleImageSelect = (e) => {
-    const file = e.target.files?.[0];
-    if (file) setImageFile(file);
-  };
-  const removeImage = () => {
-    setImageFile(null);
-    if (fileInputRef.current) fileInputRef.current.value = "";
-  };
 
   // A send that failed left nothing on the server: its bubble goes and its
   // words are back in the field, even when the learner has opened another chat
@@ -383,10 +347,10 @@ export default function Assistant() {
   const takeBack = useCallback((bubble, text, sent, err, heard) => {
     setMessages((prev) => prev.filter((m) => m !== bubble));
     if (!failed(sent, err, { here: true, heard })) return false;
-    giveBack(text);
-    if (text || bubble.picture) setBackCount((n) => n + 1);
+    composerRef.current?.giveBack(text);
+    if (text || bubble.picture) composerRef.current?.focusBack();
     return true;
-  }, [failed, giveBack]);
+  }, [failed]);
 
   // The chat a turn was answered in. One that began it takes along the
   // recordings that were waiting in it before it had an id.
@@ -396,8 +360,7 @@ export default function Assistant() {
   }, []);
 
   // Send
-  const handleSend = useCallback(async () => {
-    const trimmed = input.trim();
+  const handleSend = useCallback(async (trimmed, imageFile) => {
     if (loading) return;
     if (openingRef.current === threadRef.current) return;
     if (!trimmed && !imageFile) return;
@@ -409,32 +372,31 @@ export default function Assistant() {
     const sent = begin(trimmed, conversationId);
 
     if (imageFile) {
-      const userMessage = {
+      const userMessage = withKey({
         role: "user",
         content: trimmed || t("assistant.placeholderBubble.image"),
         picture: imageFile,
-      };
+      });
       setMessages((prev) => [...prev, userMessage]);
-      setInput("");
-      setImageFile(null);
-      if (fileInputRef.current) fileInputRef.current.value = "";
+      composerRef.current?.setInput("");
+      composerRef.current?.removeImage();
       try {
         const res = await sendImageQuery(imageFile, trimmed, conversationId);
         answered(sent);
         setTurns((n) => n + 1);
         if (thread !== threadRef.current) return;
-        const assistantMessage = {
+        const assistantMessage = withKey({
           role: "assistant",
           content: res.data.ai_response,
           provider: res.data.provider,
-        };
+        });
         setMessages((prev) => [...prev, assistantMessage]);
         landIn(conversationId, res.data.conversation_id);
       } catch (err) {
         if (!takeBack(userMessage, trimmed, sent, err)) return;
         // The picture is attached again in the chat it was for, never in another.
         const same = thread === threadRef.current;
-        if (same) setImageFile(imageFile);
+        if (same) composerRef.current?.setImageFile(imageFile);
         setError(sendErrorLine(t, err, t("assistant.errors.imageAnalysis"), {
           textBack: Boolean(trimmed),
           pictureGone: !same,
@@ -445,9 +407,9 @@ export default function Assistant() {
       return;
     }
 
-    const userMessage = { role: "user", content: trimmed };
+    const userMessage = withKey({ role: "user", content: trimmed });
     setMessages((prev) => [...prev, userMessage]);
-    setInput("");
+    composerRef.current?.setInput("");
 
     // Of several @agents, the last one counts. The message goes as it was
     // written, and the server gives the turn the agent's mode and instruction,
@@ -468,14 +430,14 @@ export default function Assistant() {
         setMessages((prev) => prev.map((m) => (m === userMessage ? { ...m, id: messageId } : m)));
         if (res.data.corrections_pending) watchCorrections(messageId);
       }
-      const assistantMessage = {
+      const assistantMessage = withKey({
         role: "assistant",
         content: res.data.reply,
         blocks: Array.isArray(res.data.blocks) ? res.data.blocks : [],
         provider: res.data.provider,
         ragUsed: res.data.rag_used || false,
         memory_saved: res.data.memory_saved || null,
-      };
+      });
       setMessages((prev) => [...prev, assistantMessage]);
       landIn(conversationId, res.data.conversation_id);
       if (res.data.memory_saved) {
@@ -487,7 +449,7 @@ export default function Assistant() {
     } finally {
       setLoading(false);
     }
-  }, [input, loading, mode, scenario, conversationId, imageFile, t, watchCorrections, refreshMemoryCount, begin, answered, takeBack, landIn]);
+  }, [loading, mode, scenario, conversationId, t, watchCorrections, refreshMemoryCount, begin, answered, takeBack, landIn]);
 
   // The prompt of one of the app's links, sent once: the ref outlives strict
   // mode's second run of the effect.
@@ -495,7 +457,7 @@ export default function Assistant() {
   useEffect(() => {
     if (!arrival.send || sentArrivalRef.current) return;
     sentArrivalRef.current = true;
-    handleSend();
+    handleSend(arrival.prompt.trim(), null);
   }, [arrival, handleSend]);
 
   // "Not a mistake": the correction leaves the message (and so its count, its
@@ -521,7 +483,7 @@ export default function Assistant() {
           return { ...m, corrections: left, issues: toIssues(left) };
         })
       );
-      textareaRef.current?.focus();
+      composerRef.current?.focus();
     } catch {
       setError(failed);
     } finally {
@@ -550,7 +512,7 @@ export default function Assistant() {
     setLoading(true);
     setError(null);
     resumedRef.current = true;
-    const userMessage = { role: "user", content: t("assistant.placeholderBubble.voice") };
+    const userMessage = withKey({ role: "user", content: t("assistant.placeholderBubble.voice") });
     setMessages((prev) => [...prev, userMessage]);
     const thread = threadRef.current;
     const sent = begin("", conversationId);
@@ -558,15 +520,15 @@ export default function Assistant() {
       const res = await sendVoiceChat(blob, conversationId);
       setTurns((n) => n + 1);
       if (thread !== threadRef.current) return;
-      const assistantMessage = {
+      const assistantMessage = withKey({
         role: "assistant",
         content: res.data.ai_response_text,
         blocks: Array.isArray(res.data.blocks) ? res.data.blocks : [],
         provider: res.data.provider,
         audioUrl: res.data.ai_response_audio_url,
-      };
+      });
       setMessages((prev) => [
-        ...prev.map((m) => (m === userMessage ? { role: "user", content: res.data.transcription } : m)),
+        ...prev.map((m) => (m === userMessage ? { ...m, content: res.data.transcription } : m)),
         assistantMessage,
       ]);
       landIn(conversationId, res.data.conversation_id);
@@ -591,95 +553,17 @@ export default function Assistant() {
   // Its buttons go with it: the field takes the focus after.
   const sendAgain = (kept) => {
     dropRecording(kept);
-    sendRecording(kept.blob).finally(() => setBackCount((n) => n + 1));
+    sendRecording(kept.blob).finally(() => composerRef.current?.focusBack());
   };
   const discardRecording = (kept) => {
     dropRecording(kept);
-    setBackCount((n) => n + 1);
-  };
-
-  const handleVoiceToggle = useCallback(async () => {
-    if (isRecording) {
-      const blob = await stopRecording();
-      if (blob) await sendRecording(blob);
-    } else {
-      try { await startRecording(); }
-      catch { setError(t("assistant.errors.micDenied")); }
-    }
-  }, [isRecording, startRecording, stopRecording, sendRecording, t]);
-
-  const handleTemplate = useCallback((text) => setInput(text), []);
-
-  // Update mention state from current textarea selection
-  const updateMentionFromCaret = useCallback((nextValue, caret) => {
-    const m = findActiveMention(nextValue, caret);
-    setMention(m);
-    setMentionIndex(0);
-  }, []);
-
-  const handleInputChange = (e) => {
-    const value = e.target.value;
-    setInput(value);
-    updateMentionFromCaret(value, e.target.selectionStart);
-  };
-
-  const handleSelectionChange = (e) => {
-    updateMentionFromCaret(e.target.value, e.target.selectionStart);
-  };
-
-  /** Insert the agent in place of the active @-fragment, append a space. */
-  const insertAgent = useCallback((agent) => {
-    if (!mention) return;
-    const before = input.slice(0, mention.start);
-    const after  = input.slice(mention.end);
-    const inserted = `@${agent.key}`;
-    const next = `${before}${inserted}${after.startsWith(" ") ? "" : " "}${after}`;
-    setInput(next);
-    setMention(null);
-    // Move caret just after the inserted token + space
-    requestAnimationFrame(() => {
-      const ta = textareaRef.current;
-      if (ta) {
-        const pos = before.length + inserted.length + 1;
-        ta.focus();
-        ta.setSelectionRange(pos, pos);
-      }
-    });
-  }, [input, mention]);
-
-  const handleKeyDown = (e) => {
-    // Mention popover is open and we have results, intercept nav keys
-    if (mention && mentionMatches.length > 0) {
-      if (e.key === "ArrowDown") {
-        e.preventDefault();
-        setMentionIndex((i) => (i + 1) % mentionMatches.length);
-        return;
-      }
-      if (e.key === "ArrowUp") {
-        e.preventDefault();
-        setMentionIndex((i) => (i - 1 + mentionMatches.length) % mentionMatches.length);
-        return;
-      }
-      if (e.key === "Tab" || (e.key === "Enter" && !e.shiftKey)) {
-        e.preventDefault();
-        insertAgent(mentionMatches[mentionIndex]);
-        return;
-      }
-      if (e.key === "Escape") {
-        e.preventDefault();
-        setMention(null);
-        return;
-      }
-    }
-    // Enter sends and Shift+Enter keeps a new line in the Composer, which
-    // hears this handler first: a prevented key (above) does not send.
+    composerRef.current?.focusBack();
   };
 
   const sc = SCENARIOS_BY_VALUE[scenario] || ROLEPLAY_SCENARIOS[0];
   const activeMode = MODE_OPTIONS.find((m) => m.value === mode) || MODE_OPTIONS[0];
   const placeholder =
-    imageFile ? t("assistant.placeholders.imageQuestion")
-    : mode === "grammar_correction" ? t("assistant.placeholders.grammarCorrection")
+    mode === "grammar_correction" ? t("assistant.placeholders.grammarCorrection")
     : mode === "grammar_explanation" ? t("assistant.placeholders.grammarExplanation")
     : mode === "roleplay" ? (sc.placeholder || t("assistant.placeholders.roleplayDefault"))
     : t("assistant.placeholders.conversation");
@@ -689,95 +573,10 @@ export default function Assistant() {
     ? (sc.starters || [])
     : (PROMPT_TEMPLATES[mode] || PROMPT_TEMPLATES.conversation);
   const isEmpty = messages.length === 0 && !loading;
-  // The @-agent list, named from the field with the option the arrows are on.
-  const mentionOpen = !!mention && mentionMatches.length > 0;
-  const mentionField = {
-    "aria-autocomplete": "list",
-    "aria-controls": mentionOpen ? mentionListId : undefined,
-    "aria-activedescendant": mentionOpen ? `${mentionListId}-${mentionMatches[mentionIndex]?.key}` : undefined,
-  };
   // A message that failed to send, a refused microphone, a chat that would
   // not open: one line in the thread, on its own glass. Sending again is the
   // retry, so there is no Retry button.
   const errorPanel = error && <PageState kind="error" message={error} />;
-
-  const composer = (
-    <Composer
-      value={input}
-      onChange={handleInputChange}
-      onKeyDown={handleKeyDown}
-      onSend={handleSend}
-      disabled={loading}
-      canSend={!!input.trim() || !!imageFile}
-      label={t("assistant.composer.fieldLabel")}
-      sendLabel={t("assistant.composer.send")}
-      placeholder={placeholder}
-      inputRef={textareaRef}
-      fieldProps={{ onSelect: handleSelectionChange, onClick: handleSelectionChange, ...mentionField }}
-      voice={isRecording ? <RecordingLine /> : null}
-      above={
-        <>
-          {/* @-mention popover */}
-          <MentionPopover
-            id={mentionListId}
-            open={!!mention}
-            query={mention?.query || ""}
-            matches={mentionMatches}
-            activeIndex={mentionIndex}
-            setActiveIndex={setMentionIndex}
-            onPick={insertAgent}
-          />
-          <ImagePreviewBanner file={imageFile} onRemove={removeImage} />
-          {/* The typed message with its @mentions drawn, once there is one. */}
-          {parseMentions(input).length > 0 && <MentionEcho text={input} />}
-        </>
-      }
-      tools={
-        <>
-          <input type="file" ref={fileInputRef} accept="image/*" onChange={handleImageSelect} className="hidden" />
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={loading}
-            title={t("assistant.composer.image")}
-            aria-label={t("assistant.composer.image")}
-            className={CHAT_TOOL}
-          >
-            <ImageGlyph className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            onClick={handleVoiceToggle}
-            disabled={loading && !isRecording}
-            title={isRecording ? t("assistant.composer.stopRecording") : t("assistant.composer.voice")}
-            aria-label={isRecording ? t("assistant.composer.stopRecording") : t("assistant.composer.voice")}
-            aria-pressed={isRecording}
-            className={cx(CHAT_TOOL, isRecording && "bg-err-bg text-err animate-recording-pulse motion-reduce:animate-none")}
-          >
-            <MicGlyph className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            title={t("assistant.composer.translate")}
-            aria-label={t("assistant.composer.translate")}
-            className={CHAT_TOOL}
-          >
-            <GlobeGlyph className="h-4 w-4" />
-          </button>
-        </>
-      }
-      hint={
-        <>
-          {t("assistant.composer.footerHelpPrefix")}
-          <kbd className="kbd">@</kbd>
-          {t("assistant.composer.footerHelpSuffix")}{" "}
-          <Link to="/agents" className="rounded-sm text-accent underline underline-offset-2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent">
-            {t("assistant.composer.agentsGallery")}
-          </Link>
-        </>
-      }
-    />
-  );
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -818,7 +617,18 @@ export default function Assistant() {
           emptyLabel={t("assistant.noSessions")}
         />
 
-        <ChatThread label={t("assistant.title")} composer={composer}>
+        <ChatThread label={t("assistant.title")} composer={
+          <AssistantComposer
+            ref={composerRef}
+            start={arrival.prompt}
+            loading={loading}
+            placeholder={placeholder}
+            onSend={handleSend}
+            onRecording={sendRecording}
+            onMicDenied={() => setError(t("assistant.errors.micDenied"))}
+            onTyped={typed}
+          />
+        }>
           {!isEmpty && earlierCursor != null && (
             <div className="flex flex-col items-center gap-2">
               <Button
@@ -839,12 +649,12 @@ export default function Assistant() {
               text={mode === "roleplay" ? sc.sub : t(activeMode.taglineKey)}
               startersLabel={mode === "roleplay" ? t("assistant.empty.startScene") : t("assistant.empty.tryThese")}
               starters={starters}
-              onPick={handleTemplate}
+              onPick={(text) => composerRef.current?.setInput(text)}
             />
           ) : (
             messages.map((m, i) => (
               <AssistantMessage
-                key={m.id != null ? `m${m.id}` : `i${i}`}
+                key={m.key ?? (m.id != null ? `m${m.id}` : `i${i}`)}
                 msg={m}
                 onUndoMemorySave={handleUndoMemorySave}
                 onDismissCorrection={handleDismissCorrection}

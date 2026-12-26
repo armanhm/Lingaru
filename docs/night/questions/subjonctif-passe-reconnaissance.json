@@ -1,0 +1,116 @@
+[
+  {
+    "type": "fill_blank",
+    "prompt": "Dans « Il est dommage que vous ayez manqué le début », le verbe au subjonctif passé est, à l'infinitif, _____.",
+    "correct_answer": "manquer",
+    "explanation": "Tu reconnais « ayez manqué » : avoir au subjonctif présent, puis « manqué », le participe de manquer.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Dans « Elle doute que nous ayons pris la bonne route », l'auxiliaire du subjonctif passé est, à l'infinitif, _____.",
+    "correct_answer": "avoir",
+    "explanation": "« Ayons » est le subjonctif présent d'avoir : avec le participe « pris », tu as un subjonctif passé.",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Que comprends-tu ? « Bien qu'elle ait bu trois cafés, Inès a sommeil. »",
+    "options": [
+      "Inès boit son troisième café en ce moment.",
+      "Inès va boire trois cafés.",
+      "Inès a bu ses trois cafés, puis elle a eu sommeil.",
+      "Inès n'a pas bu de café."
+    ],
+    "correct_answer": "Inès a bu ses trois cafés, puis elle a eu sommeil.",
+    "explanation": "« Ait bu » est un subjonctif passé : tu comprends que les cafés sont déjà bus au moment où elle a sommeil.",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "« Il se peut que le courrier soit déjà arrivé. » Que comprends-tu ?",
+    "options": [
+      "Le courrier est peut-être déjà là.",
+      "Le courrier est là, c'est certain.",
+      "Le courrier arrivera demain.",
+      "Le courrier n'est pas là, c'est certain."
+    ],
+    "correct_answer": "Le courrier est peut-être déjà là.",
+    "explanation": "« Soit arrivé » parle d'un fait passé, et « il se peut que » le présente comme possible : tu n'en es pas sûr.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "« Je suis surpris que Clara soit venue seule. » Autrement dit, Clara _____ (venir, au passé composé) seule, et cela me surprend.",
+    "correct_answer": "est venue",
+    "explanation": "Sans « je suis surpris que » devant, tu reviens à l'indicatif : « soit venue » devient « est venue ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Dans « Bien que Yanis ait dû travailler tard, il est de bonne humeur », le participe passé « dû » vient de l'infinitif _____.",
+    "correct_answer": "devoir",
+    "explanation": "« Dû », avec un accent, est le participe de devoir : tu lis « ait dû », le subjonctif passé après « bien que ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Dans « Le patron est furieux que deux clients se soient plaints », le verbe au subjonctif passé est, à l'infinitif avec son pronom, _____.",
+    "correct_answer": "se plaindre",
+    "explanation": "« Plaints » est le participe de plaindre, et « se » te montre un verbe pronominal, avec l'auxiliaire « soient ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "« Quoique les voisins aient fait du bruit, j'ai bien dormi. » Autrement dit, les voisins _____ (faire, au passé composé) du bruit, mais j'ai bien dormi.",
+    "correct_answer": "ont fait",
+    "explanation": "« Quoique » demande le subjonctif, mais pas « mais » : tu remplaces « aient fait » par le passé composé « ont fait ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Quelle phrase parle d'une panne passée ?",
+    "options": [
+      "Je suis désolé que l'ascenseur soit en panne.",
+      "Je suis désolé que l'ascenseur ait été en panne.",
+      "J'ai peur que l'ascenseur tombe en panne.",
+      "Je suis désolé que l'ascenseur ne marche pas."
+    ],
+    "correct_answer": "Je suis désolé que l'ascenseur ait été en panne.",
+    "explanation": "« Ait été » est le subjonctif passé d'être. « Soit en panne » est le piège : c'est un subjonctif présent, pour une panne actuelle.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Dans « Je ne crois pas que le livreur que tu as vu ait sonné », les deux mots qui forment le subjonctif passé sont _____.",
+    "correct_answer": "ait sonné",
+    "explanation": "Tu cherches un auxiliaire au subjonctif : « ait », puis le participe « sonné ». « As vu » est un passé composé, à l'indicatif.",
+    "difficulty": 3
+  },
+  {
+    "type": "mcq",
+    "prompt": "Dans quelle phrase « soit » est-il l'auxiliaire d'un subjonctif passé ?",
+    "options": [
+      "Je doute que cette porte soit solide.",
+      "Je doute que le colis soit dans l'entrée.",
+      "Je doute que ce soit possible.",
+      "Je doute que Marc soit descendu à temps."
+    ],
+    "correct_answer": "Je doute que Marc soit descendu à temps.",
+    "explanation": "Tu vois un participe, « descendu », après « soit ». Dans les autres phrases, « soit » est seul : c'est le subjonctif présent d'être.",
+    "difficulty": 3
+  },
+  {
+    "type": "mcq",
+    "prompt": "Quelle phrase dit la même chose en français moderne et correct ? « Bien qu'il fût arrivé tôt, il ne trouva pas de place. »",
+    "options": [
+      "Bien qu'il arrive tôt, il ne trouve pas de place.",
+      "Bien qu'il est arrivé tôt, il n'a pas trouvé de place.",
+      "Bien qu'il soit arrivé tôt, il n'a pas trouvé de place.",
+      "Bien qu'il arrivait tôt, il ne trouvait pas de place."
+    ],
+    "correct_answer": "Bien qu'il soit arrivé tôt, il n'a pas trouvé de place.",
+    "explanation": "« Fût arrivé » est une forme littéraire : aujourd'hui, tu mets le subjonctif passé « soit arrivé ». « Est arrivé » est impossible après « bien que ».",
+    "difficulty": 3
+  }
+]

@@ -67,15 +67,16 @@ class AgentRunsView(APIView):
     permission_classes = (permissions.IsAuthenticated,)
 
     def get(self, request, slug):
-        from django.db.models import Count
+        from django.db.models import Count, Q
 
         agent = get_object_or_404(Agent, slug=slug, is_active=True)
         runs = (
             AgentRun.objects.filter(user=request.user, agent=agent)
             .select_related("conversation")
             .annotate(message_count_annotated=Count("conversation__messages"))
-            # A session where nothing was said is not one to come back to.
-            .filter(message_count_annotated__gt=0)
+            # A session where nothing was said is not one to come back to, but one the coach
+            # leads is there from its start, while its explanation is still being written.
+            .filter(Q(message_count_annotated__gt=0) | Q(conversation__coach__isnull=False))
             .order_by("-started_at", "-id")[:20]
         )
         return Response(AgentRunSerializer(runs, many=True).data)

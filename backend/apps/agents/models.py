@@ -120,6 +120,8 @@ class CoachSession(models.Model):
     )
     # When the session came to its topic: rounds from before belong to an earlier one.
     topic_at = models.DateTimeField(default=timezone.now)
+    # Since when the explanation of the topic is being written. Null: it is there.
+    explaining_since = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -137,8 +139,10 @@ class CoachRound(models.Model):
     session = models.OneToOneField(
         "grammar.GrammarSession", on_delete=models.CASCADE, related_name="coach_round"
     )
-    # {question id: the coach's reason after a wrong answer}
+    # {question id: the coach's reason after a wrong answer, null when it had none}
     reasons = models.JSONField(default=dict, blank=True)
+    # {question id: since when its reason is being written}
+    asked = models.JSONField(default=dict, blank=True)
 
     class Meta:
         db_table = "agents_coach_rounds"

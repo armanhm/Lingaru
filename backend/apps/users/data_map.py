@@ -525,7 +525,7 @@ TABLES = (
         name="grammar_coach",
         fields=("id", "conversation", "created_at"),
         in_words={"topic": {"topic": "topic__title"}},
-        left_out={"topic_at": _INTERNAL},
+        left_out={"topic_at": _INTERNAL, "explaining_since": _INTERNAL},
     ),
     Table(
         "agents.CoachRound",
@@ -533,7 +533,7 @@ TABLES = (
         area="chats",
         name="grammar_coach_rounds",
         fields=("coach", "session", "reasons"),
-        left_out={"id": _INTERNAL},
+        left_out={"id": _INTERNAL, "asked": _INTERNAL},
     ),
     Table(
         "my_notes.MyNote",

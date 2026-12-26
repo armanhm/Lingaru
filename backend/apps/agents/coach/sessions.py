@@ -6,7 +6,9 @@ finished one. A round is an ordinary GrammarSession, answered and completed thro
 /api/grammar/, so its score, points and mastery are those of the grammar pages.
 
 Two presses of one button give one row: a start waits for the learner's row, a new round and
-a new topic for the session's.
+a new topic for the session's. The AI is asked between two transactions, never in one: the
+first notes since when a text is being written, the second stores it. While it is written,
+another request is told "starting"; one that was given up is written by the next opening.
 """
 
 from datetime import datetime, timedelta
@@ -32,6 +34,7 @@ from apps.grammar.reopen import open_body, topic_body
 from apps.grammar.serializers import CompleteSessionSerializer
 
 from .points import Choice, check_questions, choices
+from .texts import explain, reason
 
 COACH_SLUG = "grammar-coach"
 OTHERS = 3
@@ -39,6 +42,8 @@ ROUND_QUESTIONS = 5
 SEEN_LATELY = timedelta(days=14)
 CONTINUE_FOR = timedelta(hours=24)
 MESSAGES = 50
+# A text that takes longer was given up: the pool stops after 20 seconds.
+WRITING_FOR = timedelta(seconds=60)
 
 
 class CannotGoOn(Exception):
@@ -134,6 +139,15 @@ def find(user, conversation_id: int) -> CoachSession | None:
 def start(user, topic: GrammarTopic | None) -> tuple[CoachSession, bool]:
     """A session on `topic`, or the check when it is None, and whether it is new. One begun
     on the same in the last 24 hours, with something left to do, goes on instead."""
+    coach, new = _begin(user, topic)
+    if not new:
+        make_ready(coach)
+    elif topic is not None:
+        _explain(coach)
+    return coach, new
+
+
+def _begin(user, topic: GrammarTopic | None) -> tuple[CoachSession, bool]:
     with transaction.atomic():
         get_user_model().objects.select_for_update(no_key=True).get(pk=user.pk)
         topic_id = topic and topic.pk
@@ -150,12 +164,49 @@ def start(user, topic: GrammarTopic | None) -> tuple[CoachSession, bool]:
         )
         agent = Agent.objects.get(slug=COACH_SLUG)
         AgentRun.objects.create(user=user, agent=agent, conversation=conversation)
-        coach = CoachSession.objects.create(conversation=conversation, topic=topic)
+        coach = CoachSession.objects.create(
+            conversation=conversation,
+            topic=topic,
+            explaining_since=timezone.now() if topic else None,
+        )
         if topic is None:
             _add_round(coach, questions)
-        else:
-            _say(coach, own_explanation(topic))
     return coach, True
+
+
+def make_ready(coach: CoachSession) -> None:
+    """Open a session: one whose explanation was given up gets it now."""
+    with transaction.atomic():
+        coach = _locked(coach)
+        if coach.explaining_since is None:
+            return
+        _refuse_while_explaining(coach)
+        coach.explaining_since = timezone.now()
+        coach.save(update_fields=["explaining_since"])
+    _explain(coach)
+
+
+def _still_writing(since: datetime | None) -> bool:
+    return since is not None and timezone.now() - since < WRITING_FOR
+
+
+def _refuse_while_explaining(coach: CoachSession) -> None:
+    if _still_writing(coach.explaining_since):
+        raise CannotGoOn("starting")
+
+
+def _explain(coach: CoachSession) -> None:
+    """Write the explanation this request took on. Stored only when nobody took it over."""
+    text = explain(coach.conversation.user, coach.topic)
+    with transaction.atomic():
+        now = _locked(coach)
+        if now.explaining_since == coach.explaining_since:
+            _say(now, text)
+            now.explaining_since = None
+            now.save(update_fields=["explaining_since"])
+            return
+    if now.explaining_since is not None:
+        raise CannotGoOn("starting")
 
 
 def new_round(coach: CoachSession) -> tuple[CoachRound, bool]:
@@ -168,6 +219,8 @@ def new_round(coach: CoachSession) -> tuple[CoachRound, bool]:
             return last, False
         if coach.topic is None:
             raise CannotGoOn("no_topic")
+        if coach.explaining_since is not None:
+            raise CannotGoOn("starting")  # opening the session again writes a lost one
         questions = pick_questions(coach.conversation.user, coach.topic)
         if not questions:
             raise CannotGoOn("no_questions")
@@ -178,16 +231,49 @@ def change_topic(coach: CoachSession, topic: GrammarTopic) -> None:
     """Go on with another point in the same session. The one it is on already changes nothing."""
     with transaction.atomic():
         coach = _locked(coach)
-        if coach.topic_id == topic.pk:
+        _refuse_while_explaining(coach)
+        if coach.topic_id == topic.pk and coach.explaining_since is None:
             return
         if _is_open(current_round(coach)):
             raise CannotGoOn("round_open")
         coach.topic = topic
         coach.topic_at = timezone.now()
-        coach.save(update_fields=["topic", "topic_at"])
+        coach.explaining_since = coach.topic_at
+        coach.save(update_fields=["topic", "topic_at", "explaining_since"])
         coach.conversation.title = topic.title
         coach.conversation.save(update_fields=["title"])
-        _say(coach, own_explanation(topic))
+    _explain(coach)
+
+
+def reason_for(coach: CoachSession, item_id: int) -> str | None:
+    """The coach's reason for the session's last answer to a question, which was wrong. Asked
+    of the AI once: what came of it is kept, nothing too. Raises GrammarAnswer.DoesNotExist
+    when there is no such answer."""
+    answer = (
+        GrammarAnswer.objects.filter(session__coach_round__coach=coach, drill_item_id=item_id)
+        .select_related("drill_item")
+        .last()
+    )
+    if answer is None or answer.is_correct:
+        raise GrammarAnswer.DoesNotExist
+    key = str(item_id)
+    rounds = CoachRound.objects.select_for_update().filter(session=answer.session_id)
+    with transaction.atomic():
+        round_ = rounds.get()
+        if key in round_.reasons:
+            return round_.reasons[key]
+        since = round_.asked.get(key)
+        if _still_writing(since and datetime.fromisoformat(since)):
+            raise CannotGoOn("starting")
+        round_.asked[key] = timezone.now().isoformat()
+        round_.save(update_fields=["asked"])
+    text = reason(coach.conversation.user, answer.drill_item, answer.user_answer)
+    with transaction.atomic():
+        round_ = rounds.get()
+        round_.asked.pop(key, None)
+        text = round_.reasons.setdefault(key, text)
+        round_.save(update_fields=["asked", "reasons"])
+    return text
 
 
 def _locked(coach: CoachSession) -> CoachSession:
@@ -223,18 +309,6 @@ def _say(coach: CoachSession, text: str, blocks: list[dict] | None = None) -> No
     Message.objects.create(
         conversation=coach.conversation, role="assistant", content=text, blocks=blocks or []
     )
-
-
-def own_explanation(topic: GrammarTopic) -> str:
-    """The explanation without the AI: the topic's summary, formula and two examples."""
-    parts = [topic.summary or topic.title]
-    if topic.formula:
-        parts.append(f"**Formule :** {topic.formula}")
-    examples = [e for e in topic.examples or [] if isinstance(e, dict) and e.get("fr")][:2]
-    if examples:
-        lines = [f"- {e['fr']}" + (f" ({e['en']})" if e.get("en") else "") for e in examples]
-        parts.append("\n".join(["**Exemples :**", "", *lines]))
-    return "\n\n".join(parts)
 
 
 # --- what the page is sent ----------------------------------------------------------

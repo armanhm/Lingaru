@@ -7,7 +7,8 @@ import pytest
 from django.db import connection
 from django.utils import timezone
 
-from apps.agents.coach.sessions import own_explanation, pick_questions, start
+from apps.agents.coach.sessions import pick_questions, start
+from apps.agents.coach.texts import own_explanation
 from apps.agents.models import CoachRound, CoachSession
 from apps.assistant.blocks import cards_note, drop_card_notes, extract_blocks, grammar_round_block
 from apps.assistant.history import build_history

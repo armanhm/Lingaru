@@ -7,7 +7,8 @@ from rest_framework import permissions, serializers, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.agents.models import Agent
+from apps.agents.models import Agent, CoachRound, CoachSession
+from apps.grammar.models import GrammarAnswer
 from apps.grammar.reopen import topic_body
 
 from . import sessions
@@ -21,6 +22,14 @@ class StartSerializer(serializers.Serializer):
 
 class TopicSerializer(serializers.Serializer):
     topic = serializers.CharField(max_length=200)
+
+
+class ReasonSerializer(serializers.Serializer):
+    item_id = serializers.IntegerField(min_value=1, max_value=2**63 - 1)
+
+
+# What was asked about is not there, or went while the AI was writing.
+GONE = (CoachSession.DoesNotExist, CoachRound.DoesNotExist, GrammarAnswer.DoesNotExist)
 
 
 class CoachView(APIView):
@@ -39,7 +48,7 @@ class CoachView(APIView):
     def handle_exception(self, exc):
         if isinstance(exc, sessions.CannotGoOn):
             return Response({"code": exc.code}, status=status.HTTP_409_CONFLICT)
-        return super().handle_exception(exc)
+        return super().handle_exception(Http404() if isinstance(exc, GONE) else exc)
 
     def session(self, conversation_id):
         coach = sessions.find(self.request.user, conversation_id)
@@ -87,7 +96,9 @@ class SessionView(CoachView):
     """GET: a session at the place it was left."""
 
     def get(self, request, conversation_id):
-        return self.answer(self.session(conversation_id))
+        coach = self.session(conversation_id)
+        sessions.make_ready(coach)
+        return self.answer(coach)
 
 
 class RoundView(CoachView):
@@ -106,3 +117,15 @@ class TopicView(CoachView):
         coach = self.session(conversation_id)
         sessions.change_topic(coach, self.topic(TopicSerializer))
         return self.answer(self.session(conversation_id))
+
+
+class ReasonView(CoachView):
+    """POST: the coach's reason after a wrong answer of this session, null when it has none."""
+
+    def post(self, request, conversation_id):
+        coach = self.session(conversation_id)
+        serializer = ReasonSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        return Response(
+            {"reason": sessions.reason_for(coach, serializer.validated_data["item_id"])}
+        )

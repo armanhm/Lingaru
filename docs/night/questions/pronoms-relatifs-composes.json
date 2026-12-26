@@ -1,0 +1,110 @@
+[
+  {
+    "type": "fill_blank",
+    "prompt": "Les outils avec _____ je travaille sont dans le garage.",
+    "correct_answer": "lesquels",
+    "explanation": "Après « avec », pour des choses, tu mets une forme de lequel, accordée avec « les outils » : masculin pluriel.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Voici les raisons pour _____ j'ai changé de banque.",
+    "correct_answer": "lesquelles",
+    "explanation": "Après « pour », tu accordes le pronom avec « les raisons » : féminin pluriel, « lesquelles ».",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis le pronom : « C'est un film _____ tout le monde parle. »",
+    "options": [
+      "que",
+      "auquel",
+      "lequel",
+      "dont"
+    ],
+    "correct_answer": "dont",
+    "explanation": "Tu dis « parler de quelque chose » : avec « de » seul, tu mets « dont ». « Auquel » irait avec un verbe construit avec « à ».",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Quelle phrase est correcte ?",
+    "options": [
+      "La clé avec qui j'ouvre la cave a disparu.",
+      "La clé avec laquelle j'ouvre la cave a disparu.",
+      "La clé avec que j'ouvre la cave a disparu.",
+      "La clé avec lequel j'ouvre la cave a disparu."
+    ],
+    "correct_answer": "La clé avec laquelle j'ouvre la cave a disparu.",
+    "explanation": "« La clé » est une chose, au féminin singulier : « laquelle ». « Avec qui » est le piège : tu le gardes pour les personnes.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "C'est une erreur _____ (à + pronom relatif, en deux mots) personne n'a fait attention.",
+    "correct_answer": "à laquelle",
+    "explanation": "Tu dis « faire attention à quelque chose ». « Erreur » est féminin singulier : « à laquelle » ne se contracte pas.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Les arbres au pied _____ (de + pronom relatif, en un seul mot) nous avons déjeuné ont cent ans.",
+    "correct_answer": "desquels",
+    "explanation": "Avec « au pied de », tu contractes de + lesquels en « desquels », au masculin pluriel comme « les arbres ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "La rivière le long _____ (de + pronom relatif, en deux mots) nous marchons traverse tout le village.",
+    "correct_answer": "de laquelle",
+    "explanation": "Avec « le long de », tu ne peux pas mettre « dont ». « La rivière » est au féminin singulier : « de laquelle », sans contraction.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Le collègue avec _____ (pronom relatif pour une personne, en trois lettres) je déjeune vient de Dakar.",
+    "correct_answer": "qui",
+    "explanation": "Pour une personne, tu peux mettre « qui » après une préposition : « avec qui » est plus naturel que « avec lequel ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la bonne forme : « Voici les règles _____ chacun doit obéir. »",
+    "options": [
+      "auxquelles",
+      "auxquels",
+      "desquelles",
+      "lesquelles"
+    ],
+    "correct_answer": "auxquelles",
+    "explanation": "Tu dis « obéir à une règle », et « règles » est féminin pluriel : « auxquelles ». « Lesquelles » est le piège : il manque « à ».",
+    "difficulty": 2
+  },
+  {
+    "type": "error_detect",
+    "prompt": "Trouve l'erreur : « Les solutions auxquels nous pensons coûtent cher. »",
+    "correct_answer": "auxquels",
+    "explanation": "« Les solutions » est féminin : tu écris « auxquelles », au féminin pluriel.",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis les deux pronoms : « La maison _____ je rêve ressemble à celle dans _____ j'ai grandi. »",
+    "options": [
+      "que, laquelle",
+      "dont, lequel",
+      "dont, laquelle",
+      "à laquelle, laquelle"
+    ],
+    "correct_answer": "dont, laquelle",
+    "explanation": "Tu dis « rêver de quelque chose », donc « dont ». Après « dans », tu mets « laquelle », accordé avec « celle » (la maison).",
+    "difficulty": 3
+  },
+  {
+    "type": "transform",
+    "prompt": "Relie en une phrase, avec « grâce à » et un pronom relatif : « Voici un site. J'ai trouvé un travail grâce à ce site. »",
+    "correct_answer": "Voici un site grâce auquel j'ai trouvé un travail.",
+    "explanation": "« Grâce à » se termine par « à » : à + lequel se contracte en « auquel », accordé avec « un site ».",
+    "difficulty": 3
+  }
+]

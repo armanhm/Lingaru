@@ -439,8 +439,9 @@ BLOCK_VALIDATORS = {
 # --- the cards a reply had, as lines of text ------------------------------------
 
 # How each block is named in its line, "[<head>: <what it holds>]"; a quiz's head also says
-# how many questions it has, and a type not named here is a "card". `cards_note` writes these
-# forms and `drop_card_notes` reads them, so both are built from the names below.
+# how many questions it has, and a type not named here is a "card", said with the field of
+# _OTHER_DETAIL when it has one. `cards_note` writes these forms and `drop_card_notes`
+# reads them, so both are built from the names below.
 _CARD_HEADS = {
     "audio": "audio",
     "vocab_card": "vocab card",
@@ -448,6 +449,7 @@ _CARD_HEADS = {
     "conjugation_table": "conjugation table",
 }
 _OTHER_HEAD = "card"
+_OTHER_DETAIL = {"feature_widget": "widget", "action": "route"}
 _QUIZ_HEAD = "quiz, {count} question{plural}"
 _NOTE_LINE = re.compile(
     r"\[(?:(?:"
@@ -509,9 +511,20 @@ def cards_note(blocks: list[dict]) -> str:
         kind = _one_line(block.get("type")) if isinstance(block, dict) else ""
         if not kind:
             continue
-        head, body = _note_parts(block, kind) or (_OTHER_HEAD, kind)
+        detail = _one_line(block.get(_OTHER_DETAIL.get(kind)))
+        named = f"{kind}, {detail}" if detail else kind
+        head, body = _note_parts(block, kind) or (_OTHER_HEAD, named)
         lines.append(f"[{head}: {body}"[: MAX_NOTE_LINE_CHARS - 1] + "]")
     return "\n".join(lines[:MAX_NOTE_LINES])
+
+
+def _is_card_note(line: str) -> bool:
+    return _NOTE_LINE.fullmatch(line.strip()) is not None
+
+
+def has_card_note(text: str) -> bool:
+    """Whether a line of ``text`` is in one of the forms of `cards_note`."""
+    return any(map(_is_card_note, text.split("\n")))
 
 
 def drop_card_notes(prose: str) -> str:
@@ -521,7 +534,7 @@ def drop_card_notes(prose: str) -> str:
     learner would see them as text.
     """
     lines = prose.split("\n")
-    kept = [line for line in lines if not _NOTE_LINE.fullmatch(line.strip())]
+    kept = [line for line in lines if not _is_card_note(line)]
     if len(kept) == len(lines):
         return prose
     return "\n".join(kept).strip()

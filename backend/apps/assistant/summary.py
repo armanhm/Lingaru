@@ -194,10 +194,10 @@ def _ahead_of_window(conversation, first_id: int) -> list[tuple[int, str, str]]:
     the rest within CHAT_HISTORY_MAX_TOKENS - CHAT_SUMMARY_MAX_TOKENS -
     CHAT_SUMMARY_TRIGGER_TOKENS, starting on a learner message. Never the newest learner
     message or anything after it."""
-    # Counted as the history sends them, cards named: else what is left would be over.
-    rows = sent_rows(
-        Message.objects.filter(conversation=conversation, pk__gte=first_id).order_by("pk")
-    )
+    # Counted as the history sends them, cards named and blank ones left out: else what is
+    # left would be over, or start on a message that is not sent.
+    window = Message.objects.filter(conversation=conversation, pk__gte=first_id).order_by("pk")
+    rows = [row for row in sent_rows(window) if row[2].strip()]
     learner = [i for i, (_, role, _) in enumerate(rows) if role == "user"]
     if not learner:
         return []

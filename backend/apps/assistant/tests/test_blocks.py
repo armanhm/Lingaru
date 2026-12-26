@@ -918,7 +918,12 @@ class TestCardsNote:
                 "[quiz, 2 questions: Je ___ all\u00e9. / Tu ___ venu.]",
             ),
             (_quiz("Je ___ all\u00e9."), "[quiz, 1 question: Je ___ all\u00e9.]"),
-            ({"type": "feature_widget", "widget": "news"}, "[card: feature_widget]"),
+            ({"type": "feature_widget", "widget": "news"}, "[card: feature_widget, news]"),
+            ({"type": "feature_widget"}, "[card: feature_widget]"),
+            (
+                {"type": "action", "route": "/practice/srs", "label": "Cartes"},
+                "[card: action, /practice/srs]",
+            ),
         ],
     )
     def test_one_line_per_block(self, block, line):
@@ -959,6 +964,8 @@ class TestCardsNote:
             {"type": "quiz"},
             {"type": "quiz", "questions": "non"},
             {"type": "quiz", "questions": [None, {"kind": "short"}]},
+            {"type": "feature_widget", "widget": 3},
+            {"type": "action", "label": "Ouvrir"},
         ],
     )
     def test_a_stored_block_with_a_missing_field_is_named_by_its_type(self, block):

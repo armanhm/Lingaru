@@ -7,6 +7,8 @@ oldest first, and the conversation's rolling summary when it has one; the summar
 counts toward the budget. A tutor's reply is sent with one line for each card or
 quiz it had (``blocks.cards_note``), which counts too, so the model knows what it
 gave; ``blocks.drop_card_notes`` takes such lines out of a reply that copies them.
+``card_lines`` says that the history holds one, so that the prompt explains them.
+A stored message with nothing to send (no text, no card) is left out.
 Messages the summary covers are never sent again. The newest learner message is
 always sent, even when it alone is over the budget.
 
@@ -24,7 +26,7 @@ from dataclasses import dataclass, field
 
 from django.conf import settings
 
-from .blocks import cards_note
+from .blocks import cards_note, has_card_note
 from .models import Message
 
 CHARS_PER_TOKEN = 4
@@ -60,13 +62,14 @@ class ChatHistory:
     when that is the new message, not stored yet);
     ``truncated`` says older messages exist that are neither sent nor covered
     by the summary (the part a summary refresh would cover); ``tokens`` is the
-    approximate size of ``messages``."""
+    approximate size of ``messages``; ``card_lines`` says a reply in it names a card."""
 
     messages: list[dict] = field(default_factory=list)
     summary: str = ""
     first_id: int | None = None
     truncated: bool = False
     tokens: int = 0
+    card_lines: bool = False
 
 
 def build_history(
@@ -101,6 +104,8 @@ def build_history(
     while not truncated:
         page = sent_rows((rows.filter(pk__lt=before) if before else rows)[:PAGE_ROWS])
         for pk, role, content in page:
+            if not content.strip():
+                continue
             cost = approx_tokens(content)
             if kept_learner and used + cost > budget:
                 truncated = True
@@ -124,4 +129,5 @@ def build_history(
         first_id=picked[0][0] if picked else None,
         truncated=truncated,
         tokens=sum(approx_tokens(content) for _, _, content in picked),
+        card_lines=any(role == "assistant" and has_card_note(text) for _, role, text in picked),
     )

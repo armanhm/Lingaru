@@ -104,6 +104,7 @@ def prepare(turn: Turn) -> Prepared:
         mention=turn.mention,
         cards=turn.cards,
         picture=turn.picture is not None,
+        card_lines=history.card_lines,
     )
     return Prepared(turn, history, system_prompt, rag_used=bool(documents))
 

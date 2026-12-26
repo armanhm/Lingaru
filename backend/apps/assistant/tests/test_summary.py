@@ -183,6 +183,23 @@ class TestRefreshSummary:
         text = summary_router.generate.call_args.kwargs["messages"][0]["content"]
         assert "Tutor: [audio: 0 " in text
 
+    def test_what_is_left_never_starts_on_the_reply_to_a_blank_message(
+        self, conversation, small_budget, summary_router
+    ):
+        small_budget.CHAT_SUMMARY_MAX_TOKENS = 100
+        small_budget.CHAT_SUMMARY_TRIGGER_TOKENS = 100
+        for i in range(12):
+            said = f"u{i}" if i % 2 == 0 else ""
+            Message.objects.create(conversation=conversation, role="user", content=said)
+            Message.objects.create(conversation=conversation, role="assistant", content="b" * 400)
+
+        assert refresh_summary(conversation.pk) == "done"
+
+        conversation.refresh_from_db()
+        after = build_history(conversation)
+        assert after.truncated is False
+        assert after.messages[0] == {"role": "user", "content": "u6"}
+
     def test_missing_conversation(self, db, summary_router):
         assert refresh_summary(999999) == "missing"
 

@@ -19,6 +19,15 @@ from services.llm.prompts import get_system_prompt
 BLOCK_HEADING = "## Optional: structured render blocks"
 EXCERPTS = '[Excerpt 1 from "Cahier"]:\nRègle : {accord} du participe passé.'
 LEARNER = "## LEARNER CONTEXT\n\n**Profile:** B1"
+CARD_LINES = (
+    "Lines such as [quiz, 2 questions: ...] or [vocab card: ...] in your earlier replies were "
+    "added by the app to name the cards the learner was shown. Never write such a line yourself."
+)
+USE_THE_FENCE = " To give a card, use the blocks fence."
+LOOK = (
+    "The learner sent a picture with this message. Look at it, use what it shows, and stay "
+    "in your role."
+)
 
 
 def _user(language="fr", mode="general"):
@@ -38,6 +47,7 @@ def test_part_order_is_fixed_and_documented():
         "documents",
         "agentic_footer",
         "summary",
+        "card_lines",
         "mention",
     )
 
@@ -46,6 +56,43 @@ def test_part_order_is_fixed_and_documented():
 def test_the_mentions_instruction_comes_last(language):
     prompt = compose_system_prompt(_user(language, "agentic"), summary="Recap.", mention="vocab")
     assert prompt.endswith(f"{summary_section('Recap.')}\n\n{mention_section(language, 'vocab')}")
+
+
+@pytest.mark.parametrize("language", ["fr", "en"])
+@pytest.mark.parametrize(
+    ("mode", "agent", "cards", "fence"),
+    [
+        ("general", None, True, False),
+        ("agentic", None, True, True),
+        ("general", _agent(), True, True),
+        ("agentic", None, False, False),
+        ("agentic", _agent(), False, False),
+    ],
+)
+def test_the_model_is_told_what_card_lines_are(language, mode, agent, cards, fence):
+    """The fence is named only when the prompt explains it."""
+    prompt = compose_system_prompt(_user(language, mode), agent=agent, cards=cards, card_lines=True)
+    assert prompt.endswith(f"\n\n{CARD_LINES}{USE_THE_FENCE if fence else ''}")
+
+
+def test_no_card_line_no_word_about_them():
+    assert "Lines such as" not in compose_system_prompt(_user(mode="agentic"), agent=_agent())
+
+
+@pytest.mark.parametrize(("language", "name"), [("fr", "French"), ("en", "English")])
+def test_a_picture_names_the_language_in_a_scene_and_with_an_agent_only(language, name):
+    """The grammar modes explain in a language of their own."""
+
+    def look(mode, agent=None):
+        user = _user(language)
+        return prompt_parts(user, mode=mode, agent=agent, picture=True)["picture"]
+
+    assert look("grammar_correction") == look("grammar_explanation") == LOOK
+    in_the_language = f"{LOOK} Answer in {name}."
+    assert look("roleplay_market") == in_the_language
+    assert look("conversation", _agent()) == look("grammar_correction", _agent())
+    assert look("conversation", _agent()) == in_the_language
+    assert look("conversation") == ""
 
 
 def test_no_optional_part_gives_the_mode_prompt():
@@ -62,12 +109,15 @@ def test_all_parts_in_order_joined_by_a_blank_line(language):
         "documents": EXCERPTS,
         "learner_context": LEARNER,
         "summary": "Recap.",
+        "card_lines": True,
         "mention": "vocab",
     }
     prompt = compose_system_prompt(user, agent=_agent(en="You are Coach Lumen."), **given)
     parts = prompt_parts(user, agent=_agent(en="You are Coach Lumen."), **given)
     assert prompt == "\n\n".join(parts[name] for name in PART_ORDER)
-    assert prompt.endswith(f"{summary_section('Recap.')}\n\n{parts['mention']}")
+    assert prompt.endswith(
+        f"{summary_section('Recap.')}\n\n{CARD_LINES}{USE_THE_FENCE}\n\n{parts['mention']}"
+    )
     assert AGENTIC_FOOTER[language] in prompt
 
 

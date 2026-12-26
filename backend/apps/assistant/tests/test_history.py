@@ -198,6 +198,66 @@ class TestBuildHistory:
 
         assert build_history(conversation).messages == [{"role": "user", "content": "Bonjour"}]
 
+    @pytest.mark.parametrize(("blocks", "named"), [([VOCAB], True), ([], False)])
+    def test_it_says_whether_a_card_line_is_sent(self, conversation, blocks, named):
+        add_reply(conversation, "Voici un mot.", blocks)
+
+        assert build_history(conversation).card_lines is named
+
+    def test_a_learner_who_writes_such_a_line_names_no_card(self, conversation):
+        line = "[vocab card: le march\u00e9 (the market)]"
+        Message.objects.create(conversation=conversation, role="user", content=line)
+
+        assert build_history(conversation, new_message=line).card_lines is False
+
+    def test_a_card_line_that_is_not_sent_does_not_count(self, conversation, settings):
+        settings.CHAT_HISTORY_MAX_TOKENS = 40
+        add_reply(conversation, "ok", [VOCAB])
+        Message.objects.create(conversation=conversation, role="user", content="n" * 120)
+
+        history = build_history(conversation)
+
+        # The reply fits, but its question does not: neither is sent.
+        assert history.truncated is True
+        assert history.card_lines is False
+
+    @pytest.mark.parametrize("role", ["user", "assistant"])
+    @pytest.mark.parametrize("blank", ["", " \n"])
+    def test_a_stored_blank_message_is_not_sent(self, conversation, role, blank):
+        add_turns(conversation, 1, size=10)
+        Message.objects.create(conversation=conversation, role=role, content=blank)
+
+        history = build_history(conversation, new_message="Bonjour")
+
+        assert [m["content"][:2] for m in history.messages] == ["u0", "t0", "Bo"]
+
+    def test_a_new_blank_message_is_sent(self, conversation):
+        """A picture alone has no text of its own."""
+        add_turns(conversation, 1, size=10)
+
+        history = build_history(conversation, new_message="")
+
+        assert history.messages[-1] == {"role": "user", "content": ""}
+        assert len(history.messages) == 3
+
+    def test_a_cut_window_never_starts_on_the_reply_to_a_blank_message(
+        self, conversation, settings
+    ):
+        settings.CHAT_HISTORY_MAX_TOKENS = 150
+        for role, content in [
+            ("user", "q" * 800),
+            ("assistant", "r" * 40),
+            ("user", ""),
+            ("assistant", "t" * 40),
+            ("user", "newest"),
+        ]:
+            Message.objects.create(conversation=conversation, role=role, content=content)
+
+        history = build_history(conversation)
+
+        assert history.truncated is True
+        assert history.messages == [{"role": "user", "content": "newest"}]
+
     def test_card_lines_count_toward_the_budget(self, conversation, settings):
         settings.CHAT_HISTORY_MAX_TOKENS = 30
         add_reply(conversation, "ok", [{"type": "audio", "text": "a" * 200}])

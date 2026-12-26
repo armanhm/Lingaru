@@ -183,6 +183,13 @@ class TestPrepare:
         ]
         assert prepared.history.messages[-1]["role"] == "user"
 
+    @pytest.mark.parametrize("blocks", [[CARD], []])
+    def test_card_lines_in_the_history_are_explained(self, user, chat, blocks):
+        Message.objects.create(conversation=chat, role="user", content="Salut")
+        Message.objects.create(conversation=chat, role="assistant", content="Oui ?", blocks=blocks)
+        prompt = prepare(turn(user, conversation=chat)).system_prompt
+        assert ("Never write such a line yourself." in prompt) is bool(blocks)
+
     def test_a_question_outside_a_chat_has_no_history(self, user):
         prepared = prepare(turn(user))
         assert prepared.history.messages == [{"role": "user", "content": "Bonjour"}]

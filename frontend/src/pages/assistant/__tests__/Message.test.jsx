@@ -1,5 +1,6 @@
-import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { act, render, screen } from "@testing-library/react";
+import i18n from "../../../i18n";
 import en from "../../../locales/en.json";
 import { AssistantMessage } from "../Message";
 
@@ -62,5 +63,20 @@ describe("AssistantMessage: a card that breaks", () => {
     expect(screen.getByText("Après le quiz.")).toBeInTheDocument();
     expect(screen.getByText(en.common.cardError)).toBeInTheDocument();
     spy.mockRestore();
+  });
+});
+
+describe("AssistantMessage: a stored picture message", () => {
+  afterEach(() => act(() => i18n.changeLanguage("en")));
+
+  it.each([
+    ["en", "[Image uploaded] What is this?", "[Image uploaded] What is this?"],
+    ["fr", "[Image uploaded] C'est quoi ?", "[Image envoyée] C'est quoi ?"],
+    ["fr", "[Image uploaded for analysis]", "[Image envoyée pour analyse]"],
+    ["fr", "Voici [Image uploaded] deux fois", "Voici [Image uploaded] deux fois"],
+  ])("in %s: %s", async (language, content, shown) => {
+    await act(() => i18n.changeLanguage(language));
+    const { container } = renderLearner(content);
+    expect(container.querySelector("[data-bubble]")).toHaveTextContent(shown);
   });
 });

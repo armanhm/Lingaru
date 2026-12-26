@@ -7,6 +7,7 @@ import { useRetryFocus } from "../hooks/useRetryFocus";
 import { Button } from "../components/ui";
 import { PageState } from "../components/patterns";
 import { LIBRARY_PAGE, LIBRARY_SKY_LINK, LibraryHeader } from "../components/patterns/library";
+import { serverText } from "../lib/serverText";
 
 const CEFR_LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
 const SECTIONS = ["CO", "CE", "EE", "EO"];
@@ -104,7 +105,7 @@ export default function ExamSection({ training = false }) {
       navigate(`/exam-prep/${section}/${res.data.session_id}`);
     } catch (err) {
       if (!mountedRef.current) return;
-      setStartError(err?.response?.data?.detail || t("examPrep.section.startError"));
+      setStartError(serverText(err?.response?.data?.detail) || t("examPrep.section.startError"));
       startingRef.current = false;
       setStarting(false);
     }

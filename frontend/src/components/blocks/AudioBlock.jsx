@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import AudioPlayButton from "../AudioPlayButton";
 
 /**
@@ -6,6 +7,7 @@ import AudioPlayButton from "../AudioPlayButton";
  * surface so the cache + provider plumbing stays the same.
  */
 export default function AudioBlock({ block }) {
+  const { t } = useTranslation();
   const { text } = block;
   // Stored blocks may carry any value; the speech call accepts only these two,
   // and without one speaks the learner's target language.
@@ -17,7 +19,7 @@ export default function AudioBlock({ block }) {
       <AudioPlayButton text={text} lang={lang} size="sm" />
       <div className="flex-1 min-w-0">
         <p className="text-[11px] uppercase tracking-[0.14em] font-semibold text-info-700 dark:text-info-300">
-          Écouter
+          {t("chat.blocks.listen")}
         </p>
         <p className="text-[14px] font-sans text-surface-900 dark:text-surface-50 leading-snug truncate">
           {text}

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import client from "../../api/client";
 import WordScrambleInline from "./inline/WordScrambleInline";
@@ -53,6 +54,7 @@ export default function FeatureWidgetBlock({ block }) {
 
 // ── Shared shell ─────────────────────────────────────────────
 function WidgetCard({ title, ctaTo, ctaLabel, children }) {
+  const { t } = useTranslation();
   return (
     <div className="rounded-2xl border border-surface-200 dark:border-surface-700 bg-white dark:bg-surface-900 overflow-hidden shadow-xs">
       <div className="mode-grad-band h-1" />
@@ -65,7 +67,7 @@ function WidgetCard({ title, ctaTo, ctaLabel, children }) {
             to={ctaTo}
             className="text-[12px] font-bold mode-accent-text hover:underline focus-ring rounded-sm px-1"
           >
-            {ctaLabel || "Ouvrir →"}
+            {ctaLabel || t("chat.blocks.open")}
           </Link>
         )}
       </div>
@@ -76,6 +78,7 @@ function WidgetCard({ title, ctaTo, ctaLabel, children }) {
 
 // ── News ─────────────────────────────────────────────────────
 function NewsWidget({ config, title }) {
+  const { t } = useTranslation();
   // Pulls one fresh news article from /api/news/ (or, without unread news, a
   // magazine article, which says that an AI wrote it). Optional config.topic
   // narrows by topic. The agent sets this when the user says "show me
@@ -111,27 +114,27 @@ function NewsWidget({ config, title }) {
 
   return (
     <WidgetCard
-      title={article?.is_magazine ? "Article de fond" : title || "Actualité du jour"}
+      title={article?.is_magazine ? t("news.magazine") : title || t("chat.blocks.news.title")}
       ctaTo="/news"
-      ctaLabel="Toutes les news →"
+      ctaLabel={t("chat.blocks.news.all")}
     >
       {loading ? (
         <p className="text-[13px] text-surface-500 dark:text-surface-400 italic">
-          Chargement…
+          {t("common.loading")}
         </p>
       ) : !article ? (
         <div className="py-3 flex flex-col items-center text-center gap-2">
           <p className="text-[13px] text-surface-700 dark:text-surface-200 font-medium">
-            Pas d&apos;actualité du jour pour le moment.
+            {t("chat.blocks.news.empty")}
           </p>
           <p className="text-[12px] text-surface-500 dark:text-surface-400 max-w-xs">
-            De nouveaux articles sont publiés régulièrement. Reviens dans la journée.
+            {t("chat.blocks.news.emptyHint")}
           </p>
           <Link
             to="/news"
             className="mt-1 inline-flex items-center gap-1 text-[12px] font-bold mode-accent-text hover:underline focus-ring rounded-sm px-2 py-1"
           >
-            Voir toutes les news →
+            {t("chat.blocks.news.seeAll")}
           </Link>
         </div>
       ) : (
@@ -148,7 +151,7 @@ function NewsWidget({ config, title }) {
             </p>
           )}
           <p className="text-[11px] uppercase tracking-[0.12em] font-semibold text-surface-500 dark:text-surface-400 mt-1.5">
-            {article.is_magazine ? "Écrit par une IA" : article.source_name || article.topic} · {article.read_minutes || 1} min
+            {article.is_magazine ? t("chat.blocks.news.byAi") : article.source_name || article.topic} · {t("news.readMinutes", { count: article.read_minutes || 1 })}
           </p>
         </Link>
       )}
@@ -158,16 +161,17 @@ function NewsWidget({ config, title }) {
 
 // ── MiniGame ─────────────────────────────────────────────────
 function MiniGameWidget({ title }) {
+  const { t } = useTranslation();
   return (
-    <WidgetCard title={title || "Mini-jeu"} ctaTo="/mini-games" ctaLabel="Voir tous les jeux →">
+    <WidgetCard title={title || t("chat.blocks.miniGame.title")} ctaTo="/mini-games" ctaLabel={t("chat.blocks.miniGame.all")}>
       <p className="text-[13px] text-surface-700 dark:text-surface-300 leading-snug">
-        Pause ludique : pendu, anagrammes, association de mots. Choisis ton format.
+        {t("chat.blocks.miniGame.line")}
       </p>
       <Link
         to="/mini-games"
         className="mt-3 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-[13px] font-bold mode-grad-bg text-white shadow-xs hover:shadow-glow-primary active:scale-95 transition-all focus-ring"
       >
-        Choisir un jeu
+        {t("chat.blocks.miniGame.choose")}
       </Link>
     </WidgetCard>
   );

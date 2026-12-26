@@ -4,6 +4,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.assistant.models import Conversation
+from apps.assistant.titles import agent_title
 
 from .models import Agent, AgentRun
 from .serializers import (
@@ -42,7 +43,7 @@ class AgentStartRunView(APIView):
         agent = get_object_or_404(Agent, slug=slug, is_active=True)
         conversation = Conversation.objects.create(
             user=request.user,
-            title=f"{agent.name}, nouvelle session",
+            title=agent_title(request.user, agent.name),
             context=f"agent:{agent.slug}",
         )
         run = AgentRun.objects.create(

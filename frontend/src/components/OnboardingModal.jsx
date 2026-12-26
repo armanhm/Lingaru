@@ -5,6 +5,7 @@ import { useAuth } from "../contexts/AuthContext";
 import client from "../api/client";
 import { cx } from "./ui";
 import { ignoreToastInteraction } from "./ui/overlay";
+import { serverText } from "../lib/serverText";
 
 /**
  * First-time onboarding picker: choose a mode + proficiency level.
@@ -105,7 +106,7 @@ export default function OnboardingModal() {
       await refreshUser();
       // Modal disappears on its own once user.mode is set.
     } catch (err) {
-      setError(err.response?.data?.detail || t("onboarding.saveError"));
+      setError(serverText(err.response?.data?.detail) || t("onboarding.saveError"));
       setSubmitting(false);
     }
   };

@@ -1216,6 +1216,8 @@
     },
     "bubble": {
       "you": "You",
+      "imageAlt": "Uploaded",
+      "noAudio": "Your browser does not support audio.",
       "withDocs": "Using your documents",
       "correctionOne": "{{count}} correction",
       "correctionOther": "{{count}} corrections"
@@ -1269,6 +1271,7 @@
       }
     },
     "composer": {
+      "escapeKey": "Esc",
       "fieldLabel": "Your message",
       "removeImage": "Remove image",
       "agentsAvailable": "Available agents",
@@ -1334,6 +1337,7 @@
     },
     "placeholderBubble": {
       "image": "[Image sent for analysis]",
+      "imageAsked": "[Image uploaded]",
       "voice": "[Voice recording…]"
     }
   },
@@ -1788,6 +1792,7 @@
     "formats": "PDF or TXT, best under 10 MB.",
     "upload": "Upload",
     "needTitle": "Enter a title for the document.",
+    "processingFailed": "The document could not be read.",
     "uploadFailed": "The upload failed. Try again.",
     "uploaded": "Document uploaded.",
     "listLabel": "Your documents",
@@ -1867,6 +1872,15 @@
     "pageSubtitle": "Your private practice space: capture grammar, dialogs, vocab, anything you're studying.",
     "newSession": "New note",
     "searchPlaceholder": "Search your notes...",
+    "sample": {
+      "bold": "bold",
+      "italic": "italic",
+      "strike": "strike",
+      "heading": "Heading {{level}}",
+      "item": "Item",
+      "link": "link",
+      "quote": "Quote"
+    },
     "toolbar": {
       "quote": "Quote",
       "link": "Link",
@@ -2549,7 +2563,156 @@
       "wrong": "You wrote",
       "right": "Correction",
       "notAMistake": "Not a mistake"
+    },
+    "quiz": {
+      "drill": "Drill",
+      "drillDone": "Drill done",
+      "quizDone": "Quiz done",
+      "question": "Question {{number}} / {{total}}",
+      "you": "You:",
+      "correct": "Correct",
+      "rightAnswer": "The right answer:",
+      "accepted": "Accepted answers:",
+      "choose": "choose…",
+      "previous": "Previous",
+      "nextQuestion": "Next question",
+      "seeScore": "See the score",
+      "score": "Score · {{score}}/{{answered}}",
+      "result": {
+        "perfect": "No mistakes!",
+        "great": "Excellent.",
+        "fair": "Keep going, you're getting better.",
+        "low": "Let's come back to it with a clear head."
+      },
+      "kinds": {
+        "mcq": "Multiple choice",
+        "multi": "Several answers",
+        "true_false": "True / false",
+        "matching": "Matching",
+        "short": "Short answer"
+      }
+    },
+    "blocks": {
+      "open": "Open →",
+      "openSection": "Open this part of the app.",
+      "listen": "Listen",
+      "news": {
+        "title": "News of the day",
+        "all": "All the news →",
+        "seeAll": "See all the news →",
+        "empty": "No news of the day for now.",
+        "emptyHint": "New articles come out regularly. Come back later today.",
+        "byAi": "Written by an AI"
+      },
+      "miniGame": {
+        "title": "Mini game",
+        "all": "See all the games →",
+        "line": "A playful break: missing letters, scrambled words, word pairs. Pick your game.",
+        "choose": "Choose a game"
+      }
+    },
+    "rounds": {
+      "again": "Another one",
+      "fullSession": "Open the full session →",
+      "nothing": "Nothing here for now.",
+      "seeTopics": "See the topics →",
+      "right": "Right answer!",
+      "wellDone": "Well done! It's <fr>{{word}}</fr>.",
+      "answerWas": "Not quite. The answer was <fr>{{word}}</fr>.",
+      "conjugation": {
+        "empty": "No verb to conjugate for now.",
+        "emptyHint": "Verbs are added as you do your lessons.",
+        "open": "Go to Conjugation →",
+        "other": "Another question",
+        "prompt": "Conjugate the verb",
+        "rightForm": "The right form: <fr>{{form}}</fr>"
+      },
+      "dictation": {
+        "title": "Quick dictation",
+        "empty": "No dictation for now.",
+        "emptyHint": "Dictations are made as you do your lessons.",
+        "open": "Go to Dictation →",
+        "expected": "Expected:",
+        "score": "Score: <b>{{percent}}%</b>"
+      },
+      "gender": {
+        "empty": "No nouns with a gender to practise yet.",
+        "emptyHint": "Nouns marked <fr>le</fr> or <fr>la</fr> will open this game.",
+        "prompt": "What is the gender of:"
+      },
+      "grammar": {
+        "title": "Grammar",
+        "notFound": "Topic not found.",
+        "needTopic": "Ask a more precise question so that I can find the right topic.",
+        "drill": "Do the exercise →",
+        "open": "Open the grammar →"
+      },
+      "listening": {
+        "empty": "No words to listen to yet.",
+        "emptyHint": "Learn some vocabulary to open the listening exercise.",
+        "placeholder": "Type the word…",
+        "label": "The word you hear",
+        "right": "You heard it perfectly!",
+        "wrong": "Not quite.",
+        "wordWas": "The word was <fr>{{word}}</fr>",
+        "wordWasMeaning": "The word was <fr>{{word}}</fr>: <en>{{english}}</en>"
+      },
+      "pairs": {
+        "empty": "Not enough vocabulary to make pairs.",
+        "prompt": "Match each French word with its translation",
+        "found": "{{found}}/{{total}} pairs"
+      },
+      "letter": {
+        "empty": "No words to complete yet.",
+        "emptyHint": "Learn a few words in the lessons, then come back to play.",
+        "prompt": "Complete the word (<en>{{english}}</en>):",
+        "label": "The missing letter",
+        "wrong": "The right letter was <up>{{letter}}</up> → <fr>{{word}}</fr>"
+      },
+      "speed": {
+        "empty": "Not enough vocabulary to make a question.",
+        "itMeant": "The real translation of <fr>{{french}}</fr> is <en>{{english}}</en>."
+      },
+      "scramble": {
+        "empty": "No word to scramble for now.",
+        "emptyHint": "Finish a lesson or add vocabulary to open this game."
+      }
     }
+  },
+  "serverErrors": {
+    "throttled_one": "Request was throttled. Expected available in {{count}} second.",
+    "throttled_other": "Request was throttled. Expected available in {{count}} seconds.",
+    "badLogin": "No active account found with the given credentials",
+    "pendingApproval": "Your account is awaiting admin approval. Try again once an administrator has activated it.",
+    "usernameTaken": "A user with that username already exists.",
+    "usernameInvalid": "Enter a valid username. This value may contain only letters, numbers, and @/./+/-/_ characters.",
+    "emailTaken": "user with this email already exists.",
+    "emailInvalid": "Enter a valid email address.",
+    "blank": "This field may not be blank.",
+    "tooShort": "Ensure this field has at least {{count}} characters.",
+    "tooLong": "Ensure this field has no more than {{count}} characters.",
+    "wrongPassword": "Wrong password.",
+    "passwordShort": "Password must be at least {{count}} characters.",
+    "lessonNotFound": "Lesson not found.",
+    "lessonNoQuestions": "This lesson has no questions available.",
+    "quizCompleted": "This quiz is already completed.",
+    "questionAnswered": "This question was already answered.",
+    "noSentences": "No sentences available for dictation.",
+    "noVocabulary": "No vocabulary available.",
+    "speechFailed": "Speech recognition failed. Please try again.",
+    "answerTooLong": "An answer has at most {{count}} characters.",
+    "wordTooLong": "word is too long.",
+    "verbTooLong": "verb is too long.",
+    "noExercisesSection": "No exercises available for this section.",
+    "noEnglishConjugation": "Conjugation drills are not yet available for English.",
+    "noExercises": "No exercises available for this section and level.",
+    "fileType": "Unsupported file type: .{{type}}. Supported: .pdf, .txt",
+    "noText": "No text could be extracted from the file.",
+    "noChunks": "Text extraction produced no usable chunks.",
+    "fileNoType": "Unsupported file type: .. Supported: .pdf, .txt",
+    "fileEmpty": "The submitted file is empty.",
+    "tagTooLong": "each tag must be at most {{count}} characters.",
+    "tooManyTags": "at most {{count}} tags allowed."
   },
   "exercise": {
     "leave": "Leave",

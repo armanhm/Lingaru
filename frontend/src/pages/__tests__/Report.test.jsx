@@ -112,6 +112,8 @@ describe("Report", () => {
   it("renders four tiles with bands and statuses", async () => {
     renderReport();
     expect(await screen.findByRole("heading", { level: 1, name: "Ton rapport TCF" })).toBeInTheDocument();
+    // French on purpose, also in an English interface.
+    expect(screen.getByText("Ton rapport TCF")).toHaveAttribute("lang", "fr");
     expect(screen.getByText("target NCLC 7 (B2), exam in 19 weeks")).toBeInTheDocument();
     expect(screen.getByText("Behind on writing.")).toBeInTheDocument();
 

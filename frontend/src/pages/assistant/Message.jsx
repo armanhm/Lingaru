@@ -60,6 +60,12 @@ export function MentionedText({ text }) {
   return parts.length ? <>{parts}</> : <>{text}</>;
 }
 
+/* What the server stores for a picture begins with an English note; it is shown in the interface language. */
+function withoutStoredNote(text, t) {
+  if (text === "[Image uploaded for analysis]") return t("assistant.placeholderBubble.image");
+  return text?.replace(/^\[Image uploaded\]/, () => t("assistant.placeholderBubble.imageAsked"));
+}
+
 const escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /*
@@ -123,7 +129,7 @@ export const AssistantMessage = memo(function AssistantMessage({ msg, onUndoMemo
       )}
       {!isUser && msg.audioUrl && (
         <audio controls className="mt-2 w-full max-w-[280px]" src={msg.audioUrl}>
-          Your browser does not support audio.
+          {t("assistant.bubble.noAudio")}
         </audio>
       )}
       {!isUser && msg.ragUsed && (
@@ -188,11 +194,11 @@ export const AssistantMessage = memo(function AssistantMessage({ msg, onUndoMemo
       footer={footer}
     >
       {msg.picture && (
-        <FileImage file={msg.picture} alt="Uploaded" className="mb-2 max-h-48 max-w-full rounded-xl sm:max-w-[280px]" />
+        <FileImage file={msg.picture} alt={t("assistant.bubble.imageAlt")} className="mb-2 max-h-48 max-w-full rounded-xl sm:max-w-[280px]" />
       )}
       {isUser ? (
         <p className="whitespace-pre-wrap">
-          <CorrectedText text={msg.content} issues={issues} />
+          <CorrectedText text={withoutStoredNote(msg.content, t)} issues={issues} />
         </p>
       ) : (
         <div className={PROSE}>

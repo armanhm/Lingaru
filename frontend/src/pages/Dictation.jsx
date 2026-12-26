@@ -18,6 +18,7 @@ import {
   EXERCISE_PAGE,
 } from "../components/patterns/exercise";
 import { resolveMediaUrl } from "../lib/media";
+import { serverText } from "../lib/serverText";
 
 /*
  * Dictation (/practice/dictation), on the Exercise pattern: the learner asks
@@ -196,7 +197,7 @@ function Listen() {
             kind="error"
             on="panel"
             id={titleId}
-            message={startError || t("practice.dictation.startError")}
+            message={serverText(startError) || t("practice.dictation.startError")}
             onRetry={start}
           />
         </ExerciseCard>
@@ -251,7 +252,7 @@ function Listen() {
           <form onSubmit={handleCheck} className="mx-auto mt-8 max-w-sm">
             {checkError !== null && (
               <p role="alert" className="m-0 mb-3 text-small text-err">
-                {checkError || t(gone ? "practice.dictation.gone" : "practice.dictation.checkError")}
+                {serverText(checkError) || t(gone ? "practice.dictation.gone" : "practice.dictation.checkError")}
               </p>
             )}
             <div className="text-left">

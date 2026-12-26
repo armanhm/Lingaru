@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
 /**
@@ -9,7 +10,7 @@ import { Link } from "react-router-dom";
  *
  * Children render the body of the current state. The shell handles:
  *  - the consistent header (title + score chip if scored)
- *  - the consistent footer ("Encore" + "Ouvrir session complète →")
+ *  - the consistent footer ("Another one" + "Open the full session →")
  *  - the loading + empty-state skeletons
  *
  * Score is optional. Pass score={{correct, total}} only on result-phase.
@@ -18,17 +19,18 @@ export default function InlineRoundWidget({
   title,
   loading = false,
   empty = false,
-  emptyMessage = "Aucune donnée disponible pour l'instant.",
+  emptyMessage,
   emptyHint,                     // optional second-line nudge (e.g. "Try Topics")
   emptyCtaTo,                    // optional deep-link for the empty state CTA
   emptyCtaLabel,
   score = null,                  // { correct, total } when showing a result
   fullSessionTo,                 // deep-link route (e.g. "/mini-games/word-scramble")
-  fullSessionLabel = "Ouvrir session complète →",
-  onAgain,                       // () => void, shows "Encore" button when provided
-  againLabel = "Encore",
+  fullSessionLabel,
+  onAgain,                       // () => void, shows "Another one" button when provided
+  againLabel,
   children,
 }) {
+  const { t } = useTranslation();
   return (
     <div className="card relative overflow-hidden border-2 border-surface-100 dark:border-surface-700/60">
       {/* Mode-tinted accent bar so the card visually belongs to the active persona */}
@@ -53,12 +55,12 @@ export default function InlineRoundWidget({
         {loading ? (
           <div className="flex items-center gap-2 text-[13px] text-surface-500 dark:text-surface-400">
             <span className="w-2 h-2 rounded-full mode-grad-bg animate-pulse" />
-            Chargement…
+            {t("common.loading")}
           </div>
         ) : empty ? (
           <div className="py-3 flex flex-col items-center text-center gap-2">
             <p className="text-[13px] text-surface-700 dark:text-surface-200 font-medium">
-              {emptyMessage}
+              {emptyMessage || t("chat.rounds.nothing")}
             </p>
             {emptyHint && (
               <p className="text-[12px] text-surface-500 dark:text-surface-400 max-w-xs">
@@ -88,7 +90,7 @@ export default function InlineRoundWidget({
               onClick={onAgain}
               className="px-3 py-1.5 rounded-lg text-[12px] font-bold mode-grad-bg text-white shadow-xs hover:shadow-md active:scale-95 transition-all focus-ring"
             >
-              {againLabel}
+              {againLabel || t("chat.rounds.again")}
             </button>
           ) : <span />}
           {fullSessionTo && (
@@ -96,7 +98,7 @@ export default function InlineRoundWidget({
               to={fullSessionTo}
               className="text-[12px] font-bold mode-accent-text hover:underline focus-ring rounded-sm px-1"
             >
-              {fullSessionLabel}
+              {fullSessionLabel || t("chat.rounds.fullSession")}
             </Link>
           )}
         </div>

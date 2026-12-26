@@ -105,6 +105,27 @@ class TestDocumentListView(TestCase):
         )
         self.client.force_authenticate(user=self.user)
 
+    def test_a_failure_is_told_without_the_text_of_the_exception(self):
+        for title, error in (
+            ("ok", None),
+            ("empty", Document.NO_TEXT),
+            ("failed", "429 quota exceeded for project abc"),
+        ):
+            Document.objects.create(
+                user=self.user, title=title, file_type="txt", processing_error=error
+            )
+        response = self.client.get("/api/documents/")
+        self.assertNotIn(b"project abc", response.content)
+        told = {d["title"]: d["processing_error"] for d in response.data["results"]}
+        self.assertEqual(
+            told,
+            {
+                "ok": None,
+                "empty": Document.NO_TEXT,
+                "failed": "The document could not be read.",
+            },
+        )
+
     def test_list_own_documents(self):
         """User sees only their own documents."""
         Document.objects.create(

@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { useAuth } from "../../../contexts/AuthContext";
 import { getRandomVocabulary, normalizeVocabResponse } from "../../../api/content";
 import InlineRoundWidget from "../InlineRoundWidget";
@@ -46,7 +46,7 @@ export default function GenderSnapInline() {
   if (user?.target_language === "en") {
     return (
       <InlineRoundWidget
-        title="Gender Snap"
+        title={t("miniGames.names.genderSnap")}
         empty
         emptyMessage={t("common.comingSoonForEnglish")}
         emptyHint={t("common.askAssistantInstead")}
@@ -56,13 +56,13 @@ export default function GenderSnapInline() {
 
   return (
     <InlineRoundWidget
-      title="Gender Snap"
+      title={t("miniGames.names.genderSnap")}
       loading={loading}
       empty={!word && !loading}
-      emptyMessage="Pas encore de noms genrés à pratiquer."
-      emptyHint="Les noms avec genre marqué (le/la) débloqueront ce jeu."
+      emptyMessage={t("chat.rounds.gender.empty")}
+      emptyHint={<Trans i18nKey="chat.rounds.gender.emptyHint" components={{ fr: <span lang="fr" /> }} />}
       emptyCtaTo="/topics"
-      emptyCtaLabel="Voir les sujets →"
+      emptyCtaLabel={t("chat.rounds.seeTopics")}
       score={picked ? { correct: correct ? 1 : 0, total: 1 } : null}
       onAgain={picked ? nextRound : null}
       fullSessionTo="/mini-games/gender-snap"
@@ -71,13 +71,13 @@ export default function GenderSnapInline() {
         <div className="space-y-4">
           <div className="text-center space-y-1">
             <p className="text-[11px] uppercase tracking-[0.14em] font-semibold text-surface-500 dark:text-surface-400">
-              Quel est le genre de :
+              {t("chat.rounds.gender.prompt")}
             </p>
-            <p className="text-[26px] font-extrabold text-surface-900 dark:text-surface-50 capitalize">
+            <p lang="fr" className="text-[26px] font-extrabold text-surface-900 dark:text-surface-50 capitalize">
               {word.displayText}
             </p>
             {word.english && (
-              <p className="text-[12px] italic text-surface-500 dark:text-surface-400">
+              <p lang="en" className="text-[12px] italic text-surface-500 dark:text-surface-400">
                 {word.english}
               </p>
             )}
@@ -103,6 +103,7 @@ export default function GenderSnapInline() {
               return (
                 <button
                   key={opt.val}
+                  lang="fr"
                   type="button"
                   onClick={() => !picked && setPicked(opt.val)}
                   disabled={!!picked}
@@ -116,9 +117,11 @@ export default function GenderSnapInline() {
 
           {picked && (
             <p className={`text-[12px] text-center font-semibold ${correct ? "text-success-700 dark:text-success-300" : "text-danger-700 dark:text-danger-300"}`}>
-              {correct
-                ? `Bien joué ! C'est ${word.gender === "m" ? "le" : "la"} ${word.displayText}.`
-                : `La réponse était ${word.gender === "m" ? "le" : "la"} ${word.displayText}.`}
+              <Trans
+                i18nKey={correct ? "chat.rounds.wellDone" : "chat.rounds.answerWas"}
+                values={{ word: `${word.gender === "m" ? "le" : "la"} ${word.displayText}` }}
+                components={{ fr: <span lang="fr" /> }}
+              />
             </p>
           )}
         </div>

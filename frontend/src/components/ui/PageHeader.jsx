@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
 /**
@@ -11,11 +12,12 @@ export default function PageHeader({
   title,
   subtitle,
   backTo,
-  backLabel = "Back",
+  backLabel,
   actions,
   icon,
   titleRef,
 }) {
+  const { t } = useTranslation();
   return (
     <div className="mb-7 animate-fade-in">
       {backTo && (
@@ -26,7 +28,7 @@ export default function PageHeader({
           <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
           </svg>
-          {backLabel}
+          {backLabel || t("common.back")}
         </Link>
       )}
 

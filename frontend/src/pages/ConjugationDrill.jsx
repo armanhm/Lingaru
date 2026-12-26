@@ -18,6 +18,7 @@ import {
   EXERCISE_BODY,
   EXERCISE_PAGE,
 } from "../components/patterns/exercise";
+import { serverText } from "../lib/serverText";
 
 /*
  * Conjugation (/practice/conjugation), on the Exercise pattern: pick a verb
@@ -233,7 +234,7 @@ function Drill() {
             kind="error"
             on="panel"
             id={cardId}
-            message={loadError || t("practice.conjugation.loadError")}
+            message={serverText(loadError) || t("practice.conjugation.loadError")}
             onRetry={retryLoad}
           />
         </ExerciseCard>
@@ -342,7 +343,7 @@ function Drill() {
           <form key={currentSubjectIndex} onSubmit={handleSubmit} className="mx-auto mt-8 max-w-sm">
             {checkError !== null && (
               <p role="alert" className="m-0 mb-3 text-small text-err">
-                {checkError || t("practice.conjugation.checkError")}
+                {serverText(checkError) || t("practice.conjugation.checkError")}
               </p>
             )}
             <Input

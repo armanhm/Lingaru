@@ -114,7 +114,7 @@ In `config/settings/local.py`, `CELERY_TASK_ALWAYS_EAGER=True`, so the task runs
 - Retrieval loads every chunk embedding of the user into Python and computes cosine similarity in pure Python on each eligible chat turn. Open question: move to pgvector with an ANN index.
 - Every eligible chat turn makes a query-embedding API call, including trivial messages.
 - `RAG_MIN_SIMILARITY=0.3` is permissive for this embedding model. Up to about 10k chars of context may be added to most turns.
-- Non-UTF-8 text files fail processing. `processing_error` holds raw exception text rather than a user-facing message.
+- Non-UTF-8 text files fail processing. `processing_error` holds the raw exception text for staff; the API sends "The document could not be read." in its place.
 - Deleting a `Document` does not delete the stored file.
 - When the Celery broker is unavailable, upload latency includes the broker connection retries before the synchronous fallback runs.
 - The upload response reflects the pre-processing state even when processing ran synchronously.

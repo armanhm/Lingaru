@@ -29,6 +29,7 @@ import OddOneOutQuestion from "../components/quiz/OddOneOutQuestion";
 import ReorderQuestion from "../components/quiz/ReorderQuestion";
 import ErrorDetectQuestion from "../components/quiz/ErrorDetectQuestion";
 import ListenChooseQuestion from "../components/quiz/ListenChooseQuestion";
+import { serverText } from "../lib/serverText";
 
 /*
  * A lesson's quiz (/practice/quiz/:lessonId), on the Exercise pattern: one
@@ -315,7 +316,7 @@ function QuizRound({ onAgain, again }) {
             kind="error"
             on="panel"
             id={cardId}
-            message={startError || t("practice.quiz.startError")}
+            message={serverText(startError) || t("practice.quiz.startError")}
             onRetry={onAgain}
           />
         </ExerciseCard>
@@ -395,7 +396,7 @@ function QuizRound({ onAgain, again }) {
               kind="error"
               on="panel"
               id={cardId}
-              message={completeError || t("practice.quiz.completeError")}
+              message={serverText(completeError) || t("practice.quiz.completeError")}
               onRetry={complete}
             />
           )}
@@ -408,7 +409,7 @@ function QuizRound({ onAgain, again }) {
   const enhanced = ENHANCED.has(question.type);
   const answerLine = answerError !== null && (
     <p role="alert" className="m-0 mt-6 text-small text-err">
-      {answerError || t("practice.quiz.answerError")}
+      {serverText(answerError) || t("practice.quiz.answerError")}
     </p>
   );
   const sendingLine = sending && (
@@ -477,7 +478,7 @@ function QuizRound({ onAgain, again }) {
             <form key={question.id} onSubmit={submitText} className="mx-auto mt-8 max-w-sm">
               {answerError !== null && (
                 <p role="alert" className="m-0 mb-3 text-small text-err">
-                  {answerError || t("practice.quiz.answerError")}
+                  {serverText(answerError) || t("practice.quiz.answerError")}
                 </p>
               )}
               <div className="text-left">

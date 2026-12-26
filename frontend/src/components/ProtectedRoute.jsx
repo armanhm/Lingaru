@@ -11,7 +11,7 @@ export default function ProtectedRoute({ children }) {
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <p className="text-surface-500">Loading...</p>
+        <p className="text-surface-500">{t("common.loading")}</p>
       </div>
     );
   }

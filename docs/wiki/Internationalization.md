@@ -66,36 +66,32 @@ Keys are nested by feature namespace. Newer copy uses i18next plural suffix keys
 
 ### Locale files
 
-Both files have **559 leaf keys** with exact key parity. `_meta` holds `{name, code}`.
+Both files have the same keys (a test checks it: `scripts/checks/locales.test.mjs`), about 2,600 of them, nested by feature. `_meta` holds `{name, code}`.
 
-| Namespace | Keys | Namespace | Keys |
-|---|---|---|---|
-| `today` | 142 | `ourNotes` | 37 |
-| `settings` | 91 | `news` | 32 |
-| `assistant` | 85 | `dictionary` | 28 |
-| `myNotes` | 61 | `nav` | 21 |
-| `common` | 18 | `onboarding` | 18 |
-| `auth` | 17 | `modes` | 15 |
-| `practice` | 8 | `levels` | 7 |
-| `agents`, `discover` | 4 each | `languages`, `layout`, `progress`, `_meta` | 2 each |
+### Coverage
 
-### Coverage today
+Every page and shared component reads its texts through `t()`: headings, buttons, labels, `aria-label`, `title`, `placeholder`, `alt`, toasts, errors and empty states. The cards in a chat reply are included (`chat.quiz`, `chat.blocks`, `chat.rounds`).
 
-| Status | Files |
+Not translated, on purpose:
+
+| What | Why |
 |---|---|
-| Fully or mostly translated | `Assistant` (chrome only, see below), `Today`, `Settings` (memory, mode and language sections only), `MyNotes`, `MyNotesEdit`, `MyNotesPublic`, `OurNotes`, `OurNotesDetail`, `OurNotesReview`, `Dictionary`, `NewsArticle`, `OnboardingModal`, `Layout` nav, `components/notes/*`, `LearningLanguageFlag`, `ComingSoonBadge` |
-| Page titles only | `Pronunciation`, `Dictation`, `ConjugationDrill` |
-| **No `t()` at all (30 pages)** | `Login`, `Register`, `NotFound`, `Topics`, `TopicDetail`, `LessonDetail`, `Quiz`, `RandomQuiz`, `SRSReview`, `MistakeJournal`, `Progress`, `Discover`, `News`, `Documents`, `Agents`, `AgentRun`, `MiniGames` + all 6 games, `ExamPrepHub`, `ExamSection`, `ExamExercise`, `GrammarHub`, `GrammarLibrary`, `GrammarTopic`, `GrammarDrill` |
-| **No `t()` in components** | `components/blocks/**` (chat blocks and inline widgets), `components/quiz/**`, `QuizBlock`, `VideoSection`, `DiscoverCard`, `AudioPlayButton`, `Toast`, `PageHeader`, `EmptyState`, `TriumphHero`, `ProtectedRoute` |
+| Learning content, and what an agent or a character says | It is in the target language |
+| Names: Lingaru, TCF, TEF, NCLC, agent names | Names |
+| French the design wants for everyone: the words inside the badge marks, "Le Journal de Lingaru", "Ton rapport TCF", the exam's section names and "Mode examen" | See [the design system](../specs/design-system.md); the element carries `lang="fr"` |
+| Staff and admin pages, the kit gallery | Not for learners |
 
-Hard-coded strings are a mix of languages:
+### Messages of the server
 
-| Language | Where |
-|---|---|
-| English | Settings profile, learning, games and security tabs; game pages; `Quiz`; `Login` |
-| French | `AgentRun` errors, `InlineRoundWidget` defaults ("Encore", "Ouvrir session complète"), `News` relative times, `AudioPlayButton` title "Écouter", `ExamExercise` section names |
+The backend answers with English sentences and has no translations. A page that shows such a sentence passes it through `serverText()` (`frontend/src/lib/serverText.js`):
 
-Some namespaces exist but are not wired. `auth.*`, `news.*`, `discover.*`, `progress.*`, `practice.*` and many `settings.*` keys (for example `settings.security.telegramNotLinked`) are already translated in both files, but the matching pages still render hard-coded text.
+- In an English interface the server's words are shown as they came.
+- In another language the sentence is looked up among the English texts of `serverErrors` and shown in the interface language, with its numbers and names.
+- A sentence that is not in the list gives `""`, and the page shows its own translated line: `serverText(data?.detail) || t("auth.invalidCredentials")`.
+
+A new sentence that a learner should read needs a key in `serverErrors` in both files, with the server's exact words as the English text.
+
+The title of a new agent, voice or image conversation is written by the backend in the learner's `ui_language` (`backend/apps/assistant/titles.py`; English when it is null). Stored titles stay as they are.
 
 ### Target-language-specific content in the client
 
@@ -160,11 +156,11 @@ e,r=f(json.load(open('locales/en.json'))),f(json.load(open('locales/fr.json')))
 print('missing in fr:',e-r,'missing in en:',r-e)"
 ```
 
+### The guard against hard-coded texts
+
+`scripts/checks/hardcoded-text.test.mjs` (in `npm run test:unit`) reads the syntax tree of every file in `src/` and fails on a text in an element, in a label attribute or its default, or in a sentence given to a toast or an error. A text that is French on purpose passes when it, or an element around it, has `lang="fr"`. The few texts that are the same in every language stand in the test with their reason. It does not see words in a plain table (`{ label: "Mot" }`) or in a variable.
+
 ## Known gaps
 
-- 30 of 44 pages, and all chat block and quiz components, have no i18n.
-- Existing locale keys (`auth.*`, `news.*`, `discover.*`, `progress.*`, much of `settings.*`) are not used by the pages they were written for.
-- Hard-coded strings mix English and French regardless of the UI language.
 - Plural suffix keys (`_one`/`_other`) are used only in newer copy (Today, Progress and others); older `{{count}}` strings without them do not pluralise correctly in all cases.
-- Relative-time formatting is implemented separately in six places, some hard-coded in English or French. It should use `Intl.RelativeTimeFormat(i18n.language)`.
-- No lint rule (for example `i18next/no-literal-string`) prevents new hard-coded strings.
+- A server message that is not in `serverErrors` is replaced by the page's general line in a French interface, so the exact reason is lost.

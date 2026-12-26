@@ -48,6 +48,15 @@ class DocumentSerializer(serializers.ModelSerializer):
             "chunk_count",
         )
 
+    def to_representation(self, instance):
+        """An error of the code or of a provider stays on the row for staff: its
+        text is not written for the learner."""
+        data = super().to_representation(instance)
+        error = data["processing_error"]
+        if error and error not in (Document.NO_TEXT, Document.NO_CHUNKS):
+            data["processing_error"] = "The document could not be read."
+        return data
+
 
 class DocumentChunkSerializer(serializers.ModelSerializer):
     class Meta:

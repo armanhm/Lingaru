@@ -518,9 +518,9 @@
     "false": "Faux",
     "check": "Vérifier",
     "correct": "Correct",
-    "yourAnswer": "Votre réponse : ",
+    "yourAnswer": "Ta réponse : ",
     "rightAnswer": "Bonne réponse : ",
-    "answerError": "Impossible d'enregistrer cette réponse. Réessayez.",
+    "answerError": "Impossible d'enregistrer cette réponse. Réessaie.",
     "weatherLine": "{{city}} : {{condition}}, de {{low}} à {{high}} °C",
     "weatherLineOne": "{{city}} : {{condition}}, {{temp}} °C",
     "conditions": {
@@ -534,8 +534,8 @@
     },
     "minutes_one": "{{count}} minute",
     "minutes_other": "{{count}} minutes",
-    "comeBack_one": "{{count}} de vos erreurs revient",
-    "comeBack_other": "{{count}} de vos erreurs reviennent",
+    "comeBack_one": "{{count}} de tes erreurs revient",
+    "comeBack_other": "{{count}} de tes erreurs reviennent",
     "answeredOf_one": "{{answered}} sur {{total}} répondue",
     "answeredOf_other": "{{answered}} sur {{total}} répondues",
     "scoreLine_one": "{{answered}} sur {{total}} répondues, {{count}} juste",
@@ -631,7 +631,7 @@
       "date": "le {{date}}"
     },
     "nothingNow": "Rien à revoir pour le moment.",
-    "startError": "Impossible de commencer la révision. Réessayez.",
+    "startError": "Impossible de commencer la révision. Réessaie.",
     "again": "Réviser encore",
     "stillDue_one": "encore {{count}} à revoir",
     "stillDue_other": "encore {{count}} à revoir",
@@ -1216,6 +1216,8 @@
     },
     "bubble": {
       "you": "Toi",
+      "imageAlt": "Image envoyée",
+      "noAudio": "Ton navigateur ne peut pas lire l'audio.",
       "withDocs": "Avec tes documents",
       "correctionOne": "{{count}} correction",
       "correctionOther": "{{count}} corrections"
@@ -1269,6 +1271,7 @@
       }
     },
     "composer": {
+      "escapeKey": "Échap",
       "fieldLabel": "Ton message",
       "removeImage": "Retirer l'image",
       "agentsAvailable": "Agents disponibles",
@@ -1334,6 +1337,7 @@
     },
     "placeholderBubble": {
       "image": "[Image envoyée pour analyse]",
+      "imageAsked": "[Image envoyée]",
       "voice": "[Enregistrement vocal…]"
     }
   },
@@ -1571,7 +1575,7 @@
     "error": "Impossible de charger les sujets de grammaire.",
     "dueCaption": "À réviser",
     "recommended": {
-      "new": "Recommandé pour vous",
+      "new": "Recommandé pour toi",
       "continue": "Continuer avec",
       "refresh": "À revoir aujourd'hui"
     },
@@ -1584,7 +1588,7 @@
     "categoryMastered_other": "{{name}}, {{count}} sur {{total}} maîtrisés",
     "topicsLabel": "Sujets de grammaire",
     "browseCategory": "Parcours {{name}} dans la bibliothèque",
-    "noCategories": "Pas encore de contenu de grammaire. Revenez bientôt.",
+    "noCategories": "Pas encore de contenu de grammaire. Reviens bientôt.",
     "browseAll": "Voir tous les sujets",
     "back": "Booster de grammaire",
     "library": {
@@ -1788,6 +1792,7 @@
     "formats": "PDF ou TXT, de préférence moins de 10 Mo.",
     "upload": "Envoyer",
     "needTitle": "Donne un titre au document.",
+    "processingFailed": "Le document n'a pas pu être lu.",
     "uploadFailed": "L'envoi a échoué. Réessaie.",
     "uploaded": "Document ajouté.",
     "listLabel": "Tes documents",
@@ -1867,6 +1872,15 @@
     "pageSubtitle": "Ton espace de pratique privé : grammaire, dialogues, vocabulaire, tout ce que tu étudies.",
     "newSession": "Nouvelle note",
     "searchPlaceholder": "Chercher dans tes notes…",
+    "sample": {
+      "bold": "gras",
+      "italic": "italique",
+      "strike": "barré",
+      "heading": "Titre {{level}}",
+      "item": "Élément",
+      "link": "lien",
+      "quote": "Citation"
+    },
     "toolbar": {
       "quote": "Citation",
       "link": "Lien",
@@ -2549,7 +2563,156 @@
       "wrong": "Tu as écrit",
       "right": "Correction",
       "notAMistake": "Pas une faute"
+    },
+    "quiz": {
+      "drill": "Exercice",
+      "drillDone": "Exercice terminé",
+      "quizDone": "Quiz terminé",
+      "question": "Question {{number}} / {{total}}",
+      "you": "Toi :",
+      "correct": "Correct",
+      "rightAnswer": "La bonne réponse :",
+      "accepted": "Réponses acceptées :",
+      "choose": "choisir…",
+      "previous": "Précédent",
+      "nextQuestion": "Question suivante",
+      "seeScore": "Voir le score",
+      "score": "Score · {{score}}/{{answered}}",
+      "result": {
+        "perfect": "Sans-faute !",
+        "great": "Excellent.",
+        "fair": "Continue, tu progresses.",
+        "low": "Reprenons à tête reposée."
+      },
+      "kinds": {
+        "mcq": "Choix multiple",
+        "multi": "Plusieurs réponses",
+        "true_false": "Vrai / faux",
+        "matching": "Associer",
+        "short": "Réponse courte"
+      }
+    },
+    "blocks": {
+      "open": "Ouvrir →",
+      "openSection": "Ouvrir cette section dans l'app.",
+      "listen": "Écouter",
+      "news": {
+        "title": "Actualité du jour",
+        "all": "Toutes les actualités →",
+        "seeAll": "Voir toutes les actualités →",
+        "empty": "Pas d'actualité du jour pour le moment.",
+        "emptyHint": "De nouveaux articles sont publiés régulièrement. Reviens dans la journée.",
+        "byAi": "Écrit par une IA"
+      },
+      "miniGame": {
+        "title": "Mini-jeu",
+        "all": "Voir tous les jeux →",
+        "line": "Pause ludique : lettres manquantes, mots mélangés, paires de mots. Choisis ton jeu.",
+        "choose": "Choisir un jeu"
+      }
+    },
+    "rounds": {
+      "again": "Encore",
+      "fullSession": "Ouvrir la session complète →",
+      "nothing": "Rien ici pour l'instant.",
+      "seeTopics": "Voir les sujets →",
+      "right": "Bonne réponse !",
+      "wellDone": "Bravo ! C'est bien <fr>{{word}}</fr>.",
+      "answerWas": "Pas tout à fait. La réponse était <fr>{{word}}</fr>.",
+      "conjugation": {
+        "empty": "Pas de verbe à conjuguer pour le moment.",
+        "emptyHint": "Les verbes seront ajoutés au fur et à mesure de tes leçons.",
+        "open": "Aller à la conjugaison →",
+        "other": "Autre question",
+        "prompt": "Conjugue le verbe",
+        "rightForm": "Forme correcte : <fr>{{form}}</fr>"
+      },
+      "dictation": {
+        "title": "Dictée express",
+        "empty": "Pas de dictée pour le moment.",
+        "emptyHint": "Les dictées sont générées au fur et à mesure de tes leçons.",
+        "open": "Aller à la dictée →",
+        "expected": "Attendu :",
+        "score": "Score : <b>{{percent}} %</b>"
+      },
+      "gender": {
+        "empty": "Pas encore de noms pour ce jeu.",
+        "emptyHint": "Les noms appris avec <fr>le</fr> ou <fr>la</fr> débloqueront ce jeu.",
+        "prompt": "Quel est le genre de :"
+      },
+      "grammar": {
+        "title": "Grammaire",
+        "notFound": "Sujet introuvable.",
+        "needTopic": "Pose une question plus précise pour que je trouve le bon sujet.",
+        "drill": "Faire l'exercice →",
+        "open": "Ouvrir la grammaire →"
+      },
+      "listening": {
+        "empty": "Pas encore de mots à écouter.",
+        "emptyHint": "Apprends du vocabulaire pour débloquer l'exercice d'écoute.",
+        "placeholder": "Tape le mot…",
+        "label": "Le mot que tu entends",
+        "right": "Parfaitement entendu !",
+        "wrong": "Pas tout à fait.",
+        "wordWas": "Le mot était <fr>{{word}}</fr>",
+        "wordWasMeaning": "Le mot était <fr>{{word}}</fr> : <en>{{english}}</en>"
+      },
+      "pairs": {
+        "empty": "Pas assez de vocabulaire pour faire des paires.",
+        "prompt": "Associe chaque mot français à sa traduction",
+        "found": "{{found}}/{{total}} paires"
+      },
+      "letter": {
+        "empty": "Pas encore de mots à compléter.",
+        "emptyHint": "Apprends quelques mots dans les leçons et reviens jouer.",
+        "prompt": "Complète le mot (<en>{{english}}</en>) :",
+        "label": "La lettre qui manque",
+        "wrong": "La bonne lettre était <up>{{letter}}</up> → <fr>{{word}}</fr>"
+      },
+      "speed": {
+        "empty": "Pas assez de vocabulaire pour générer une question.",
+        "itMeant": "<fr>{{french}}</fr> se traduit par <en>{{english}}</en>."
+      },
+      "scramble": {
+        "empty": "Pas de mot à mélanger pour le moment.",
+        "emptyHint": "Complète une leçon ou ajoute du vocabulaire pour débloquer ce jeu."
+      }
     }
+  },
+  "serverErrors": {
+    "throttled_one": "Trop de demandes. Réessaie dans {{count}} seconde.",
+    "throttled_other": "Trop de demandes. Réessaie dans {{count}} secondes.",
+    "badLogin": "Nom d'utilisateur ou mot de passe incorrect.",
+    "pendingApproval": "Ton compte attend l'accord d'un administrateur. Réessaie quand ton compte sera activé.",
+    "usernameTaken": "Ce nom d'utilisateur est déjà pris.",
+    "usernameInvalid": "Ce nom d'utilisateur n'est pas valide. Utilise seulement des lettres, des chiffres et les signes @ . + - _",
+    "emailTaken": "Un compte existe déjà avec cette adresse e-mail.",
+    "emailInvalid": "Cette adresse e-mail n'est pas valide.",
+    "blank": "Ce champ ne peut pas être vide.",
+    "tooShort": "Il faut au moins {{count}} caractères.",
+    "tooLong": "Il faut au plus {{count}} caractères.",
+    "wrongPassword": "Mot de passe incorrect.",
+    "passwordShort": "Le mot de passe doit avoir au moins {{count}} caractères.",
+    "lessonNotFound": "Leçon introuvable.",
+    "lessonNoQuestions": "Cette leçon n'a pas de questions.",
+    "quizCompleted": "Ce quiz est déjà terminé.",
+    "questionAnswered": "Tu as déjà répondu à cette question.",
+    "noSentences": "Pas encore de phrase pour la dictée.",
+    "noVocabulary": "Pas encore de vocabulaire.",
+    "speechFailed": "La reconnaissance vocale a échoué. Réessaie.",
+    "answerTooLong": "Une réponse ne peut pas dépasser {{count}} caractères.",
+    "wordTooLong": "Ce mot est trop long.",
+    "verbTooLong": "Ce verbe est trop long.",
+    "noExercisesSection": "Pas d'exercice pour cette épreuve.",
+    "noEnglishConjugation": "La conjugaison n'est pas encore disponible pour l'anglais.",
+    "noExercises": "Pas d'exercice pour cette épreuve à ce niveau.",
+    "fileType": "Ce type de fichier n'est pas accepté : .{{type}}. Types acceptés : .pdf, .txt",
+    "noText": "Aucun texte n'a pu être extrait du fichier.",
+    "noChunks": "Le texte du fichier n'a pas pu être découpé pour la recherche.",
+    "fileNoType": "Ce type de fichier n'est pas accepté. Types acceptés : .pdf, .txt",
+    "fileEmpty": "Ce fichier est vide.",
+    "tagTooLong": "Un tag ne peut pas dépasser {{count}} caractères.",
+    "tooManyTags": "{{count}} tags au plus."
   },
   "exercise": {
     "leave": "Quitter",

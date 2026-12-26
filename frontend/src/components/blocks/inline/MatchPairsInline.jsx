@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { useTranslation } from "react-i18next";
 import { getRandomVocabulary } from "../../../api/content";
 import InlineRoundWidget from "../InlineRoundWidget";
 import { buildPairCards } from "../../../lib/games";
@@ -13,6 +14,7 @@ import { buildPairCards } from "../../../lib/games";
 const PAIR_COUNT = 4;
 
 export default function MatchPairsInline() {
+  const { t } = useTranslation();
   const [cards, setCards] = useState([]);          // [{id, pairId, lang, text, matched}]
   const [selected, setSelected] = useState([]);    // ids of currently picked unmatched cards
   const [wrongFlash, setWrongFlash] = useState([]);
@@ -63,10 +65,10 @@ export default function MatchPairsInline() {
 
   return (
     <InlineRoundWidget
-      title="Match Pairs"
+      title={t("miniGames.names.matchPairs")}
       loading={loading}
       empty={cards.length === 0 && !loading}
-      emptyMessage="Pas assez de vocabulaire pour faire des paires."
+      emptyMessage={t("chat.rounds.pairs.empty")}
       score={done ? { correct: PAIR_COUNT, total: PAIR_COUNT } : null}
       onAgain={done ? nextRound : null}
       fullSessionTo="/mini-games/match-pairs"
@@ -74,7 +76,7 @@ export default function MatchPairsInline() {
       {cards.length > 0 && (
         <div className="space-y-3">
           <p className="text-[11px] uppercase tracking-[0.14em] font-semibold text-surface-500 dark:text-surface-400 text-center">
-            Associe chaque mot français à sa traduction
+            {t("chat.rounds.pairs.prompt")}
           </p>
           <div className="grid grid-cols-4 gap-1.5">
             {cards.map((c) => {
@@ -87,6 +89,7 @@ export default function MatchPairsInline() {
               return (
                 <button
                   key={c.id}
+                  lang={c.lang}
                   type="button"
                   onClick={() => onCardClick(c)}
                   disabled={c.matched || done}
@@ -98,11 +101,11 @@ export default function MatchPairsInline() {
             })}
           </div>
           <p className="text-[11px] text-center text-surface-500 dark:text-surface-400">
-            {pairsFound}/{cards.length / 2} paires
+            {t("chat.rounds.pairs.found", { found: pairsFound, total: cards.length / 2 })}
           </p>
           {done && (
             <p className="text-[12px] text-center font-semibold text-success-700 dark:text-success-300">
-              Toutes les paires trouvées !
+              {t("practice.quiz.allMatched")}
             </p>
           )}
         </div>

@@ -1,4 +1,6 @@
 import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { resultKey } from "../lib/quizResult";
 import { CheckIcon, CloseIcon } from "./icons";
 
 /* ──────────────────────────────────────────────────────────────
@@ -28,14 +30,15 @@ import { CheckIcon, CloseIcon } from "./icons";
  * Features:
  *  - Click an option → button locks, instant correct/wrong feedback
  *  - Explanation revealed after the answer
- *  - "Question suivante" advances; final question shows a score summary
- *  - "Recommencer" resets the quiz
+ *  - "Next question" advances; final question shows a score summary
+ *  - "Again" resets the quiz
  *  - Keyboard: 1-4 selects an option, ←/→ navigate (when answered)
  * ────────────────────────────────────────────────────────────── */
 
 const LETTERS = ["A", "B", "C", "D", "E", "F"];
 
 export default function QuizBlock({ data }) {
+  const { t } = useTranslation();
   const [idx, setIdx] = useState(0);
   // selections: array of { selected: number|null }
   const [selections, setSelections] = useState(() => data.questions.map(() => null));
@@ -92,7 +95,7 @@ export default function QuizBlock({ data }) {
       <div className="not-prose my-3 rounded-2xl border border-surface-200 dark:border-surface-700 bg-surface-50/60 dark:bg-surface-900/60 overflow-hidden">
         <div className={`px-5 py-4 bg-linear-to-br ${toneClasses} text-white`}>
           <div className="flex items-baseline justify-between gap-3">
-            <p className="text-[11px] uppercase tracking-[0.14em] font-semibold opacity-90">Drill terminé</p>
+            <p className="text-[11px] uppercase tracking-[0.14em] font-semibold opacity-90">{t("chat.quiz.drillDone")}</p>
             <p className="text-[11px] font-mono uppercase tracking-[0.14em] opacity-80 num">{score}/{data.questions.length}</p>
           </div>
           <div className="mt-1 flex items-baseline gap-2">
@@ -120,7 +123,7 @@ export default function QuizBlock({ data }) {
                   <p className="text-[11px] text-surface-500 dark:text-surface-400 mt-0.5">
                     {selections[i] !== null && (
                       <>
-                        Vous : <span className={ok ? "text-success-700 dark:text-success-300 font-semibold" : "text-danger-700 dark:text-danger-300 font-semibold line-through"}>{LETTERS[selections[i]]}. {qq.options[selections[i]]}</span>
+                        {t("chat.quiz.you")} <span className={ok ? "text-success-700 dark:text-success-300 font-semibold" : "text-danger-700 dark:text-danger-300 font-semibold line-through"}>{LETTERS[selections[i]]}. {qq.options[selections[i]]}</span>
                         {!ok && (
                           <> · <span className="text-success-700 dark:text-success-300 font-semibold">{LETTERS[qq.correct]}. {qq.options[qq.correct]}</span></>
                         )}
@@ -135,14 +138,14 @@ export default function QuizBlock({ data }) {
 
         <div className="px-5 py-3 border-t border-surface-100 dark:border-surface-800 flex items-center justify-between">
           <p className="text-[11px] text-surface-500 dark:text-surface-400 font-medium">
-            {pct === 100 ? "Sans-faute !" : pct >= 80 ? "Excellent." : pct >= 50 ? "Continue, tu progresses." : "Reprenons à tête reposée."}
+            {t(`chat.quiz.result.${resultKey(pct)}`)}
           </p>
           <button
             onClick={restart}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-semibold bg-white dark:bg-surface-800 border border-surface-200 dark:border-surface-700 text-surface-700 dark:text-surface-200 hover:border-primary-300 dark:hover:border-primary-700 transition-colors focus-ring"
           >
             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h5M20 20v-5h-5M5 9a7 7 0 0112-3l3 3M19 15a7 7 0 01-12 3l-3-3" /></svg>
-            Recommencer
+            {t("exercise.end.again")}
           </button>
         </div>
       </div>
@@ -158,10 +161,10 @@ export default function QuizBlock({ data }) {
       <div className="px-5 py-3 border-b border-surface-100 dark:border-surface-800 bg-white/60 dark:bg-surface-800/60">
         <div className="flex items-baseline justify-between gap-3">
           <p className="text-[11px] uppercase tracking-[0.14em] font-semibold text-primary-600 dark:text-primary-400">
-            {data.title || "Drill"}
+            {data.title || t("chat.quiz.drill")}
           </p>
           <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-surface-500 dark:text-surface-400 num">
-            Question {idx + 1} / {total}
+            {t("chat.quiz.question", { number: idx + 1, total })}
           </p>
         </div>
         {data.section && (
@@ -249,11 +252,11 @@ export default function QuizBlock({ data }) {
             <p className={`text-[12px] uppercase tracking-[0.14em] font-bold ${
               correct ? "text-success-700 dark:text-success-300" : "text-danger-700 dark:text-danger-300"
             }`}>
-              {correct ? "Correct" : "Pas tout à fait"}
+              {correct ? t("chat.quiz.correct") : t("exercise.feedback.wrong")}
             </p>
             {!correct && (
               <p className="text-[13px] text-surface-700 dark:text-surface-200 mt-1">
-                La bonne réponse : <span className="font-semibold">{LETTERS[q.correct]}. {q.options[q.correct]}</span>
+                {t("chat.quiz.rightAnswer")} <span className="font-semibold">{LETTERS[q.correct]}. {q.options[q.correct]}</span>
               </p>
             )}
             {q.explanation && (
@@ -273,11 +276,11 @@ export default function QuizBlock({ data }) {
           className="inline-flex items-center gap-1 text-[12px] font-semibold text-surface-500 dark:text-surface-400 hover:text-primary-600 dark:hover:text-primary-400 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
         >
           <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" /></svg>
-          Précédent
+          {t("chat.quiz.previous")}
         </button>
 
         <p className="text-[11px] text-surface-500 dark:text-surface-400 font-mono num">
-          Score · {score}/{answeredCount || 0}
+          {t("chat.quiz.score", { score, answered: answeredCount })}
         </p>
 
         <button
@@ -289,7 +292,7 @@ export default function QuizBlock({ data }) {
               : "bg-surface-100 dark:bg-surface-800 text-surface-500 dark:text-surface-400 cursor-not-allowed"
           }`}
         >
-          {idx + 1 >= total ? "Voir le score" : "Question suivante"}
+          {idx + 1 >= total ? t("chat.quiz.seeScore") : t("chat.quiz.nextQuestion")}
           <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" /></svg>
         </button>
       </div>

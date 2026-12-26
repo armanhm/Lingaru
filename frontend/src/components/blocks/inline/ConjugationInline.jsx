@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { useAuth } from "../../../contexts/AuthContext";
 import { getConjugationVerbs, checkConjugation } from "../../../api/progress";
 import { beforeTense, formsToAsk, writtenForm } from "../../../lib/conjugation";
@@ -31,7 +31,7 @@ export default function ConjugationInline() {
   const [feedback, setFeedback] = useState(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState(null);
+  const [failed, setFailed] = useState(false);
   const [checkFailed, setCheckFailed] = useState(false);
 
   // A fresh round out of the given forms.
@@ -60,7 +60,7 @@ export default function ConjugationInline() {
         setTenseLabels(res.data.tense_labels ?? {});
         pickRound(loaded);
       })
-      .catch(() => alive && setError("Impossible de charger la liste des verbes."))
+      .catch(() => alive && setFailed(true))
       .finally(() => alive && setLoading(false));
     return () => { alive = false; };
   }, [pickRound]);
@@ -73,7 +73,7 @@ export default function ConjugationInline() {
   if (user?.target_language === "en") {
     return (
       <InlineRoundWidget
-        title="Conjugation"
+        title={t("practice.conjugation.title")}
         empty
         emptyMessage={t("common.comingSoonForEnglish")}
         emptyHint={t("common.askAssistantInstead")}
@@ -98,30 +98,30 @@ export default function ConjugationInline() {
 
   return (
     <InlineRoundWidget
-      title="Conjugaison"
+      title={t("practice.conjugation.title")}
       loading={loading}
       empty={!verb && !loading}
-      emptyMessage={error || "Pas de verbe à conjuguer pour le moment."}
-      emptyHint={error ? undefined : "Les verbes seront ajoutés au fur et à mesure de tes leçons."}
-      emptyCtaTo={error ? undefined : "/practice/conjugation"}
-      emptyCtaLabel={error ? undefined : "Aller à Conjugaison →"}
+      emptyMessage={t(failed ? "practice.conjugation.loadError" : "chat.rounds.conjugation.empty")}
+      emptyHint={failed ? undefined : t("chat.rounds.conjugation.emptyHint")}
+      emptyCtaTo={failed ? undefined : "/practice/conjugation"}
+      emptyCtaLabel={failed ? undefined : t("chat.rounds.conjugation.open")}
       score={feedback ? { correct: feedback.is_correct ? 1 : 0, total: 1 } : null}
       onAgain={feedback || checkFailed ? newRound : null}
-      againLabel={checkFailed ? "Autre question" : undefined}
+      againLabel={checkFailed ? t("chat.rounds.conjugation.other") : undefined}
       fullSessionTo="/practice/conjugation"
     >
       {verb && tense && subject && (
         <div className="space-y-3">
           <p className="text-[11px] uppercase tracking-[0.14em] font-semibold text-surface-500 dark:text-surface-400 text-center">
-            Conjugue le verbe
+            {t("chat.rounds.conjugation.prompt")}
           </p>
-          <p className="text-center text-[15px] text-surface-900 dark:text-surface-50">
+          <p lang="fr" className="text-center text-[15px] text-surface-900 dark:text-surface-50">
             <span className="font-bold">{verbName}</span>
             <span className="text-surface-500 dark:text-surface-400"> {beforeTense(tenseName)}</span>
             <span className="font-bold">{tenseName}</span>
           </p>
           <div className="flex items-center justify-center gap-2 flex-wrap">
-            <span className="px-3 py-1.5 rounded-lg bg-surface-100 dark:bg-surface-800 text-[16px] font-bold text-surface-900 dark:text-surface-50">
+            <span lang="fr" className="px-3 py-1.5 rounded-lg bg-surface-100 dark:bg-surface-800 text-[16px] font-bold text-surface-900 dark:text-surface-50">
               {subject}
             </span>
             <input
@@ -154,13 +154,19 @@ export default function ConjugationInline() {
                 disabled={!answer.trim() || submitting}
                 className="px-4 py-1.5 rounded-lg text-[12px] font-bold mode-grad-bg text-white shadow-xs active:scale-95 transition-all disabled:opacity-40 focus-ring"
               >
-                {submitting ? "Vérification…" : "Valider"}
+                {submitting ? t("practice.quiz.checking") : t("practice.conjugation.check")}
               </button>
             </div>
           ) : (
             <div className="space-y-1 text-center">
               <p className={`text-[12px] font-semibold ${feedback.is_correct ? "text-success-700 dark:text-success-300" : "text-danger-700 dark:text-danger-300"}`}>
-                {feedback.is_correct ? "Bonne réponse !" : `Forme correcte : ${writtenForm(subject, feedback.correct_answer)}`}
+                {feedback.is_correct ? t("chat.rounds.right") : (
+                  <Trans
+                    i18nKey="chat.rounds.conjugation.rightForm"
+                    values={{ form: writtenForm(subject, feedback.correct_answer) }}
+                    components={{ fr: <span lang="fr" /> }}
+                  />
+                )}
               </p>
               {feedback.explanation && (
                 <p className="text-[11px] text-surface-500 dark:text-surface-400">

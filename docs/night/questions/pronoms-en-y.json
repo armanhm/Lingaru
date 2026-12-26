@@ -1,0 +1,124 @@
+[
+  {
+    "type": "fill_blank",
+    "prompt": "Combien d'œufs faut-il pour ce gâteau ? Il _____ faut quatre.",
+    "correct_answer": "en",
+    "explanation": "« En » remplace « œufs », et tu gardes le nombre après le verbe : « il en faut quatre ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Vous connaissez le Maroc ? Oui, nous _____ sommes allés deux fois.",
+    "correct_answer": "y",
+    "explanation": "Tu vas au Maroc : c'est un lieu, donc « y », placé avant l'auxiliaire.",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Remplace le complément par un pronom : « Elle répond à sa mère. »",
+    "options": [
+      "Elle y répond.",
+      "Elle en répond.",
+      "Elle lui répond.",
+      "Elle la répond."
+    ],
+    "correct_answer": "Elle lui répond.",
+    "explanation": "« Sa mère » est une personne : tu mets « lui ». « Y » est le piège : il remplace « à » + une chose.",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Remplace le complément par un pronom : « Je dois aller à la banque. »",
+    "options": [
+      "Je dois y aller.",
+      "Je dois aller y.",
+      "J'y dois aller.",
+      "Je dois en aller."
+    ],
+    "correct_answer": "Je dois y aller.",
+    "explanation": "« Y » remplace le lieu « à la banque » et se place juste avant l'infinitif « aller ».",
+    "difficulty": 1
+  },
+  {
+    "type": "transform",
+    "prompt": "Remplace « de ce voyage » par un pronom : « Elle rêve de ce voyage. »",
+    "correct_answer": "Elle en rêve.",
+    "explanation": "Tu rêves de quelque chose : « en » remplace « de » + une chose et se place avant le verbe.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Il reste du fromage ? Non, il n'y _____ a plus.",
+    "correct_answer": "en",
+    "explanation": "« En » remplace « du fromage », un partitif. Dans « il y a », tu places « en » après « y » : « il n'y en a plus ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Tu sors de la réunion ? Oui, j'_____ sors à l'instant.",
+    "correct_answer": "en",
+    "explanation": "Tu sors de la réunion : pour un lieu d'où tu viens, avec « de », tu mets « en ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Cette course est ouverte à tous : nous _____ participons chaque année.",
+    "correct_answer": "y",
+    "explanation": "Tu participes à quelque chose : « y » remplace « à cette course ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Ces abricots sont délicieux : prends-_____ deux ou trois !",
+    "correct_answer": "en",
+    "explanation": "« En » remplace « abricots » avec une quantité. À l'impératif affirmatif, tu le mets après le verbe, avec un trait d'union.",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Réponds avec un pronom : « Tu as fini le gâteau ? »",
+    "options": [
+      "Oui, j'en ai fini.",
+      "Oui, j'y ai fini.",
+      "Oui, je lui ai fini.",
+      "Oui, je l'ai fini."
+    ],
+    "correct_answer": "Oui, je l'ai fini.",
+    "explanation": "« Le gâteau » est un nom défini : tu mets « le », ici « l' ». « En » est le piège : il remplacerait « du gâteau ».",
+    "difficulty": 2
+  },
+  {
+    "type": "transform",
+    "prompt": "Remplace « au cinéma » par un pronom : « Nous ne sommes pas allés au cinéma. »",
+    "correct_answer": "Nous n'y sommes pas allés.",
+    "explanation": "« Y » remplace le lieu et se place avant l'auxiliaire. « Ne » devient « n' » devant « y ».",
+    "difficulty": 2
+  },
+  {
+    "type": "error_detect",
+    "prompt": "Trouve l'erreur : « Du sucre ? Non merci, je ne le mets jamais dans mon café. »",
+    "correct_answer": "le",
+    "explanation": "« Du sucre » est un partitif : tu dis « je n'en mets jamais ». « Le » remplacerait « le sucre », un nom défini.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Au début, le bruit de la rue me gênait, mais je m'_____ suis vite habitué.",
+    "correct_answer": "y",
+    "explanation": "Tu t'habitues à quelque chose : « y » remplace « à ce bruit ». Il se place après « m' » et avant l'auxiliaire.",
+    "difficulty": 3
+  },
+  {
+    "type": "mcq",
+    "prompt": "Tu montres ton projet à un ami et tu veux son opinion. Que lui dis-tu ?",
+    "options": [
+      "Qu'y penses-tu ?",
+      "Qu'en penses-tu ?",
+      "Que le penses-tu ?",
+      "Que lui penses-tu ?"
+    ],
+    "correct_answer": "Qu'en penses-tu ?",
+    "explanation": "Pour une opinion, tu dis « penser de quelque chose » : « de » donne « en ». « Y » va avec « penser à », avoir en tête.",
+    "difficulty": 3
+  }
+]

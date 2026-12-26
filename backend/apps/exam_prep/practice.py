@@ -9,12 +9,12 @@ from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
 from itertools import groupby
 
-from django.db.models import Max
+from django.utils import timezone
 
 from apps.exam_prep.exam_mode import shown_options
 from apps.exam_prep.models import ExamExercise, ExamResponse, ExamSession
 from apps.exam_prep.training import question_tip
-from apps.exam_prep.writing import _grading, is_stalled
+from apps.exam_prep.writing import _grading, can_regrade, is_stalled
 
 CHOICE_SECTIONS = ("CE", "CO")
 # A text is marked out of 20 (the AI's scale), a question out of 1.
@@ -38,8 +38,8 @@ def next_exercises(user, exercises: list[ExamExercise]) -> list[ExamExercise]:
     """Those of the exercises the learner's next session takes, at each section and level.
 
     Writing and speaking take TEXTS_PER_SESSION: the ones the learner has not done first,
-    in their order, then the ones done longest ago. Done is a text sent to marking whose
-    marking did not fail. One query at most.
+    in their order, then the ones done longest ago. Done is a text that is marked or being
+    marked: one whose marking failed or was lost is still to do. One query at most.
     """
     groups: dict[tuple[str, str], list[ExamExercise]] = {}
     for ex in exercises:
@@ -52,13 +52,15 @@ def next_exercises(user, exercises: list[ExamExercise]) -> list[ExamExercise]:
     ]
     done = {}
     if to_choose:
-        done = dict(
+        now = timezone.now()
+        sent = (
             ExamResponse.objects.filter(session__user=user, exercise__in=to_choose)
-            .exclude(grading_status=ExamResponse.GRADING_FAILED)
-            .order_by()
-            .values_list("exercise_id")
-            .annotate(Max("answered_at"))
+            .select_related("session")
+            .defer("user_answer", "ai_feedback")
+            .order_by("answered_at")
         )
+        # The latest last, so it is the one kept.
+        done = {r.exercise_id: r.answered_at for r in sent if not can_regrade(r, r.session, now)}
     chosen = []
     for (section, _), group in groups.items():
         group = sorted(group, key=lambda ex: done.get(ex.id, _NEVER))

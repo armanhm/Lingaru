@@ -169,6 +169,17 @@ def test_a_second_run_writes_nothing(django_assert_num_queries):
 
 
 @pytest.mark.django_db
+def test_a_new_exercise_at_the_end_of_its_level_updates_no_other(tmp_path):
+    _run()
+    data = _bank()
+    rows = data["exercises"]
+    last = max(i for i, ex in enumerate(rows) if ex["slug"].startswith("eo-a1-"))
+    new = {**rows[last], "slug": "eo-a1-toute-nouvelle", "title": "Toute nouvelle"}
+    rows.insert(last + 1, new)
+    assert "1 created, 0 updated" in _run(_write(tmp_path, data))
+
+
+@pytest.mark.django_db
 def test_a_changed_text_keeps_the_id_and_the_learners_answers(tmp_path):
     _run()
     row = _rows()["eo-a1-boulangerie"]

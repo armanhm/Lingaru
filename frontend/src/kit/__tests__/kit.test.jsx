@@ -168,6 +168,12 @@ describe("the UI kit", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
+  it.each([["CE", 3], ["EO", 2], ["EE", 1]])("the %s exercises say which the next session takes: %i", async (section, taken) => {
+    const { data } = await client.get("/exam-prep/exercises/", { params: { section, level: "B1" } });
+    expect(data).toHaveLength(3);
+    expect(data.filter((ex) => ex.in_next_session)).toHaveLength(taken);
+  });
+
   it("the training fixtures answer start, resume, the help and the marking", async () => {
     const reading = await client.post("/exam-prep/sessions/start/", { section: "CE", kind: "training", cefr_level: "B1" });
     expect(reading.data).toMatchObject({ session_id: 98, kind: "training" });

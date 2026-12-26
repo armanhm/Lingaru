@@ -413,13 +413,19 @@ def test_the_same_text_again_is_marked_once(client, grade, django_capture_on_com
 
 @pytest.mark.parametrize("section,queries", [("CE", 3), ("CO", 4), ("EE", 3), ("EO", 3)])
 @pytest.mark.parametrize("exercises", [1, 5])
-def test_the_queries_do_not_grow(client, django_assert_num_queries, section, queries, exercises):
+def test_the_queries_do_not_grow(
+    client, django_assert_num_queries, monkeypatch, section, queries, exercises
+):
+    # Sessions of five texts, to show growth if there is any.
+    for texts in ("EE", "EO"):
+        monkeypatch.setitem(TEXTS_PER_SESSION, texts, 5)
     for i in range(exercises):
         if section == "CO":
             _recorded(i, f"Passage {i}.")
         else:
             _exercise(section, order=i)
     started = _start(client, section)
+    assert len(started["exercises"]) == exercises
     for ex in started["exercises"][:-1]:
         _respond(client, started["session_id"], ex["id"], 0, "poire")
     with django_assert_num_queries(queries):
@@ -515,8 +521,10 @@ def test_an_answer_whose_question_is_gone_counts_neither_way(client):
 
 
 def test_a_deleted_text_is_not_in_the_total(client):
-    first, second = _exercise("EE", order=1), _exercise("EE", order=2)
-    session_id = _start(client, "EE")["session_id"]
+    first, second = _exercise("EO", order=1), _exercise("EO", order=2)
+    started = _start(client, "EO")
+    session_id = started["session_id"]
+    assert [ex["id"] for ex in started["exercises"]] == [first.id, second.id]
     _respond(client, session_id, first.id, 0, "Mon texte")
     ExamResponse.objects.update(grading_status="done", score=10, max_score=20)
     second.delete()

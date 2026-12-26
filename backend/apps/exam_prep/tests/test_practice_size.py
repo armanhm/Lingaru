@@ -9,6 +9,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from apps.exam_prep.models import ExamExercise, ExamResponse, ExamSession
+from apps.exam_prep.writing import GRADING_STALL_SECONDS
 from tests.factories import UserFactory
 
 START = "/api/exam-prep/sessions/start/"
@@ -105,6 +106,16 @@ def test_what_was_started_and_not_sent_or_not_marked_is_still_to_do(client, user
     # A text still being marked is done.
     _done(user, rows[0], status="pending")
     assert _ids(_start(client, "EE")) == [rows[1].id]
+
+
+@pytest.mark.parametrize("late,still_to_do", [(1, True), (-60, False)])
+def test_a_text_whose_marking_was_lost_is_still_to_do(client, user, late, still_to_do):
+    rows = _exercises("EE", count=2)
+    _done(user, rows[0], status="pending")
+    queued = timezone.now() - timedelta(seconds=GRADING_STALL_SECONDS + late)
+    ExamResponse.objects.update(grading_queued_at=queued)
+    expected = rows[0] if still_to_do else rows[1]
+    assert _ids(_start(client, "EE")) == [expected.id]
 
 
 def test_another_learner_s_answers_change_nothing(client):

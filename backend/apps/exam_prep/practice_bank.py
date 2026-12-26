@@ -5,6 +5,7 @@ by its slug, kept in its row's content. It has no `bank_id`: that would make it 
 """
 
 import re
+from collections import Counter
 from pathlib import Path
 
 from django.conf import settings
@@ -53,7 +54,7 @@ TEXTS = ("title", "instructions_fr", "instructions_en", "prompt_fr", "prompt_en"
 FRENCH = ("title", "instructions_fr", "prompt_fr")
 PROMPT_WORDS = (20, 80)
 RUBRIC_WORDS = (20, 90)
-# After those of the two seed commands (1 to 13), in the order of the file.
+# After those of the two seed commands (1 to 13), then the order of the file in each level.
 FIRST_ORDER = 100
 
 _LONG_DASH, _SYMBOL = _BAD_TYPOGRAPHY[0], _BAD_TYPOGRAPHY[-1]
@@ -155,8 +156,12 @@ def load_bank(data: dict, *, write: bool = True) -> tuple[dict[str, int], list[s
         )
     }
     counts = {"created": 0, "updated": 0, "unchanged": 0}
-    for order, entry in enumerate(data["exercises"], FIRST_ORDER):
-        row, values = rows.pop(entry["slug"], None), _row_values(entry, order)
+    places = Counter()
+    for entry in data["exercises"]:
+        level = (entry["section"], entry["cefr_level"])
+        row = rows.pop(entry["slug"], None)
+        values = _row_values(entry, FIRST_ORDER + places[level])
+        places[level] += 1
         if row is None:
             counts["created"] += 1
             if write:

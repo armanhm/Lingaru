@@ -469,7 +469,15 @@ TABLES = (
         owner="user",
         area="chats",
         name="conversations",
-        fields=("id", "title", "context", "created_at", "summary", "summary_updated_at"),
+        fields=(
+            "id",
+            "title",
+            "context",
+            "level",
+            "created_at",
+            "summary",
+            "summary_updated_at",
+        ),
         left_out={"summary_through": _INTERNAL},
     ),
     Table(

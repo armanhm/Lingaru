@@ -16,6 +16,7 @@ from services.tts.service import get_or_create_audio, speakable
 
 from .corrections import public_corrections, should_check
 from .engine import Picture, ReplyFailed, Turn, prepare, run_turn, send, store
+from .level import automatic_level
 from .mentions import MENTION_MODES, without_mentions
 from .models import Conversation, Message
 from .pictures import keeping_picture
@@ -29,6 +30,7 @@ from .serializers import (
     MessageSerializer,
     VoiceChatRequestSerializer,
 )
+from .system_prompt import prompt_language
 from .titles import image_title, message_title, voice_title
 
 logger = logging.getLogger(__name__)
@@ -42,6 +44,18 @@ def _conversation(user, conversation_id, new_title: str) -> Conversation:
         return Conversation.objects.get(pk=conversation_id, user=user)
     except Conversation.DoesNotExist:
         raise NotFound("Conversation not found.") from None
+
+
+def _chosen_level(user, conversation: Conversation) -> str:
+    """The level the learner chose for this chat, "" when it is automatic. A learner of English
+    has no choice, whatever the chat keeps from when they learned French."""
+    return conversation.level if prompt_language(user) == "fr" else ""
+
+
+def _level_after(user, reply: Message) -> str:
+    """The chat's choice once the turn is stored. Read again, as another send may have changed
+    it while the AI was answering."""
+    return _chosen_level(user, Conversation.objects.get(pk=reply.conversation_id))
 
 
 class ChatView(APIView):
@@ -94,6 +108,7 @@ class ChatView(APIView):
                 agent=self._agent(agent_slug),
                 mention=mention,
                 checked=checked,
+                level=serializer.validated_data.get("level"),
             )
         )
         rag_used = prepared.rag_used
@@ -164,6 +179,7 @@ class ChatView(APIView):
             "rag_used": rag_used,
             "user_message_id": user_message.pk,
             "corrections_pending": bool(user_message.correction_status),
+            "level": _level_after(request.user, reply),
         }
 
 
@@ -189,6 +205,7 @@ class ImageQueryView(APIView):
             asked=question,
             mode=serializer.validated_data["mode"],
             picture=Picture(image_file.read(), image_file.content_type or "image/jpeg"),
+            level=serializer.validated_data.get("level"),
         )
 
         image_query = None
@@ -223,6 +240,7 @@ class ImageQueryView(APIView):
             "conversation_id": reply.conversation_id,
             "provider": reply.provider,
             "tokens_used": reply.tokens_used,
+            "level": _level_after(request.user, reply),
         }
 
 
@@ -267,6 +285,7 @@ class VoiceChatView(APIView):
             ),
             said=user_text,
             mode=serializer.validated_data["mode"],
+            level=serializer.validated_data.get("level"),
         )
         try:
             _, user_message, reply = run_turn(
@@ -302,7 +321,17 @@ class VoiceChatView(APIView):
             "conversation_id": reply.conversation_id,
             "provider": reply.provider,
             "tokens_used": reply.tokens_used,
+            "level": _level_after(request.user, reply),
         }
+
+
+class LevelView(APIView):
+    """The level the tutor speaks at in a chat whose learner chose none (#127)."""
+
+    permission_classes = (permissions.IsAuthenticated,)
+
+    def get(self, request):
+        return Response({"automatic": automatic_level(request.user)})
 
 
 class SendStateView(APIView):
@@ -366,6 +395,7 @@ class ConversationDetailView(APIView):
         page.reverse()
 
         body = ConversationDetailSerializer(conversation).data
+        body["level"] = _chosen_level(request.user, conversation)
         body["messages"] = MessageSerializer(page, many=True).data
         body["has_more"] = has_more
         body["next_before"] = page[0].pk if has_more else None

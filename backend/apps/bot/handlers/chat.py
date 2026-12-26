@@ -188,6 +188,7 @@ async def chat_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> in
         conversation=conversation,
         said=update.message.text,
         cards=False,
+        level_choice=False,
         knows_learner=_in_private(update),
     )
     return await _take_turn(
@@ -219,6 +220,7 @@ async def chat_photo(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
         asked=caption,
         picture=Picture(image_data, mime_type),
         cards=False,
+        level_choice=False,
         knows_learner=_in_private(update),
     )
     return await _take_turn(
@@ -256,6 +258,7 @@ async def chat_voice(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
         conversation=conversation,
         said=user_text,
         cards=False,
+        level_choice=False,
         knows_learner=_in_private(update),
     )
     return await _take_turn(

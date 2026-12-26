@@ -3,13 +3,13 @@ repeat the corrections under their message (#127)."""
 
 import re
 from datetime import timedelta
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 from django.utils import timezone
 
 from apps.agents.models import Agent
-from apps.assistant.engine import Picture, Turn, prepare
+from apps.assistant.engine import Picture, Reply, Turn, prepare, store
 from apps.assistant.level import (
     KEEP_EXAM_LEVEL,
     KEEP_OWN_TEXT,
@@ -76,6 +76,7 @@ NOTHING_UNDER = (
 )
 MISSED = "Points the learner missed lately: l'accord du participe passé."
 PICTURE = Picture(data=b"pixels", mime_type="image/png")
+REPLY = Reply("D'accord.", [], "gemini", 7)
 SCENES = [mode for mode in SYSTEM_PROMPTS["fr"] if mode.startswith("roleplay_")]
 
 
@@ -118,9 +119,9 @@ def test_who_corrects():
 @pytest.mark.django_db
 def test_the_automatic_level_is_the_one_of_the_daily_session(user):
     user.proficiency_level = "A2"
-    assert automatic_level(user) == turn_level(user, None) == "A2"
+    assert automatic_level(user) == turn_level(turn(user)) == "A2"
     LearnerProfile.objects.create(user=user, level_offset=1)
-    assert automatic_level(user) == turn_level(user, Conversation(user=user)) == "B1"
+    assert automatic_level(user) == turn_level(turn(user, conversation=Conversation())) == "B1"
 
 
 # --- who gets which part -----------------------------------------------------------
@@ -334,6 +335,93 @@ class TestWhatCannotBeRead:
         assert parts_of(prompt) == ("", False, "nothing under")
         assert "RuntimeError" in caplog.text
         assert "secret" not in caplog.text
+
+
+# --- the learner's choice for a chat ---------------------------------------------
+
+
+@pytest.mark.django_db
+class TestTheChoice:
+    """The learner is at A2, and chooses C1 or B2 for the chat."""
+
+    @pytest.fixture
+    def chat(self, learner):
+        return Conversation.objects.create(user=learner, title="Au marché", level="C1")
+
+    @pytest.mark.parametrize(
+        ("kept", "sent", "level"),
+        [
+            ("", None, "A2"),
+            ("", "B2", "B2"),
+            ("C1", None, "C1"),
+            ("C1", "B2", "B2"),
+            ("C1", "", "A2"),
+        ],
+    )
+    def test_what_is_sent_goes_before_what_is_kept(self, learner, kept, sent, level):
+        asked = turn(learner, conversation=Conversation(level=kept), level=sent)
+        assert turn_level(asked) == level
+        assert f"{FIRST.format(level=level)} " in prepare(asked).system_prompt
+
+    @pytest.mark.parametrize("given", [*TALK.values(), *LEVEL_ONLY.values()])
+    def test_it_counts_in_a_scene_and_a_tool_and_not_for_an_agent(self, learner, chat, given):
+        asked = turn(learner, conversation=chat, **given)
+        assert turn_level(asked) == ("A2" if "agent" in given else "C1")
+
+    def test_a_choice_needs_no_automatic_level(self, learner, chat):
+        with patch("apps.assistant.level.effective_level") as read:
+            assert turn_level(turn(learner, conversation=chat)) == "C1"
+        read.assert_not_called()
+
+    @pytest.mark.parametrize(("sent", "kept"), [(None, "C1"), ("", ""), ("B2", "B2"), ("C1", "C1")])
+    def test_it_is_stored_with_the_turn(self, learner, chat, sent, kept):
+        store(prepare(turn(learner, conversation=chat, level=sent)), REPLY)
+        chat.refresh_from_db()
+        assert chat.level == kept
+
+    def test_the_last_stored_turn_wins(self, learner, chat):
+        """What was read before the reply may be old by now: the choice is written anyway."""
+        prepared = prepare(turn(learner, conversation=chat, level="C1"))
+        Conversation.objects.update(level="B2")
+        store(prepared, REPLY)
+        chat.refresh_from_db()
+        assert chat.level == "C1"
+
+    def test_a_turn_that_sent_none_leaves_a_newer_choice(self, learner, chat):
+        prepared = prepare(turn(learner, conversation=chat))
+        Conversation.objects.update(level="B2")
+        store(prepared, REPLY)
+        chat.refresh_from_db()
+        assert chat.level == "B2"
+
+    def test_a_turn_that_cannot_be_stored_keeps_the_old_one(self, learner, chat):
+        prepared = prepare(turn(learner, conversation=chat, level="B2"))
+        with pytest.raises(RuntimeError):
+            store(prepared, REPLY, also=MagicMock(side_effect=RuntimeError("disk full")))
+        chat.refresh_from_db()
+        assert chat.level == "C1"
+
+    @pytest.mark.parametrize(
+        "where", ["an agent", "an agent's session", "no control", "a learner of English"]
+    )
+    def test_where_it_does_not_count_it_is_not_stored_either(self, learner, chat, where):
+        given = {}
+        if where == "an agent":
+            given["agent"] = agent()
+        elif where == "an agent's session":
+            # By voice or with a picture the page names no agent.
+            chat.context = "agent:coach"
+            chat.save()
+        elif where == "no control":
+            given["level_choice"] = False
+        else:
+            learner.target_language = "en"
+        for sent in (None, "", "B2"):
+            asked = turn(learner, conversation=chat, level=sent, **given)
+            assert turn_level(asked) == "A2"
+            store(prepare(asked), REPLY)
+            chat.refresh_from_db()
+            assert chat.level == "C1"
 
 
 # --- English stays as it was -------------------------------------------------------

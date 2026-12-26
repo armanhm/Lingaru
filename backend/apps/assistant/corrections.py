@@ -25,7 +25,7 @@ def should_check(
         and user.correct_chat_messages
         and not agent_slug
         and mode != "grammar_correction"
-        and not (conversation.context or "").startswith("agent:")
+        and not conversation.is_agent_session
         and user.target_language in CHECKED_LANGUAGES
         and worth_checking(text)
     )

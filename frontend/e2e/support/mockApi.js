@@ -60,6 +60,7 @@ const GAMES = ["word_scramble", "match_pairs", "gender_snap", "speed_round", "mi
 const PARLER = { je: "parle", tu: "parles", "il/elle": "parle", nous: "parlons", vous: "parlez", "ils/elles": "parlent" };
 
 const CHAT_MODE = /^(conversation|grammar_correction|grammar_explanation|roleplay_\w+)$/;
+const LEVELS = ["", "A1", "A2", "B1", "B2", "C1", "C2"];
 // The one mistake the made-up check finds.
 const MISTAKE = { original: "Je achète", corrected: "J'achète", reason: "Je devient j' devant une voyelle." };
 
@@ -235,6 +236,7 @@ export function createMockApi({ now = new Date() } = {}) {
     ["GET", "/core/review/", () => ok(REVIEW)],
 
     ["GET", "/memory/notes/", () => ok([])],
+    ["GET", "/assistant/level/", () => ok({ automatic: "B1" })],
     ["GET", "/assistant/conversations/", () =>
       ok({
         count: chats.length,
@@ -249,12 +251,15 @@ export function createMockApi({ now = new Date() } = {}) {
     ["POST", "/assistant/chat/", ({ body }) => {
       if (blank(body.message)) return invalid("message", "This field may not be blank.");
       if (!CHAT_MODE.test(body.mode ?? "conversation")) return invalid("mode", `"${body.mode}" is not a valid choice.`);
+      if (!LEVELS.includes(body.level ?? "")) return invalid("level", `"${body.level}" is not a valid choice.`);
       let chat = chats.find((c) => c.id === body.conversation_id);
       if (!chat && body.conversation_id) return refuse(404, "Conversation not found.");
       if (!chat) {
-        chat = { id: chats.length + 1, title: body.message.slice(0, 50), context: null, created_at: at, messages: [] };
+        chat = { id: chats.length + 1, title: body.message.slice(0, 50), context: null, level: "", created_at: at, messages: [] };
         chats.unshift(chat);
       }
+      // The learner's choice for this chat, kept with it; "" is back to the automatic one.
+      chat.level = body.level ?? chat.level;
       // Three words or more are checked in the background.
       const checked = body.check_mistakes !== false && body.message.trim().split(/\s+/).length >= 3;
       const mine = addMessage(chat, "user", body.message, { correction_status: checked ? "pending" : "" });
@@ -268,6 +273,7 @@ export function createMockApi({ now = new Date() } = {}) {
         rag_used: false,
         user_message_id: mine.id,
         corrections_pending: checked,
+        level: chat.level,
       });
     }],
     // The check is done by the time the page asks.

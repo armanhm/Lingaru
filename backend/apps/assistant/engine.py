@@ -31,6 +31,7 @@ from .level import (
     extra_rules,
     level_section,
     points_section,
+    takes_choice,
     talks,
     turn_level,
 )
@@ -83,6 +84,12 @@ class Turn:
     knows_learner: bool = True
     # The message is checked for mistakes in the background, and the corrections show under it.
     checked: bool = False
+    # The level the learner chose with this message, for the whole chat: "" is back to the
+    # automatic one, None is no news.
+    level: str | None = None
+    # The place lets the learner choose. Elsewhere the level is the automatic one, whatever the
+    # chat keeps.
+    level_choice: bool = True
 
 
 @dataclass(frozen=True)
@@ -157,7 +164,7 @@ def _level_parts(turn: Turn) -> dict[str, str]:
     (#127). A learner of English has none of them."""
     if prompt_language(turn.user) != "fr":
         return {}
-    level = turn_level(turn.user, turn.conversation)
+    level = turn_level(turn)
     parts = {"level": level_section(level, extra_rules(turn))}
     if talks(turn):
         points = _points(turn)
@@ -211,15 +218,20 @@ def store(
     *,
     also: Callable[[Message, Message], None] | None = None,
 ) -> tuple[Message, Message]:
-    """Store the whole turn together: the conversation when it is new, the learner's message
-    and the reply. The message of a ``checked`` turn is checked for mistakes in the background.
-    ``also`` is called with both messages as the last step of the transaction; when it raises,
-    nothing is stored. The summary and the points come after, and never raise."""
+    """Store the whole turn together: the conversation when it is new, the level chosen for it,
+    the learner's message and the reply. The message of a ``checked`` turn is checked for
+    mistakes in the background. ``also`` is called with both messages as the last step of the
+    transaction; when it raises, nothing is stored. The summary and the points come after, and never raise."""
     turn = prepared.turn
     conversation = turn.conversation
     if conversation is None:
         raise ValueError("A turn outside a conversation cannot be stored.")
     with transaction.atomic():
+        if turn.level is not None and takes_choice(turn):
+            conversation.level = turn.level
+            # Written even when it looks the same: another turn may have stored its own since.
+            if conversation.pk is not None:
+                conversation.save(update_fields=["level"])
         if conversation.pk is None:
             conversation.save()
         _name_agent_session(conversation, turn.said)
@@ -265,7 +277,7 @@ def run_turn(
 
 def _name_agent_session(conversation: Conversation, said: str) -> None:
     """An agent's session takes its first message as its title, as a chat does."""
-    if not (conversation.context or "").startswith("agent:") or conversation.messages.exists():
+    if not conversation.is_agent_session or conversation.messages.exists():
         return
     conversation.title = message_title(said)
     conversation.save(update_fields=["title"])

@@ -1,11 +1,19 @@
+import io
+from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 import pytest
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
+from django.core.files.uploadedfile import SimpleUploadedFile
+from PIL import Image
 from rest_framework.test import APIClient
 
+from apps.agents.models import Agent
 from apps.assistant.models import Conversation, Message
+from apps.core.models import LearnerProfile
 from services.llm.base import LLMResponse
+from services.stt.base import STTResult
 
 User = get_user_model()
 
@@ -392,3 +400,187 @@ class TestChatPool:
         assert response.data["detail"] == (
             "AI service is temporarily unavailable. Please try again."
         )
+
+
+PATHS = ["text", "voice", "picture"]
+
+
+@pytest.mark.django_db
+class TestChosenLevel:
+    """#127: a chat keeps the level its learner chose. The automatic one is B2 here."""
+
+    @pytest.fixture(autouse=True)
+    def learner(self, user, settings, tmp_path):
+        settings.MEDIA_ROOT = tmp_path
+        cache.clear()
+        user.proficiency_level = "B2"
+        user.save(update_fields=["proficiency_level"])
+        yield user
+        cache.clear()
+
+    @pytest.fixture(autouse=True)
+    def tutor(self, mock_llm_response):
+        """The AI, the ear and the voice, all stand-ins."""
+        router = MagicMock()
+        router.generate.return_value = router.generate_with_image.return_value = mock_llm_response
+        with (
+            patch("apps.assistant.engine.create_llm_router", return_value=router),
+            patch("apps.assistant.views.GroqWhisperProvider") as ear,
+            patch("apps.assistant.views.get_or_create_audio") as voice,
+        ):
+            ear.return_value.transcribe.return_value = STTResult(
+                transcription="Bonjour", provider="groq_whisper", language="fr"
+            )
+            voice.return_value = SimpleNamespace(audio_file=SimpleNamespace(url="/media/x.mp3"))
+            yield router
+
+    @pytest.fixture
+    def send(self, authenticated_client):
+        def send(path, **given):
+            if path == "text":
+                body = {"message": "Bonjour", **given}
+                return authenticated_client.post("/api/assistant/chat/", body, format="json")
+            if path == "voice":
+                audio = SimpleUploadedFile("voice.webm", b"sound", content_type="audio/webm")
+                url, body = "/api/assistant/voice-chat/", {"audio": audio, **given}
+            else:
+                out = io.BytesIO()
+                Image.new("RGB", (4, 4)).save(out, format="PNG")
+                image = SimpleUploadedFile("a.png", out.getvalue(), content_type="image/png")
+                url, body = "/api/assistant/image-query/", {"image": image, **given}
+            return authenticated_client.post(url, body, format="multipart")
+
+        return send
+
+    def spoken(self, tutor, path):
+        """The level the AI was told in the last turn."""
+        job = tutor.generate_with_image if path == "picture" else tutor.generate
+        prompt = job.call_args.kwargs["system_prompt"]
+        _, found, rest = prompt.partition("The learner's level is ")
+        return rest[:2] if found else None
+
+    @pytest.mark.parametrize("path", PATHS)
+    def test_a_chat_keeps_it_until_the_learner_goes_back(self, send, tutor, path):
+        first = send(path, level="A2")
+        assert first.status_code == 200
+        chat = Conversation.objects.get()
+        assert (self.spoken(tutor, path), first.data["level"], chat.level) == ("A2", "A2", "A2")
+
+        for given, spoken, kept in [({}, "A2", "A2"), ({"level": ""}, "B2", ""), ({}, "B2", "")]:
+            response = send(path, conversation_id=chat.pk, **given)
+            chat.refresh_from_db()
+            assert self.spoken(tutor, path) == spoken
+            assert (response.data["level"], chat.level) == (kept, kept)
+        assert tutor.generate.call_count + tutor.generate_with_image.call_count == 4
+
+    def test_it_holds_for_every_way_to_talk_and_every_scene(self, send, tutor, conversation):
+        send("voice", conversation_id=conversation.pk, level="C1")
+        for path in PATHS:
+            for mode in ("conversation", "roleplay_hotel", "grammar_explanation"):
+                send(path, conversation_id=conversation.pk, mode=mode)
+                assert self.spoken(tutor, path) == "C1"
+
+    def test_a_new_chat_starts_automatic(self, send, tutor):
+        send("text", level="A2")
+        assert send("text").data["level"] == ""
+        assert self.spoken(tutor, "text") == "B2"
+
+    def test_null_is_not_sent(self, send, conversation):
+        send("text", conversation_id=conversation.pk, level="A2")
+        assert send("text", conversation_id=conversation.pk, level=None).data["level"] == "A2"
+
+    @pytest.mark.parametrize("path", PATHS)
+    def test_a_reply_that_fails_keeps_the_old_one(self, send, tutor, conversation, path):
+        send(path, conversation_id=conversation.pk, level="A2")
+        tutor.generate.side_effect = tutor.generate_with_image.side_effect = RuntimeError
+        for level in ("C1", ""):
+            response = send(path, conversation_id=conversation.pk, level=level)
+            assert response.status_code == 503
+            conversation.refresh_from_db()
+            assert conversation.level == "A2"
+        assert send(path, level="C1").status_code == 503
+        assert Conversation.objects.count() == 1
+
+    @pytest.mark.parametrize("path", PATHS)
+    @pytest.mark.parametrize("level", ["C3", "a2", "automatic"])
+    def test_an_unknown_level_is_refused(self, send, tutor, path, level):
+        response = send(path, level=level)
+        assert response.status_code == 400
+        assert list(response.data) == ["level"]
+        tutor.generate.assert_not_called()
+        tutor.generate_with_image.assert_not_called()
+
+    @pytest.mark.parametrize("path", PATHS)
+    def test_the_same_send_again_is_answered_with_the_chats_level(self, send, path):
+        first = send(path, level="A2", send_key="k1")
+        assert first.data["level"] == "A2"
+        assert send(path, level="A2", send_key="k1").data == first.data
+        assert Message.objects.count() == 2
+        send("text", conversation_id=first.data["conversation_id"], level="C1")
+        assert send(path, level="A2", send_key="k1").data["level"] == "C1"
+
+    def test_the_answer_names_a_choice_made_during_the_reply(
+        self, send, tutor, conversation, mock_llm_response
+    ):
+        def choose_meanwhile(**kwargs):
+            Conversation.objects.filter(pk=conversation.pk).update(level="A2")
+            return mock_llm_response
+
+        tutor.generate.side_effect = choose_meanwhile
+        assert send("text", conversation_id=conversation.pk).data["level"] == "A2"
+
+    @pytest.mark.parametrize("path", PATHS)
+    def test_an_agents_session_takes_none(self, send, tutor, user, path):
+        Agent.objects.create(slug="coach", name="Coach", system_prompt="Tu es Coach.")
+        session = Conversation.objects.create(user=user, title="Coach", context="agent:coach")
+        named = {"agent_slug": "coach"} if path == "text" else {}
+        response = send(path, conversation_id=session.pk, level="A2", **named)
+        assert (response.status_code, response.data["level"]) == (200, "")
+        session.refresh_from_db()
+        assert (self.spoken(tutor, path), session.level) == ("B2", "")
+        Conversation.objects.update(level="C1")
+        send(path, conversation_id=session.pk, **named)
+        assert self.spoken(tutor, path) == "B2"
+
+    @pytest.mark.parametrize("path", PATHS)
+    def test_a_learner_of_english_has_none(self, send, tutor, learner, conversation, path):
+        send(path, conversation_id=conversation.pk, level="A2")
+        learner.target_language = "en"
+        learner.save(update_fields=["target_language"])
+        for given in ({}, {"level": "C1"}, {"level": ""}):
+            response = send(path, conversation_id=conversation.pk, **given)
+            assert (response.status_code, response.data["level"]) == (200, "")
+            assert self.spoken(tutor, path) is None
+            conversation.refresh_from_db()
+            assert conversation.level == "A2"
+
+    @pytest.mark.parametrize("path", PATHS)
+    def test_another_learners_chat_is_not_found(self, send, path):
+        other = User.objects.create_user(username="other", email="o@example.com", password="x")
+        theirs = Conversation.objects.create(user=other, title="Private")
+        assert send(path, conversation_id=theirs.pk, level="A2").status_code == 404
+        theirs.refresh_from_db()
+        assert theirs.level == ""
+
+
+@pytest.mark.django_db
+class TestLevelView:
+    URL = "/api/assistant/level/"
+
+    def test_it_follows_the_daily_session_and_no_chat(self, authenticated_client, user):
+        user.proficiency_level = "A2"
+        user.save(update_fields=["proficiency_level"])
+        Conversation.objects.create(user=user, title="Chat", level="C2")
+        profile = LearnerProfile.objects.create(user=user)
+        for offset, level in [(0, "A2"), (1, "B1"), (-1, "A1")]:
+            profile.level_offset = offset
+            profile.save()
+            response = authenticated_client.get(self.URL)
+            assert (response.status_code, response.data) == (200, {"automatic": level})
+
+    def test_a_level_that_cannot_be_read_is_b1(self, authenticated_client):
+        with patch("apps.assistant.level.effective_level", side_effect=RuntimeError):
+            assert authenticated_client.get(self.URL).data == {"automatic": "B1"}
+
+    def test_it_needs_a_login(self, api_client):
+        assert api_client.get(self.URL).status_code == 401

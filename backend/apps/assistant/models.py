@@ -3,6 +3,8 @@ from django.db import models
 
 
 class Conversation(models.Model):
+    LEVEL_CHOICES = [(level, level) for level in ("A1", "A2", "B1", "B2", "C1", "C2")]
+
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
@@ -10,6 +12,8 @@ class Conversation(models.Model):
     )
     title = models.CharField(max_length=300)
     context = models.CharField(max_length=200, null=True, blank=True)
+    # The level the learner chose for this chat (#127). Empty: the automatic one.
+    level = models.CharField(max_length=2, blank=True, default="", choices=LEVEL_CHOICES)
     created_at = models.DateTimeField(auto_now_add=True)
     # The rolling summary of the part of a long conversation the model is no
     # longer sent (#79): a short recap, refreshed in the background, and the
@@ -24,6 +28,10 @@ class Conversation(models.Model):
 
     def __str__(self):
         return self.title
+
+    @property
+    def is_agent_session(self) -> bool:
+        return (self.context or "").startswith("agent:")
 
 
 class Message(models.Model):

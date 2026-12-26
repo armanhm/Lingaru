@@ -9,8 +9,9 @@ Three parts of the system prompt come from here, for learners of French only:
 - the corrections: whether the app shows them under the message, so that the reply does not
   repeat them, or nothing does.
 
-The last two are for a talk (a free conversation or a role play). The engine finds the level and
-the points and puts the parts together (``engine.py``); the texts are fixed.
+The level is the one the learner chose for the chat, else the automatic one of their daily
+session. The last two parts are for a talk (a free conversation or a role play). The engine
+finds the level and the points and puts the parts together (``engine.py``); the texts are fixed.
 """
 
 from __future__ import annotations
@@ -20,11 +21,12 @@ from typing import TYPE_CHECKING
 
 from apps.core.learner.difficulty import effective_level
 
+from .system_prompt import prompt_language
+
 if TYPE_CHECKING:
     from apps.users.models import User
 
     from .engine import Turn
-    from .models import Conversation
 
 logger = logging.getLogger(__name__)
 
@@ -87,9 +89,26 @@ def automatic_level(user: User) -> str:
         return DEFAULT_LEVEL
 
 
-def turn_level(user: User, conversation: Conversation | None) -> str:
-    """The level the tutor speaks at in this conversation: the automatic one."""
-    return automatic_level(user)
+def takes_choice(turn: Turn) -> bool:
+    """Whether a choice counts in this turn: the one sent with it, and the one its chat keeps.
+    An agent and Telegram have no control for it, and learners of English have no level."""
+    if not turn.level_choice or turn.agent is not None:
+        return False
+    if turn.conversation is not None and turn.conversation.is_agent_session:
+        return False
+    return prompt_language(turn.user) == "fr"
+
+
+def turn_level(turn: Turn) -> str:
+    """The level the tutor speaks at: the choice sent with this turn, else the one its chat
+    keeps, else the automatic one."""
+    choice = ""
+    if takes_choice(turn):
+        if turn.level is not None:
+            choice = turn.level
+        elif turn.conversation is not None:
+            choice = turn.conversation.level
+    return choice or automatic_level(turn.user)
 
 
 # --- what kind of turn it is ---------------------------------------------------------

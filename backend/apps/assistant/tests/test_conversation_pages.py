@@ -91,3 +91,12 @@ class TestConversationDetailPages:
     ):
         with django_assert_max_num_queries(4):
             client.get(self.url(long_conversation))
+
+    @pytest.mark.parametrize(("language", "told"), [("fr", "A2"), ("en", "")])
+    def test_the_level_chosen_for_the_chat(self, client, user, language, told):
+        """#127: a learner of English has none, whatever the chat keeps."""
+        user.target_language = language
+        chosen = Conversation.objects.create(user=user, title="Chosen", level="A2")
+        automatic = Conversation.objects.create(user=user, title="Automatic")
+        assert client.get(self.url(chosen)).data["level"] == told
+        assert client.get(self.url(automatic)).data["level"] == ""

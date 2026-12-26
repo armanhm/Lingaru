@@ -189,6 +189,15 @@ async def test_outside_a_private_chat_the_tutor_has_no_notes_and_no_documents(
 
 
 @pytest.mark.parametrize("kind", KINDS)
+async def test_the_level_is_the_automatic_one(router, chat, kind):
+    """#127: the learner can choose one for this chat on the web, and Telegram cannot show it."""
+    await Conversation.objects.aupdate(level="C1")
+    await say(kind, chat)
+    assert "The learner's level is B1." in asked(router, kind)["system_prompt"]
+    assert (await Conversation.objects.aget()).level == "C1"
+
+
+@pytest.mark.parametrize("kind", KINDS)
 async def test_the_earlier_messages_go_along(router, chat, kind):
     await say("text", chat, "Salut")
     await say(kind, chat)

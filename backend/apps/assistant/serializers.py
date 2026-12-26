@@ -1,10 +1,28 @@
 from rest_framework import serializers
+from rest_framework.fields import empty
 
 from services.stt.fields import RecordingField
 
 from .corrections import public_corrections
 from .mentions import MENTION_MODES
 from .models import Conversation, Message
+
+
+class LevelField(serializers.ChoiceField):
+    """The level the learner chose for the chat: "" is back to the automatic one; a field that
+    is missing or null is no news. In form data DRF would read an empty field as null."""
+
+    def __init__(self, **kwargs):
+        super().__init__(
+            choices=Conversation.LEVEL_CHOICES,
+            required=False,
+            allow_null=True,
+            allow_blank=True,
+            **kwargs,
+        )
+
+    def get_value(self, dictionary):
+        return dictionary.get(self.field_name, empty)
 
 
 class ChatRequestSerializer(serializers.Serializer):
@@ -34,6 +52,7 @@ class ChatRequestSerializer(serializers.Serializer):
     # A page from before `mention` sends False with an @-mention, whose instruction is then in
     # the message itself.
     check_mistakes = serializers.BooleanField(required=False, default=True)
+    level = LevelField()
 
 
 class MessageSerializer(serializers.ModelSerializer):
@@ -73,6 +92,7 @@ class ImageQueryRequestSerializer(serializers.Serializer):
     mode = serializers.ChoiceField(
         choices=ChatRequestSerializer.MODE_CHOICES, default="conversation"
     )
+    level = LevelField()
 
 
 class VoiceChatRequestSerializer(serializers.Serializer):
@@ -82,6 +102,7 @@ class VoiceChatRequestSerializer(serializers.Serializer):
     mode = serializers.ChoiceField(
         choices=ChatRequestSerializer.MODE_CHOICES, default="conversation"
     )
+    level = LevelField()
 
 
 class ConversationDetailSerializer(serializers.ModelSerializer):

@@ -79,7 +79,7 @@ export const HUB_ITEMS = {
     { to: "/news", labelKey: "nav.news", lineKey: "shell.lines.news", hintKey: "shell.hints.news", icon: NewsIcon },
     { to: "/discover", labelKey: "nav.discover", lineKey: "shell.lines.discover", hintKey: "shell.hints.discover", icon: DiscoverIcon },
     { to: "/topics", labelKey: "nav.topics", lineKey: "shell.lines.topics", hintKey: "shell.hints.topics", icon: TopicsIcon },
-    { to: "/our-notes", labelKey: "nav.ourNotes", lineKey: "shell.lines.ourNotes", hintKey: "shell.hints.ourNotes", icon: OurNotesIcon, languages: ["en"] },
+    { to: "/our-notes", labelKey: "nav.ourNotes", lineKey: "shell.lines.ourNotes", hintKey: "shell.hints.ourNotes", icon: OurNotesIcon },
   ],
   ask: [
     { to: "/assistant", labelKey: "nav.assistant", lineKey: "shell.lines.assistant", hintKey: "shell.hints.assistant", icon: AssistantIcon },

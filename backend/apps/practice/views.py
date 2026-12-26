@@ -11,6 +11,7 @@ from apps.core.sampling import random_row
 from apps.core.skills import quiz_skill
 from apps.core.tagging import points_for_question
 from apps.gamification.services import award_xp, safe_check_streak
+from apps.notes.constants import course_only, french_note_id
 
 from .models import QuizAnswer, QuizSession
 from .serializers import (
@@ -34,7 +35,7 @@ class QuizStartView(APIView):
 
         lesson_id = serializer.validated_data["lesson_id"]
         # One read serves the empty check, the total and the payload.
-        questions = list(Question.objects.filter(lesson_id=lesson_id))
+        questions = list(Question.objects.filter(lesson_id=lesson_id).select_related("lesson"))
 
         if not questions:
             return Response(
@@ -51,6 +52,7 @@ class QuizStartView(APIView):
         return Response(
             {
                 "session_id": session.id,
+                "note_id": french_note_id(questions[0].lesson),
                 "questions": QuizQuestionSerializer(questions, many=True).data,
             },
             status=status.HTTP_201_CREATED,
@@ -209,7 +211,7 @@ class RandomQuizLessonView(APIView):
 
     def get(self, request):
         lesson = random_row(
-            Lesson.objects.filter(language=request.user.target_language)
+            course_only(Lesson.objects.filter(language=request.user.target_language), "topic__")
             .annotate(qc=Count("questions"))
             .filter(qc__gt=0)
             .exclude(questions__type="conjugation")

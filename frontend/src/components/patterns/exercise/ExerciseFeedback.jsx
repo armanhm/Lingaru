@@ -15,7 +15,8 @@ const CLEAR_AFTER_MS = 1500;
  * Right (`correct`): "Right" and the answer in the success colour. Wrong:
  * "Not quite", the learner's answer (`given`) struck through and the right
  * one (`expected`) beside it (the StruckAnswer that chat's Correction uses
- * too). Then an optional short `why`. `lang` is the answers' language.
+ * too). Then an optional short `why`. `lang` is the answers' language,
+ * `whyLang` (optional) the one of `why`.
  * `noAnswer` (optional): the learner gave nothing (the time ran out, a
  * skip), so there is nothing to strike: "No answer" is said in words, in
  * the interface's language, and the right one follows. Without it the
@@ -39,7 +40,7 @@ const CLEAR_AFTER_MS = 1500;
  * question (key={question.id}), so each answer is a new result, announced
  * anew even when two in a row are right.
  */
-export function ExerciseFeedback({ correct, given, expected, why, lang, noAnswer = false, mostly = false, spelling, repeat = false }) {
+export function ExerciseFeedback({ correct, given, expected, why, lang, whyLang, noAnswer = false, mostly = false, spelling, repeat = false }) {
   const { t } = useTranslation();
   const live = useRef(null);
   const spelt = correct && spelling ? spelling : null;
@@ -142,7 +143,7 @@ export function ExerciseFeedback({ correct, given, expected, why, lang, noAnswer
         />
       )}
       {repeatText && <p className="m-0 mx-auto mt-3 max-w-md text-body text-fg-2">{repeatText}</p>}
-      {why && <p className="m-0 mx-auto mt-3 max-w-md text-body text-fg-2">{why}</p>}
+      {why && <p lang={whyLang} className="m-0 mx-auto mt-3 max-w-md text-body text-fg-2">{why}</p>}
     </div>
   );
 }

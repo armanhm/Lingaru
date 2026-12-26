@@ -5,7 +5,7 @@ import logging
 import re
 import unicodedata
 from datetime import date, datetime, timedelta
-from typing import Optional
+from typing import NamedTuple, Optional
 from uuid import uuid4
 
 from django.db import IntegrityError, transaction
@@ -396,6 +396,74 @@ def save_word(
             raise
         return card, False
     return card, True
+
+
+class SavedWord(NamedTuple):
+    """One word to save: the word in the language learned, its meaning and an example."""
+
+    word: str
+    meaning: str
+    example: str
+
+
+@transaction.atomic
+def save_words(user, words: list[SavedWord]) -> int:
+    """Save the words of a note to the learner's flashcards, in order: how many cards are new.
+
+    Each word as save_word does it, but in a number of queries that does not grow: the
+    learner's own card for it wins, then a real lesson's row, then a new personal card. Raises
+    ValueError when the learner's language is not one a card can be saved in.
+    """
+    language = user.target_language
+    if language not in _LEARNED_FIELD:
+        raise ValueError("The learner's target language takes no saved words.")
+    by_key: dict[str, SavedWord] = {}
+    for word in words:
+        by_key.setdefault(fold_word(word.word), word)
+
+    own = SRSCard.objects.filter(
+        user=user, vocabulary__isnull=True, language=language, word_key__in=by_key
+    )
+    for key in own.values_list("word_key", flat=True):
+        del by_key[key]
+
+    field = _LEARNED_FIELD[language]
+    forms = {form for key, word in by_key.items() for form in _surface_forms(word.word, key)}
+    rows: dict[str, int] = {}
+    for pk, text in (
+        _reusable_vocabulary(language)
+        .filter(**{f"{field}__in": forms})
+        .order_by("id")
+        .values_list("id", field)
+    ):
+        rows.setdefault(fold_word(text), pk)
+    carded = SRSCard.objects.filter(user=user, vocabulary_id__in=list(rows.values()))
+    has_card = set(carded.values_list("vocabulary_id", flat=True))
+
+    now = timezone.now()
+    cards = []
+    for key, word in by_key.items():
+        row = rows.get(key)
+        if row is None:
+            cards.append(
+                SRSCard(
+                    user=user,
+                    word=_tidy(word.word),
+                    word_key=key,
+                    meaning=word.meaning,
+                    example=word.example,
+                    language=language,
+                    next_review_at=now,
+                    saved_at=now,
+                )
+            )
+        elif row not in has_card:
+            cards.append(SRSCard(user=user, vocabulary_id=row, saved_at=now))
+    # A seeded card becomes a word the learner chose, first among the new ones.
+    carded.filter(saved_at__isnull=True).update(saved_at=now)
+    # A save racing this one may have made a card since: it stands.
+    SRSCard.objects.bulk_create(cards, ignore_conflicts=True)
+    return len(cards)
 
 
 def can_save_words(user) -> bool:

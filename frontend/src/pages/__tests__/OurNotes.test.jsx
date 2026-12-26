@@ -87,14 +87,33 @@ describe("OurNotes", () => {
     expect(screen.getByRole("link", { name: "Review notes" })).toHaveAttribute("href", "/our-notes/review");
   });
 
-  it("tells a learner of French it is coming, with a link to the settings", async () => {
+  it("shows a learner of French the notes by their titles, in French", async () => {
     h.user = { target_language: "fr" };
+    h.listNotes.mockResolvedValue({
+      data: [
+        { id: 52, note_number: 2, date: null, title: "Au téléphone", word_count: 14 },
+        { id: 51, note_number: 1, date: null, title: "Réagir dans une conversation", word_count: 15 },
+        { id: 53, note_number: 3, date: null, title: "", word_count: 12 },
+      ],
+    });
     renderPage();
-    const line = screen.getByText("Coming soon for French");
-    expect(line.closest("[data-page-state]")).toHaveAttribute("data-page-state", "empty");
-    expect(screen.getByRole("link", { name: "Settings" })).toHaveAttribute("href", "/settings/profile");
-    expect(h.listNotes).not.toHaveBeenCalled();
-    expect(screen.queryByRole("link", { name: "Review notes" })).not.toBeInTheDocument();
+    const links = within(await list()).getAllByRole("link");
+    expect(links.map((a) => a.getAttribute("href"))).toEqual(["/our-notes/51", "/our-notes/52", "/our-notes/53"]);
+    expect(links[0]).toHaveAccessibleName("Réagir dans une conversation 15 words");
+    expect(within(links[0]).getByText("Réagir dans une conversation")).toHaveAttribute("lang", "fr");
+    // A note without a title keeps its number, in the interface's language.
+    expect(within(links[2]).getByText("Note 3")).not.toHaveAttribute("lang");
+    expect(screen.getByText("41 words")).toBeInTheDocument();
+    expect(screen.getByText(en.ourNotes.pageSubtitleFrench)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Review notes" })).toHaveAttribute("href", "/our-notes/review");
+  });
+
+  it("keeps an English note's title out of its tile", async () => {
+    h.listNotes.mockResolvedValue({ data: [{ id: 4, note_number: 4, date: null, title: "Small talk", word_count: 2 }] });
+    renderPage();
+    const link = within(await list()).getByRole("link");
+    expect(link).toHaveAccessibleName("Note 4 2 words");
+    expect(link).not.toHaveTextContent("Small talk");
   });
 
   it("says so when there are no notes", async () => {

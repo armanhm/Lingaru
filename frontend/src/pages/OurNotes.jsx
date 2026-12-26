@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { listNotes } from "../api/notes";
 import { useAuth } from "../contexts/AuthContext";
 import { useRetryFocus } from "../hooks/useRetryFocus";
-import { Button } from "../components/ui";
+import { noteName, notesLanguage } from "../components/notes/noteName";
 import { PageState } from "../components/patterns";
 import { LIBRARY_PAGE, LibraryHeader, StatCard, Tile, TileGrid } from "../components/patterns/library";
 
 /*
- * Our notes, a Library page on the sky (for learners of English only): the
- * total of words with the way into the review, then the notes in number
- * order as tiles, each with its date and its number of words.
+ * Our notes, a Library page on the sky, with the notes of the language the
+ * learner learns: the total of words with the way into the review, then the
+ * notes in number order as tiles. An English note shows its number, its date
+ * and its number of words, a French one its title and its number of words.
  */
 
 // A date from the API ("2026-11-02") is a day, not an instant: it is read
@@ -38,11 +38,10 @@ export default function OurNotes() {
   const messageRef = useRef(null);
   const titleRef = useRef(null);
 
-  const isEn = user?.target_language === "en";
+  const language = notesLanguage(user);
   const dateLocale = i18n.language?.startsWith("fr") ? "fr-FR" : "en-US";
 
   useEffect(() => {
-    if (!isEn) return undefined;
     let live = true;
     listNotes()
       .then((res) => {
@@ -56,7 +55,7 @@ export default function OurNotes() {
     return () => {
       live = false;
     };
-  }, [isEn, attempt]);
+  }, [language, attempt]);
 
   // After Retry, focus goes to the title (success) or the message (failure).
   const markRetry = useRetryFocus({ failed, ready: notes !== null, titleRef, messageRef });
@@ -69,19 +68,7 @@ export default function OurNotes() {
   }, [markRetry]);
 
   let body;
-  if (!isEn) {
-    body = (
-      <PageState
-        kind="empty"
-        message={t("ourNotes.comingSoonForFrench")}
-        action={
-          <Button asChild variant="secondary">
-            <Link to="/settings/profile">{t("nav.settings")}</Link>
-          </Button>
-        }
-      />
-    );
-  } else if (failed) {
+  if (failed) {
     body = <PageState kind="error" message={t("ourNotes.error")} onRetry={retry} messageRef={messageRef} />;
   } else if (notes === null) {
     body = <PageState kind="loading" />;
@@ -100,10 +87,12 @@ export default function OurNotes() {
           {notes.map((note) => {
             const date = formatDay(note.date, dateLocale);
             const words = t("ourNotes.wordCount", { count: wordsIn(note) });
+            const name = noteName(note, language, t);
             return (
               <Tile
                 key={note.id}
-                title={t("ourNotes.detail.noteHeader", { number: note.note_number ?? note.number ?? note.id })}
+                title={name.text}
+                lang={name.lang}
                 status={date ? `${date} · ${words}` : words}
                 to={`/our-notes/${note.id}`}
               />
@@ -119,7 +108,7 @@ export default function OurNotes() {
       <LibraryHeader
         eyebrow={t("shell.places.read")}
         title={t("ourNotes.pageTitle")}
-        line={t("ourNotes.pageSubtitle")}
+        line={t(language === "fr" ? "ourNotes.pageSubtitleFrench" : "ourNotes.pageSubtitle")}
         titleRef={titleRef}
       />
       {body}

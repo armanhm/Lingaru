@@ -287,6 +287,26 @@ describe("LessonDetail", () => {
   });
 });
 
+describe("LessonDetail of a note's quiz", () => {
+  const quiz = { ...LESSON, title: "Quiz : Au bureau", content: { note_id: 12, note_number: 5 } };
+
+  it("goes back to the French note, not to the topic no list shows", async () => {
+    h.getLesson.mockResolvedValue({ data: { ...quiz, topic: { id: 9, name_fr: "Nos notes" } } });
+    renderPage();
+    const title = await screen.findByRole("heading", { level: 1, name: quiz.title });
+    expect(title.querySelector('[lang="fr"]')).toHaveTextContent(quiz.title);
+    expect(screen.getByRole("link", { name: "Full note" })).toHaveAttribute("href", "/our-notes/12");
+    expect(screen.queryByRole("link", { name: "Nos notes" })).toBeNull();
+  });
+
+  it("goes back to the topic for a learner of English, as before", async () => {
+    h.user = { target_language: "en" };
+    h.getLesson.mockResolvedValue({ data: { ...quiz, topic: { id: 9, name_fr: "Our Notes" } } });
+    renderPage();
+    expect(await screen.findByRole("link", { name: "Our Notes" })).toHaveAttribute("href", "/topics/9");
+  });
+});
+
 describe("LessonDetail title language", () => {
   const titled = async (title) => {
     h.getLesson.mockResolvedValue({ data: { ...LESSON, title } });

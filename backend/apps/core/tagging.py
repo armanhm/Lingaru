@@ -92,6 +92,12 @@ def points_for_drill_item(item) -> list[MapPoint]:
     return list(MapPoint.objects.filter(kind="grammar", grammar_topic_id=item.topic_id)[:1])
 
 
+def points_for_expression(text: str) -> list[MapPoint]:
+    """The point of a whole word or expression, as a vocabulary row has it: "une boîte" is
+    boîte, and "avoir le bras long" is itself or nothing, never bras and long."""
+    return list(_word_points([normalize_lemma(text)]).values())
+
+
 def points_for_vocabulary(vocab) -> list[MapPoint]:
     lemma = normalize_lemma(vocab.french)
     words = _word_points([lemma])

@@ -107,7 +107,7 @@ These switch on `user.target_language`, not on the UI language:
 | `Today.jsx`, `components/today/` | Greeting by time of day, the line under it, date locale, the word of the day |
 | `Dictionary.jsx` | Quick-word chips |
 | `lib/featureAvailability.js` | `exam_prep`, `grammar_booster`, `gender_snap` and `conjugation` are available for `fr` only; they show `ComingSoonBadge` for `en` |
-| `hubItemsFor()` (`components/shell/places.js`) | Hub items may declare a `languages` allow-list (today only "Our Notes", shown to `en` learners) |
+| `hubItemsFor()` (`components/shell/places.js`) | Hub items may declare a `languages` allow-list (today only items for `fr` learners, such as the review and the TCF report) |
 
 ## Data model
 

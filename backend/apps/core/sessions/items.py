@@ -7,6 +7,7 @@ import re
 from apps.assistant.blocks import validate_quiz_question
 from apps.content.models import Question
 from apps.grammar.models import GrammarDrillItem
+from apps.notes.constants import course_only
 from config.logging_setup import without_text
 from services.llm.factory import create_llm_router
 from services.llm.json_reply import json_reply_or_none
@@ -310,10 +311,10 @@ def word_forms(targets) -> dict[str, MapPoint]:
 
 def bank_questions():
     """The French course questions a session or a review may ask. Not those made from a
-    lesson's video: they ask about what is said there, and only the lesson shows it."""
-    return Question.objects.filter(language="fr", type__in=["mcq", "fill_blank"]).exclude(
-        source="video"
-    )
+    lesson's video: they ask about what is said there, and only the lesson shows it. Nor
+    those of a quiz made from Our Notes, which nobody has checked."""
+    questions = Question.objects.filter(language="fr", type__in=["mcq", "fill_blank"])
+    return course_only(questions, "lesson__topic__").exclude(source="video")
 
 
 def _target_word_items(targets):

@@ -1,0 +1,3784 @@
+{
+  "notes": [
+    {
+      "note_number": 1,
+      "title": "Réagir dans une conversation",
+      "words": [
+        {
+          "word": "tu m'étonnes",
+          "definition": "(Familier) Se dit quand on trouve une chose tout à fait normale, pas du tout surprenante.",
+          "english": "no wonder, I bet",
+          "example": "Tu as dormi trois heures ? Tu m'étonnes que tu sois fatigué !"
+        },
+        {
+          "word": "sans blague",
+          "definition": "(Familier) Vraiment ? On le dit pour montrer sa surprise.",
+          "english": "no kidding, seriously",
+          "example": "Sans blague, ils se marient le mois prochain ?"
+        },
+        {
+          "word": "ça tombe bien",
+          "definition": "Se dit quand quelque chose arrive au bon moment.",
+          "english": "that's good timing",
+          "example": "Ça tombe bien, je voulais justement t'appeler."
+        },
+        {
+          "word": "ça tombe mal",
+          "definition": "Se dit quand quelque chose arrive au mauvais moment.",
+          "english": "that's bad timing",
+          "example": "Ça tombe mal, je ne suis pas là ce week-end."
+        },
+        {
+          "word": "tant mieux",
+          "definition": "Se dit quand on est content de ce qui arrive.",
+          "english": "so much the better, good",
+          "example": "Tu as trouvé une place ? Tant mieux !"
+        },
+        {
+          "word": "tant pis",
+          "definition": "Se dit quand on accepte une petite déception.",
+          "english": "too bad, never mind",
+          "example": "Il n'y a plus de pain ? Tant pis, on mangera du riz."
+        },
+        {
+          "word": "ça se comprend",
+          "definition": "C'est une réaction normale, on peut l'expliquer.",
+          "english": "that's understandable",
+          "example": "Elle ne veut plus lui parler, et ça se comprend."
+        },
+        {
+          "word": "ça m'est égal",
+          "definition": "Je n'ai pas de préférence.",
+          "english": "I don't mind, it's all the same to me",
+          "example": "Cinéma ou restaurant, ça m'est égal, choisis."
+        },
+        {
+          "word": "c'est pas plus mal",
+          "definition": "(Familier) Finalement, c'est plutôt bien ainsi.",
+          "english": "it's just as well",
+          "example": "La réunion est annulée ? C'est pas plus mal, j'ai du travail."
+        },
+        {
+          "word": "tu parles",
+          "definition": "(Familier) Se dit pour montrer qu'on n'y croit pas du tout.",
+          "english": "yeah, right",
+          "example": "Lui, arriver à l'heure ? Tu parles !"
+        },
+        {
+          "word": "ça alors",
+          "definition": "Exprime une grande surprise.",
+          "english": "well I never, goodness",
+          "example": "Ça alors, je ne m'attendais pas à te voir ici !"
+        },
+        {
+          "word": "il n'y a pas de mal",
+          "definition": "Réponse polie à quelqu'un qui s'excuse.",
+          "english": "no harm done",
+          "example": "Ne vous excusez pas, il n'y a pas de mal."
+        },
+        {
+          "word": "à qui le dis-tu",
+          "definition": "Se dit quand on connaît très bien le problème dont l'autre parle.",
+          "english": "tell me about it",
+          "example": "Tu trouves les loyers trop chers ? À qui le dis-tu !"
+        },
+        {
+          "word": "et alors",
+          "definition": "Se dit pour montrer qu'une chose n'a pas d'importance.",
+          "english": "so what",
+          "example": "Il n'a pas de diplôme, et alors ? Il travaille très bien."
+        }
+      ]
+    },
+    {
+      "note_number": 2,
+      "title": "Nuancer une opinion",
+      "words": [
+        {
+          "word": "dans une certaine mesure",
+          "definition": "En partie, mais pas complètement.",
+          "english": "to some extent",
+          "example": "Je suis d'accord avec vous, mais dans une certaine mesure seulement."
+        },
+        {
+          "word": "jusqu'à un certain point",
+          "definition": "Oui, mais avec une limite.",
+          "english": "up to a point",
+          "example": "On peut comprendre sa colère jusqu'à un certain point."
+        },
+        {
+          "word": "à première vue",
+          "definition": "Quand on regarde vite, sans réfléchir davantage.",
+          "english": "at first glance",
+          "example": "À première vue, ce projet semble simple."
+        },
+        {
+          "word": "tout bien réfléchi",
+          "definition": "Après avoir pensé à tout.",
+          "english": "all things considered",
+          "example": "Tout bien réfléchi, je préfère garder mon poste."
+        },
+        {
+          "word": "il faut dire que",
+          "definition": "Sert à ajouter une explication ou une excuse.",
+          "english": "to be fair, admittedly",
+          "example": "Il est arrivé en retard ; il faut dire que les trains étaient en grève."
+        },
+        {
+          "word": "faire la part des choses",
+          "definition": "Juger avec calme, en tenant compte de tout.",
+          "english": "to keep things in perspective",
+          "example": "Même en colère, elle sait faire la part des choses."
+        },
+        {
+          "word": "peser le pour et le contre",
+          "definition": "Comparer les avantages et les inconvénients avant de décider.",
+          "english": "to weigh up the pros and cons",
+          "example": "Avant de déménager, nous avons pesé le pour et le contre."
+        },
+        {
+          "word": "j'ai du mal à croire que",
+          "definition": "Je n'en suis pas du tout sûr. Le verbe qui suit est au subjonctif.",
+          "english": "I find it hard to believe that",
+          "example": "J'ai du mal à croire que ce soit si facile."
+        },
+        {
+          "word": "en ce qui me concerne",
+          "definition": "Pour moi, de mon côté.",
+          "english": "as far as I'm concerned",
+          "example": "En ce qui me concerne, je n'ai rien contre cette idée."
+        },
+        {
+          "word": "à ma connaissance",
+          "definition": "D'après ce que je sais.",
+          "english": "to my knowledge",
+          "example": "À ma connaissance, personne ne s'est plaint."
+        },
+        {
+          "word": "pour ainsi dire",
+          "definition": "Presque, si on peut parler ainsi.",
+          "english": "so to speak, practically",
+          "example": "Ce café est pour ainsi dire mon deuxième bureau."
+        },
+        {
+          "word": "il n'en reste pas moins que",
+          "definition": "(Soutenu) Malgré cela, une chose reste vraie.",
+          "english": "the fact remains that",
+          "example": "Le film est long ; il n'en reste pas moins que je l'ai aimé."
+        },
+        {
+          "word": "sauf erreur de ma part",
+          "definition": "Si je ne me trompe pas.",
+          "english": "unless I'm mistaken",
+          "example": "Sauf erreur de ma part, le musée est fermé le mardi."
+        },
+        {
+          "word": "mettre tout le monde dans le même sac",
+          "definition": "Juger toutes les personnes d'un groupe de la même façon.",
+          "english": "to tar everyone with the same brush",
+          "example": "Certains élus mentent, mais il ne faut pas mettre tout le monde dans le même sac."
+        }
+      ]
+    },
+    {
+      "note_number": 3,
+      "title": "Ne pas être d'accord, sans se fâcher",
+      "words": [
+        {
+          "word": "je vois ce que tu veux dire",
+          "definition": "Je comprends ton idée, même si je pense autrement.",
+          "english": "I see what you mean",
+          "example": "Je vois ce que tu veux dire, mais je ne suis pas convaincu."
+        },
+        {
+          "word": "je ne partage pas cet avis",
+          "definition": "Façon polie de dire qu'on pense autrement.",
+          "english": "I don't share that view",
+          "example": "Beaucoup trouvent ce livre génial ; moi, je ne partage pas cet avis."
+        },
+        {
+          "word": "loin de là",
+          "definition": "Pas du tout, c'est même le contraire.",
+          "english": "far from it",
+          "example": "Ce n'est pas un mauvais élève, loin de là."
+        },
+        {
+          "word": "ne pas voir les choses du même œil",
+          "definition": "Avoir une autre opinion que quelqu'un.",
+          "english": "not to see eye to eye",
+          "example": "Ma sœur et moi, nous ne voyons pas les choses du même œil."
+        },
+        {
+          "word": "couper la poire en deux",
+          "definition": "Trouver un accord où chacun fait la moitié du chemin.",
+          "english": "to meet halfway",
+          "example": "Tu veux partir à midi et moi à quatorze heures : coupons la poire en deux."
+        },
+        {
+          "word": "tenir tête à",
+          "definition": "Ne pas céder à quelqu'un, lui résister.",
+          "english": "to stand up to",
+          "example": "Elle est la seule à tenir tête au directeur."
+        },
+        {
+          "word": "camper sur ses positions",
+          "definition": "Refuser de changer d'opinion.",
+          "english": "to stick to one's guns",
+          "example": "Chacun campe sur ses positions et la discussion n'avance pas."
+        },
+        {
+          "word": "revenir sur sa décision",
+          "definition": "Changer une décision déjà prise.",
+          "english": "to reverse one's decision, to change one's mind",
+          "example": "Le maire est revenu sur sa décision : le parc restera ouvert."
+        },
+        {
+          "word": "ça se discute",
+          "definition": "Ce n'est pas certain, on peut penser autrement.",
+          "english": "that's debatable",
+          "example": "Le meilleur film de l'année ? Ça se discute."
+        },
+        {
+          "word": "n'importe quoi",
+          "definition": "(Familier) Quelque chose de faux ou d'absurde.",
+          "english": "nonsense, rubbish",
+          "example": "Ne l'écoute pas, il raconte n'importe quoi."
+        },
+        {
+          "word": "chercher la petite bête",
+          "definition": "Critiquer des détails sans importance.",
+          "english": "to nitpick",
+          "example": "Le texte est très bon, ne cherche pas la petite bête."
+        },
+        {
+          "word": "donner raison à",
+          "definition": "Dire ou montrer que quelqu'un a raison.",
+          "english": "to side with, to prove right",
+          "example": "Les chiffres donnent raison à Nadia."
+        },
+        {
+          "word": "avoir le dernier mot",
+          "definition": "Gagner une discussion.",
+          "english": "to have the last word",
+          "example": "Avec mon frère, impossible d'avoir le dernier mot."
+        },
+        {
+          "word": "mettre de l'eau dans son vin",
+          "definition": "Devenir moins exigeant, accepter un compromis.",
+          "english": "to tone it down, to compromise",
+          "example": "Les deux voisins ont mis de l'eau dans leur vin et se reparlent."
+        },
+        {
+          "word": "je vous rejoins sur ce point",
+          "definition": "Je suis d'accord avec vous sur cette question précise.",
+          "english": "I'm with you on that",
+          "example": "Je vous rejoins sur ce point, mais pas sur le reste."
+        }
+      ]
+    },
+    {
+      "note_number": 4,
+      "title": "Se plaindre poliment",
+      "words": [
+        {
+          "word": "il y a un souci avec",
+          "definition": "Façon douce de dire qu'il y a un problème.",
+          "english": "there's a problem with",
+          "example": "Excusez-moi, il y a un souci avec ma commande."
+        },
+        {
+          "word": "sauf votre respect",
+          "definition": "Formule de politesse qu'on dit avant une remarque qui peut déplaire.",
+          "english": "with all due respect",
+          "example": "Sauf votre respect, ce n'est pas ce que vous aviez promis."
+        },
+        {
+          "word": "laisser à désirer",
+          "definition": "Ne pas être assez bon.",
+          "english": "to leave something to be desired",
+          "example": "Le service laisse à désirer depuis quelques mois."
+        },
+        {
+          "word": "faire une réclamation",
+          "definition": "Se plaindre officiellement auprès d'une entreprise ou d'un service.",
+          "english": "to make a complaint",
+          "example": "J'ai fait une réclamation, mais personne ne m'a répondu."
+        },
+        {
+          "word": "être en droit de",
+          "definition": "Avoir le droit de faire quelque chose.",
+          "english": "to be entitled to",
+          "example": "Vous êtes en droit de demander un remboursement."
+        },
+        {
+          "word": "obtenir gain de cause",
+          "definition": "Obtenir ce qu'on demandait, après une dispute ou une plainte.",
+          "english": "to win one's case",
+          "example": "Après trois lettres, elle a obtenu gain de cause."
+        },
+        {
+          "word": "un geste commercial",
+          "definition": "Une réduction ou un cadeau offert à un client mécontent.",
+          "english": "a goodwill gesture",
+          "example": "Comme le colis avait du retard, la boutique a fait un geste commercial."
+        },
+        {
+          "word": "je ne vous cache pas que",
+          "definition": "Je vous dis franchement que.",
+          "english": "I must admit that",
+          "example": "Je ne vous cache pas que je suis déçu."
+        },
+        {
+          "word": "la moindre des choses",
+          "definition": "Le minimum qu'on peut attendre de quelqu'un.",
+          "english": "the least one can do",
+          "example": "S'excuser, c'est la moindre des choses."
+        },
+        {
+          "word": "baisser d'un ton",
+          "definition": "Parler moins fort ou de façon moins agressive.",
+          "english": "to lower one's voice, to tone it down",
+          "example": "Pourriez-vous baisser d'un ton ? Les enfants dorment."
+        },
+        {
+          "word": "faire avec",
+          "definition": "(Familier) Accepter une situation qu'on n'aime pas.",
+          "english": "to put up with it, to make do",
+          "example": "L'ascenseur est lent, mais il faut faire avec."
+        },
+        {
+          "word": "en avoir assez de",
+          "definition": "Ne plus supporter quelque chose.",
+          "english": "to be fed up with",
+          "example": "J'en ai assez de répéter la même chose."
+        },
+        {
+          "word": "dépasser les bornes",
+          "definition": "Aller trop loin, exagérer.",
+          "english": "to go too far",
+          "example": "Faire du bruit à trois heures du matin, c'est dépasser les bornes."
+        },
+        {
+          "word": "râler",
+          "definition": "(Familier) Montrer sa mauvaise humeur en se plaignant.",
+          "english": "to moan, to grumble",
+          "example": "Il râle, mais il finit toujours par nous aider."
+        }
+      ]
+    },
+    {
+      "note_number": 5,
+      "title": "Au bureau, au quotidien",
+      "words": [
+        {
+          "word": "être débordé",
+          "definition": "Avoir beaucoup trop de travail.",
+          "english": "to be snowed under",
+          "example": "Je suis débordée cette semaine ; on en parle lundi ?"
+        },
+        {
+          "word": "donner un coup de main",
+          "definition": "Aider quelqu'un pour un petit travail.",
+          "english": "to lend a hand",
+          "example": "Tu peux me donner un coup de main avec ce dossier ?"
+        },
+        {
+          "word": "être à la bourre",
+          "definition": "(Familier) Être en retard ou très pressé.",
+          "english": "to be running late",
+          "example": "Je suis à la bourre, le client arrive dans dix minutes !"
+        },
+        {
+          "word": "boucler un dossier",
+          "definition": "Finir complètement un travail.",
+          "english": "to wrap up a job",
+          "example": "On doit boucler ce dossier avant vendredi."
+        },
+        {
+          "word": "poser un jour de congé",
+          "definition": "Demander officiellement un jour sans travail.",
+          "english": "to book a day off",
+          "example": "J'ai posé un jour de congé pour le mariage de ma cousine."
+        },
+        {
+          "word": "faire le pont",
+          "definition": "Ne pas travailler le jour qui se trouve entre un jour férié et le week-end.",
+          "english": "to take a long weekend",
+          "example": "Le jour férié tombe un jeudi : on fait le pont ?"
+        },
+        {
+          "word": "en présentiel",
+          "definition": "Sur place, avec les autres, et non à distance.",
+          "english": "in person, on site",
+          "example": "Le mardi, toute l'équipe travaille en présentiel."
+        },
+        {
+          "word": "relancer un client",
+          "definition": "Écrire ou téléphoner de nouveau à un client qui n'a pas répondu.",
+          "english": "to follow up with a client",
+          "example": "Pas de réponse depuis lundi : il faut relancer ce client."
+        },
+        {
+          "word": "prendre du retard",
+          "definition": "Avancer moins vite que prévu.",
+          "english": "to fall behind schedule",
+          "example": "Le chantier a pris du retard à cause de la pluie."
+        },
+        {
+          "word": "mettre quelqu'un au courant",
+          "definition": "Donner à une personne les informations nécessaires.",
+          "english": "to fill someone in",
+          "example": "Mets Karim au courant avant la visite."
+        },
+        {
+          "word": "être en déplacement",
+          "definition": "Être en voyage pour son travail.",
+          "english": "to be away on business",
+          "example": "La directrice est en déplacement jusqu'à jeudi."
+        },
+        {
+          "word": "la pause déjeuner",
+          "definition": "Le temps libre pour manger au milieu de la journée.",
+          "english": "the lunch break",
+          "example": "Pendant la pause déjeuner, je marche un peu."
+        },
+        {
+          "word": "faire des heures sup",
+          "definition": "(Familier) Travailler plus longtemps que prévu ; « sup » veut dire « supplémentaires ».",
+          "english": "to work overtime",
+          "example": "Elle a fait des heures sup tout le mois."
+        },
+        {
+          "word": "un pot de départ",
+          "definition": "Une petite fête au bureau quand un collègue s'en va.",
+          "english": "leaving drinks",
+          "example": "Le pot de départ de Martine aura lieu vendredi à dix-sept heures."
+        },
+        {
+          "word": "travailler d'arrache-pied",
+          "definition": "Travailler avec beaucoup d'efforts et sans s'arrêter.",
+          "english": "to work flat out",
+          "example": "L'équipe a travaillé d'arrache-pied pour finir à temps."
+        }
+      ]
+    },
+    {
+      "note_number": 6,
+      "title": "En réunion",
+      "words": [
+        {
+          "word": "l'ordre du jour",
+          "definition": "La liste des sujets d'une réunion.",
+          "english": "the agenda",
+          "example": "Le premier point à l'ordre du jour, c'est le budget."
+        },
+        {
+          "word": "prendre la parole",
+          "definition": "Commencer à parler devant un groupe.",
+          "english": "to take the floor, to speak",
+          "example": "Elle n'aime pas prendre la parole en public."
+        },
+        {
+          "word": "couper la parole à",
+          "definition": "Parler avant que l'autre ait fini.",
+          "english": "to interrupt",
+          "example": "Désolé de te couper la parole, mais il est déjà midi."
+        },
+        {
+          "word": "un tour de table",
+          "definition": "Un moment où chacun parle à son tour.",
+          "english": "a round of introductions or comments",
+          "example": "Commençons par un rapide tour de table."
+        },
+        {
+          "word": "faire le point sur",
+          "definition": "Regarder où on en est.",
+          "english": "to take stock of",
+          "example": "Faisons le point sur les ventes du mois."
+        },
+        {
+          "word": "rebondir sur",
+          "definition": "Reprendre une idée qu'on vient d'entendre pour la continuer.",
+          "english": "to pick up on",
+          "example": "Je voudrais rebondir sur ce que vient de dire Paul."
+        },
+        {
+          "word": "le compte rendu",
+          "definition": "Le texte qui résume ce qui a été dit.",
+          "english": "the minutes, the report",
+          "example": "Qui rédige le compte rendu de la réunion ?"
+        },
+        {
+          "word": "perdre le fil",
+          "definition": "Ne plus suivre ou ne plus savoir ce qu'on disait.",
+          "english": "to lose the thread",
+          "example": "Excusez-moi, j'ai perdu le fil."
+        },
+        {
+          "word": "entrer dans le vif du sujet",
+          "definition": "Parler tout de suite du plus important.",
+          "english": "to get to the heart of the matter",
+          "example": "Entrons sans attendre dans le vif du sujet."
+        },
+        {
+          "word": "passer au point suivant",
+          "definition": "Parler du sujet d'après.",
+          "english": "to move on to the next item",
+          "example": "S'il n'y a pas de questions, passons au point suivant."
+        },
+        {
+          "word": "tourner en rond",
+          "definition": "Parler ou agir sans avancer.",
+          "english": "to go round in circles",
+          "example": "Nous tournons en rond depuis une heure."
+        },
+        {
+          "word": "trancher",
+          "definition": "Prendre une décision définitive entre plusieurs choix.",
+          "english": "to settle the matter, to make the final call",
+          "example": "Les deux solutions sont bonnes ; c'est à vous de trancher."
+        },
+        {
+          "word": "remettre à plus tard",
+          "definition": "Décider de faire une chose à un autre moment.",
+          "english": "to put off until later",
+          "example": "Nous avons remis la décision à plus tard."
+        },
+        {
+          "word": "aller droit au but",
+          "definition": "Dire l'essentiel sans perdre de temps.",
+          "english": "to get straight to the point",
+          "example": "Je vais aller droit au but : il nous manque de l'argent."
+        }
+      ]
+    },
+    {
+      "note_number": 7,
+      "title": "Au téléphone",
+      "words": [
+        {
+          "word": "ne quittez pas",
+          "definition": "Restez au téléphone, attendez un instant.",
+          "english": "hold the line, please",
+          "example": "Ne quittez pas, je vous passe le service client."
+        },
+        {
+          "word": "c'est de la part de qui",
+          "definition": "Question pour savoir qui appelle.",
+          "english": "who's calling, please",
+          "example": "Elle est en réunion. C'est de la part de qui ?"
+        },
+        {
+          "word": "je vous le passe",
+          "definition": "Je lui donne le téléphone pour qu'il vous parle, ou je transfère votre appel.",
+          "english": "I'll put you through to him",
+          "example": "Thomas vient d'arriver, je vous le passe."
+        },
+        {
+          "word": "décrocher",
+          "definition": "Répondre au téléphone.",
+          "english": "to pick up the phone",
+          "example": "J'ai appelé trois fois, mais personne ne décroche."
+        },
+        {
+          "word": "raccrocher",
+          "definition": "Terminer un appel.",
+          "english": "to hang up",
+          "example": "Il a raccroché avant la fin de ma phrase."
+        },
+        {
+          "word": "ça a coupé",
+          "definition": "(Familier) L'appel s'est arrêté tout seul.",
+          "english": "we got cut off",
+          "example": "Excuse-moi, ça a coupé dans le tunnel."
+        },
+        {
+          "word": "ça ne capte pas",
+          "definition": "(Familier) Il n'y a pas de réseau pour téléphoner.",
+          "english": "there's no signal",
+          "example": "Dans la cave, ça ne capte pas."
+        },
+        {
+          "word": "tomber sur le répondeur",
+          "definition": "Entendre le message enregistré au lieu de la personne.",
+          "english": "to get voicemail",
+          "example": "Je suis encore tombé sur le répondeur."
+        },
+        {
+          "word": "laisser sonner",
+          "definition": "Attendre longtemps qu'on réponde.",
+          "english": "to let it ring",
+          "example": "Laisse sonner, elle met du temps à répondre."
+        },
+        {
+          "word": "un faux numéro",
+          "definition": "Un appel à la mauvaise personne, par erreur.",
+          "english": "a wrong number",
+          "example": "Non, il n'y a pas de Julien ici, c'est un faux numéro."
+        },
+        {
+          "word": "la ligne est occupée",
+          "definition": "La personne est déjà au téléphone avec quelqu'un.",
+          "english": "the line is busy",
+          "example": "La ligne est occupée, je rappellerai plus tard."
+        },
+        {
+          "word": "épeler",
+          "definition": "Dire un mot lettre par lettre.",
+          "english": "to spell out",
+          "example": "Pouvez-vous épeler votre nom, s'il vous plaît ?"
+        },
+        {
+          "word": "être joignable",
+          "definition": "Pouvoir répondre au téléphone.",
+          "english": "to be reachable",
+          "example": "Je suis joignable toute la journée sur mon portable."
+        },
+        {
+          "word": "un appel en absence",
+          "definition": "Un appel auquel on n'a pas répondu.",
+          "english": "a missed call",
+          "example": "J'ai un appel en absence d'un numéro inconnu."
+        }
+      ]
+    },
+    {
+      "note_number": 8,
+      "title": "Chez le médecin : dire ce qu'on ressent",
+      "words": [
+        {
+          "word": "avoir la tête qui tourne",
+          "definition": "Se sentir mal, comme si tout bougeait autour de soi.",
+          "english": "to feel dizzy",
+          "example": "Quand je me lève trop vite, j'ai la tête qui tourne."
+        },
+        {
+          "word": "avoir mal au cœur",
+          "definition": "Avoir envie de vomir. Ce n'est pas une douleur au cœur.",
+          "english": "to feel sick",
+          "example": "En voiture, j'ai souvent mal au cœur."
+        },
+        {
+          "word": "avoir le nez bouché",
+          "definition": "Ne plus pouvoir respirer par le nez.",
+          "english": "to have a blocked nose",
+          "example": "Je dors mal parce que j'ai le nez bouché."
+        },
+        {
+          "word": "avoir des courbatures",
+          "definition": "Avoir mal aux muscles après un effort ou pendant une grippe.",
+          "english": "to have aching muscles",
+          "example": "Depuis ma randonnée, j'ai des courbatures aux jambes."
+        },
+        {
+          "word": "une douleur vive",
+          "definition": "Une douleur forte et soudaine.",
+          "english": "a sharp pain",
+          "example": "J'ai senti une douleur vive dans le dos."
+        },
+        {
+          "word": "ça me lance",
+          "definition": "(Familier) J'ai une douleur forte qui va et vient.",
+          "english": "it's throbbing",
+          "example": "Ma dent va mieux, mais la nuit, ça me lance encore."
+        },
+        {
+          "word": "être à jour de ses vaccins",
+          "definition": "Avoir reçu tous les vaccins nécessaires.",
+          "english": "to be up to date with one's vaccinations",
+          "example": "Êtes-vous à jour de vos vaccins ?"
+        },
+        {
+          "word": "à jeun",
+          "definition": "Sans avoir mangé ni bu depuis plusieurs heures.",
+          "english": "on an empty stomach",
+          "example": "Il faut venir à jeun pour cet examen."
+        },
+        {
+          "word": "passer une radio",
+          "definition": "Se faire photographier l'intérieur du corps, par exemple après une chute.",
+          "english": "to have an X-ray",
+          "example": "J'ai passé une radio du genou ce matin."
+        },
+        {
+          "word": "s'évanouir",
+          "definition": "Perdre connaissance pendant un court moment.",
+          "english": "to faint",
+          "example": "Il faisait si chaud qu'elle s'est évanouie."
+        },
+        {
+          "word": "être patraque",
+          "definition": "(Familier) Se sentir un peu malade.",
+          "english": "to be under the weather",
+          "example": "Je suis un peu patraque depuis hier."
+        },
+        {
+          "word": "couver quelque chose",
+          "definition": "Commencer à être malade, sans savoir encore de quoi.",
+          "english": "to be coming down with something",
+          "example": "Tu es tout pâle, tu couves quelque chose ?"
+        },
+        {
+          "word": "les effets secondaires",
+          "definition": "Les effets d'un médicament qu'on ne cherchait pas.",
+          "english": "side effects",
+          "example": "Ce médicament a peu d'effets secondaires."
+        },
+        {
+          "word": "un arrêt de travail",
+          "definition": "Un papier du médecin qui permet de ne pas aller travailler.",
+          "english": "a sick note, sick leave",
+          "example": "Le médecin m'a donné un arrêt de travail de trois jours."
+        },
+        {
+          "word": "se remettre de",
+          "definition": "Retrouver la santé ou le moral après un moment difficile.",
+          "english": "to recover from, to get over",
+          "example": "Il se remet doucement de son opération."
+        }
+      ]
+    },
+    {
+      "note_number": 9,
+      "title": "Le français du Québec : tous les jours",
+      "words": [
+        {
+          "word": "le dépanneur",
+          "definition": "(Québec) Une petite épicerie de quartier, ouverte tard.",
+          "english": "the corner shop, the convenience store",
+          "example": "Je descends au dépanneur acheter du lait."
+        },
+        {
+          "word": "magasiner",
+          "definition": "(Québec) Faire des achats dans les magasins.",
+          "english": "to go shopping",
+          "example": "On va magasiner au centre-ville samedi."
+        },
+        {
+          "word": "la fin de semaine",
+          "definition": "(Québec) Le samedi et le dimanche ; en France, on dit « le week-end ».",
+          "english": "the weekend",
+          "example": "On part au chalet pour la fin de semaine."
+        },
+        {
+          "word": "le souper",
+          "definition": "(Québec) Le repas du soir. On le dit aussi en Belgique et en Suisse.",
+          "english": "dinner, supper",
+          "example": "Le souper sera prêt à dix-huit heures."
+        },
+        {
+          "word": "une tuque",
+          "definition": "(Québec) Un bonnet de laine pour l'hiver.",
+          "english": "a woolly hat, a beanie",
+          "example": "Mets ta tuque, il fait moins vingt !"
+        },
+        {
+          "word": "un char",
+          "definition": "(Québec, familier) Une voiture.",
+          "english": "a car",
+          "example": "Mon char ne démarre pas quand il fait froid."
+        },
+        {
+          "word": "un cellulaire",
+          "definition": "(Québec) Un téléphone portable.",
+          "english": "a mobile phone, a cell phone",
+          "example": "J'ai oublié mon cellulaire au bureau."
+        },
+        {
+          "word": "une mitaine",
+          "definition": "(Québec) Un gant chaud où les doigts restent ensemble ; en France, on dit « une moufle », et une mitaine laisse le bout des doigts nu.",
+          "english": "a mitten",
+          "example": "J'ai perdu une mitaine dans la neige."
+        },
+        {
+          "word": "une blonde",
+          "definition": "(Québec, familier) Une petite amie, même si elle est brune.",
+          "english": "a girlfriend",
+          "example": "Il est venu à la fête avec sa blonde."
+        },
+        {
+          "word": "un chum",
+          "definition": "(Québec, familier) Un petit ami, ou un bon copain.",
+          "english": "a boyfriend, a buddy",
+          "example": "Son chum travaille à Sherbrooke."
+        },
+        {
+          "word": "jaser",
+          "definition": "(Québec) Bavarder, parler de tout et de rien.",
+          "english": "to chat",
+          "example": "On a jasé toute la soirée."
+        },
+        {
+          "word": "la poudrerie",
+          "definition": "(Québec) La neige fine que le vent soulève.",
+          "english": "blowing snow",
+          "example": "Avec cette poudrerie, on ne voit plus la route."
+        },
+        {
+          "word": "la sloche",
+          "definition": "(Québec, familier) La neige sale qui fond dans la rue. À l'écrit, on préfère « la gadoue ».",
+          "english": "slush",
+          "example": "Mets tes bottes, la rue est pleine de sloche."
+        },
+        {
+          "word": "barrer la porte",
+          "definition": "(Québec) Fermer la porte à clé.",
+          "english": "to lock the door",
+          "example": "As-tu barré la porte avant de partir ?"
+        }
+      ]
+    },
+    {
+      "note_number": 10,
+      "title": "Le français du Québec : expressions",
+      "words": [
+        {
+          "word": "c'est correct",
+          "definition": "(Québec) C'est bien, il n'y a pas de problème.",
+          "english": "it's fine, that's OK",
+          "example": "C'est correct, tu peux arriver plus tard."
+        },
+        {
+          "word": "il fait frette",
+          "definition": "(Québec, familier) Il fait très froid.",
+          "english": "it's freezing",
+          "example": "Il fait frette ce matin, habille-toi bien."
+        },
+        {
+          "word": "avoir de la misère à",
+          "definition": "(Québec) Avoir des difficultés à faire quelque chose.",
+          "english": "to have trouble doing",
+          "example": "J'ai de la misère à comprendre son accent."
+        },
+        {
+          "word": "être tanné de",
+          "definition": "(Québec, familier) En avoir assez de quelque chose.",
+          "english": "to be sick of",
+          "example": "Je suis tannée de pelleter la neige."
+        },
+        {
+          "word": "c'est plate",
+          "definition": "(Québec, familier) C'est ennuyeux, ou c'est dommage.",
+          "english": "it's boring, it's a shame",
+          "example": "C'est plate, le spectacle est annulé."
+        },
+        {
+          "word": "capoter",
+          "definition": "(Québec, familier) S'affoler, ou être fou de joie.",
+          "english": "to freak out",
+          "example": "Ma mère a capoté quand elle a vu la facture."
+        },
+        {
+          "word": "prendre une marche",
+          "definition": "(Québec, familier) Se promener à pied. À l'écrit, on préfère « faire une promenade ».",
+          "english": "to go for a walk",
+          "example": "On prend une marche après le souper ?"
+        },
+        {
+          "word": "tantôt",
+          "definition": "(Québec) Un peu plus tard, ou un peu plus tôt, dans la journée ; en France, on dit « tout à l'heure ».",
+          "english": "later on, earlier on",
+          "example": "On se voit tantôt, vers cinq heures."
+        },
+        {
+          "word": "être en amour",
+          "definition": "(Québec) Être amoureux.",
+          "english": "to be in love",
+          "example": "Ils sont en amour comme au premier jour."
+        },
+        {
+          "word": "ça a pas d'allure",
+          "definition": "(Québec, familier) Ce n'est pas raisonnable, ça n'a pas de sens.",
+          "english": "it makes no sense",
+          "example": "Des tomates à ce prix-là, ça a pas d'allure !"
+        },
+        {
+          "word": "tiguidou",
+          "definition": "(Québec, familier) Très bien, parfait.",
+          "english": "great, all good",
+          "example": "Tout est prêt pour demain ? Tiguidou !"
+        },
+        {
+          "word": "attache ta tuque",
+          "definition": "(Québec, familier) Prépare-toi, ça va être intense.",
+          "english": "hold on to your hat",
+          "example": "Attache ta tuque, une grosse tempête arrive !"
+        },
+        {
+          "word": "tire-toi une bûche",
+          "definition": "(Québec, familier) Prends une chaise et assieds-toi avec nous.",
+          "english": "pull up a chair",
+          "example": "Tire-toi une bûche, on va manger."
+        },
+        {
+          "word": "lâche pas la patate",
+          "definition": "(Québec, familier) Continue, ne te décourage pas.",
+          "english": "hang in there",
+          "example": "L'examen approche, lâche pas la patate !"
+        },
+        {
+          "word": "un bec",
+          "definition": "(Québec, familier) Un bisou.",
+          "english": "a kiss, a peck",
+          "example": "Donne un bec à ta grand-mère."
+        }
+      ]
+    },
+    {
+      "note_number": 11,
+      "title": "Le français de Belgique",
+      "words": [
+        {
+          "word": "septante",
+          "definition": "(Belgique) Soixante-dix. On le dit aussi en Suisse.",
+          "english": "seventy",
+          "example": "Ma grand-mère a septante ans."
+        },
+        {
+          "word": "nonante",
+          "definition": "(Belgique) Quatre-vingt-dix. On le dit aussi en Suisse.",
+          "english": "ninety",
+          "example": "Le trajet dure nonante minutes."
+        },
+        {
+          "word": "un GSM",
+          "definition": "(Belgique) Un téléphone portable.",
+          "english": "a mobile phone",
+          "example": "Éteignez votre GSM, s'il vous plaît."
+        },
+        {
+          "word": "une drache",
+          "definition": "(Belgique, familier) Une pluie forte et soudaine.",
+          "english": "a downpour",
+          "example": "On s'est pris une drache en rentrant de l'école."
+        },
+        {
+          "word": "un kot",
+          "definition": "(Belgique) Une chambre d'étudiant.",
+          "english": "a student room",
+          "example": "Elle cherche un kot près de l'université."
+        },
+        {
+          "word": "je ne sais pas venir",
+          "definition": "(Belgique) Je ne peux pas venir. En Belgique, « savoir » remplace souvent « pouvoir ».",
+          "english": "I can't come",
+          "example": "Désolé, je ne sais pas venir demain, je travaille."
+        },
+        {
+          "word": "une couque",
+          "definition": "(Belgique) Un petit pain sucré ou une viennoiserie.",
+          "english": "a sweet bun, a pastry",
+          "example": "Le dimanche, mon père achète une couque pour chacun."
+        },
+        {
+          "word": "un pistolet",
+          "definition": "(Belgique) Un petit pain rond.",
+          "english": "a round bread roll",
+          "example": "Je voudrais un pistolet au fromage, s'il vous plaît."
+        },
+        {
+          "word": "une farde",
+          "definition": "(Belgique) Un dossier ou un classeur pour ranger des feuilles.",
+          "english": "a folder, a binder",
+          "example": "Range tes feuilles dans ta farde."
+        },
+        {
+          "word": "la maison communale",
+          "definition": "(Belgique) La mairie.",
+          "english": "the town hall",
+          "example": "Je dois passer à la maison communale pour ma carte d'identité."
+        },
+        {
+          "word": "le bourgmestre",
+          "definition": "(Belgique) Le maire.",
+          "english": "the mayor",
+          "example": "Le bourgmestre a ouvert la fête du village."
+        },
+        {
+          "word": "faire la file",
+          "definition": "(Belgique) Attendre son tour derrière d'autres personnes, faire la queue. On le dit aussi au Québec.",
+          "english": "to queue, to stand in line",
+          "example": "On a fait la file pendant une heure."
+        },
+        {
+          "word": "une clenche",
+          "definition": "(Belgique) La poignée d'une porte ; on dit et on écrit aussi « clinche ». Le mot existe aussi dans le nord et l'est de la France.",
+          "english": "a door handle",
+          "example": "La clenche est cassée, pousse fort."
+        },
+        {
+          "word": "un torchon",
+          "definition": "(Belgique) Un tissu épais pour laver le sol. En France, il sert à essuyer la vaisselle.",
+          "english": "a floor cloth",
+          "example": "L'eau a débordé, passe-moi le torchon pour le sol."
+        }
+      ]
+    },
+    {
+      "note_number": 12,
+      "title": "Le français de Suisse",
+      "words": [
+        {
+          "word": "huitante",
+          "definition": "(Suisse) Quatre-vingts, dans plusieurs cantons.",
+          "english": "eighty",
+          "example": "Le billet coûte huitante francs."
+        },
+        {
+          "word": "un natel",
+          "definition": "(Suisse) Un téléphone portable.",
+          "english": "a mobile phone",
+          "example": "Appelle-moi sur mon natel."
+        },
+        {
+          "word": "la panosse",
+          "definition": "(Suisse) Le tissu épais pour laver le sol, la serpillière.",
+          "english": "a floor cloth, a mop",
+          "example": "Passe la panosse dans la cuisine."
+        },
+        {
+          "word": "un cornet",
+          "definition": "(Suisse) Un sac en papier ou en plastique.",
+          "english": "a carrier bag",
+          "example": "Vous voulez un cornet pour vos pommes ?"
+        },
+        {
+          "word": "une fourre",
+          "definition": "(Suisse) Une housse, par exemple pour un duvet ou un coussin.",
+          "english": "a cover, a duvet cover",
+          "example": "J'ai lavé la fourre du duvet."
+        },
+        {
+          "word": "ça joue",
+          "definition": "(Suisse, familier) Ça va, ça marche.",
+          "english": "that works, it's fine",
+          "example": "Dix heures, ça joue pour toi ?"
+        },
+        {
+          "word": "le bancomat",
+          "definition": "(Suisse) La machine où on retire de l'argent.",
+          "english": "the cash machine, the ATM",
+          "example": "Il y a un bancomat en face de la poste."
+        },
+        {
+          "word": "en action",
+          "definition": "(Suisse) En promotion, moins cher pendant quelques jours.",
+          "english": "on special offer",
+          "example": "Le café est en action cette semaine."
+        },
+        {
+          "word": "une votation",
+          "definition": "(Suisse) Un vote où les citoyens répondent à une question.",
+          "english": "a referendum, a popular vote",
+          "example": "La prochaine votation porte sur les retraites."
+        },
+        {
+          "word": "les cuissettes",
+          "definition": "(Suisse) Un short de sport.",
+          "english": "sports shorts",
+          "example": "N'oublie pas tes cuissettes pour la gym."
+        },
+        {
+          "word": "le foehn",
+          "definition": "(Suisse) Un sèche-cheveux ; c'est aussi le nom d'un vent chaud.",
+          "english": "a hairdryer",
+          "example": "Tu peux me prêter ton foehn ? J'ai les cheveux mouillés."
+        },
+        {
+          "word": "une pive",
+          "definition": "(Suisse) Le fruit du sapin ou du pin ; en France, on dit « une pomme de pin ».",
+          "english": "a pine cone",
+          "example": "Ma fille a trouvé une pive dans la forêt."
+        },
+        {
+          "word": "le galetas",
+          "definition": "(Suisse) La pièce sous le toit où on range des affaires, le grenier.",
+          "english": "the attic",
+          "example": "Les valises sont au galetas."
+        },
+        {
+          "word": "tout de bon",
+          "definition": "(Suisse) Formule pour dire au revoir et souhaiter de bonnes choses.",
+          "english": "all the best",
+          "example": "Tout de bon, et à la semaine prochaine !"
+        }
+      ]
+    },
+    {
+      "note_number": 13,
+      "title": "Faux amis avec l'anglais : noms, adjectifs et adverbes",
+      "words": [
+        {
+          "word": "actuellement",
+          "definition": "En ce moment.",
+          "english": "currently, not \"actually\"",
+          "example": "Elle vit actuellement à Lyon."
+        },
+        {
+          "word": "éventuellement",
+          "definition": "Peut-être, si c'est possible ou nécessaire.",
+          "english": "possibly, not \"eventually\"",
+          "example": "Je pourrais éventuellement venir samedi."
+        },
+        {
+          "word": "une déception",
+          "definition": "La tristesse de ne pas avoir ce qu'on espérait.",
+          "english": "a disappointment, not \"a deception\"",
+          "example": "Quelle déception : le concert est annulé !"
+        },
+        {
+          "word": "un préjudice",
+          "definition": "Un tort fait à quelqu'un.",
+          "english": "harm, damage, not \"prejudice\"",
+          "example": "Cette erreur lui a causé un grave préjudice."
+        },
+        {
+          "word": "une injure",
+          "definition": "Un mot qui blesse, une insulte.",
+          "english": "an insult, not \"an injury\"",
+          "example": "Il a crié une injure avant de partir."
+        },
+        {
+          "word": "sensible",
+          "definition": "Qui ressent les choses très fort.",
+          "english": "sensitive, not \"sensible\"",
+          "example": "Il est très sensible aux critiques."
+        },
+        {
+          "word": "une location",
+          "definition": "Un logement ou un objet qu'on loue.",
+          "english": "a rental, not \"a location\"",
+          "example": "Nous avons trouvé une location au bord de la mer."
+        },
+        {
+          "word": "un stage",
+          "definition": "Une période de travail pour apprendre un métier, ou un cours court et intensif.",
+          "english": "an internship, a course, not \"a stage\"",
+          "example": "Elle fait un stage de six mois dans un journal."
+        },
+        {
+          "word": "formidable",
+          "definition": "Très bien, magnifique.",
+          "english": "great, wonderful, not \"formidable\"",
+          "example": "Merci pour cette formidable soirée !"
+        },
+        {
+          "word": "un agenda",
+          "definition": "Un carnet ou une application pour noter ses rendez-vous.",
+          "english": "a diary, a planner, not \"an agenda\"",
+          "example": "Je note tout dans mon agenda."
+        },
+        {
+          "word": "évidemment",
+          "definition": "Bien sûr, c'est clair pour tout le monde.",
+          "english": "of course, not \"evidently\"",
+          "example": "J'ai évidemment oublié mon parapluie le jour où il pleuvait."
+        },
+        {
+          "word": "une issue",
+          "definition": "Une sortie, ou la fin d'une situation.",
+          "english": "an exit, an outcome, not \"an issue\"",
+          "example": "L'issue du match est encore incertaine."
+        },
+        {
+          "word": "une librairie",
+          "definition": "Un magasin qui vend des livres. Pour emprunter des livres, on va à la bibliothèque.",
+          "english": "a bookshop, not \"a library\"",
+          "example": "J'ai acheté ce roman dans une librairie du centre-ville."
+        },
+        {
+          "word": "un délai",
+          "definition": "Le temps qu'on a pour faire quelque chose.",
+          "english": "a time limit, a time frame, not \"a delay\"",
+          "example": "Le délai pour s'inscrire est de deux semaines."
+        },
+        {
+          "word": "un physicien",
+          "definition": "Un scientifique qui étudie la physique.",
+          "english": "a physicist, not \"a physician\"",
+          "example": "Ce physicien explique très bien comment naissent les étoiles."
+        }
+      ]
+    },
+    {
+      "note_number": 14,
+      "title": "Faux amis avec l'anglais : les verbes",
+      "words": [
+        {
+          "word": "assister à",
+          "definition": "Être présent à un événement.",
+          "english": "to attend, not \"to assist\"",
+          "example": "J'ai assisté à un concert magnifique."
+        },
+        {
+          "word": "supporter",
+          "definition": "Accepter une chose difficile ou désagréable.",
+          "english": "to bear, to stand, not \"to support\"",
+          "example": "Je ne supporte pas le bruit le matin."
+        },
+        {
+          "word": "prétendre",
+          "definition": "Affirmer une chose qui n'est peut-être pas vraie.",
+          "english": "to claim, not \"to pretend\"",
+          "example": "Il prétend avoir tout vu."
+        },
+        {
+          "word": "décevoir",
+          "definition": "Ne pas donner à quelqu'un ce qu'il espérait.",
+          "english": "to disappoint, not \"to deceive\"",
+          "example": "Ce restaurant m'a déçu : tout était froid."
+        },
+        {
+          "word": "achever",
+          "definition": "Terminer complètement.",
+          "english": "to complete, not \"to achieve\"",
+          "example": "Les ouvriers ont achevé les travaux en juin."
+        },
+        {
+          "word": "résumer",
+          "definition": "Dire l'essentiel en peu de mots.",
+          "english": "to sum up, not \"to resume\"",
+          "example": "Peux-tu résumer l'article en trois phrases ?"
+        },
+        {
+          "word": "blesser",
+          "definition": "Faire mal à quelqu'un, dans son corps ou ses sentiments.",
+          "english": "to hurt, to injure, not \"to bless\"",
+          "example": "Ses paroles m'ont blessé."
+        },
+        {
+          "word": "crier",
+          "definition": "Parler très fort.",
+          "english": "to shout, not \"to cry\"",
+          "example": "Ne crie pas, je t'entends très bien."
+        },
+        {
+          "word": "passer un examen",
+          "definition": "Se présenter à un examen, sans savoir encore le résultat.",
+          "english": "to take an exam, not \"to pass an exam\"",
+          "example": "Je passe un examen demain ; j'espère le réussir."
+        },
+        {
+          "word": "introduire",
+          "definition": "Faire entrer une chose dans une autre. Pour une personne, on dit « présenter ».",
+          "english": "to insert, not \"to introduce\" someone",
+          "example": "Introduisez la clé et tournez-la doucement."
+        },
+        {
+          "word": "ignorer",
+          "definition": "Ne pas savoir. Avec une personne, c'est aussi faire comme si elle n'était pas là.",
+          "english": "not to know; with a person, \"to ignore\"",
+          "example": "J'ignore où il habite maintenant."
+        },
+        {
+          "word": "disposer de",
+          "definition": "Avoir quelque chose à utiliser.",
+          "english": "to have available, not \"to dispose of\"",
+          "example": "Vous disposez de trente minutes pour répondre."
+        },
+        {
+          "word": "contrôler",
+          "definition": "Vérifier.",
+          "english": "to check, more than \"to control\"",
+          "example": "On a contrôlé mon billet deux fois dans le train."
+        },
+        {
+          "word": "user",
+          "definition": "Abîmer une chose à force de s'en servir.",
+          "english": "to wear out, not \"to use\"",
+          "example": "Il use ses chaussures en trois mois."
+        },
+        {
+          "word": "avertir",
+          "definition": "Prévenir, donner une information importante.",
+          "english": "to warn, to notify, not \"to avert\"",
+          "example": "Avertissez-moi si vous avez du retard."
+        }
+      ]
+    },
+    {
+      "note_number": 15,
+      "title": "Les verbes suivis de « à »",
+      "words": [
+        {
+          "word": "tenir à",
+          "definition": "Aimer beaucoup quelqu'un ou quelque chose, ou vouloir vraiment faire une chose.",
+          "english": "to be attached to, to insist on",
+          "example": "Je tiens à cette vieille photo."
+        },
+        {
+          "word": "s'habituer à",
+          "definition": "Trouver peu à peu une chose normale.",
+          "english": "to get used to",
+          "example": "Je m'habitue doucement au froid."
+        },
+        {
+          "word": "renoncer à",
+          "definition": "Abandonner une idée ou un projet.",
+          "english": "to give up",
+          "example": "Elle a renoncé à son voyage."
+        },
+        {
+          "word": "s'attendre à",
+          "definition": "Penser qu'une chose va arriver.",
+          "english": "to expect",
+          "example": "Je ne m'attendais pas à cette question."
+        },
+        {
+          "word": "avoir tendance à",
+          "definition": "Faire souvent une chose, sans toujours le vouloir.",
+          "english": "to tend to",
+          "example": "J'ai tendance à parler trop vite."
+        },
+        {
+          "word": "arriver à",
+          "definition": "Réussir à faire quelque chose.",
+          "english": "to manage to",
+          "example": "Je n'arrive pas à ouvrir ce bocal."
+        },
+        {
+          "word": "s'en prendre à",
+          "definition": "Attaquer ou critiquer quelqu'un.",
+          "english": "to lash out at",
+          "example": "Quand il est fatigué, il s'en prend à tout le monde."
+        },
+        {
+          "word": "se fier à",
+          "definition": "Avoir confiance en quelqu'un ou en quelque chose.",
+          "english": "to trust, to rely on",
+          "example": "Ne te fie pas aux apparences."
+        },
+        {
+          "word": "nuire à",
+          "definition": "Faire du mal à quelqu'un ou à quelque chose.",
+          "english": "to harm",
+          "example": "Le manque de sommeil nuit à la santé."
+        },
+        {
+          "word": "échapper à",
+          "definition": "Éviter une chose désagréable.",
+          "english": "to escape, to avoid",
+          "example": "Personne n'échappe à cette règle."
+        },
+        {
+          "word": "s'y prendre",
+          "definition": "Faire une chose d'une certaine façon.",
+          "english": "to go about it",
+          "example": "Tu t'y prends mal, laisse-moi t'aider."
+        },
+        {
+          "word": "consentir à",
+          "definition": "(Soutenu) Accepter, donner son accord.",
+          "english": "to consent to",
+          "example": "Il a consenti à nous recevoir."
+        },
+        {
+          "word": "se mettre à",
+          "definition": "Commencer à faire quelque chose.",
+          "english": "to start doing",
+          "example": "Il s'est mis à pleuvoir au milieu du match."
+        },
+        {
+          "word": "manquer à",
+          "definition": "Rendre quelqu'un triste par son absence.",
+          "english": "to be missed by",
+          "example": "Tu manques beaucoup à tes parents."
+        },
+        {
+          "word": "se heurter à",
+          "definition": "Rencontrer une difficulté.",
+          "english": "to come up against",
+          "example": "Le projet s'est heurté à de nombreux obstacles."
+        }
+      ]
+    },
+    {
+      "note_number": 16,
+      "title": "Les verbes suivis de « de »",
+      "words": [
+        {
+          "word": "se passer de",
+          "definition": "Vivre ou agir sans une chose.",
+          "english": "to do without",
+          "example": "Je ne peux pas me passer de café le matin."
+        },
+        {
+          "word": "se rendre compte de",
+          "definition": "Comprendre ou remarquer une chose.",
+          "english": "to realise",
+          "example": "Il ne se rend pas compte de son erreur."
+        },
+        {
+          "word": "se méfier de",
+          "definition": "Ne pas avoir confiance en quelqu'un ou en quelque chose.",
+          "english": "to be wary of",
+          "example": "Méfie-toi des offres trop belles."
+        },
+        {
+          "word": "s'apercevoir de",
+          "definition": "Remarquer une chose, parfois un peu tard.",
+          "english": "to notice",
+          "example": "Personne ne s'est aperçu de son absence."
+        },
+        {
+          "word": "se débarrasser de",
+          "definition": "Jeter ou donner une chose dont on ne veut plus.",
+          "english": "to get rid of",
+          "example": "Je me suis débarrassé de mes vieux magazines."
+        },
+        {
+          "word": "se servir de",
+          "definition": "Utiliser.",
+          "english": "to use",
+          "example": "Je me sers de mon téléphone comme d'une lampe."
+        },
+        {
+          "word": "avoir hâte de",
+          "definition": "Être impatient de faire une chose agréable.",
+          "english": "to look forward to",
+          "example": "J'ai hâte de te revoir."
+        },
+        {
+          "word": "se moquer de",
+          "definition": "Rire de quelqu'un, ou ne pas donner d'importance à une chose.",
+          "english": "to make fun of, not to care about",
+          "example": "Ses cousins se moquent de son chapeau."
+        },
+        {
+          "word": "faire semblant de",
+          "definition": "Faire comme si une chose était vraie.",
+          "english": "to pretend to",
+          "example": "Il fait semblant de dormir."
+        },
+        {
+          "word": "venir à bout de",
+          "definition": "Réussir à terminer ou à vaincre une chose difficile.",
+          "english": "to overcome, to get through",
+          "example": "Nous sommes enfin venus à bout de ce problème."
+        },
+        {
+          "word": "risquer de",
+          "definition": "Pouvoir faire ou subir une chose désagréable, sans le vouloir.",
+          "english": "to be likely to, might",
+          "example": "Dépêche-toi, tu risques de rater le bus."
+        },
+        {
+          "word": "se contenter de",
+          "definition": "Ne pas demander plus.",
+          "english": "to make do with",
+          "example": "À midi, il se contente d'une soupe."
+        },
+        {
+          "word": "s'abstenir de",
+          "definition": "Choisir de ne pas faire une chose.",
+          "english": "to refrain from",
+          "example": "Merci de vous abstenir de fumer ici."
+        },
+        {
+          "word": "douter de",
+          "definition": "Ne pas être sûr d'une chose.",
+          "english": "to doubt",
+          "example": "Je ne doute pas de ta bonne volonté."
+        },
+        {
+          "word": "se plaindre de",
+          "definition": "Dire qu'on n'est pas content d'une chose.",
+          "english": "to complain about",
+          "example": "Les voisins se plaignent du bruit."
+        }
+      ]
+    },
+    {
+      "note_number": 17,
+      "title": "Mots familiers et leur jumeau neutre : les noms",
+      "words": [
+        {
+          "word": "une bagnole",
+          "definition": "(Familier) Une voiture.",
+          "english": "a car, wheels",
+          "example": "Sa bagnole est encore en panne."
+        },
+        {
+          "word": "la bouffe",
+          "definition": "(Familier) La nourriture, ou un repas.",
+          "english": "food, grub",
+          "example": "Qui s'occupe de la bouffe pour samedi ?"
+        },
+        {
+          "word": "le fric",
+          "definition": "(Familier) L'argent.",
+          "english": "cash, dough",
+          "example": "Il dépense tout son fric en jeux vidéo."
+        },
+        {
+          "word": "un truc",
+          "definition": "(Familier) Une chose dont on ne dit pas le nom, ou une astuce.",
+          "english": "a thing, a trick",
+          "example": "Il y a un truc bizarre sur la table."
+        },
+        {
+          "word": "un bouquin",
+          "definition": "(Familier) Un livre.",
+          "english": "a book",
+          "example": "J'ai lu ce bouquin en deux jours."
+        },
+        {
+          "word": "un gamin",
+          "definition": "(Familier) Un enfant.",
+          "english": "a kid",
+          "example": "Un gamin du quartier a cassé la vitre avec son ballon."
+        },
+        {
+          "word": "un mec",
+          "definition": "(Familier) Un homme, un garçon.",
+          "english": "a guy",
+          "example": "C'est un mec très drôle."
+        },
+        {
+          "word": "les fringues",
+          "definition": "(Familier) Les vêtements.",
+          "english": "clothes, gear",
+          "example": "Elle achète ses fringues au marché."
+        },
+        {
+          "word": "la flotte",
+          "definition": "(Familier) L'eau, ou la pluie.",
+          "english": "water, rain",
+          "example": "Il y a de la flotte partout dans la salle de bains."
+        },
+        {
+          "word": "un toubib",
+          "definition": "(Familier) Un médecin.",
+          "english": "a doctor, a doc",
+          "example": "Tu tousses encore ? Va voir un toubib."
+        },
+        {
+          "word": "une boîte",
+          "definition": "(Familier) Une entreprise.",
+          "english": "a company, a firm",
+          "example": "Elle a créé sa boîte à vingt-cinq ans."
+        },
+        {
+          "word": "la flemme",
+          "definition": "(Familier) Le manque d'envie de faire un effort.",
+          "english": "laziness, can't be bothered",
+          "example": "J'ai la flemme de cuisiner ce soir."
+        },
+        {
+          "word": "un flic",
+          "definition": "(Familier) Un policier.",
+          "english": "a cop",
+          "example": "Un flic règle la circulation au carrefour."
+        },
+        {
+          "word": "une clope",
+          "definition": "(Familier) Une cigarette.",
+          "english": "a cigarette, a smoke",
+          "example": "Il est sorti fumer une clope."
+        },
+        {
+          "word": "la trouille",
+          "definition": "(Familier) La peur.",
+          "english": "fright, the jitters",
+          "example": "J'ai eu la trouille pendant tout le film."
+        }
+      ]
+    },
+    {
+      "note_number": 18,
+      "title": "Mots familiers et leur jumeau neutre : les verbes et les adjectifs",
+      "words": [
+        {
+          "word": "bosser",
+          "definition": "(Familier) Travailler.",
+          "english": "to work",
+          "example": "Je bosse jusqu'à dix-neuf heures ce soir."
+        },
+        {
+          "word": "se planter",
+          "definition": "(Familier) Se tromper, ou échouer.",
+          "english": "to get it wrong, to mess up",
+          "example": "Je me suis planté de jour : le dîner, c'est demain."
+        },
+        {
+          "word": "piquer",
+          "definition": "(Familier) Voler, prendre sans demander.",
+          "english": "to pinch, to steal",
+          "example": "On m'a piqué mon vélo devant la gare."
+        },
+        {
+          "word": "se marrer",
+          "definition": "(Familier) Rire, bien s'amuser.",
+          "english": "to laugh, to have a laugh",
+          "example": "On s'est bien marrés hier soir."
+        },
+        {
+          "word": "filer",
+          "definition": "(Familier) Donner, ou partir vite.",
+          "english": "to hand over, to dash off",
+          "example": "Tu peux me filer ton stylo deux minutes ?"
+        },
+        {
+          "word": "kiffer",
+          "definition": "(Familier) Aimer beaucoup.",
+          "english": "to love, to be into",
+          "example": "Mon fils kiffe cette chanson."
+        },
+        {
+          "word": "galérer",
+          "definition": "(Familier) Avoir beaucoup de difficultés.",
+          "english": "to struggle",
+          "example": "J'ai galéré pour trouver une place."
+        },
+        {
+          "word": "zapper",
+          "definition": "(Familier) Oublier.",
+          "english": "to forget completely",
+          "example": "J'ai complètement zappé notre rendez-vous."
+        },
+        {
+          "word": "louper",
+          "definition": "(Familier) Manquer, rater.",
+          "english": "to miss",
+          "example": "On a loupé le dernier bus."
+        },
+        {
+          "word": "dingue",
+          "definition": "(Familier) Fou, ou incroyable.",
+          "english": "crazy, amazing",
+          "example": "C'est dingue, il connaît tout le monde !"
+        },
+        {
+          "word": "crevé",
+          "definition": "(Familier) Très fatigué.",
+          "english": "knackered, worn out",
+          "example": "Je rentre, je suis crevé."
+        },
+        {
+          "word": "moche",
+          "definition": "(Familier) Laid, pas beau.",
+          "english": "ugly",
+          "example": "Je trouve ce canapé vraiment moche."
+        },
+        {
+          "word": "relou",
+          "definition": "(Familier) Pénible, qui fatigue les autres.",
+          "english": "annoying",
+          "example": "Il pose toujours les mêmes questions, c'est relou."
+        },
+        {
+          "word": "radin",
+          "definition": "(Familier) Avare, qui n'aime pas dépenser.",
+          "english": "stingy",
+          "example": "Il est trop radin pour payer un café."
+        },
+        {
+          "word": "balèze",
+          "definition": "(Familier) Très fort, dans son corps ou dans une matière.",
+          "english": "strong, brilliant",
+          "example": "Elle est balèze en maths."
+        }
+      ]
+    },
+    {
+      "note_number": 19,
+      "title": "Les petits mots de l'oral",
+      "words": [
+        {
+          "word": "du coup",
+          "definition": "(Familier) Donc, à cause de cela.",
+          "english": "so, as a result",
+          "example": "Il pleuvait, du coup on est restés à la maison."
+        },
+        {
+          "word": "bref",
+          "definition": "Pour dire les choses en peu de mots.",
+          "english": "in short, anyway",
+          "example": "Il a crié, elle est partie ; bref, une mauvaise soirée."
+        },
+        {
+          "word": "en fait",
+          "definition": "En réalité ; souvent, pour corriger ou préciser.",
+          "english": "actually",
+          "example": "Je pensais qu'il était italien ; en fait, il est suisse."
+        },
+        {
+          "word": "au fait",
+          "definition": "À propos. Le « t » se prononce souvent.",
+          "english": "by the way",
+          "example": "Au fait, tu as appelé Samira ?"
+        },
+        {
+          "word": "genre",
+          "definition": "(Familier) Environ, ou par exemple.",
+          "english": "like, about",
+          "example": "Il est arrivé genre à minuit."
+        },
+        {
+          "word": "quand même",
+          "definition": "Malgré cela.",
+          "english": "still, all the same",
+          "example": "C'est cher, mais j'y vais quand même."
+        },
+        {
+          "word": "enfin bref",
+          "definition": "(Familier) Pour arrêter une histoire et passer à autre chose.",
+          "english": "anyway",
+          "example": "J'ai attendu, j'ai appelé, personne. Enfin bref, je suis rentré."
+        },
+        {
+          "word": "dis donc",
+          "definition": "(Familier) Pour attirer l'attention ou montrer sa surprise.",
+          "english": "hey, wow",
+          "example": "Dis donc, tu as changé de coiffure !"
+        },
+        {
+          "word": "tu vois",
+          "definition": "(Familier) Pour vérifier que l'autre comprend.",
+          "english": "you know",
+          "example": "Il est gentil, mais un peu froid, tu vois ?"
+        },
+        {
+          "word": "figure-toi que",
+          "definition": "Pour annoncer une chose surprenante.",
+          "english": "guess what, believe it or not",
+          "example": "Figure-toi que j'ai croisé mon ancien prof à Rome."
+        },
+        {
+          "word": "bon ben",
+          "definition": "(Familier) Pour conclure ou annoncer qu'on part.",
+          "english": "right then",
+          "example": "Bon ben, je vais y aller."
+        },
+        {
+          "word": "ben voyons",
+          "definition": "(Familier) Pour montrer, avec ironie, qu'on trouve une chose exagérée.",
+          "english": "oh, of course",
+          "example": "Il veut être payé sans travailler ? Ben voyons !"
+        },
+        {
+          "word": "en gros",
+          "definition": "Pour donner l'idée générale, sans les détails.",
+          "english": "roughly, basically",
+          "example": "En gros, il nous faut deux semaines."
+        },
+        {
+          "word": "carrément",
+          "definition": "(Familier) Complètement, vraiment.",
+          "english": "totally, downright",
+          "example": "Il a carrément oublié mon anniversaire."
+        },
+        {
+          "word": "vite fait",
+          "definition": "(Familier) Rapidement, sans y passer de temps.",
+          "english": "quickly, real quick",
+          "example": "On boit un café vite fait ?"
+        }
+      ]
+    },
+    {
+      "note_number": 20,
+      "title": "Connecteurs : opposer et concéder",
+      "words": [
+        {
+          "word": "en revanche",
+          "definition": "Introduit une différence avec ce qu'on vient de dire.",
+          "english": "on the other hand",
+          "example": "Il parle peu ; en revanche, il écoute bien."
+        },
+        {
+          "word": "pourtant",
+          "definition": "Introduit une chose surprenante après ce qui précède.",
+          "english": "yet, however",
+          "example": "Il a échoué ; pourtant, il avait beaucoup travaillé."
+        },
+        {
+          "word": "néanmoins",
+          "definition": "(Soutenu) Malgré cela.",
+          "english": "nevertheless",
+          "example": "Le prix est élevé ; la qualité est néanmoins excellente."
+        },
+        {
+          "word": "certes",
+          "definition": "(Soutenu) Oui, c'est vrai, mais.",
+          "english": "admittedly",
+          "example": "C'est cher, certes, mais très solide."
+        },
+        {
+          "word": "alors que",
+          "definition": "Montre un contraste entre deux faits.",
+          "english": "whereas, while",
+          "example": "Elle adore la mer, alors que son mari préfère la montagne."
+        },
+        {
+          "word": "bien que",
+          "definition": "Malgré le fait que. Le verbe qui suit est au subjonctif.",
+          "english": "although",
+          "example": "Bien qu'il soit tard, les enfants jouent encore."
+        },
+        {
+          "word": "quitte à",
+          "definition": "En acceptant un risque ou un inconvénient.",
+          "english": "even if it means",
+          "example": "Je préfère finir ce soir, quitte à rentrer tard."
+        },
+        {
+          "word": "avoir beau",
+          "definition": "Faire des efforts sans résultat. Le verbe qui suit est à l'infinitif.",
+          "english": "however much one tries",
+          "example": "Il a beau m'expliquer, je ne comprends pas."
+        },
+        {
+          "word": "à défaut de",
+          "definition": "Quand on n'a pas la chose voulue.",
+          "english": "for want of, failing",
+          "example": "À défaut de soleil, nous avons eu de la bonne musique."
+        },
+        {
+          "word": "malgré tout",
+          "definition": "Même avec les difficultés.",
+          "english": "in spite of everything",
+          "example": "Le voyage était long, mais malgré tout agréable."
+        },
+        {
+          "word": "or",
+          "definition": "(Soutenu) Ajoute un fait qui change la suite du raisonnement.",
+          "english": "now, and yet",
+          "example": "Il se disait malade ; or, je l'ai vu au stade."
+        },
+        {
+          "word": "contrairement à",
+          "definition": "D'une autre façon que quelqu'un ou quelque chose.",
+          "english": "unlike",
+          "example": "Contrairement à son frère, elle est très calme."
+        },
+        {
+          "word": "quoi qu'il en soit",
+          "definition": "De toute façon, quelle que soit la vérité.",
+          "english": "be that as it may, in any case",
+          "example": "Quoi qu'il en soit, il faut décider aujourd'hui."
+        },
+        {
+          "word": "n'empêche que",
+          "definition": "(Familier) Malgré cela, un fait reste vrai.",
+          "english": "all the same",
+          "example": "Il est agaçant ; n'empêche que c'est lui qui a raison."
+        }
+      ]
+    },
+    {
+      "note_number": 21,
+      "title": "Connecteurs : la cause et la conséquence",
+      "words": [
+        {
+          "word": "grâce à",
+          "definition": "Avec l'aide de ; pour une cause positive.",
+          "english": "thanks to",
+          "example": "J'ai réussi grâce à tes conseils."
+        },
+        {
+          "word": "faute de",
+          "definition": "Parce qu'on n'a pas assez de quelque chose.",
+          "english": "for lack of",
+          "example": "Faute de temps, je n'ai pas fini."
+        },
+        {
+          "word": "étant donné que",
+          "definition": "Puisque ; introduit un fait connu.",
+          "english": "given that",
+          "example": "Étant donné que tout est fermé, rentrons."
+        },
+        {
+          "word": "vu que",
+          "definition": "Puisque ; plus fréquent à l'oral.",
+          "english": "seeing that",
+          "example": "Vu que tu es là, tu peux m'aider ?"
+        },
+        {
+          "word": "sous prétexte que",
+          "definition": "En donnant une fausse raison.",
+          "english": "on the pretext that",
+          "example": "Il est parti sous prétexte qu'il avait mal à la tête."
+        },
+        {
+          "word": "à force de",
+          "definition": "Parce qu'on fait une chose souvent ou longtemps.",
+          "english": "by dint of, through constant",
+          "example": "À force de répéter, il a retenu le poème."
+        },
+        {
+          "word": "c'est pourquoi",
+          "definition": "Pour cette raison.",
+          "english": "that is why",
+          "example": "La route est fermée ; c'est pourquoi nous sommes en retard."
+        },
+        {
+          "word": "par conséquent",
+          "definition": "Donc ; surtout à l'écrit.",
+          "english": "consequently",
+          "example": "Le magasin déménage ; par conséquent, il sera fermé lundi."
+        },
+        {
+          "word": "si bien que",
+          "definition": "Avec ce résultat.",
+          "english": "so that, with the result that",
+          "example": "Il a beaucoup neigé, si bien que l'école a fermé."
+        },
+        {
+          "word": "d'où",
+          "definition": "C'est la raison de ce qui suit ; le nom vient tout de suite après.",
+          "english": "hence",
+          "example": "Il a manqué son train, d'où son retard."
+        },
+        {
+          "word": "de peur de",
+          "definition": "Pour éviter une chose qu'on craint.",
+          "english": "for fear of",
+          "example": "Elle parle bas de peur de réveiller le bébé."
+        },
+        {
+          "word": "en raison de",
+          "definition": "À cause de ; plutôt dans les annonces et à l'écrit.",
+          "english": "owing to",
+          "example": "Le musée est fermé en raison de travaux."
+        },
+        {
+          "word": "puisque",
+          "definition": "Parce que, pour une raison déjà connue.",
+          "english": "since, as",
+          "example": "Puisque tu insistes, je viens."
+        },
+        {
+          "word": "il s'ensuit que",
+          "definition": "(Soutenu) La conséquence logique est la suivante.",
+          "english": "it follows that",
+          "example": "Les prix montent ; il s'ensuit que les familles achètent moins."
+        },
+        {
+          "word": "entraîner",
+          "definition": "Avoir pour conséquence.",
+          "english": "to lead to, to bring about",
+          "example": "La tempête a entraîné la fermeture des écoles."
+        }
+      ]
+    },
+    {
+      "note_number": 22,
+      "title": "Connecteurs : ordonner, ajouter, préciser",
+      "words": [
+        {
+          "word": "tout d'abord",
+          "definition": "En premier lieu.",
+          "english": "first of all",
+          "example": "Tout d'abord, je voudrais vous remercier."
+        },
+        {
+          "word": "d'une part, d'autre part",
+          "definition": "Présente deux aspects d'une même question.",
+          "english": "on the one hand, on the other hand",
+          "example": "D'une part, c'est loin ; d'autre part, c'est cher."
+        },
+        {
+          "word": "de plus",
+          "definition": "Ajoute un argument.",
+          "english": "moreover",
+          "example": "L'appartement est petit ; de plus, il est sombre."
+        },
+        {
+          "word": "en outre",
+          "definition": "(Soutenu) Ajoute un argument, surtout à l'écrit.",
+          "english": "furthermore",
+          "example": "Le poste est bien payé ; en outre, il offre six semaines de congé."
+        },
+        {
+          "word": "par ailleurs",
+          "definition": "Ajoute une information sur un autre aspect.",
+          "english": "in addition, besides",
+          "example": "Elle est avocate ; par ailleurs, elle joue du violon."
+        },
+        {
+          "word": "notamment",
+          "definition": "Entre autres ; donne l'exemple le plus important.",
+          "english": "in particular, notably",
+          "example": "Il a vécu dans plusieurs pays, notamment au Chili."
+        },
+        {
+          "word": "à savoir",
+          "definition": "C'est-à-dire ; annonce une liste ou une précision.",
+          "english": "namely",
+          "example": "Il reste deux jours libres, à savoir lundi et jeudi."
+        },
+        {
+          "word": "autrement dit",
+          "definition": "Avec d'autres mots.",
+          "english": "in other words",
+          "example": "Il est « entre deux emplois », autrement dit au chômage."
+        },
+        {
+          "word": "quant à",
+          "definition": "En ce qui concerne.",
+          "english": "as for",
+          "example": "Les enfants dorment ; quant à moi, je lis."
+        },
+        {
+          "word": "à cet égard",
+          "definition": "(Soutenu) Sur ce point précis.",
+          "english": "in this respect",
+          "example": "La ville aide beaucoup les cyclistes ; à cet égard, elle est un modèle."
+        },
+        {
+          "word": "en définitive",
+          "definition": "Après tout, pour conclure.",
+          "english": "ultimately, in the end",
+          "example": "En définitive, c'est toi qui avais raison."
+        },
+        {
+          "word": "en somme",
+          "definition": "Pour résumer.",
+          "english": "all in all",
+          "example": "Du soleil, des amis, du calme : en somme, de bonnes vacances."
+        },
+        {
+          "word": "non seulement, mais aussi",
+          "definition": "Ajoute un deuxième élément plus fort.",
+          "english": "not only, but also",
+          "example": "Ce métier est non seulement utile, mais aussi passionnant."
+        },
+        {
+          "word": "voire",
+          "definition": "Et même.",
+          "english": "or even",
+          "example": "Le travail prendra des jours, voire des semaines."
+        },
+        {
+          "word": "d'ailleurs",
+          "definition": "Ajoute une remarque qui confirme l'idée.",
+          "english": "besides, in fact",
+          "example": "Je n'aime pas ce quartier ; d'ailleurs, je n'y vais jamais."
+        }
+      ]
+    },
+    {
+      "note_number": 23,
+      "title": "Expressions avec les animaux",
+      "words": [
+        {
+          "word": "avoir un chat dans la gorge",
+          "definition": "Ne plus pouvoir parler clairement.",
+          "english": "to have a frog in one's throat",
+          "example": "Pardon, j'ai un chat dans la gorge."
+        },
+        {
+          "word": "poser un lapin",
+          "definition": "Ne pas venir à un rendez-vous, sans prévenir.",
+          "english": "to stand someone up",
+          "example": "J'ai attendu une heure, il m'a posé un lapin."
+        },
+        {
+          "word": "avoir une faim de loup",
+          "definition": "Avoir très faim.",
+          "english": "to be ravenous",
+          "example": "Après la piscine, les enfants ont une faim de loup."
+        },
+        {
+          "word": "quand les poules auront des dents",
+          "definition": "Jamais.",
+          "english": "when pigs fly",
+          "example": "Il rangera sa chambre quand les poules auront des dents."
+        },
+        {
+          "word": "passer du coq à l'âne",
+          "definition": "Changer de sujet sans logique.",
+          "english": "to jump from one subject to another",
+          "example": "Avec elle, on passe sans cesse du coq à l'âne."
+        },
+        {
+          "word": "une poule mouillée",
+          "definition": "(Familier) Une personne qui a peur de tout.",
+          "english": "a chicken, a wimp",
+          "example": "Saute, ne fais pas la poule mouillée !"
+        },
+        {
+          "word": "donner sa langue au chat",
+          "definition": "Dire qu'on ne trouve pas la réponse.",
+          "english": "to give up guessing",
+          "example": "Je ne sais pas, je donne ma langue au chat."
+        },
+        {
+          "word": "avoir d'autres chats à fouetter",
+          "definition": "Avoir des choses plus importantes à faire.",
+          "english": "to have other fish to fry",
+          "example": "Je n'ai pas le temps, j'ai d'autres chats à fouetter."
+        },
+        {
+          "word": "un froid de canard",
+          "definition": "Un très grand froid.",
+          "english": "freezing cold",
+          "example": "Ferme la fenêtre, il fait un froid de canard."
+        },
+        {
+          "word": "prendre la mouche",
+          "definition": "Se fâcher vite, pour peu de chose.",
+          "english": "to fly off the handle",
+          "example": "Il prend la mouche dès qu'on le critique."
+        },
+        {
+          "word": "avoir le cafard",
+          "definition": "(Familier) Être triste, sans énergie.",
+          "english": "to feel down",
+          "example": "Le dimanche soir, j'ai souvent le cafard."
+        },
+        {
+          "word": "monter sur ses grands chevaux",
+          "definition": "Se mettre en colère en prenant un air important.",
+          "english": "to get on one's high horse",
+          "example": "Ne monte pas sur tes grands chevaux, c'était une blague."
+        },
+        {
+          "word": "noyer le poisson",
+          "definition": "Parler d'autre chose pour éviter une question.",
+          "english": "to cloud the issue",
+          "example": "Arrête de noyer le poisson et réponds."
+        },
+        {
+          "word": "être comme un poisson dans l'eau",
+          "definition": "Être très à l'aise.",
+          "english": "to be in one's element",
+          "example": "Sur scène, elle est comme un poisson dans l'eau."
+        },
+        {
+          "word": "faire l'autruche",
+          "definition": "Refuser de voir un problème.",
+          "english": "to bury one's head in the sand",
+          "example": "Tu ne peux pas faire l'autruche, il faut ouvrir ces lettres."
+        }
+      ]
+    },
+    {
+      "note_number": 24,
+      "title": "Expressions avec le corps",
+      "words": [
+        {
+          "word": "avoir un poil dans la main",
+          "definition": "(Familier) Être très paresseux.",
+          "english": "to be bone idle",
+          "example": "Il ne range jamais rien, il a un poil dans la main."
+        },
+        {
+          "word": "casser les pieds à",
+          "definition": "(Familier) Ennuyer, agacer quelqu'un.",
+          "english": "to get on someone's nerves",
+          "example": "Il casse les pieds à tout le monde avec ses questions."
+        },
+        {
+          "word": "coûter les yeux de la tête",
+          "definition": "Coûter très cher.",
+          "english": "to cost an arm and a leg",
+          "example": "Cette montre coûte les yeux de la tête."
+        },
+        {
+          "word": "avoir la tête dans les nuages",
+          "definition": "Être distrait, rêver.",
+          "english": "to have one's head in the clouds",
+          "example": "Il a la tête dans les nuages et oublie tout."
+        },
+        {
+          "word": "mettre les pieds dans le plat",
+          "definition": "Parler sans tact d'un sujet délicat.",
+          "english": "to put one's foot in it",
+          "example": "J'ai mis les pieds dans le plat en parlant de son divorce."
+        },
+        {
+          "word": "se serrer les coudes",
+          "definition": "S'aider dans un moment difficile.",
+          "english": "to stick together",
+          "example": "Après l'incendie, les voisins se sont serré les coudes."
+        },
+        {
+          "word": "avoir le bras long",
+          "definition": "Connaître des gens importants et avoir de l'influence.",
+          "english": "to have friends in high places",
+          "example": "Son oncle a le bras long à la mairie."
+        },
+        {
+          "word": "tirer les vers du nez à",
+          "definition": "Faire dire à quelqu'un ce qu'il voulait cacher.",
+          "english": "to worm it out of someone",
+          "example": "J'ai dû lui tirer les vers du nez pour savoir où il allait."
+        },
+        {
+          "word": "ne pas avoir froid aux yeux",
+          "definition": "Être courageux, oser.",
+          "english": "to be bold",
+          "example": "Elle voyage seule à vélo, elle n'a pas froid aux yeux."
+        },
+        {
+          "word": "en avoir par-dessus la tête",
+          "definition": "Ne plus supporter une situation.",
+          "english": "to be fed up to the back teeth",
+          "example": "J'en ai par-dessus la tête de ces travaux."
+        },
+        {
+          "word": "se mettre le doigt dans l'œil",
+          "definition": "(Familier) Se tromper complètement.",
+          "english": "to be completely wrong",
+          "example": "Si tu crois qu'il va payer, tu te mets le doigt dans l'œil."
+        },
+        {
+          "word": "garder la tête froide",
+          "definition": "Rester calme et réfléchir.",
+          "english": "to keep a cool head",
+          "example": "Dans l'urgence, il faut garder la tête froide."
+        },
+        {
+          "word": "faire la sourde oreille",
+          "definition": "Faire semblant de ne pas entendre.",
+          "english": "to turn a deaf ear",
+          "example": "Je lui demande de l'aide, mais il fait la sourde oreille."
+        },
+        {
+          "word": "avoir un cheveu sur la langue",
+          "definition": "Mal prononcer les « s » et les « z ».",
+          "english": "to have a lisp",
+          "example": "Petite, elle avait un cheveu sur la langue."
+        },
+        {
+          "word": "prendre ses jambes à son cou",
+          "definition": "Partir en courant.",
+          "english": "to take to one's heels",
+          "example": "En voyant le chien, il a pris ses jambes à son cou."
+        }
+      ]
+    },
+    {
+      "note_number": 25,
+      "title": "Expressions avec la nourriture",
+      "words": [
+        {
+          "word": "raconter des salades",
+          "definition": "(Familier) Dire des mensonges.",
+          "english": "to tell tall stories",
+          "example": "Ne le crois pas, il raconte des salades."
+        },
+        {
+          "word": "tomber dans les pommes",
+          "definition": "(Familier) Perdre connaissance.",
+          "english": "to pass out",
+          "example": "À la vue du sang, il est tombé dans les pommes."
+        },
+        {
+          "word": "avoir du pain sur la planche",
+          "definition": "Avoir beaucoup de travail à faire.",
+          "english": "to have a lot on one's plate",
+          "example": "Trente dossiers à lire : on a du pain sur la planche."
+        },
+        {
+          "word": "la cerise sur le gâteau",
+          "definition": "Le petit plus qui rend une chose encore meilleure.",
+          "english": "the icing on the cake",
+          "example": "L'hôtel est parfait et, cerise sur le gâteau, il est au bord de la mer."
+        },
+        {
+          "word": "faire chou blanc",
+          "definition": "Ne pas obtenir de résultat.",
+          "english": "to draw a blank",
+          "example": "J'ai cherché ses clés partout, mais j'ai fait chou blanc."
+        },
+        {
+          "word": "mettre du beurre dans les épinards",
+          "definition": "Gagner un peu plus d'argent pour mieux vivre.",
+          "english": "to bring in a little extra money",
+          "example": "Ses cours du soir mettent du beurre dans les épinards."
+        },
+        {
+          "word": "ce ne sont pas tes oignons",
+          "definition": "(Familier) Cela ne te regarde pas.",
+          "english": "it's none of your business",
+          "example": "Combien je gagne ? Ce ne sont pas tes oignons."
+        },
+        {
+          "word": "en faire tout un fromage",
+          "definition": "(Familier) Donner trop d'importance à un petit problème.",
+          "english": "to make a big fuss about it",
+          "example": "Une assiette cassée ? N'en fais pas tout un fromage."
+        },
+        {
+          "word": "c'est du gâteau",
+          "definition": "(Familier) C'est très facile.",
+          "english": "it's a piece of cake",
+          "example": "Cet exercice, c'est du gâteau."
+        },
+        {
+          "word": "tourner autour du pot",
+          "definition": "Parler sans oser dire l'essentiel.",
+          "english": "to beat about the bush",
+          "example": "Arrête de tourner autour du pot et dis-moi ce que tu veux."
+        },
+        {
+          "word": "avoir un cœur d'artichaut",
+          "definition": "Tomber amoureux très facilement.",
+          "english": "to fall in love easily",
+          "example": "Mon cousin a un cœur d'artichaut : il aime quelqu'un de nouveau chaque mois."
+        },
+        {
+          "word": "se vendre comme des petits pains",
+          "definition": "Se vendre vite et en grande quantité.",
+          "english": "to sell like hot cakes",
+          "example": "Ses affiches se vendent comme des petits pains."
+        },
+        {
+          "word": "compter pour du beurre",
+          "definition": "(Familier) Ne pas avoir d'importance.",
+          "english": "to count for nothing",
+          "example": "Et mon avis, il compte pour du beurre ?"
+        },
+        {
+          "word": "les carottes sont cuites",
+          "definition": "(Familier) C'est fini, on ne peut plus rien faire.",
+          "english": "it's all over, the game is up",
+          "example": "Trois buts de retard à cinq minutes de la fin : les carottes sont cuites."
+        },
+        {
+          "word": "ne pas être dans son assiette",
+          "definition": "Ne pas se sentir bien.",
+          "english": "to feel off colour",
+          "example": "Tu ne manges rien, tu n'es pas dans ton assiette ?"
+        }
+      ]
+    },
+    {
+      "note_number": 26,
+      "title": "Prendre, mettre, tenir, faire : les bons mariages",
+      "words": [
+        {
+          "word": "prendre au sérieux",
+          "definition": "Donner à une chose ou à une personne l'importance qu'elle mérite.",
+          "english": "to take seriously",
+          "example": "Il faut prendre cette menace au sérieux."
+        },
+        {
+          "word": "prendre à la légère",
+          "definition": "Ne pas donner assez d'importance à une chose.",
+          "english": "to take lightly",
+          "example": "Ne prends pas cette douleur à la légère."
+        },
+        {
+          "word": "prendre son temps",
+          "definition": "Ne pas se presser.",
+          "english": "to take one's time",
+          "example": "Prends ton temps, le train part dans une heure."
+        },
+        {
+          "word": "mettre en valeur",
+          "definition": "Montrer les qualités d'une personne ou d'une chose.",
+          "english": "to show off to advantage, to highlight",
+          "example": "Cette couleur met en valeur tes yeux."
+        },
+        {
+          "word": "mettre fin à",
+          "definition": "Arrêter une chose pour toujours.",
+          "english": "to put an end to",
+          "example": "Cet accord met fin à dix ans de conflit."
+        },
+        {
+          "word": "mettre en place",
+          "definition": "Installer ou organiser quelque chose.",
+          "english": "to set up",
+          "example": "La mairie a mis en place un service de garde."
+        },
+        {
+          "word": "faire preuve de",
+          "definition": "Montrer une qualité.",
+          "english": "to show, to display",
+          "example": "Tu as fait preuve de beaucoup de patience."
+        },
+        {
+          "word": "faire confiance à",
+          "definition": "Croire que quelqu'un est honnête ou capable.",
+          "english": "to trust",
+          "example": "Fais confiance à ton instinct."
+        },
+        {
+          "word": "faire exprès",
+          "definition": "Faire une chose en le voulant.",
+          "english": "to do on purpose",
+          "example": "Pardon, je ne l'ai pas fait exprès !"
+        },
+        {
+          "word": "faire la grasse matinée",
+          "definition": "Rester tard au lit le matin.",
+          "english": "to have a lie-in",
+          "example": "Le dimanche, nous faisons la grasse matinée."
+        },
+        {
+          "word": "tenir compte de",
+          "definition": "Penser à une chose avant de décider.",
+          "english": "to take into account",
+          "example": "Tenez compte de la circulation à cette heure."
+        },
+        {
+          "word": "tenir parole",
+          "definition": "Faire ce qu'on a promis.",
+          "english": "to keep one's word",
+          "example": "Il a tenu parole : il est venu nous aider."
+        },
+        {
+          "word": "jouer un rôle",
+          "definition": "Avoir de l'influence dans une situation.",
+          "english": "to play a part",
+          "example": "Le hasard a joué un rôle dans notre rencontre."
+        },
+        {
+          "word": "porter sur",
+          "definition": "Avoir pour sujet.",
+          "english": "to be about",
+          "example": "Le débat porte sur l'avenir de l'école."
+        },
+        {
+          "word": "poser problème",
+          "definition": "Créer une difficulté.",
+          "english": "to be a problem",
+          "example": "L'horaire pose problème à plusieurs parents."
+        }
+      ]
+    },
+    {
+      "note_number": 27,
+      "title": "Écrire un courriel formel",
+      "words": [
+        {
+          "word": "je me permets de vous écrire",
+          "definition": "Formule polie pour commencer, quand on ne connaît pas la personne.",
+          "english": "I am taking the liberty of writing to you",
+          "example": "Je me permets de vous écrire au sujet de votre annonce."
+        },
+        {
+          "word": "suite à",
+          "definition": "Après, à cause de. Très courant dans les courriels ; « à la suite de » est plus soigné.",
+          "english": "further to, following",
+          "example": "Suite à notre conversation, je vous envoie le dossier."
+        },
+        {
+          "word": "veuillez trouver ci-joint",
+          "definition": "Annonce un document envoyé avec le message.",
+          "english": "please find attached",
+          "example": "Veuillez trouver ci-joint mon curriculum vitæ."
+        },
+        {
+          "word": "dans l'attente de votre réponse",
+          "definition": "Formule avant la salutation finale.",
+          "english": "I look forward to your reply",
+          "example": "Dans l'attente de votre réponse, je vous souhaite une bonne journée."
+        },
+        {
+          "word": "je vous prie d'agréer",
+          "definition": "(Soutenu) Début de la formule finale d'une lettre très polie.",
+          "english": "yours faithfully, yours sincerely",
+          "example": "Je vous prie d'agréer, Madame, mes salutations distinguées."
+        },
+        {
+          "word": "cordialement",
+          "definition": "Formule finale simple, polie et très courante.",
+          "english": "kind regards",
+          "example": "Merci pour votre aide. Cordialement, Hélène"
+        },
+        {
+          "word": "je vous saurais gré de",
+          "definition": "(Soutenu) Je vous serais reconnaissant de.",
+          "english": "I would be grateful if you would",
+          "example": "Je vous saurais gré de me répondre avant lundi."
+        },
+        {
+          "word": "n'hésitez pas à",
+          "definition": "Invite poliment l'autre à faire une chose.",
+          "english": "feel free to",
+          "example": "N'hésitez pas à me contacter pour toute question."
+        },
+        {
+          "word": "en vous remerciant par avance",
+          "definition": "Remercie l'autre avant qu'il réponde ou agisse.",
+          "english": "thanking you in advance",
+          "example": "En vous remerciant par avance de votre aide, je reste à votre disposition."
+        },
+        {
+          "word": "l'objet",
+          "definition": "La ligne qui annonce le sujet d'un message.",
+          "english": "the subject line",
+          "example": "Écrivez toujours l'objet : « Demande de rendez-vous », par exemple."
+        },
+        {
+          "word": "mettre en copie",
+          "definition": "Envoyer aussi le message à une autre personne.",
+          "english": "to copy in, to cc",
+          "example": "Pense à mettre Leïla en copie."
+        },
+        {
+          "word": "accuser réception de",
+          "definition": "Dire officiellement qu'on a reçu quelque chose.",
+          "english": "to acknowledge receipt of",
+          "example": "Nous accusons réception de votre demande."
+        },
+        {
+          "word": "faire suivre",
+          "definition": "Envoyer à une autre personne un message qu'on a reçu.",
+          "english": "to forward",
+          "example": "Je fais suivre votre message au service technique."
+        },
+        {
+          "word": "un contretemps",
+          "definition": "Un petit problème imprévu qui change les plans.",
+          "english": "a hitch, a setback",
+          "example": "En raison d'un contretemps, je dois reporter notre rendez-vous."
+        }
+      ]
+    },
+    {
+      "note_number": 28,
+      "title": "Écrire un message à un ami",
+      "words": [
+        {
+          "word": "ça fait un bail",
+          "definition": "(Familier) Cela fait longtemps.",
+          "english": "it's been ages",
+          "example": "Ça fait un bail ! Qu'est-ce que tu deviens ?"
+        },
+        {
+          "word": "quoi de neuf",
+          "definition": "(Familier) Qu'est-ce qui a changé dans ta vie ?",
+          "english": "what's new",
+          "example": "Salut Inès, quoi de neuf chez toi ?"
+        },
+        {
+          "word": "donner de ses nouvelles",
+          "definition": "Dire à quelqu'un comment on va.",
+          "english": "to be in touch, to let people know how one is",
+          "example": "Donne de tes nouvelles quand tu seras installé."
+        },
+        {
+          "word": "tiens-moi au courant",
+          "definition": "Donne-moi les informations quand tu les auras.",
+          "english": "keep me posted",
+          "example": "Tiens-moi au courant pour samedi."
+        },
+        {
+          "word": "je t'embrasse",
+          "definition": "Formule affectueuse pour finir un message.",
+          "english": "lots of love",
+          "example": "Prends soin de toi. Je t'embrasse, Lucie"
+        },
+        {
+          "word": "gros bisous",
+          "definition": "(Familier) Formule affectueuse pour finir un message à un proche.",
+          "english": "love and kisses",
+          "example": "Gros bisous à toute la famille !"
+        },
+        {
+          "word": "à plus",
+          "definition": "(Familier) À plus tard. On prononce le « s ».",
+          "english": "see you later",
+          "example": "Je file, à plus !"
+        },
+        {
+          "word": "ça marche",
+          "definition": "(Familier) D'accord, c'est entendu.",
+          "english": "OK, sounds good",
+          "example": "Vingt heures devant le cinéma ? Ça marche !"
+        },
+        {
+          "word": "pas de souci",
+          "definition": "(Familier) Il n'y a pas de problème.",
+          "english": "no worries",
+          "example": "Tu auras dix minutes de retard ? Pas de souci."
+        },
+        {
+          "word": "tu me manques",
+          "definition": "Je suis triste parce que tu n'es pas là.",
+          "english": "I miss you",
+          "example": "Tu me manques, reviens vite !"
+        },
+        {
+          "word": "passer le bonjour à",
+          "definition": "Saluer quelqu'un par une autre personne.",
+          "english": "to say hello to",
+          "example": "Passe le bonjour à ta sœur."
+        },
+        {
+          "word": "croiser les doigts",
+          "definition": "Espérer très fort qu'une chose réussisse.",
+          "english": "to keep one's fingers crossed",
+          "example": "Ton entretien est demain ? Je croise les doigts !"
+        },
+        {
+          "word": "caler une date",
+          "definition": "(Familier) Fixer un jour pour se voir.",
+          "english": "to pencil in a date",
+          "example": "On cale une date pour le restaurant ?"
+        },
+        {
+          "word": "vivement",
+          "definition": "Exprime l'impatience de voir arriver une chose.",
+          "english": "roll on, I can't wait for",
+          "example": "Vivement les vacances !"
+        },
+        {
+          "word": "être partant",
+          "definition": "Être d'accord pour participer.",
+          "english": "to be up for it",
+          "example": "Une randonnée dimanche ? Je suis partante !"
+        }
+      ]
+    },
+    {
+      "note_number": 29,
+      "title": "TCF, à l'écrit : défendre son point de vue",
+      "words": [
+        {
+          "word": "de mon point de vue",
+          "definition": "Selon moi.",
+          "english": "from my point of view",
+          "example": "De mon point de vue, le télétravail a plus d'avantages que d'inconvénients."
+        },
+        {
+          "word": "il me semble que",
+          "definition": "Je crois que, avec prudence.",
+          "english": "it seems to me that",
+          "example": "Il me semble que cette mesure est injuste."
+        },
+        {
+          "word": "je suis convaincu que",
+          "definition": "Je suis tout à fait sûr de mon idée.",
+          "english": "I am convinced that",
+          "example": "Je suis convaincu que la lecture aide les enfants."
+        },
+        {
+          "word": "il est indéniable que",
+          "definition": "(Soutenu) Personne ne peut dire le contraire.",
+          "english": "it is undeniable that",
+          "example": "Il est indéniable que les villes manquent d'arbres."
+        },
+        {
+          "word": "prenons l'exemple de",
+          "definition": "Annonce un exemple précis.",
+          "english": "let us take the example of",
+          "example": "Prenons l'exemple des cantines scolaires."
+        },
+        {
+          "word": "selon l'auteur",
+          "definition": "D'après la personne qui a écrit le texte.",
+          "english": "according to the author",
+          "example": "Selon l'auteur, les écrans fatiguent les yeux."
+        },
+        {
+          "word": "aborder un sujet",
+          "definition": "Commencer à parler d'une question.",
+          "english": "to tackle a subject",
+          "example": "Les deux documents abordent un sujet actuel : le prix des loyers."
+        },
+        {
+          "word": "être favorable à",
+          "definition": "Être pour une idée.",
+          "english": "to be in favour of",
+          "example": "Je suis favorable à la gratuité des bus."
+        },
+        {
+          "word": "mettre l'accent sur",
+          "definition": "Insister sur un point.",
+          "english": "to emphasise",
+          "example": "Le premier texte met l'accent sur la santé."
+        },
+        {
+          "word": "les avis sont partagés",
+          "definition": "Tout le monde ne pense pas la même chose.",
+          "english": "opinions are divided",
+          "example": "Sur cette question, les avis sont partagés."
+        },
+        {
+          "word": "un enjeu",
+          "definition": "Ce qu'on peut gagner ou perdre dans une situation.",
+          "english": "what is at stake, a key issue",
+          "example": "L'accès à l'eau est un enjeu majeur."
+        },
+        {
+          "word": "remettre en question",
+          "definition": "Se demander si une chose est encore juste ou utile.",
+          "english": "to call into question",
+          "example": "Cette étude remet en question nos habitudes."
+        },
+        {
+          "word": "tirer une leçon de",
+          "definition": "Apprendre quelque chose grâce à une expérience.",
+          "english": "to learn a lesson from",
+          "example": "J'ai tiré une leçon de cette erreur."
+        },
+        {
+          "word": "garder un bon souvenir de",
+          "definition": "Se rappeler une chose avec plaisir.",
+          "english": "to have fond memories of",
+          "example": "Je garde un très bon souvenir de ce séjour."
+        },
+        {
+          "word": "pour conclure",
+          "definition": "Annonce la dernière idée du texte.",
+          "english": "to conclude",
+          "example": "Pour conclure, je dirais que chacun peut agir à son niveau."
+        }
+      ]
+    },
+    {
+      "note_number": 30,
+      "title": "TCF, à l'oral : gagner du temps et se faire comprendre",
+      "words": [
+        {
+          "word": "laissez-moi réfléchir",
+          "definition": "Demande poliment un peu de temps.",
+          "english": "let me think",
+          "example": "Laissez-moi réfléchir un instant avant de répondre."
+        },
+        {
+          "word": "comment dire",
+          "definition": "Montre qu'on cherche ses mots.",
+          "english": "how shall I put it",
+          "example": "C'est un film, comment dire, assez étrange."
+        },
+        {
+          "word": "je veux dire",
+          "definition": "Sert à corriger ou à expliquer ce qu'on vient de dire.",
+          "english": "I mean",
+          "example": "Il est timide, je veux dire réservé."
+        },
+        {
+          "word": "si j'ai bien compris",
+          "definition": "Sert à vérifier une information.",
+          "english": "if I've understood correctly",
+          "example": "Si j'ai bien compris, le cours commence à neuf heures."
+        },
+        {
+          "word": "pourriez-vous répéter",
+          "definition": "Demande poliment d'entendre une deuxième fois.",
+          "english": "could you repeat that",
+          "example": "Pourriez-vous répéter la question, s'il vous plaît ?"
+        },
+        {
+          "word": "qu'entendez-vous par",
+          "definition": "Demande le sens précis d'un mot.",
+          "english": "what do you mean by",
+          "example": "Qu'entendez-vous par « bonne ambiance » ?"
+        },
+        {
+          "word": "pour en revenir à",
+          "definition": "Sert à reprendre un sujet déjà commencé.",
+          "english": "to get back to",
+          "example": "Pour en revenir à votre question, oui, je voyage souvent."
+        },
+        {
+          "word": "le mot m'échappe",
+          "definition": "Je ne retrouve pas le mot.",
+          "english": "the word escapes me",
+          "example": "C'est un outil pour le jardin, mais le mot m'échappe."
+        },
+        {
+          "word": "avoir un trou de mémoire",
+          "definition": "Oublier soudain une chose qu'on savait.",
+          "english": "to have a memory lapse",
+          "example": "Excusez-moi, j'ai un trou de mémoire."
+        },
+        {
+          "word": "à vrai dire",
+          "definition": "Pour parler franchement.",
+          "english": "to tell the truth",
+          "example": "À vrai dire, je n'y ai jamais pensé."
+        },
+        {
+          "word": "je me suis mal exprimé",
+          "definition": "Je n'ai pas dit clairement ce que je pensais.",
+          "english": "I didn't put that well",
+          "example": "Pardon, je me suis mal exprimé ; je recommence."
+        },
+        {
+          "word": "autant que je sache",
+          "definition": "D'après mes informations.",
+          "english": "as far as I know",
+          "example": "Autant que je sache, l'entrée est gratuite."
+        },
+        {
+          "word": "ça dépend de",
+          "definition": "Le résultat change selon la situation.",
+          "english": "it depends on",
+          "example": "On ira à la plage, mais ça dépend de la météo."
+        },
+        {
+          "word": "j'aimerais savoir si",
+          "definition": "Façon polie de poser une question.",
+          "english": "I'd like to know whether",
+          "example": "J'aimerais savoir si les repas sont compris."
+        },
+        {
+          "word": "en quoi consiste",
+          "definition": "Sert à demander ce qu'est une chose ou ce qu'il faut y faire.",
+          "english": "what does it involve",
+          "example": "En quoi consiste ce travail exactement ?"
+        }
+      ]
+    },
+    {
+      "note_number": 31,
+      "title": "Parler de chiffres et de tendances",
+      "words": [
+        {
+          "word": "la plupart des",
+          "definition": "Presque tous, la majorité. Le verbe est au pluriel.",
+          "english": "most",
+          "example": "La plupart des visiteurs viennent en train."
+        },
+        {
+          "word": "la moitié de",
+          "definition": "Cinquante pour cent.",
+          "english": "half of",
+          "example": "La moitié de la classe est absente."
+        },
+        {
+          "word": "un sur trois",
+          "definition": "Une personne ou une chose dans un groupe de trois.",
+          "english": "one in three",
+          "example": "Un élève sur trois vient à vélo."
+        },
+        {
+          "word": "un tiers",
+          "definition": "Une des trois parties égales d'un tout.",
+          "english": "a third",
+          "example": "Un tiers des places sont déjà vendues."
+        },
+        {
+          "word": "en hausse",
+          "definition": "Qui augmente.",
+          "english": "on the rise, up",
+          "example": "Le prix du pain est en hausse."
+        },
+        {
+          "word": "en baisse",
+          "definition": "Qui diminue.",
+          "english": "falling, down",
+          "example": "Les accidents sont en baisse depuis deux ans."
+        },
+        {
+          "word": "doubler",
+          "definition": "Devenir deux fois plus grand.",
+          "english": "to double",
+          "example": "Le nombre d'inscrits a doublé en un an."
+        },
+        {
+          "word": "une trentaine de",
+          "definition": "Environ trente.",
+          "english": "about thirty",
+          "example": "Une trentaine de personnes attendaient dehors."
+        },
+        {
+          "word": "à peine",
+          "definition": "Presque pas, tout juste.",
+          "english": "barely",
+          "example": "Il y avait à peine dix spectateurs."
+        },
+        {
+          "word": "s'élever à",
+          "definition": "Atteindre une somme ou un nombre.",
+          "english": "to amount to",
+          "example": "Le total s'élève à deux cents euros."
+        },
+        {
+          "word": "stagner",
+          "definition": "Ne plus augmenter ni diminuer.",
+          "english": "to stagnate",
+          "example": "Les salaires stagnent depuis trois ans."
+        },
+        {
+          "word": "en moyenne",
+          "definition": "Quand on fait le calcul pour tout le groupe.",
+          "english": "on average",
+          "example": "Je lis en moyenne deux livres par mois."
+        },
+        {
+          "word": "d'ici",
+          "definition": "Avant la fin d'une période.",
+          "english": "by, within",
+          "example": "D'ici dix ans, la ville aura deux lignes de tramway."
+        },
+        {
+          "word": "le double de",
+          "definition": "Deux fois une quantité.",
+          "english": "twice as much as",
+          "example": "Ce trajet prend le double du temps en hiver."
+        },
+        {
+          "word": "un écart",
+          "definition": "Une différence entre deux chiffres.",
+          "english": "a gap",
+          "example": "L'écart entre les deux régions se réduit."
+        }
+      ]
+    },
+    {
+      "note_number": 32,
+      "title": "Louer un logement",
+      "words": [
+        {
+          "word": "le dossier de location",
+          "definition": "L'ensemble des papiers demandés pour louer.",
+          "english": "the rental application file",
+          "example": "Ton dossier de location doit contenir trois fiches de paie."
+        },
+        {
+          "word": "un appartement meublé",
+          "definition": "Un logement loué avec des meubles.",
+          "english": "a furnished flat",
+          "example": "Je cherche un appartement meublé pour un an."
+        },
+        {
+          "word": "charges comprises",
+          "definition": "Avec l'eau, l'entretien et parfois le chauffage dans le prix.",
+          "english": "service charges included",
+          "example": "Le loyer est de sept cents euros charges comprises."
+        },
+        {
+          "word": "la colocation",
+          "definition": "Le fait de partager un logement à plusieurs.",
+          "english": "flat sharing",
+          "example": "La colocation est une bonne solution pour les étudiants."
+        },
+        {
+          "word": "un deux-pièces",
+          "definition": "Un logement avec un salon et une chambre, en plus de la cuisine et de la salle de bains.",
+          "english": "a one-bedroom flat",
+          "example": "Ils vivent à trois dans un deux-pièces."
+        },
+        {
+          "word": "donner sur",
+          "definition": "Avoir vue sur un lieu.",
+          "english": "to overlook",
+          "example": "La chambre donne sur une cour calme."
+        },
+        {
+          "word": "lumineux",
+          "definition": "Qui reçoit beaucoup de lumière.",
+          "english": "bright",
+          "example": "Le salon est petit, mais très lumineux."
+        },
+        {
+          "word": "bien desservi",
+          "definition": "Avec des transports en commun tout près.",
+          "english": "well served by public transport",
+          "example": "Le quartier est bien desservi : il y a un métro et deux bus."
+        },
+        {
+          "word": "sous-louer",
+          "definition": "Louer à quelqu'un un logement qu'on loue soi-même.",
+          "english": "to sublet",
+          "example": "Il sous-loue sa chambre pendant l'été."
+        },
+        {
+          "word": "le préavis",
+          "definition": "Le délai à respecter avant de quitter un logement ou un emploi.",
+          "english": "the notice period",
+          "example": "Mon préavis est d'un mois."
+        },
+        {
+          "word": "une fuite d'eau",
+          "definition": "De l'eau qui s'échappe d'un tuyau.",
+          "english": "a water leak",
+          "example": "Il y a une fuite d'eau sous l'évier."
+        },
+        {
+          "word": "les parties communes",
+          "definition": "Les endroits de l'immeuble que tous utilisent, comme l'escalier.",
+          "english": "the communal areas",
+          "example": "Les parties communes sont nettoyées le lundi."
+        },
+        {
+          "word": "refait à neuf",
+          "definition": "Entièrement rénové.",
+          "english": "newly renovated",
+          "example": "La salle de bains est refaite à neuf."
+        },
+        {
+          "word": "mal isolé",
+          "definition": "Qui laisse passer le froid ou le bruit.",
+          "english": "poorly insulated",
+          "example": "Le studio est mal isolé : j'entends tout."
+        },
+        {
+          "word": "pendre la crémaillère",
+          "definition": "Faire une fête pour son nouveau logement.",
+          "english": "to have a housewarming party",
+          "example": "On pend la crémaillère samedi, tu viens ?"
+        }
+      ]
+    },
+    {
+      "note_number": 33,
+      "title": "Sortir entre amis",
+      "words": [
+        {
+          "word": "prendre un verre",
+          "definition": "Boire quelque chose avec quelqu'un dans un café ou un bar.",
+          "english": "to go for a drink",
+          "example": "On va prendre un verre après le travail ?"
+        },
+        {
+          "word": "faire la fête",
+          "definition": "S'amuser avec d'autres, avec de la musique et des boissons.",
+          "english": "to party",
+          "example": "Ils ont fait la fête jusqu'à l'aube."
+        },
+        {
+          "word": "ça te dit de",
+          "definition": "(Familier) Est-ce que tu as envie de ?",
+          "english": "do you fancy",
+          "example": "Ça te dit de venir au concert avec nous ?"
+        },
+        {
+          "word": "c'est ma tournée",
+          "definition": "C'est moi qui paie les boissons pour tout le monde.",
+          "english": "it's my round",
+          "example": "Range ton argent, c'est ma tournée !"
+        },
+        {
+          "word": "se joindre à",
+          "definition": "Venir faire quelque chose avec un groupe.",
+          "english": "to join",
+          "example": "Tu veux te joindre à nous ce soir ?"
+        },
+        {
+          "word": "bondé",
+          "definition": "Plein de monde.",
+          "english": "packed, crowded",
+          "example": "Le bar était bondé, nous sommes partis."
+        },
+        {
+          "word": "mettre l'ambiance",
+          "definition": "(Familier) Rendre une fête joyeuse.",
+          "english": "to get the party going",
+          "example": "Dès qu'il prend sa guitare, il met l'ambiance."
+        },
+        {
+          "word": "passer une nuit blanche",
+          "definition": "Ne pas dormir de la nuit.",
+          "english": "to stay up all night",
+          "example": "Nous avons passé une nuit blanche à danser."
+        },
+        {
+          "word": "partager l'addition",
+          "definition": "Payer chacun une part du repas.",
+          "english": "to split the bill",
+          "example": "On partage l'addition ?"
+        },
+        {
+          "word": "annuler au dernier moment",
+          "definition": "Dire très tard qu'on ne vient pas.",
+          "english": "to cancel at the last minute",
+          "example": "Elle a encore annulé au dernier moment."
+        },
+        {
+          "word": "je t'invite",
+          "definition": "C'est moi qui paie pour toi.",
+          "english": "it's on me",
+          "example": "Garde ta carte, je t'invite."
+        },
+        {
+          "word": "faire un saut chez",
+          "definition": "Passer très peu de temps chez quelqu'un.",
+          "english": "to pop round to",
+          "example": "Je fais un saut chez Malik et j'arrive."
+        },
+        {
+          "word": "à l'improviste",
+          "definition": "Sans prévenir.",
+          "english": "unexpectedly, without warning",
+          "example": "Des amis sont arrivés à l'improviste."
+        },
+        {
+          "word": "raccompagner",
+          "definition": "Aller avec quelqu'un jusqu'à chez lui.",
+          "english": "to see someone home",
+          "example": "Il est tard, je te raccompagne."
+        },
+        {
+          "word": "s'éclater",
+          "definition": "(Familier) S'amuser énormément.",
+          "english": "to have a blast",
+          "example": "On s'est éclatés à ton anniversaire !"
+        }
+      ]
+    },
+    {
+      "note_number": 34,
+      "title": "L'argent au quotidien",
+      "words": [
+        {
+          "word": "être fauché",
+          "definition": "(Familier) Ne plus avoir d'argent.",
+          "english": "to be broke",
+          "example": "Pas de restaurant pour moi, je suis fauché."
+        },
+        {
+          "word": "joindre les deux bouts",
+          "definition": "Avoir juste assez d'argent jusqu'à la fin du mois.",
+          "english": "to make ends meet",
+          "example": "Avec un seul salaire, ils ont du mal à joindre les deux bouts."
+        },
+        {
+          "word": "mettre de l'argent de côté",
+          "definition": "Garder de l'argent pour plus tard.",
+          "english": "to put money aside",
+          "example": "Je mets de l'argent de côté pour un voyage."
+        },
+        {
+          "word": "être à découvert",
+          "definition": "Avoir moins de zéro euro sur son compte.",
+          "english": "to be overdrawn",
+          "example": "Je suis à découvert depuis le vingt du mois."
+        },
+        {
+          "word": "une bonne affaire",
+          "definition": "Un achat à un prix très intéressant.",
+          "english": "a bargain",
+          "example": "Dix euros pour cette lampe, c'est une bonne affaire."
+        },
+        {
+          "word": "jeter l'argent par les fenêtres",
+          "definition": "Dépenser sans réfléchir.",
+          "english": "to throw money down the drain",
+          "example": "Un troisième manteau ? Tu jettes l'argent par les fenêtres."
+        },
+        {
+          "word": "rouler sur l'or",
+          "definition": "Être très riche.",
+          "english": "to be rolling in money",
+          "example": "Il a un bon salaire, mais il ne roule pas sur l'or."
+        },
+        {
+          "word": "valoir le coup",
+          "definition": "(Familier) Être assez intéressant pour l'effort ou le prix.",
+          "english": "to be worth it",
+          "example": "Le billet est cher, mais ça vaut le coup."
+        },
+        {
+          "word": "revenir cher",
+          "definition": "Coûter beaucoup au total.",
+          "english": "to work out expensive",
+          "example": "Manger dehors tous les jours, ça revient cher."
+        },
+        {
+          "word": "devoir de l'argent à",
+          "definition": "Avoir reçu d'une personne de l'argent qu'il faut rendre.",
+          "english": "to owe money to",
+          "example": "Je dois encore de l'argent à ma sœur."
+        },
+        {
+          "word": "se serrer la ceinture",
+          "definition": "Dépenser moins parce qu'on y est obligé.",
+          "english": "to tighten one's belt",
+          "example": "Après l'achat de la maison, on s'est serré la ceinture."
+        },
+        {
+          "word": "hors de prix",
+          "definition": "Beaucoup trop cher.",
+          "english": "overpriced, exorbitant",
+          "example": "Les fraises sont hors de prix en hiver."
+        },
+        {
+          "word": "vivre au-dessus de ses moyens",
+          "definition": "Dépenser plus que ce qu'on gagne.",
+          "english": "to live beyond one's means",
+          "example": "Ils ont longtemps vécu au-dessus de leurs moyens."
+        },
+        {
+          "word": "payer en liquide",
+          "definition": "Payer avec des billets et des pièces.",
+          "english": "to pay cash",
+          "example": "Je préfère payer en liquide au marché."
+        },
+        {
+          "word": "un prélèvement",
+          "definition": "De l'argent pris automatiquement sur un compte pour payer une facture.",
+          "english": "a direct debit",
+          "example": "Le prélèvement du téléphone passe le cinq du mois."
+        }
+      ]
+    },
+    {
+      "note_number": 35,
+      "title": "Dire ses émotions",
+      "words": [
+        {
+          "word": "avoir le moral à zéro",
+          "definition": "Être très triste, découragé.",
+          "english": "to be at rock bottom",
+          "example": "Depuis son échec, il a le moral à zéro."
+        },
+        {
+          "word": "être aux anges",
+          "definition": "Être très heureux.",
+          "english": "to be over the moon",
+          "example": "Elle a eu le poste, elle est aux anges."
+        },
+        {
+          "word": "avoir le cœur gros",
+          "definition": "Être triste, avoir envie de pleurer.",
+          "english": "to have a heavy heart",
+          "example": "Elle avait le cœur gros en quittant la maison."
+        },
+        {
+          "word": "être à bout",
+          "definition": "Ne plus avoir de force ni de patience.",
+          "english": "to be at the end of one's tether",
+          "example": "Le bébé ne dort pas, ses parents sont à bout."
+        },
+        {
+          "word": "avoir le trac",
+          "definition": "Avoir peur avant de parler ou de jouer en public.",
+          "english": "to have stage fright",
+          "example": "Même après vingt ans de scène, il a le trac."
+        },
+        {
+          "word": "en vouloir à",
+          "definition": "Rester fâché contre quelqu'un.",
+          "english": "to hold it against someone",
+          "example": "J'en veux à mon frère d'avoir tout raconté."
+        },
+        {
+          "word": "bouder",
+          "definition": "Montrer qu'on est fâché en refusant de parler.",
+          "english": "to sulk",
+          "example": "Il boude dans sa chambre depuis midi."
+        },
+        {
+          "word": "être sur les nerfs",
+          "definition": "Être très tendu, s'énerver facilement.",
+          "english": "to be on edge",
+          "example": "Excuse-moi, je suis sur les nerfs avec ce déménagement."
+        },
+        {
+          "word": "se faire du souci",
+          "definition": "S'inquiéter.",
+          "english": "to worry",
+          "example": "Ma mère se fait du souci quand je rentre tard."
+        },
+        {
+          "word": "sauter de joie",
+          "definition": "Montrer une très grande joie.",
+          "english": "to jump for joy",
+          "example": "Les enfants ont sauté de joie en voyant la neige."
+        },
+        {
+          "word": "perdre son sang-froid",
+          "definition": "Ne plus rester calme.",
+          "english": "to lose one's cool",
+          "example": "Le conducteur a perdu son sang-froid et s'est mis à crier."
+        },
+        {
+          "word": "être soulagé",
+          "definition": "Ne plus être inquiet.",
+          "english": "to be relieved",
+          "example": "Les résultats sont bons, je suis soulagée."
+        },
+        {
+          "word": "vexer",
+          "definition": "Blesser quelqu'un dans son amour-propre.",
+          "english": "to offend, to hurt someone's feelings",
+          "example": "Je ne voulais pas te vexer avec ma remarque."
+        },
+        {
+          "word": "piquer une crise",
+          "definition": "(Familier) Se mettre soudain dans une grande colère.",
+          "english": "to throw a fit",
+          "example": "Il a piqué une crise parce que son frère avait gagné."
+        },
+        {
+          "word": "avoir le coup de foudre",
+          "definition": "Tomber amoureux au premier regard.",
+          "english": "to fall in love at first sight",
+          "example": "Ils ont eu le coup de foudre dans un train."
+        }
+      ]
+    },
+    {
+      "note_number": 36,
+      "title": "La fatigue, le stress et le repos",
+      "words": [
+        {
+          "word": "être épuisé",
+          "definition": "Être extrêmement fatigué.",
+          "english": "to be exhausted",
+          "example": "Après deux nuits de garde, elle est épuisée."
+        },
+        {
+          "word": "avoir un coup de barre",
+          "definition": "(Familier) Se sentir soudain très fatigué.",
+          "english": "to hit a wall, to have an energy slump",
+          "example": "J'ai toujours un coup de barre vers quinze heures."
+        },
+        {
+          "word": "tomber de sommeil",
+          "definition": "Avoir tellement sommeil qu'on dort presque debout.",
+          "english": "to be dead on one's feet",
+          "example": "Je vais me coucher, je tombe de sommeil."
+        },
+        {
+          "word": "faire une sieste",
+          "definition": "Dormir un peu dans la journée.",
+          "english": "to take a nap",
+          "example": "Mon grand-père fait une sieste après le repas."
+        },
+        {
+          "word": "ne pas fermer l'œil",
+          "definition": "Ne pas dormir du tout.",
+          "english": "not to sleep a wink",
+          "example": "Avec cet orage, je n'ai pas fermé l'œil de la nuit."
+        },
+        {
+          "word": "souffler un peu",
+          "definition": "Se reposer un moment pendant un effort.",
+          "english": "to take a breather",
+          "example": "Arrêtons-nous, j'ai besoin de souffler un peu."
+        },
+        {
+          "word": "recharger ses batteries",
+          "definition": "Retrouver son énergie.",
+          "english": "to recharge one's batteries",
+          "example": "Une semaine à la campagne m'a permis de recharger mes batteries."
+        },
+        {
+          "word": "lever le pied",
+          "definition": "Ralentir, travailler moins.",
+          "english": "to ease off, to slow down",
+          "example": "Le médecin lui conseille de lever le pied."
+        },
+        {
+          "word": "se changer les idées",
+          "definition": "Faire autre chose pour oublier ses problèmes.",
+          "english": "to take one's mind off things",
+          "example": "J'ai besoin de me changer les idées, allons marcher."
+        },
+        {
+          "word": "décompresser",
+          "definition": "(Familier) Se détendre après une période difficile.",
+          "english": "to unwind",
+          "example": "Je cours le soir pour décompresser."
+        },
+        {
+          "word": "dormir comme un loir",
+          "definition": "Dormir longtemps et très bien.",
+          "english": "to sleep like a log",
+          "example": "J'ai dormi comme un loir dans ce chalet."
+        },
+        {
+          "word": "craquer",
+          "definition": "(Familier) Ne plus résister à la fatigue ou à la pression.",
+          "english": "to crack, to break down",
+          "example": "Il a craqué après trois mois sans vacances."
+        },
+        {
+          "word": "être au bout du rouleau",
+          "definition": "(Familier) Ne plus avoir d'énergie du tout.",
+          "english": "to be at the end of one's rope",
+          "example": "Elle est au bout du rouleau, il faut l'aider."
+        },
+        {
+          "word": "prendre du recul",
+          "definition": "Réfléchir à une situation avec calme et distance.",
+          "english": "to take a step back",
+          "example": "Quelques jours loin du bureau m'aideront à prendre du recul."
+        },
+        {
+          "word": "tenir le coup",
+          "definition": "Résister dans une situation difficile.",
+          "english": "to hold up, to cope",
+          "example": "Encore deux semaines avant les congés : tiens le coup !"
+        }
+      ]
+    },
+    {
+      "note_number": 37,
+      "title": "Dans les transports",
+      "words": [
+        {
+          "word": "une correspondance",
+          "definition": "Le changement de train, de métro ou d'avion pendant un trajet.",
+          "english": "a connection",
+          "example": "J'ai une correspondance de dix minutes à Dijon."
+        },
+        {
+          "word": "rater son train",
+          "definition": "Arriver trop tard pour prendre son train.",
+          "english": "to miss one's train",
+          "example": "J'ai raté mon train de deux minutes."
+        },
+        {
+          "word": "être coincé dans les bouchons",
+          "definition": "Ne plus avancer parce qu'il y a trop de voitures.",
+          "english": "to be stuck in traffic",
+          "example": "Commencez sans moi, je suis coincé dans les bouchons."
+        },
+        {
+          "word": "les heures de pointe",
+          "definition": "Les moments où il y a le plus de monde.",
+          "english": "rush hour",
+          "example": "J'évite le métro pendant les heures de pointe."
+        },
+        {
+          "word": "descendre à la prochaine",
+          "definition": "Sortir au prochain arrêt ou à la prochaine station.",
+          "english": "to get off at the next stop",
+          "example": "Pardon, vous descendez à la prochaine ?"
+        },
+        {
+          "word": "faire un détour",
+          "definition": "Prendre un chemin plus long.",
+          "english": "to make a detour",
+          "example": "Nous avons fait un détour pour voir le château."
+        },
+        {
+          "word": "tomber en panne",
+          "definition": "Ne plus marcher, en parlant d'une machine ou d'une voiture.",
+          "english": "to break down",
+          "example": "La voiture est tombée en panne sur l'autoroute."
+        },
+        {
+          "word": "une place assise",
+          "definition": "Un siège dans un bus, un train ou une salle.",
+          "english": "a seat",
+          "example": "Il ne reste plus une seule place assise dans le bus."
+        },
+        {
+          "word": "un train supprimé",
+          "definition": "Un train qui était prévu, mais qui ne circulera pas.",
+          "english": "a cancelled train",
+          "example": "Encore un train supprimé ! Je vais prendre le suivant."
+        },
+        {
+          "word": "le covoiturage",
+          "definition": "Le fait de partager une voiture pour un trajet.",
+          "english": "car sharing, carpooling",
+          "example": "Je vais au travail en covoiturage avec deux collègues."
+        },
+        {
+          "word": "faire le plein",
+          "definition": "Remplir le réservoir d'essence.",
+          "english": "to fill up the tank",
+          "example": "Il faut faire le plein avant de partir."
+        },
+        {
+          "word": "déposer quelqu'un",
+          "definition": "Conduire une personne quelque part et la laisser là.",
+          "english": "to drop someone off",
+          "example": "Je peux te déposer à la gare, si tu veux."
+        },
+        {
+          "word": "avoir le mal des transports",
+          "definition": "Se sentir malade en voiture, en bateau ou en avion.",
+          "english": "to get travel sick",
+          "example": "Ma fille a le mal des transports, alors on s'arrête souvent."
+        },
+        {
+          "word": "attention à la marche",
+          "definition": "Annonce qu'on entend en descendant du train ou du métro.",
+          "english": "mind the gap, mind the step",
+          "example": "Attention à la marche en descendant du train."
+        },
+        {
+          "word": "la rame",
+          "definition": "Le train du métro, avec toutes ses voitures.",
+          "english": "the underground train",
+          "example": "La rame est restée dix minutes dans le tunnel."
+        }
+      ]
+    },
+    {
+      "note_number": 38,
+      "title": "Acheter, échanger, se faire rembourser",
+      "words": [
+        {
+          "word": "faire du lèche-vitrines",
+          "definition": "Regarder les vitrines pour le plaisir, sans acheter.",
+          "english": "to go window-shopping",
+          "example": "Nous avons fait du lèche-vitrines tout l'après-midi."
+        },
+        {
+          "word": "être en rupture de stock",
+          "definition": "Ne plus être disponible au magasin.",
+          "english": "to be out of stock",
+          "example": "Désolé, ce modèle est en rupture de stock."
+        },
+        {
+          "word": "se faire rembourser",
+          "definition": "Obtenir qu'on nous rende notre argent.",
+          "english": "to get a refund",
+          "example": "Je me suis fait rembourser sans problème."
+        },
+        {
+          "word": "échanger un article",
+          "definition": "Rendre un produit et en prendre un autre.",
+          "english": "to exchange an item",
+          "example": "Peut-on échanger un article acheté en ligne ?"
+        },
+        {
+          "word": "un avoir",
+          "definition": "Un papier du magasin pour acheter plus tard, à la place d'un remboursement.",
+          "english": "a credit note",
+          "example": "La boutique ne rembourse pas, mais elle m'a fait un avoir."
+        },
+        {
+          "word": "être sous garantie",
+          "definition": "Pouvoir être réparé ou remplacé gratuitement pendant un certain temps.",
+          "english": "to be under warranty",
+          "example": "Mon ordinateur est encore sous garantie."
+        },
+        {
+          "word": "garder le ticket de caisse",
+          "definition": "Conserver le papier qui prouve l'achat.",
+          "english": "to keep the receipt",
+          "example": "Gardez bien le ticket de caisse pour un échange."
+        },
+        {
+          "word": "je regarde juste",
+          "definition": "(Familier) Réponse à un vendeur quand on n'a pas besoin d'aide.",
+          "english": "I'm just looking",
+          "example": "Non merci, je regarde juste."
+        },
+        {
+          "word": "en solde",
+          "definition": "Vendu moins cher à certaines périodes de l'année.",
+          "english": "on sale",
+          "example": "J'ai trouvé ces bottes en solde."
+        },
+        {
+          "word": "d'occasion",
+          "definition": "Qui a déjà appartenu à quelqu'un.",
+          "english": "second-hand",
+          "example": "Nous avons acheté une voiture d'occasion."
+        },
+        {
+          "word": "une retouche",
+          "definition": "Une petite modification d'un vêtement, pour qu'il aille bien.",
+          "english": "an alteration",
+          "example": "Le pantalon est trop long, il faut une retouche."
+        },
+        {
+          "word": "marchander",
+          "definition": "Discuter pour payer moins cher.",
+          "english": "to haggle",
+          "example": "Au marché aux puces, on peut marchander."
+        },
+        {
+          "word": "faire une folie",
+          "definition": "Dépenser beaucoup pour se faire plaisir.",
+          "english": "to splurge",
+          "example": "J'ai fait une folie : un manteau en laine."
+        },
+        {
+          "word": "avoir un défaut",
+          "definition": "Avoir une partie abîmée ou mal faite.",
+          "english": "to be faulty",
+          "example": "Cette chemise a un défaut : il manque un bouton."
+        },
+        {
+          "word": "craquer pour",
+          "definition": "(Familier) Acheter ou aimer une chose sans pouvoir résister.",
+          "english": "to fall for, to be unable to resist",
+          "example": "J'ai craqué pour une paire de chaussures rouges."
+        }
+      ]
+    },
+    {
+      "note_number": 39,
+      "title": "Les démarches administratives",
+      "words": [
+        {
+          "word": "remplir un formulaire",
+          "definition": "Écrire ses informations sur un document officiel.",
+          "english": "to fill in a form",
+          "example": "Remplissez ce formulaire en majuscules."
+        },
+        {
+          "word": "un justificatif de domicile",
+          "definition": "Un papier, comme une facture, qui prouve l'adresse.",
+          "english": "proof of address",
+          "example": "Une facture d'électricité sert de justificatif de domicile."
+        },
+        {
+          "word": "déposer une demande",
+          "definition": "Donner officiellement un dossier à un service.",
+          "english": "to submit an application",
+          "example": "J'ai déposé une demande de passeport."
+        },
+        {
+          "word": "le guichet",
+          "definition": "L'endroit où un employé reçoit le public.",
+          "english": "the counter, the desk",
+          "example": "Présentez-vous au guichet numéro trois."
+        },
+        {
+          "word": "un récépissé",
+          "definition": "Un papier qui prouve qu'un service a reçu quelque chose.",
+          "english": "a receipt, an acknowledgement",
+          "example": "Gardez ce récépissé jusqu'à l'arrivée de votre carte."
+        },
+        {
+          "word": "en cours de traitement",
+          "definition": "Se dit d'un dossier qu'un service est en train d'étudier.",
+          "english": "being processed",
+          "example": "Votre dossier est en cours de traitement."
+        },
+        {
+          "word": "la date limite",
+          "definition": "Le dernier jour possible.",
+          "english": "the deadline",
+          "example": "La date limite d'inscription est le trente juin."
+        },
+        {
+          "word": "une pièce d'identité",
+          "definition": "Une carte ou un passeport qui prouve qui on est.",
+          "english": "an identity document",
+          "example": "Il faut présenter une pièce d'identité à l'entrée."
+        },
+        {
+          "word": "être en règle",
+          "definition": "Avoir tous les papiers nécessaires.",
+          "english": "to have one's papers in order",
+          "example": "Vos papiers sont complets, vous êtes en règle."
+        },
+        {
+          "word": "renouveler",
+          "definition": "Remplacer un document qui n'est plus valable.",
+          "english": "to renew",
+          "example": "Je dois renouveler ma carte de séjour."
+        },
+        {
+          "word": "il manque une pièce",
+          "definition": "Un document n'est pas dans le dossier.",
+          "english": "a document is missing",
+          "example": "Votre dossier est refusé : il manque une pièce."
+        },
+        {
+          "word": "sur rendez-vous",
+          "definition": "Seulement si on a fixé une heure avant.",
+          "english": "by appointment",
+          "example": "Le service reçoit uniquement sur rendez-vous."
+        },
+        {
+          "word": "s'adresser à",
+          "definition": "Aller voir ou contacter la bonne personne.",
+          "english": "to contact, to ask",
+          "example": "Pour les cartes, adressez-vous à l'accueil."
+        },
+        {
+          "word": "la paperasse",
+          "definition": "(Familier) Les papiers administratifs, jugés trop nombreux.",
+          "english": "paperwork, red tape",
+          "example": "J'ai passé la matinée dans la paperasse."
+        },
+        {
+          "word": "faire la navette",
+          "definition": "Aller et revenir sans cesse entre deux endroits.",
+          "english": "to go back and forth",
+          "example": "J'ai fait la navette entre la banque et la mairie."
+        }
+      ]
+    },
+    {
+      "note_number": 40,
+      "title": "Parler du temps qui passe",
+      "words": [
+        {
+          "word": "il y a belle lurette",
+          "definition": "(Familier) Il y a très longtemps.",
+          "english": "ages ago",
+          "example": "Il y a belle lurette que ce café a fermé."
+        },
+        {
+          "word": "de temps à autre",
+          "definition": "Parfois, pas très souvent.",
+          "english": "from time to time",
+          "example": "Elle nous écrit de temps à autre."
+        },
+        {
+          "word": "d'un jour à l'autre",
+          "definition": "Très bientôt, sans qu'on sache quand.",
+          "english": "any day now",
+          "example": "Le bébé peut arriver d'un jour à l'autre."
+        },
+        {
+          "word": "en un clin d'œil",
+          "definition": "Très vite.",
+          "english": "in the blink of an eye",
+          "example": "Il a tout rangé en un clin d'œil."
+        },
+        {
+          "word": "du jour au lendemain",
+          "definition": "Soudain, sans période de transition.",
+          "english": "overnight",
+          "example": "Il a quitté son travail du jour au lendemain."
+        },
+        {
+          "word": "tous les trente-six du mois",
+          "definition": "(Familier) Presque jamais.",
+          "english": "once in a blue moon",
+          "example": "Il fait le ménage tous les trente-six du mois."
+        },
+        {
+          "word": "à la longue",
+          "definition": "Après beaucoup de temps.",
+          "english": "in the long run",
+          "example": "À la longue, ce bruit devient insupportable."
+        },
+        {
+          "word": "sur le coup",
+          "definition": "Au moment où la chose est arrivée.",
+          "english": "at the time, at first",
+          "example": "Sur le coup, je n'ai rien senti."
+        },
+        {
+          "word": "entre-temps",
+          "definition": "Pendant la période entre deux moments.",
+          "english": "in the meantime",
+          "example": "Je reviens à six heures ; entre-temps, repose-toi."
+        },
+        {
+          "word": "tôt ou tard",
+          "definition": "Un jour, c'est certain.",
+          "english": "sooner or later",
+          "example": "Tôt ou tard, il apprendra la vérité."
+        },
+        {
+          "word": "tuer le temps",
+          "definition": "S'occuper en attendant.",
+          "english": "to kill time",
+          "example": "On a joué aux cartes pour tuer le temps."
+        },
+        {
+          "word": "ne pas voir le temps passer",
+          "definition": "Trouver que le temps va très vite.",
+          "english": "to lose track of time",
+          "example": "Avec vous, je ne vois pas le temps passer."
+        },
+        {
+          "word": "une fois pour toutes",
+          "definition": "De façon définitive.",
+          "english": "once and for all",
+          "example": "Réglons cette question une fois pour toutes."
+        },
+        {
+          "word": "remettre au lendemain",
+          "definition": "Faire plus tard ce qu'on pourrait faire maintenant.",
+          "english": "to put off until tomorrow",
+          "example": "Il remet toujours ses devoirs au lendemain."
+        },
+        {
+          "word": "dans la foulée",
+          "definition": "Tout de suite après, sans s'arrêter.",
+          "english": "straight afterwards",
+          "example": "J'ai fini mes études et, dans la foulée, j'ai trouvé un emploi."
+        }
+      ]
+    }
+  ]
+}

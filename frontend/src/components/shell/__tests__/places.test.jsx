@@ -19,7 +19,7 @@ const OLD_NAV = [
   { to: "/assistant" },
   { to: "/agents" },
   { to: "/dictionary" },
-  { to: "/our-notes", languages: ["en"] },
+  { to: "/our-notes" },
   { to: "/progress" },
   { to: "/practice/dictation" },
   { to: "/practice/pronunciation" },
@@ -145,18 +145,18 @@ describe("places", () => {
     const targets = (place, opts) => hubItemsFor(place, opts).map((it) => it.to ?? it.action);
     const english = { mode: "general", language: "en", tcf: false };
     expect(targets("you", english)).not.toContain("/report");
-    expect(targets("read", english)).toContain("/our-notes");
 
     const french = { mode: "general", language: "fr", tcf: true };
     expect(targets("you", french)).toContain("/report");
-    expect(targets("read", french)).not.toContain("/our-notes");
 
     expect(targets("you", { ...french, tcf: false })).not.toContain("/report");
     expect(targets("you", french)).toEqual([
       "/progress", "/report", "/progress/mistakes", "/my-notes", "/settings", "logout",
     ]);
     expect(targets("ask", french)).toEqual(["/assistant", "/agents"]);
-    expect(targets("read", english)).toEqual(["/news", "/discover", "/topics", "/our-notes"]);
+    for (const learner of [english, french]) {
+      expect(targets("read", learner)).toEqual(["/news", "/discover", "/topics", "/our-notes"]);
+    }
   });
 
   it("exam mode leads Practice with exam practice; other modes put it last", () => {
@@ -216,7 +216,7 @@ describe("the pages under a place in the left menu", () => {
     expect(to("you", learners.tcf)).toContain("/report");
     expect(to("you", learners.french)).not.toContain("/report");
     expect(to("read", learners.english)).toContain("/our-notes");
-    expect(to("read", learners.french)).not.toContain("/our-notes");
+    expect(to("read", learners.french)).toContain("/our-notes");
     expect(to("you", learners.french)).not.toContain(undefined);
     expect(hubPagesForUser("today", learners.french)).toEqual([]);
   });

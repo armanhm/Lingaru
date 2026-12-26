@@ -8,7 +8,12 @@ from apps.core.attempts import new_ref, safe_record_attempt
 from apps.core.grading import MAX_ANSWER_LENGTH
 from apps.core.params import count_param
 from apps.core.sm2 import PASS_QUALITY
-from apps.core.tagging import points_for_question, points_for_text, points_for_vocabulary
+from apps.core.tagging import (
+    points_for_expression,
+    points_for_question,
+    points_for_text,
+    points_for_vocabulary,
+)
 from apps.gamification.services import award_xp, safe_check_streak, safe_mark_day
 
 from . import conjugation
@@ -144,7 +149,9 @@ class SRSReviewView(APIView):
             points=lambda: (
                 points_for_vocabulary(card.vocabulary)
                 if card.vocabulary_id is not None
-                # The card's French side: a learner of English saved the English word.
+                else points_for_expression(card.word)
+                if card.language == "fr"
+                # A learner of English saved the English word: the French side is its meaning.
                 else points_for_text(card.french_text)
             ),
         )

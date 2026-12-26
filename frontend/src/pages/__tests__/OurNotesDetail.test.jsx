@@ -17,6 +17,7 @@ import fr from "../../locales/fr.json";
 
 const h = vi.hoisted(() => ({
   getNote: vi.fn(),
+  generateTTS: vi.fn(),
   addNoteToSrs: vi.fn(),
   generateNoteQuiz: vi.fn(),
   user: { target_language: "en" },
@@ -27,7 +28,7 @@ vi.mock("../../api/notes", () => ({
   generateNoteQuiz: h.generateNoteQuiz,
   askNote: vi.fn(),
 }));
-vi.mock("../../api/media", () => ({ generateTTS: vi.fn() }));
+vi.mock("../../api/media", () => ({ generateTTS: h.generateTTS }));
 vi.mock("../../contexts/AuthContext", () => ({ useAuth: () => ({ user: h.user }) }));
 vi.mock("../../contexts/ToastContext", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
 vi.mock("../../components/notes/NoteAssistant", () => ({
@@ -133,13 +134,46 @@ describe("OurNotesDetail", () => {
     expect(h.addNoteToSrs).toHaveBeenCalledWith(3);
   });
 
-  it("tells a learner of French it is coming, with a link to the settings", async () => {
+  it("opens a French note: its title, its words in French and their meaning in English", async () => {
+    const user = userEvent.setup();
     h.user = { target_language: "fr" };
+    h.generateTTS.mockRejectedValue(new Error("no sound here"));
+    h.getNote.mockResolvedValue({
+      data: {
+        id: 3,
+        note_number: 6,
+        date: null,
+        title: "Au bureau",
+        words: [
+          { id: 1, word: "être débordé", definition: "Avoir trop de travail.", english: "to be snowed under", example: "Je suis débordée.", order: 0 },
+        ],
+      },
+    });
     renderPage();
-    const line = screen.getByText(en.ourNotes.comingSoonForFrench);
-    expect(line.closest("[data-page-state]")).toHaveAttribute("data-page-state", "empty");
-    expect(screen.getByRole("link", { name: en.nav.settings })).toHaveAttribute("href", "/settings/profile");
-    expect(h.getNote).not.toHaveBeenCalled();
+    const title = await screen.findByRole("heading", { level: 1, name: "Au bureau" });
+    expect(within(title).getByText("Au bureau")).toHaveAttribute("lang", "fr");
+    const sheet = title.closest("[data-reading-sheet]");
+    expect(within(sheet).getAllByText("Au bureau")).toHaveLength(1);
+    expect(sheet.querySelector("[data-reading-meta]")).toBeNull();
+    const [item] = within(screen.getByRole("list", { name: en.ourNotes.detail.vocabulary })).getAllByRole("listitem");
+    expect(within(item).getByText("être débordé")).toHaveAttribute("lang", "fr");
+    expect(within(item).getByText("Avoir trop de travail.")).toHaveAttribute("lang", "fr");
+    expect(within(item).getByText("to be snowed under")).toHaveAttribute("lang", "en");
+    expect(within(item).getByText("Je suis débordée.").closest("[lang]")).toHaveAttribute("lang", "fr");
+    for (const play of within(item).getAllByRole("button")) await user.click(play);
+    expect(h.generateTTS.mock.calls).toEqual([["être débordé", "fr"], ["Je suis débordée.", "fr"]]);
+    expect(screen.getByRole("button", { name: en.ourNotes.actions.addToSrs })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: en.ourNotes.actions.generateQuiz })).toBeInTheDocument();
+    expect(screen.getByTestId("assistant")).toHaveTextContent("assistant for 3");
+  });
+
+  it("plays an English note in an English voice", async () => {
+    const user = userEvent.setup();
+    h.generateTTS.mockRejectedValue(new Error("no sound here"));
+    renderPage();
+    const list = await screen.findByRole("list", { name: en.ourNotes.detail.vocabulary });
+    await user.click(within(list).getAllByRole("button")[0]);
+    expect(h.generateTTS).toHaveBeenCalledWith("to unwind", "en");
   });
 
   it("says not found for a 404, with a way back", async () => {

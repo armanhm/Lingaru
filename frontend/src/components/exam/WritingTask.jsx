@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { frenchSpaces } from "../../lib/text";
 import { cx } from "../ui/cx";
 
 /**
@@ -13,17 +14,17 @@ export function WritingTask({ task, headingId, headingRef, className }) {
         {t("examMode.writing.task", { n: task.task_number })}
       </h2>
       <p lang="fr" className="mt-3 whitespace-pre-line break-words text-body text-exam-ink">
-        {task.prompt_fr}
+        {frenchSpaces(task.prompt_fr, "fr")}
       </p>
       {task.documents?.length > 0 && (
         <div className="mt-6 grid gap-4">
           {task.documents.map((doc, i) => (
             <article key={i} className="rounded-md border border-exam-line p-3">
               <h3 lang="fr" className="text-small font-semibold text-exam-ink">
-                {doc.title}
+                {frenchSpaces(doc.title, "fr")}
               </h3>
               <p lang="fr" className="mt-1 whitespace-pre-line break-words text-body text-exam-ink">
-                {doc.text}
+                {frenchSpaces(doc.text, "fr")}
               </p>
             </article>
           ))}

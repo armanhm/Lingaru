@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { frenchSpaces } from "../../../lib/text";
 import AudioPlayButton from "../../AudioPlayButton";
 import { READING_TOOL } from "./styles";
 
@@ -41,7 +42,7 @@ export function ReadingTools({ listen, translation, children }) {
           lang={translation.lang}
           className="mt-5 whitespace-pre-line text-body leading-[1.7] text-fg-2"
         >
-          {translation.text}
+          {frenchSpaces(translation.text, translation.lang)}
         </div>
       )}
     </div>

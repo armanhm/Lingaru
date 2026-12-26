@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { stripAccents, foldText, lowerText, accentFixes, shuffle, stripArticle } from "./text.js";
+import { stripAccents, foldText, lowerText, accentFixes, frenchSpaces, shuffle, stripArticle } from "./text.js";
 
 test("stripAccents removes combining marks", () => {
   assert.equal(stripAccents("déménagé"), "demenage");
@@ -45,4 +45,20 @@ test("stripArticle removes one leading article, any case", () => {
   assert.equal(stripArticle("Les amis"), "amis");
   assert.equal(stripArticle("une table"), "table");
   assert.equal(stripArticle("lendemain"), "lendemain");
+});
+
+test("frenchSpaces keeps the French signs with their word, one character for one", () => {
+  const text = "Il dit : « Tu viens ? » ; elle rit !\nPuis : rien.";
+  const shown = frenchSpaces(text, "fr");
+  assert.equal(shown, "Il dit\u00a0: «\u00a0Tu viens\u00a0?\u00a0»\u00a0; elle rit\u00a0!\nPuis\u00a0: rien.");
+  assert.equal(shown.length, text.length);
+  assert.equal(frenchSpaces("Oui, bien. L'idée: non!", "fr"), "Oui, bien. L'idée: non!");
+});
+
+test("frenchSpaces leaves other languages and an empty text alone", () => {
+  assert.equal(frenchSpaces("sells above items : a lot", "en"), "sells above items : a lot");
+  assert.equal(frenchSpaces("Quoi ?", undefined), "Quoi ?");
+  assert.equal(frenchSpaces("", "fr"), "");
+  assert.equal(frenchSpaces(null, "fr"), null);
+  assert.equal(frenchSpaces(undefined, "fr"), undefined);
 });

@@ -32,6 +32,7 @@ import {
   EXERCISE_PAGE,
 } from "../components/patterns/exercise";
 import { resolveMediaUrl } from "../lib/media";
+import { frenchSpaces } from "../lib/text";
 
 /*
  * An exam practice session (/exam-prep/:section/:sessionId), on the Exercise
@@ -505,11 +506,11 @@ function ExamRound({ section, sessionId, data, old, again, onStarted, onOver }) 
         <div className="m-0 flex flex-wrap items-baseline justify-center gap-x-3 text-small text-fg-2">
           {choice ? (
             <span id={titleId} lang="fr" className="font-semibold text-fg">
-              {exercise.title}
+              {frenchSpaces(exercise.title, "fr")}
             </span>
           ) : (
             <h2 id={titleId} lang="fr" className="m-0 text-small font-semibold text-fg">
-              {exercise.title}
+              {frenchSpaces(exercise.title, "fr")}
             </h2>
           )}
           <span>{t("examPrep.exercise.meta", { level: exercise.cefr_level || level, place })}</span>
@@ -528,7 +529,7 @@ function ExamRound({ section, sessionId, data, old, again, onStarted, onOver }) 
               GLASS_FOCUS,
             )}
           >
-            {exercise.content.text_fr}
+            {frenchSpaces(exercise.content.text_fr, "fr")}
           </div>
         )}
 
@@ -557,7 +558,7 @@ function ExamRound({ section, sessionId, data, old, again, onStarted, onOver }) 
         {choice && (
           <>
             <h2 id={promptId} lang="fr" className="m-0 mt-6 text-h3 break-words text-fg">
-              {step.question.prompt}
+              {frenchSpaces(step.question.prompt, "fr")}
             </h2>
             {training && step.question.tip && <QuestionTip tip={step.question.tip} />}
             {answerFailed && (
@@ -570,9 +571,9 @@ function ExamRound({ section, sessionId, data, old, again, onStarted, onOver }) 
                 <ExerciseFeedback
                   key={stepIdx}
                   correct={feedback.correct}
-                  given={feedback.given}
+                  given={frenchSpaces(feedback.given, "fr")}
                   repeat={feedback.repeat}
-                  expected={feedback.expected}
+                  expected={frenchSpaces(feedback.expected, "fr")}
                   why={feedback.why}
                   lang="fr"
                 />
@@ -615,7 +616,7 @@ function ExamRound({ section, sessionId, data, old, again, onStarted, onOver }) 
               key: `${i}-${option}`,
               label: (
                 <span lang="fr" className="block py-2.5">
-                  {option}
+                  {frenchSpaces(option, "fr")}
                 </span>
               ),
               tone: "neutral",
@@ -1039,7 +1040,7 @@ function Prompt({ exercise }) {
     <>
       {french && (
         <p lang="fr" className="m-0 text-body font-semibold break-words text-fg">
-          {french}
+          {frenchSpaces(french, "fr")}
         </p>
       )}
       {english && (

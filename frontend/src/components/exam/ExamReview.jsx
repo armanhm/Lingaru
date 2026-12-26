@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { frenchSpaces } from "../../lib/text";
 import { cx } from "../ui/cx";
 
 // Consecutive review rows of one exercise, with that exercise's document.
@@ -67,7 +68,7 @@ export function ExamReview({ result }) {
         <section key={`${exerciseId}-${items[0].number}`} className="mt-4 border-t border-exam-line pt-4">
           {doc?.title && (
             <h3 lang="fr" className="text-body font-semibold text-exam-ink">
-              {doc.title}
+              {frenchSpaces(doc.title, "fr")}
             </h3>
           )}
           <ol className="mt-2 grid gap-4">
@@ -102,14 +103,14 @@ function ReviewRow({ row, number }) {
         </span>
       </p>
       <p lang="fr" className="mt-1 text-body font-medium text-exam-ink">
-        {row.prompt}
+        {frenchSpaces(row.prompt, "fr")}
       </p>
       <p className="mt-2 text-body">
         {t("examMode.review.yourAnswer", {
-          answer: answered ? row.user_answer : t("examMode.review.none"),
+          answer: answered ? frenchSpaces(row.user_answer, "fr") : t("examMode.review.none"),
         })}
       </p>
-      <p className="text-body font-semibold">{t("examMode.review.rightAnswer", { answer: row.correct_answer })}</p>
+      <p className="text-body font-semibold">{t("examMode.review.rightAnswer", { answer: frenchSpaces(row.correct_answer, "fr") })}</p>
       {row.explanation && <p className="mt-2 text-small text-exam-ink-2">{row.explanation}</p>}
     </li>
   );
@@ -122,7 +123,7 @@ function DocumentText({ doc }) {
     <details className="mt-3 rounded-md border border-exam-line px-3 py-2">
       <summary className={SUMMARY}>{t(listening ? "examMode.review.transcript" : "examMode.review.text")}</summary>
       <p lang="fr" className="mt-2 whitespace-pre-line text-body text-exam-ink">
-        {doc.text_fr}
+        {frenchSpaces(doc.text_fr, "fr")}
       </p>
       {doc.text_en && (
         <>

@@ -22,6 +22,7 @@ vi.mock("../../contexts/AuthContext", () => ({ useAuth: () => ({ user: h.user })
 vi.mock("../../contexts/ToastContext", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
 
 import LessonDetail from "../LessonDetail";
+import { frenchSpaces } from "../../lib/text";
 import { effectsRun } from "../../test/effectsRun";
 
 const LESSON = {
@@ -293,7 +294,7 @@ describe("LessonDetail of a note's quiz", () => {
   it("goes back to the French note, not to the topic no list shows", async () => {
     h.getLesson.mockResolvedValue({ data: { ...quiz, topic: { id: 9, name_fr: "Nos notes" } } });
     renderPage();
-    const title = await screen.findByRole("heading", { level: 1, name: quiz.title });
+    const title = await screen.findByRole("heading", { level: 1, name: frenchSpaces(quiz.title, "fr") });
     expect(title.querySelector('[lang="fr"]')).toHaveTextContent(quiz.title);
     expect(screen.getByRole("link", { name: "Full note" })).toHaveAttribute("href", "/our-notes/12");
     expect(screen.queryByRole("link", { name: "Nos notes" })).toBeNull();
@@ -311,7 +312,7 @@ describe("LessonDetail title language", () => {
   const titled = async (title) => {
     h.getLesson.mockResolvedValue({ data: { ...LESSON, title } });
     renderPage();
-    return screen.findByRole("heading", { level: 1, name: title });
+    return screen.findByRole("heading", { level: 1, name: frenchSpaces(title, "fr") });
   };
 
   beforeEach(() => {

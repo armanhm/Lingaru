@@ -138,6 +138,27 @@ describe("MarkedText", () => {
     expect(paragraphs.map((p) => p.textContent)).toEqual(["Un vers,\nun autre vers.", "Puis la prose."]);
     expect(paragraphs[0]).toHaveClass("whitespace-pre-line");
   });
+
+  it("keeps the French signs with their word on screen; a word's sentence and item stay as written", async () => {
+    const user = userEvent.setup();
+    const onClick = vi.fn();
+    const text = "Il pleut. Elle demande : « Ça va ? » Oui !";
+    const items = [{ text: "ça va ?", meaning: "how are you?" }, { text: "oui", meaning: "yes" }];
+    const { container } = render(
+      <MarkedText text={text} items={items} lang="fr" actions={[{ label: "Save", onClick }]} />,
+    );
+    expect(container.querySelector("p").textContent).toBe(
+      "Il pleut. Elle demande\u00a0: «\u00a0Ça va\u00a0?\u00a0» Oui\u00a0!",
+    );
+    await user.click(screen.getByRole("button", { name: "Ça va\u00a0?" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(onClick).toHaveBeenLastCalledWith(items[0], { sentence: "Elle demande : « Ça va ? » Oui !" });
+  });
+
+  it("an English text is shown as written", () => {
+    const { container } = render(<MarkedText text="He said : wait !" items={[]} lang="en" />);
+    expect(container.querySelector("p").textContent).toBe("He said : wait !");
+  });
 });
 
 describe("MarkedText: where the card goes", () => {

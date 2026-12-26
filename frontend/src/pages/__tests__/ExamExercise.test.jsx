@@ -57,6 +57,7 @@ import {
   submitExamResponse,
 } from "../../api/examPrep";
 import { generateTTS, transcribeAudio } from "../../api/media";
+import { frenchSpaces } from "../../lib/text";
 import ExamExercise from "../ExamExercise";
 
 const X = en.examPrep.exercise;
@@ -189,7 +190,9 @@ function open(section = "CE", id = 41) {
 }
 
 const probe = () => screen.getByTestId("probe").textContent;
-const card = (name) => screen.getByRole("region", { name });
+// The French of the page, as it is shown: a no-break space before each ? or :.
+const shown = (text) => frenchSpaces(text, "fr");
+const card = (name) => screen.getByRole("region", { name: shown(name) });
 const choices = () => within(screen.getByRole("group", { name: X.choices })).getAllByRole("button");
 
 function deferred() {
@@ -214,11 +217,11 @@ async function playThroughCE(user) {
   await user.keyboard("1");
   await screen.findByRole("button", { name: X.continue });
   await user.keyboard("{Enter}");
-  await screen.findByRole("region", { name: Q2.prompt });
+  await screen.findByRole("region", { name: shown(Q2.prompt) });
   await user.keyboard("2");
   await screen.findByRole("button", { name: X.nextExercise });
   await user.keyboard("{Enter}");
-  await screen.findByRole("region", { name: Q3.prompt });
+  await screen.findByRole("region", { name: shown(Q3.prompt) });
   await user.keyboard("1");
   await user.click(await screen.findByRole("button", { name: X.seeResults }));
 }
@@ -275,6 +278,28 @@ describe("ExamExercise", () => {
     for (const choice of choices()) expect(choice).toBeDisabled();
   });
 
+  it("keeps the French signs with their word on screen, and sends the choice as written", async () => {
+    const user = userEvent.setup();
+    const option = "Il dit : « Oui ! »";
+    seed({
+      ...CE_SESSION,
+      exercises: [
+        {
+          ...CE_SESSION.exercises[0],
+          content: { text_fr: "Avis : fermé !", questions: [{ prompt: "Que dit-il ?", options: [option, "Non"] }] },
+        },
+      ],
+    });
+    submitExamResponse.mockResolvedValue(right(option));
+    open();
+    expect(screen.getByRole("region", { name: X.passage }).textContent).toBe("Avis\u00a0: fermé\u00a0!");
+    expect(screen.getByRole("region", { name: "Que dit-il\u00a0?" })).toBeInTheDocument();
+    expect(choices()[0].textContent).toBe("Il dit\u00a0: «\u00a0Oui\u00a0!\u00a0»");
+    await user.keyboard("1");
+    expect(submitExamResponse).toHaveBeenCalledWith("41", 301, 0, option);
+    expect(await screen.findByText(en.exercise.feedback.right)).toBeInTheDocument();
+  });
+
   it("one answer however fast the choices are pressed", async () => {
     const user = userEvent.setup();
     const pending = deferred();
@@ -318,7 +343,7 @@ describe("ExamExercise", () => {
       fireEvent.keyDown(question, { key: "Enter" });
       fireEvent.keyDown(question, { key: "Enter" });
     });
-    const second = await screen.findByRole("region", { name: Q2.prompt });
+    const second = await screen.findByRole("region", { name: shown(Q2.prompt) });
     expect(screen.queryByRole("button", { name: X.continue })).toBeNull();
     expect(choices().map((b) => b.textContent)).toEqual(Q2.options);
     await waitFor(() => expect(second).toHaveFocus());
@@ -607,7 +632,7 @@ describe("ExamExercise", () => {
     await waitFor(() => expect(end).toHaveFocus());
 
     await user.click(within(end).getByRole("button", { name: en.exercise.end.again }));
-    const next = await screen.findByRole("region", { name: NEXT_SESSION.exercises[0].content.questions[0].prompt });
+    const next = await screen.findByRole("region", { name: shown(NEXT_SESSION.exercises[0].content.questions[0].prompt) });
     expect(startExamSession).toHaveBeenCalledWith("CE", "B1", "practice");
     expect(getExamPracticeSession).not.toHaveBeenCalled();
     expect(probe()).toBe("/exam-prep/CE/42");
@@ -623,7 +648,7 @@ describe("ExamExercise", () => {
     await user.click(await screen.findByRole("button", { name: en.exercise.end.again }));
     expect(await screen.findByRole("alert")).toHaveTextContent(X.againError);
     await user.click(screen.getByRole("button", { name: en.common.retry }));
-    expect(await screen.findByRole("region", { name: NEXT_SESSION.exercises[0].content.questions[0].prompt })).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: shown(NEXT_SESSION.exercises[0].content.questions[0].prompt) })).toBeInTheDocument();
     expect(startExamSession).toHaveBeenCalledTimes(2);
   });
 
@@ -713,7 +738,7 @@ describe("ExamExercise", () => {
         "/exam-prep/CE/training?level=B1",
       );
       await user.click(within(end).getByRole("button", { name: en.exercise.end.again }));
-      await screen.findByRole("region", { name: NEXT_SESSION.exercises[0].content.questions[0].prompt });
+      await screen.findByRole("region", { name: shown(NEXT_SESSION.exercises[0].content.questions[0].prompt) });
       expect(startExamTraining).toHaveBeenCalledWith("CE", { level: "B1" });
       expect(startExamSession).not.toHaveBeenCalled();
     });
@@ -772,7 +797,7 @@ describe("ExamExercise", () => {
       );
       open();
       expect(screen.getByRole("status")).toHaveTextContent(X.loading);
-      expect(await screen.findByRole("region", { name: Q3.prompt })).toBeInTheDocument();
+      expect(await screen.findByRole("region", { name: shown(Q3.prompt) })).toBeInTheDocument();
       expect(getExamPracticeSession).toHaveBeenCalledWith("41");
       expect(screen.getByText("2 of 3")).toBeInTheDocument();
       submitExamResponse.mockResolvedValue(right(Q3.options[0]));
@@ -832,7 +857,7 @@ describe("ExamExercise", () => {
       open();
       expect(await screen.findByRole("alert")).toHaveTextContent(X.loadError);
       await user.click(screen.getByRole("button", { name: en.common.retry }));
-      expect(await screen.findByRole("region", { name: Q1.prompt })).toHaveFocus();
+      expect(await screen.findByRole("region", { name: shown(Q1.prompt) })).toHaveFocus();
     });
 
     it("a session the server can no longer show offers a new start of its kind", async () => {
@@ -904,7 +929,7 @@ describe("ExamExercise", () => {
 
       getExamPracticeSession.mockResolvedValue(reopened(session, answers));
       open(section);
-      expect(await screen.findByRole("region", { name: next })).toBeInTheDocument();
+      expect(await screen.findByRole("region", { name: shown(next) })).toBeInTheDocument();
       expect(getExamPracticeSession).toHaveBeenCalledTimes(1);
     });
 
@@ -940,10 +965,10 @@ describe("ExamExercise", () => {
       const user = userEvent.setup();
       getExamPracticeSession.mockResolvedValue(reopened(CE_SESSION, [null, answer(Q2.options[1]), null]));
       open();
-      await screen.findByRole("region", { name: Q1.prompt });
+      await screen.findByRole("region", { name: shown(Q1.prompt) });
       await user.keyboard("1");
       await user.click(await screen.findByRole("button", { name: X.nextExercise }));
-      expect(await screen.findByRole("region", { name: Q3.prompt })).toBeInTheDocument();
+      expect(await screen.findByRole("region", { name: shown(Q3.prompt) })).toBeInTheDocument();
       expect(screen.getByText("2 of 3")).toBeInTheDocument();
     });
 
@@ -1071,7 +1096,7 @@ describe("ExamExercise", () => {
       session.exercises[0].content.questions = [{ ...Q1, index: 0 }, { ...Q2, index: 2 }];
       getExamPracticeSession.mockResolvedValue(reopened(session, [answer(Q1.options[0]), null]));
       open();
-      const question = await screen.findByRole("region", { name: Q2.prompt });
+      const question = await screen.findByRole("region", { name: shown(Q2.prompt) });
       expect(within(question).getByText(/Question 2 of 2/)).toBeInTheDocument();
       await user.keyboard("1");
       expect(submitExamResponse).toHaveBeenCalledWith("41", CE_SESSION.exercises[0].id, 2, Q2.options[0]);

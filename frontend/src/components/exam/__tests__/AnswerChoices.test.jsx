@@ -31,6 +31,16 @@ describe("AnswerChoices", () => {
     expect(onChange).toHaveBeenCalledWith("quatre");
   });
 
+  it("shows the French signs with their word, and picks the option as written", async () => {
+    const onChange = vi.fn();
+    render(<AnswerChoices name="q" options={["Il dit : oui", "Non !"]} value="Non !" onChange={onChange} />);
+    const [first, second] = screen.getAllByRole("radio");
+    expect(first.textContent).toContain("Il dit\u00a0: oui");
+    expect(second).toHaveAttribute("aria-checked", "true");
+    await userEvent.click(first);
+    expect(onChange).toHaveBeenCalledWith("Il dit : oui");
+  });
+
   it("renders four options and warns with the count only for more", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     render(<AnswerChoices name="q" options={[...OPTIONS, "cinq", "six"]} value="" onChange={() => {}} />);

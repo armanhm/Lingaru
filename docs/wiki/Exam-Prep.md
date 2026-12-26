@@ -47,7 +47,7 @@ sequenceDiagram
 ### Starting a session (`SessionStartView`)
 
 1. Validate `section`, `cefr_level` and `mode` (default `practice`).
-2. Load the active exercises for that section and level in the user's `target_language`, ordered by `order`. If there are none, return 404. Reading and listening take them all; writing takes 1 and speaking 2 (`practice.next_exercises`), those the learner has not done first, then the ones done longest ago. The section page lists every exercise and marks the ones the next session takes.
+2. Load the active exercises for that section and level in the user's `target_language`, ordered by `order`. If there are none, return 404. The session takes 2 of them, or 1 for writing (`practice.next_exercises`): those the learner has not done first, then the ones done longest ago. A reading or listening exercise is done once all its questions are answered in one session. The section page lists every exercise and marks the ones the next session takes.
 3. **CO:** for each exercise without `audio_url`, synthesise `passage_fr` in the exercise's language with `get_or_create_audio` (cached in `media.AudioClip`) and attach the absolute URL to the response. A TTS failure is ignored.
 4. **Max score:**
    - CO and CE: the total number of questions.
@@ -118,7 +118,7 @@ On the exam prep hub (`ExamPrepHub.jsx`), a learner of French sees, under the Re
 Exam mode is a timed, server-held test for reading (CE) and listening (CO), for learners of French only.
 
 - **Kinds.** An exam session has `kind` `exam_short` (or `exam_full`, reserved); practice sessions keep `kind="practice"` and behave as before. Start with `kind: "exam_short"` always makes a mock.
-- **The stored question set.** Start draws whole exercises from the lowest to the highest level (at most 15 questions), picked at random within each level, and shows them from A1 up and stores the question pairs in `ExamSession.drawn`. Time is 90 seconds a question for CE and 60 for CO. Answers, explanations, the CO transcript and the CE translation never reach the client during the test: the payload is an allowlist (CE `text_fr`, CO the cached clip's `audio_url`, and each question's `prompt` and `options`), so a content key added later stays on the server.
+- **The stored question set.** Start draws whole exercises from the lowest to the highest level (at most 16 questions), picked at random within each level, and shows them from A1 up and stores the question pairs in `ExamSession.drawn`. Time is 90 seconds a question for CE and 60 for CO. Answers, explanations, the CO transcript and the CE translation never reach the client during the test: the payload is an allowlist (CE `text_fr`, CO the cached clip's `audio_url`, and each question's `prompt` and `options`), so a content key added later stays on the server.
 - **Forward-only.** `position` only moves forward; an answer behind it is refused (`behind_position`), except a resend of the last answer. An answer must be one of the question's options (`invalid_answer`, nothing stored). Respond returns no correctness.
 - **Deadline and grace.** `deadline_at` is set at Start. Respond refuses answers after `deadline_at` plus a 5 second grace (`deadline_passed`). Complete is always allowed.
 - **Resume.** `GET sessions/<id>/resume/` rebuilds the test with the answers so far. If the deadline and grace have passed it closes the session first and answers the completed body with the `result`.
@@ -126,7 +126,7 @@ Exam mode is a timed, server-held test for reading (CE) and listening (CO), for 
 - **Answers held until Complete.** Complete scores the session, then returns the review and the documents. Unanswered questions score as wrong.
 - **Mistakes.** For learners of French, wrong answers given (not unanswered questions) go to the mistakes journal once; a second close records nothing.
 - **Hub.** CE and CO sections carry `exam_short_available` and `unfinished_exam` (the newest unexpired running session); the other sections and learners of English get `false` and `null`.
-- **Audio.** CO exams play cached clips only, so run `warm_exam_audio` after loading new CO content; a missing clip makes Start answer 409 `audio_not_ready`. Start and Resume mark the clips they use, so the TTS prune keeps clips that exams play (see [Deployment and Operations](Deployment-and-Operations.md#retention)).
+- **Audio.** CO exams play cached clips only, so run `warm_exam_audio` after loading new CO content: Start draws among the passages that have a clip, and answers 409 `audio_not_ready` when a level has passages and none has one. Start marks the clips of every passage it may draw as used, and Resume those of its session, so the TTS prune keeps clips that exams play (see [Deployment and Operations](Deployment-and-Operations.md#retention)).
 - **Counting.** The TCF report and the memory context's weekly mock count take a completed exam only when it has at least one answer (`ExamSession.taken()`); an exam closed with no answer (abandoned, or closed by the cleanup) counts in neither. Practice and mock sessions count as before.
 - **Backfill.** `backfill_attempts` leaves a running exam's responses for a later run; a completed exam's responses are backfilled as before.
 
@@ -140,7 +140,7 @@ Errors with a `code` are the ones the page acts on; the others carry a `detail` 
 | Start (`kind: "exam_short"`) | 403 | `code: french_only` | The learner's target language is not French |
 | Start | 400 | `code: section_not_supported` | A section other than CE or CO |
 | Start | 404 | `detail` | No active exercise with questions to draw |
-| Start (CO) | 409 | `code: audio_not_ready` | A drawn recording has no cached clip |
+| Start (CO) | 409 | `code: audio_not_ready` | A level has passages, and none has a cached clip |
 | Resume | 404 | `detail` | No such session for this learner |
 | Resume | 400 | `code: not_exam` | The session is a practice session |
 | Respond | 404 | `detail` | No such session for this learner, or the exercise is gone |
@@ -199,13 +199,16 @@ python manage.py seed_exam_exercises       # initial CE/CO/EE/EO set
 python manage.py seed_exam_all_levels      # A1-C2 across all sections, then the files below
 python manage.py load_exam_speaking_writing --dry-run   # speaking and writing: say what would change
 python manage.py load_exam_speaking_writing             # load them; safe to run again
+python manage.py load_exam_reading_listening            # reading and listening, the same way
+python manage.py warm_exam_audio --dry-run              # how many listening passages have no recording yet
+python manage.py warm_exam_audio --upgrade              # the Gemini voice for passages that have only the free one
 pytest apps/exam_prep
 celery -A config worker -l info            # required for EE/EO grading locally
 ```
 
 - **The question bank for the full test** lives in `data/exam/tcf/` and is loaded by `load_exam_tcf_bank`; practice mode and the short test leave it out (see [Content Data Pipeline](Content-Data-Pipeline.md#the-tcf-question-bank)).
 - **Adding speaking or writing exercises:** edit `data/exam_speaking_writing_fr.json` and run `load_exam_speaking_writing`. `practice_bank.py` checks the whole file first: lengths and times per level, a rubric in English that starts with the level, French typography, no long dash or emoji. Keep a `slug` once it is loaded; a changed text is updated in place. The task must be doable alone, the learner is addressed as "vous", and the rubric tells the grader what an answer at that level does.
-- **Adding reading or listening exercises:** today this means editing the Python lists in one of the two seed commands. Both use `get_or_create(section, cefr_level, title)`, so changing an existing exercise's content has no effect on re-run. Rename it or delete the row first. Plan Phase 4 moves this to `data/exam_prep_fr.json`.
+- **Adding reading or listening exercises:** edit `data/exam_reading_listening_fr.json` and run `load_exam_reading_listening`. `practice_questions.py` checks each question: one right answer among four different options, no option that stands out, an explanation that quotes the text. The tests check that the right answers are spread over the four places. Then run `warm_exam_audio` for new passages: until then no short listening test draws them. Keep the number and the order of a loaded text's questions: sessions and answers hold a question by its index. The first exercises are still in the Python lists of the two seed commands, where `get_or_create(section, cefr_level, title)` never applies a change to an existing one.
 - **Changing grading:** edit `exam_ee_grading` and `exam_eo_grading` in `services/llm/prompts.py` (per language). The API exposes the JSON shape as-is under `grading`.
 
 ## Known gaps

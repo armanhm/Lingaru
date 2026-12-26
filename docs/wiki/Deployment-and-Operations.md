@@ -311,7 +311,7 @@ Celery Beat schedule (`CELERY_BEAT_SCHEDULE` in `base.py`):
 
 `core.build_due_sessions` builds the nightly Today session for each active learner of French whose local time is 03:00 to 05:59 (a learner's session day starts at 03:00 local). Only one run goes at a time (a 55 minute cache lock), and a failure for one learner never stops the others. It needs `celery-beat` and `celery` running. If they are down, learners still get a saved-question session on their first visit of the session day, but no AI-written one. The AI budget is 30 calls per UTC night. The weather part needs outbound HTTPS from the host to `api.open-meteo.com` and `geocoding-api.open-meteo.com`; without it sessions are built with no weather. No extra key is needed for Open-Meteo, and the AI keys are only needed for AI-written questions. To check a learner by hand: `docker compose exec django python manage.py build_sessions --user USERNAME` (add `--no-ai` for saved questions only). It prints the status and the step log.
 
-After loading new listening (CO) exam content, run `docker compose exec django python manage.py warm_exam_audio` (add `--dry-run` to count only) so exams find every clip cached; it prints `checked=N cached=N created=N failed=N`. Exam Start and Resume mark the clips they use, but the TTS prune (`RETENTION_TTS_UNUSED_DAYS`, 90 days) still removes an exam clip no learner has played in that time; listening exams then answer Start with 409 `audio_not_ready` until `warm_exam_audio` is run again.
+After loading new listening (CO) exam content, run `docker compose exec django python manage.py warm_exam_audio` (add `--dry-run` to count only) so exams find every clip cached; it prints `checked=N cached=N created=N failed=N`. Gemini's daily quota is small, so many passages get the free voice: `--upgrade` makes the Gemini one for those, stops when the quota is spent and prints `free=N upgraded=N failed=N`; run it again later for the rest. The free clip is kept, and the Gemini one is played once it is there. Exam Start marks the clips of every passage it may draw as used and Resume those of its session, but the TTS prune (`RETENTION_TTS_UNUSED_DAYS`, 90 days) still removes the clips when nobody has started a listening exam or practised with them in that time; exams then draw among the clips that are left, and answer Start with 409 `audio_not_ready` when a level has none, until `warm_exam_audio` is run again.
 
 On-demand tasks: `documents.process_document` (RAG ingestion after upload), `exam_prep.grade_response` (EE/EO grading; the frontend polls `/api/exam-prep/responses/<id>/grading/`), `content.process_video_lesson`. Beat keeps its schedule state in `celerybeat-schedule` inside the container's working directory.
 
@@ -381,7 +381,7 @@ Management commands (run with `docker compose exec django python manage.py <cmd>
 | content | `seed_topics_fr`, `seed_content`, `seed_content_en`, `seed_extended_content`, `seed_questions_en`, `seed_demo_data` |
 | grammar | `seed_grammar_booster_fr` |
 | discover | `seed_discover_trivia_fr`, `seed_journal_fr`, `seed_news`, `fetch_news`, `generate_feed` |
-| exam_prep | `seed_exam_exercises`, `seed_exam_all_levels`, `load_exam_speaking_writing` |
+| exam_prep | `seed_exam_exercises`, `seed_exam_all_levels`, `load_exam_speaking_writing`, `load_exam_reading_listening` |
 | dictionary | `seed_dictionary_fr`, `seed_conjugations_fr` |
 | agents | `seed_agents`, `seed_agents_en` |
 | progress | `seed_conjugations`, `seed_flashcards` |

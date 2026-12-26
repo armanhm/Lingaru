@@ -10,7 +10,7 @@ from rest_framework.test import APIClient
 
 from apps.core.models import Attempt
 from apps.exam_prep.models import ExamExercise, ExamProgress, ExamResponse, ExamSession
-from apps.exam_prep.practice import TEXTS_PER_SESSION
+from apps.exam_prep.practice import EXERCISES_PER_SESSION
 from apps.exam_prep.tasks import grade_response
 from apps.exam_prep.tests.test_writing_start_draft import _set
 from apps.exam_prep.training import question_tip
@@ -338,7 +338,7 @@ def test_two_tabs_count_once(client, user):
 @pytest.mark.parametrize("section", ["EE", "EO"])
 def test_a_text_comes_back_with_its_marking(client, section, monkeypatch):
     # Two writing exercises in one session, as one begun before the limit may hold.
-    monkeypatch.setitem(TEXTS_PER_SESSION, "EE", 2)
+    monkeypatch.setitem(EXERCISES_PER_SESSION, "EE", 2)
     first, second = _exercise(section, order=1), _exercise(section, order=2)
     session_id = _start(client, section)["session_id"]
     sent = _respond(client, session_id, first.id, 0, "Mon texte").json()
@@ -416,9 +416,8 @@ def test_the_same_text_again_is_marked_once(client, grade, django_capture_on_com
 def test_the_queries_do_not_grow(
     client, django_assert_num_queries, monkeypatch, section, queries, exercises
 ):
-    # Sessions of five texts, to show growth if there is any.
-    for texts in ("EE", "EO"):
-        monkeypatch.setitem(TEXTS_PER_SESSION, texts, 5)
+    # Sessions of five exercises, to show growth if there is any.
+    monkeypatch.setitem(EXERCISES_PER_SESSION, section, 5)
     for i in range(exercises):
         if section == "CO":
             _recorded(i, f"Passage {i}.")

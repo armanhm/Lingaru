@@ -10,6 +10,7 @@ from google.genai import errors, types
 from .base import BaseTTSProvider, TTSResult
 from .files import write_atomically
 from .keys import GEMINI_VOICE
+from .mp3 import wav_to_mp3
 from .wav import gemini_audio_to_wav
 
 logger = logging.getLogger(__name__)
@@ -68,6 +69,17 @@ def is_provider_outage(exc: BaseException) -> bool:
 VOICE_NAME = GEMINI_VOICE
 
 
+def _smallest(wav: bytes) -> tuple[bytes, str]:
+    """The file to store and its suffix: MP3, or the WAV itself rather than no voice at all."""
+    try:
+        return wav_to_mp3(wav), ".mp3"
+    except Exception as exc:
+        logger.warning(
+            "TTS clip kept as WAV, MP3 encoding failed: %s, size=%d", type(exc).__name__, len(wav)
+        )
+        return wav, ".wav"
+
+
 class GeminiTTSProvider(BaseTTSProvider):
     """Text-to-speech using Google Gemini TTS (v1beta API)."""
 
@@ -82,16 +94,17 @@ class GeminiTTSProvider(BaseTTSProvider):
     def synthesize(self, text: str, language: str) -> TTSResult:
         # Deterministic filename based on text + voice
         text_hash = hashlib.md5(f"gemini-tts:{language}:{VOICE_NAME}:{text}".encode()).hexdigest()
-        filename = f"{text_hash}.wav"
-        relative_path = f"audio/{filename}"
-        full_path = Path(settings.MEDIA_ROOT) / "audio" / filename
+        folder = Path(settings.MEDIA_ROOT) / "audio"
 
-        # Return cached file if it already exists
-        if full_path.exists():
-            logger.debug("Gemini TTS cache hit (disk): %s", relative_path)
-            return TTSResult(audio_path=relative_path, provider="gemini_tts")
+        # Return cached file if it already exists. A WAV was made before clips were
+        # stored as MP3, or could not be encoded.
+        for suffix in (".mp3", ".wav"):
+            if (folder / f"{text_hash}{suffix}").exists():
+                relative_path = f"audio/{text_hash}{suffix}"
+                logger.debug("Gemini TTS cache hit (disk): %s", relative_path)
+                return TTSResult(audio_path=relative_path, provider="gemini_tts")
 
-        full_path.parent.mkdir(parents=True, exist_ok=True)
+        folder.mkdir(parents=True, exist_ok=True)
 
         # Call Gemini TTS, must use a contents list with explicit user turn
         response = self._client.models.generate_content(
@@ -124,8 +137,9 @@ class GeminiTTSProvider(BaseTTSProvider):
             raise GeminiTTSNoAudio("Gemini TTS reply had no audio")
         # gemini-3.8-flash-tts sends a whole WAV file (with a C2PA chunk after
         # the samples), older models raw PCM: keep only the samples either way.
-        wav_data = gemini_audio_to_wav(audio_data, mime_type)
-        write_atomically(full_path, lambda tmp: Path(tmp).write_bytes(wav_data))
+        data, suffix = _smallest(gemini_audio_to_wav(audio_data, mime_type))
+        relative_path = f"audio/{text_hash}{suffix}"
+        write_atomically(folder / f"{text_hash}{suffix}", lambda tmp: Path(tmp).write_bytes(data))
 
         logger.info(
             "Gemini TTS generated: length=%d, language=%s, file='%s'",

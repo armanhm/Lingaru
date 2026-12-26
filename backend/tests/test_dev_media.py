@@ -48,6 +48,14 @@ def test_without_a_range_the_whole_file_and_that_ranges_are_possible(media):
     assert body(response) == BYTES
 
 
+def test_a_voice_clip_is_served_as_mp3(media):
+    (media / "audio").mkdir()
+    (media / "audio" / "a.mp3").write_bytes(b"voice")
+    response = ask("audio/a.mp3")
+    assert response["Content-Type"] == "audio/mpeg"
+    assert body(response) == b"voice"
+
+
 @pytest.mark.parametrize(
     "asked, first, last",
     [

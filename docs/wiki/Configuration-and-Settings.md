@@ -131,7 +131,8 @@ Every variable the backend reads, verified against `config/settings/*.py` and `d
 | `LOCAL_CACHE_DIR` | `local.py` | `backend/.cache/django` | Directory of the local file cache. The web app and the bot must share it (same checkout or same value). Clear it with `rm -r backend/.cache/django`, for example after fixing a refused API key: AI pool parks survive a restart. |
 | `GROQ_API_KEY` | `base.py` | empty | Enables `groq-gpt-oss-120b` in the AI pool, and Whisper STT. |
 | `GROQ_MODEL` | `base.py` | `openai/gpt-oss-120b` | Model name of `groq-gpt-oss-120b`. |
-| `OPENROUTER_API_KEY` | `base.py` | empty | Key for an OpenRouter entry in the AI pool. |
+| `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | `base.py` | empty | Together enable `cloudflare-gpt-oss-120b` in the AI pool; the token counts only with the id. |
+| `OPENROUTER_API_KEY` | `base.py` | empty | Enables `openrouter-nemotron`, the last resort of the `light` jobs. |
 | `AI_POOL_MODELS_JSON` | `base.py` | unset | JSON list that replaces the pool's model list (ids, limits, providers). See [LLM Providers and Prompts](LLM-Providers-and-Prompts.md). |
 | `AI_POOL_JOBS_JSON` | `base.py` | unset | JSON object that replaces the model order per job (`light`, `writing`, `chat`, `vision`, `tools`, and `light_in_request` for when someone waits); a list left out is the built-in one, and your own `light` list also counts when someone waits unless you set `light_in_request`. |
 | `LOG_LEVEL` | `base.py` -> `config/logging_setup.py` | `INFO` | Level for our code (`apps`, `services`, `config`) and Celery: `DEBUG`, `INFO`, `WARNING`, `ERROR` or `CRITICAL`. Other libraries stay at `WARNING`. Anything else stops startup with ImproperlyConfigured. |

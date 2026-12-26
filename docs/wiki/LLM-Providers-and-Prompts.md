@@ -62,33 +62,39 @@ The numbers are the free-tier limits. Day limits for Gemini models reset at midn
 | `gemini-3.1-flash-lite`, `gemini-3.5-flash-lite` | Gemini | 15 | 250000 | 500 |
 | `gemma-4-31b`, `gemma-4-26b` | Gemini (no system prompt, no vision) | 30 | 16000 | 14400 |
 | `groq-gpt-oss-120b` | OpenAI-compatible (Groq) | 30 | 8000 | 1000 |
+| `cloudflare-gpt-oss-120b` | OpenAI-compatible (Cloudflare Workers AI) | 300 | none | 150 |
+| `openrouter-nemotron` | OpenAI-compatible (OpenRouter) | 20 | none | 50 |
+
+Cloudflare's free day is 10,000 "neurons", about 170 requests of 1,000 tokens in and 400 out; 150 is our own cautious count. OpenRouter's 50 is for all free models of the account together.
 
 | Job | Order |
 |---|---|
-| `writing` | the three Gemini flash models, the two flash-lite models, `groq-gpt-oss-120b` |
-| `light` | `gemma-4-31b`, `gemma-4-26b`, the two flash-lite models, `groq-gpt-oss-120b` |
-| `light_in_request` | the two flash-lite models, `groq-gpt-oss-120b` |
-| `chat` | the two flash-lite models, `groq-gpt-oss-120b`, `gemma-4-31b` |
+| `writing` | the three Gemini flash models, the two flash-lite models, `groq-gpt-oss-120b`, `cloudflare-gpt-oss-120b` |
+| `light` | `gemma-4-31b`, `gemma-4-26b`, the two flash-lite models, `groq-gpt-oss-120b`, `cloudflare-gpt-oss-120b`, `openrouter-nemotron` |
+| `light_in_request` | the two flash-lite models, `groq-gpt-oss-120b`, `cloudflare-gpt-oss-120b`, `openrouter-nemotron` |
+| `chat` | the two flash-lite models, `groq-gpt-oss-120b`, `cloudflare-gpt-oss-120b`, `gemma-4-31b` |
 | `vision` | the two flash-lite models |
 | `tools` | the two flash-lite models, `groq-gpt-oss-120b` |
 
 Callers: chat, voice chat and the Telegram bot use `chat`; image questions use `vision`; dictionary, notes, news and the memory extractor use `light`; exam grading, content extraction and session items use `writing`; the follow-up loop on Today uses `tools`. Two callers set `in_request`: exam grading (live share, but a polled Celery task, so `in_request=False`) and the memory extractor (background share, but it holds up the chat reply, so `in_request=True`, with a `deadline` of 4 seconds in all; out of time, no note is saved and the reply goes out).
 
+The two backups are asked when the models before them have no quota left; a call still sends at most `AI_POOL_MAX_SENDS` (3) requests. Cloudflare states that it keeps no prompt or reply and trains on none. OpenRouter's free providers may keep what they are sent, so it stands only in the `light` lists, never in `chat`, whose prompts hold the learner's memory and documents.
+
 Only `light` has a second list. Gemma is slow (about 35 seconds measured) but has a large daily allowance, so it comes first where nobody waits and is not asked inside a request. A second list with no usable model means the first one is used.
 
-A model without an API key is dropped from the pool with one warning.
+A model without an API key is dropped from the pool with one warning; one marked `optional` (the two backups) without any.
 
 ### Changing the numbers and models
 
 The numbers come from the Google AI Studio dashboard and each provider's own page. They change, so check them by hand from time to time.
 
-- `AI_POOL_MODELS_JSON`: a JSON list that replaces the whole model list. Each entry has `id`, `provider`, `model`, `rpm`, `tpm`, `rpd`, and optionally `day_zone`, `system_prompt`, `vision`, `tools`, `base_url`, `key_setting`.
+- `AI_POOL_MODELS_JSON`: a JSON list that replaces the whole model list. Each entry has `id`, `provider`, `model`, `rpm`, `tpm`, `rpd`, and optionally `optional`, `day_zone`, `system_prompt`, `vision`, `tools`, `base_url`, `key_setting`.
 - `AI_POOL_JOBS_JSON`: a JSON object that replaces the job lists, for example `{"light": ["gemma-4-31b"], ...}`. A list left out is the built-in one, with a warning in the log.
 - A bad entry is skipped with a log line, and bad JSON or JSON of the wrong type falls back to the defaults.
 
 ### Adding an OpenAI-compatible provider
 
-Add an entry with `provider` set to `openai_compat`, a `base_url` and a `key_setting` (the name of the Django setting that holds the key). Example for OpenRouter:
+Add an entry with `provider` set to `openai_compat`, a `base_url` and a `key_setting` (the name of the Django setting that holds the key). Example for another OpenRouter model:
 
 ```json
 {"id": "openrouter-llama", "provider": "openai_compat",

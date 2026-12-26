@@ -12,7 +12,13 @@ from django.conf import settings
 
 def test_llm_and_bot_keys_are_blank():
     # Compare booleans only so a failure never prints a real key.
-    keys = ["GEMINI_API_KEY", "GROQ_API_KEY", "OPENROUTER_API_KEY", "TELEGRAM_BOT_TOKEN"]
+    keys = [
+        "GEMINI_API_KEY",
+        "GROQ_API_KEY",
+        "OPENROUTER_API_KEY",
+        "CLOUDFLARE_API_TOKEN",
+        "TELEGRAM_BOT_TOKEN",
+    ]
     blank = {key: getattr(settings, key) == "" for key in keys}
     assert blank == dict.fromkeys(keys, True)
 

@@ -30,6 +30,7 @@ class ModelSpec:
     tools: bool = False
     base_url: str = ""
     key_setting: str = ""
+    optional: bool = False  # a backup: no warning when its key is not set
 
 
 _FIELDS = {f.name for f in fields(ModelSpec)}
@@ -93,6 +94,8 @@ def enabled_models() -> dict[str, ModelSpec]:
                 # Gemma on the Gemini API takes no system prompt and no image.
                 spec = replace(spec, system_prompt=False, vision=False)
         if not api_key(spec):
+            if spec.optional:
+                continue
             _warn_once(f"nokey:{spec.id}", "AI pool: model %s dropped, no API key set", spec.id)
             continue
         result[spec.id] = spec
@@ -122,9 +125,14 @@ def _listed_models(job: str, name: str, listed) -> list[ModelSpec]:
         _warn_once(f"nojob:{name}", "AI pool: job %s has no model list, so no model", name)
         return []
     models = enabled_models()
+    backups = {
+        m.get("id") for m in settings.AI_POOL_MODELS if isinstance(m, dict) and m.get("optional")
+    }
     specs: list[ModelSpec] = []
     for model_id in listed:
         spec = models.get(model_id) if isinstance(model_id, str) else None
+        if spec is None and isinstance(model_id, str) and model_id in backups:
+            continue
         if spec is None:
             _warn_once(
                 f"skip:{name}:{model_id!r}",

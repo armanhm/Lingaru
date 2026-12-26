@@ -43,6 +43,8 @@ CACHES = {
 GEMINI_API_KEY = ""
 GROQ_API_KEY = ""
 OPENROUTER_API_KEY = ""
+CLOUDFLARE_ACCOUNT_ID = ""
+CLOUDFLARE_API_TOKEN = ""
 TELEGRAM_BOT_TOKEN = ""
 
 # The AI pool's model and job lists, and the model-name overrides, stay the

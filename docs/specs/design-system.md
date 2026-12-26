@@ -388,7 +388,9 @@ See §4 for the accessibility guarantees. Wiki page [Frontend Design System](../
 | Icons (`components/icons/`) | The 38 icons, imported from `components/icons`, not through `ui/index.js` (§3.10.7). |
 | `cx` | Class-name joiner (exported from `index.js`). |
 
-Toasts are not in `ui/`: `ToastContext` (`useToast().showToast(message, type, duration)`) renders a bordered card with the overlay shadow and separate always-mounted screen-reader regions (polite for most, assertive for errors).
+Toasts are not in `ui/`: `ToastContext` (`useToast().showToast(message, type, duration)`) renders a bordered card with the overlay shadow and separate always-mounted screen-reader regions (polite for most, assertive for errors). The stack stays at least 1rem above the screen's edge.
+
+The message of a new badge (`components/BadgeMoment.jsx`) is a toast too: the same card (`TOAST_CARD`), put into the stack and the polite region through the slots `useToast()` gives. It holds the badge's own mark (`MarkWord`; up to three from `sm`, one on a phone), the name, one short line and a link. It stays 8 s, and longer while the pointer or the focus is on it. Below `lg` it stands at the top of the screen, over the header or an exercise's bar, so it never covers the answer buttons.
 
 ### 3.6 App shell (`components/Layout.jsx`)
 

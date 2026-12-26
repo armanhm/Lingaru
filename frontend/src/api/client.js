@@ -1,4 +1,5 @@
 import axios from "axios";
+import { tellNewBadges } from "../lib/newBadges";
 import { tokenOwner } from "../lib/tokenOwner";
 import { goTo } from "./navigate";
 
@@ -34,6 +35,7 @@ export async function postKeepalive(url, body) {
       body: JSON.stringify(body),
       signal: controller.signal,
     });
+    tellNewBadges(response.headers);
     // A success must be read whole (a `stored: false` must not be missed): a
     // body that fails or hangs past the timeout rejects. A refusal's body is
     // only its code.
@@ -121,8 +123,12 @@ function refreshSession(refreshToken) {
 }
 
 client.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    tellNewBadges(response.headers);
+    return response;
+  },
   async (error) => {
+    tellNewBadges(error.response?.headers);
     const originalRequest = error.config;
 
     if (error.response?.status === 401 && originalRequest && !originalRequest._retry) {

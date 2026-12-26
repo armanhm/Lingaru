@@ -142,9 +142,9 @@ function setup({
   api.getKnownWords.mockImplementation(() => words);
 }
 
-function renderPage() {
+function renderPage(address = "/progress") {
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[address]}>
       <Progress />
     </MemoryRouter>,
   );
@@ -551,6 +551,25 @@ describe("Progress: the marks", () => {
     expect(items[4]).toHaveTextContent("12 of 50 quizzes");
     expect(screen.getByText("2 of 10")).toBeInTheDocument();
     expect(screen.getByText("2 of 10 earned")).toHaveClass("sr-only");
+  });
+
+  it("brings the marks into view when the address asks for them (the message of a new badge)", async () => {
+    const seen = [];
+    Element.prototype.scrollIntoView = function scrollIntoView() {
+      seen.push(this.textContent);
+    };
+    try {
+      setup();
+      const page = renderPage("/progress");
+      await screen.findByRole("list", { name: /marks/i });
+      expect(seen).toEqual([]);
+      page.unmount();
+      renderPage("/progress#progress-marks");
+      await screen.findByRole("list", { name: /marks/i });
+      expect(seen).toEqual(["Marks"]);
+    } finally {
+      delete Element.prototype.scrollIntoView;
+    }
   });
 
   it("reveals the rest in place with 'See all ten'", async () => {

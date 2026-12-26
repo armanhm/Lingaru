@@ -5,6 +5,12 @@ export const getStats = () => client.get("/gamification/stats/");
 
 export const getBadges = () => client.get("/gamification/badges/");
 
+// { badges: [...] }, the ones no page has shown yet, and the word that these
+// are on the screen now (components/BadgeMoment.jsx).
+export const getNewBadges = () => client.get("/gamification/badges/new/");
+
+export const markBadgesAnnounced = (ids) => client.post("/gamification/badges/announced/", { ids });
+
 export const getLeaderboard = (page = 1) =>
   client.get("/gamification/leaderboard/", { params: { page } });
 

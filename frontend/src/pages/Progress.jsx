@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { getStats, getBadges, getLeaderboard, getXPHistory, getTrendReport } from "../api/gamification";
 import { getKnownWords, getOpenMistakeCount } from "../api/progress";
@@ -37,6 +37,7 @@ const TOP_LEVEL = 5;
 const RANKING_ROWS = 5;
 const HISTORY_ROWS = 5;
 const PENCIL_MARKS = 3;
+const MARKS_ID = "progress-marks";
 
 const capitalize = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -115,6 +116,12 @@ function ProgressLabel({ t, stats, week, nf }) {
 
 function Marks({ t, badges, nf, lang, spell }) {
   const [expanded, setExpanded] = useState(false);
+  // The message of a new badge leads here (BadgeMoment.jsx). The marks come
+  // after the page, so the browser cannot find them by itself.
+  const { hash, key } = useLocation();
+  useEffect(() => {
+    if (hash === `#${MARKS_ID}`) document.getElementById(MARKS_ID)?.scrollIntoView();
+  }, [hash, key]);
   const earned = [...badges.earned].sort((a, b) => new Date(b.earned_at) - new Date(a.earned_at));
   const ratio = (b) => (b.criteria_value > 0 ? (b.current_value ?? 0) / b.criteria_value : 0);
   const todo = [...badges.available].sort((a, b) => ratio(b) - ratio(a));
@@ -144,7 +151,7 @@ function Marks({ t, badges, nf, lang, spell }) {
   return (
     <YouPanel
       title={t("progress.marks.title")}
-      titleId="progress-marks"
+      titleId={MARKS_ID}
       note={
         <MarginNote
           full={t("progress.marks.note", counts)}

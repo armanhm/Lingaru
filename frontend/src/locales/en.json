@@ -2177,6 +2177,14 @@
       "level_500": "Apprenti",
       "level_10000": "Expert"
     },
+    "newBadge": {
+      "line_one": "New badge earned.",
+      "line_other": "{{count}} new badges earned.",
+      "see_one": "See it",
+      "see_other": "See them",
+      "announce_one": "New badge: {{names}}",
+      "announce_other": "{{count}} new badges: {{names}}"
+    },
     "badgeProgress": {
       "quizzes_completed_one": "{{current}} of {{total}} quiz",
       "quizzes_completed_other": "{{current}} of {{total}} quizzes",

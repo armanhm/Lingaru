@@ -108,7 +108,7 @@ npm run test:visual:update            # accept new baselines after an intentiona
 
 ### Signed-in smoke tests
 
-`frontend/e2e/smoke/signed-in.spec.js` walks through the built app in Chromium as a signed-in learner, six flows in under twenty seconds: signing in to Today; a chat message, its reply and its correction; a note that saves itself and is there when opened again; a mini game to its result; an exercise opened from Practice, answered and left; an expired token renewed unseen, then an ended session that asks to sign in and leads back to the page. No backend runs.
+`frontend/e2e/smoke/signed-in.spec.js` walks through the built app in Chromium as a signed-in learner, six flows in under twenty seconds: signing in to Today; a chat message, its reply and its correction; a note that saves itself and is there when opened again; a mini game to its result and the badge it earns; an exercise opened from Practice, answered and left; an expired token renewed unseen, then an ended session that asks to sign in and leads back to the page. No backend runs.
 
 | File | What it does |
 |---|---|

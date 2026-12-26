@@ -88,6 +88,8 @@ class UserBadge(models.Model):
         related_name="holders",
     )
     earned_at = models.DateTimeField(auto_now_add=True)
+    # When the learner was told; None until the app has shown it.
+    announced_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         db_table = "gamification_user_badges"

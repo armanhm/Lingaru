@@ -595,7 +595,7 @@ TABLES = (
         owner="user",
         area="progress",
         name="badges",
-        fields=("earned_at",),
+        fields=("earned_at", "announced_at"),
         in_words={"badge": {"badge": "badge__name", "description": "badge__description"}},
         left_out={"id": _INTERNAL},
     ),

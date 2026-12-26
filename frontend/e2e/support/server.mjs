@@ -33,8 +33,8 @@ const { values } = parseArgs({
 });
 const api = values["signed-in"] ? createMockApi() : null;
 
-function send(req, res, status, type, content) {
-  const headers = { "Content-Type": type, Vary: "Accept-Encoding" };
+function send(req, res, status, type, content, more = {}) {
+  const headers = { "Content-Type": type, Vary: "Accept-Encoding", ...more };
   // What is not in TYPES (a picture, a sound) is compressed already.
   const zip = Object.values(TYPES).includes(type) && /\bgzip\b/.test(req.headers["accept-encoding"] ?? "");
   if (zip) headers["Content-Encoding"] = "gzip";
@@ -51,9 +51,9 @@ async function answerApi(req, res, path) {
     body: sent ? JSON.parse(sent) : null,
     token: req.headers.authorization?.replace("Bearer ", ""),
   };
-  const { status, body } = api ? api.answer(call) : { status: 501, body: { detail: "This server has no API" } };
+  const { status, body, headers } = api ? api.answer(call) : { status: 501, body: { detail: "This server has no API" } };
   if (status === 501) console.error(`No answer for ${call.method} ${path}`);
-  send(req, res, status, TYPES[".json"], JSON.stringify(body));
+  send(req, res, status, TYPES[".json"], JSON.stringify(body), headers);
 }
 
 // The tokens go in before the app's own scripts run.

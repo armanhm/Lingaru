@@ -105,6 +105,16 @@ class UserBadgeSerializer(serializers.ModelSerializer):
         )
 
 
+class AnnouncedSerializer(serializers.Serializer):
+    """The ids (of UserBadge) of the badges a page has just shown."""
+
+    ids = serializers.ListField(
+        child=serializers.IntegerField(min_value=1, max_value=2**63 - 1),
+        allow_empty=False,
+        max_length=100,
+    )
+
+
 ACTIVITY_LABELS = {
     "quiz_correct": "Quiz, correct answer",
     "quiz_perfect": "Quiz, perfect score",

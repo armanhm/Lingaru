@@ -48,13 +48,13 @@ export const test = base.extend({
     });
     await page.route((url) => url.origin === baseURL && url.pathname.startsWith("/api/"), (route) => {
       const request = route.request();
-      const { status, body } = api.answer({
+      const { status, body, headers } = api.answer({
         method: request.method(),
         path: new URL(request.url()).pathname.slice("/api".length),
         body: request.postDataJSON(),
         token: request.headers().authorization?.replace("Bearer ", ""),
       });
-      return route.fulfill({ status, json: body });
+      return route.fulfill({ status, json: body, headers });
     });
     await page.clock.setFixedTime(NOW);
 

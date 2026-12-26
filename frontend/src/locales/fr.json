@@ -1811,11 +1811,11 @@
   "ourNotes": {
     "pageTitle": "Nos notes",
     "pageSubtitle": "Une bibliothèque de 80 notes d'étude (~1 275 mots). Chaque note contient une liste de vocabulaire avec définitions et exemples.",
+    "pageSubtitleFrench": "Le français de tous les jours, note par note et thème par thème. Chaque mot a une définition simple, son sens en anglais et un exemple.",
     "untitled": "Sans titre",
     "wordCount_one": "{{count}} mot",
     "wordCount_other": "{{count}} mots",
     "empty": "Pas encore de notes",
-    "comingSoonForFrench": "Bientôt disponible pour le français",
     "notesLabel": "Toutes les notes",
     "listLabel": "Les notes",
     "error": "Nous n'avons pas pu charger les notes.",

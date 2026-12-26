@@ -1811,11 +1811,11 @@
   "ourNotes": {
     "pageTitle": "Our Notes",
     "pageSubtitle": "A curated library of 80 study notes (~1,275 words). Each note has a vocabulary list with definitions and examples.",
+    "pageSubtitleFrench": "The French people really use, note by note and theme by theme. Each word has a simple definition, its meaning in English and an example.",
     "untitled": "Untitled",
     "wordCount_one": "{{count}} word",
     "wordCount_other": "{{count}} words",
     "empty": "No notes yet",
-    "comingSoonForFrench": "Coming soon for French",
     "notesLabel": "All the notes",
     "listLabel": "The notes",
     "error": "We could not load the notes.",

@@ -127,15 +127,15 @@ describe("hub pages", () => {
   });
 
   it("hubs filter by language and tcf", () => {
-    // A learner of French with a TCF target: the report, no Our notes.
+    // A learner of French with a TCF target: the report. Our notes are for everyone.
     let view = renderHub(YouHub);
     expect(screen.getByRole("link", { name: new RegExp(en.nav.report) })).toHaveAttribute("href", "/report");
     view.unmount();
     view = renderHub(ReadHub);
-    expect(screen.queryByRole("link", { name: new RegExp(en.nav.ourNotes) })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: new RegExp(en.nav.ourNotes) })).toHaveAttribute("href", "/our-notes");
     view.unmount();
 
-    // A learner of English: no report, Our notes in Read.
+    // A learner of English: no report.
     authValue.user = { username: "sam", mode: "general", target_language: "en", tcf_target_nclc: 7 };
     view = renderHub(YouHub);
     expect(screen.queryByRole("link", { name: new RegExp(en.nav.report) })).not.toBeInTheDocument();

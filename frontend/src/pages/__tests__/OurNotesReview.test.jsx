@@ -277,15 +277,31 @@ describe("OurNotesReview", () => {
     expect(where()).toBe("/our-notes");
   });
 
-  it("tells a learner of French it is coming, with a link to the settings", async () => {
+  it("reviews the French notes by their titles", async () => {
+    const user = userEvent.setup();
     h.user = { username: "camille", target_language: "fr" };
-    open("/our-notes/review/3");
-    const line = await screen.findByText("Coming soon for French");
-    expect(line.closest("[data-page-state]")).toHaveAttribute("data-page-state", "empty");
-    expect(screen.getByRole("link", { name: "Settings" })).toHaveAttribute("href", "/settings/profile");
-    expect(screen.getByRole("link", { name: "Leave" })).toHaveAttribute("href", "/our-notes");
-    expect(h.listNotes).not.toHaveBeenCalled();
-    expect(screen.queryByRole("region")).not.toBeInTheDocument();
+    h.listNotes.mockResolvedValue({
+      data: [
+        { id: 1, note_number: 1, date: null, title: "Au bureau", word_count: 1 },
+        { id: 2, note_number: 2, date: null, title: "Au téléphone", word_count: 1 },
+      ],
+    });
+    h.getNote.mockImplementation((id) =>
+      Promise.resolve({
+        data: { id, words: [{ id: 7, word: `mot-${id}`, definition: "Un mot.", english: "a word", example: "Voici un mot." }] },
+      }),
+    );
+    open("/our-notes/review/1");
+    const note = await screen.findByRole("region", { name: "Au bureau" });
+    expect(within(note).getAllByText("Au bureau")).toHaveLength(1);
+    expect(within(note).getByRole("heading", { name: "Au bureau" })).toHaveAttribute("lang", "fr");
+    expect((await within(note).findByText("mot-1")).closest("[lang]")).toHaveAttribute("lang", "fr");
+    expect(within(note).getByText("a word")).toHaveAttribute("lang", "en");
+    expect(within(note).getByText("Voici un mot.").closest("[lang]")).toHaveAttribute("lang", "fr");
+    await user.click(within(jumpList()).getByRole("button", { name: "Au téléphone" }));
+    await word("mot-2");
+    expect(screen.getByRole("region", { name: "Au téléphone" })).toHaveFocus();
+    expect(where()).toBe("/our-notes/review/2");
   });
 
   it("says so when there are no notes", async () => {

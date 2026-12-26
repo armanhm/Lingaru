@@ -105,7 +105,7 @@ React 19 + Vite 8 + Tailwind 4 + React Router 7 + Axios + i18next. One file per 
 
 ## A typical chat turn
 
-1. `Assistant.jsx` posts `/api/assistant/chat/` with `{message, mode, conversation_id?, agent_slug?}`.
+1. The Assistant page (`pages/assistant/useSending.js`) posts `/api/assistant/chat/` with `{message, mode, conversation_id?, agent_slug?}`.
 2. `ChatView` loads or creates the `Conversation`, stores the user `Message`, loads the history.
 3. It builds the system prompt with `compose_system_prompt`, in a fixed order: the LEARNER CONTEXT block (when memory is enabled), the agent's persona or the mode prompt, the block instruction (agents and agentic users), the RAG excerpts (conversation mode, no agent), then the agentic footer.
 4. `AIPool` picks a model for the job and calls it, then tries the next one on failure.

@@ -8,7 +8,9 @@ const UNSURE = [409, 502, 504];
 
 /*
  * The words of a chat page that were sent and not answered (lib/unsentChat.js).
- * `place` names the page and `input` is its field.
+ * `place` names the page and `input` is its field. A page whose field keeps
+ * its words to itself (the Assistant's composer) gives what it starts with,
+ * and the field then tells each change to `typed(text)`.
  *
  * When the page opens, a text left from before is handed to
  * `onBack(entry, atOnce)`, once it is sure that its turn was not stored; one
@@ -80,7 +82,7 @@ export default function useUnsentChat(place, input, { enabled = true, onBack, on
 
   // What the learner makes of the words given back is what is kept: other
   // words were never sent, and an emptied field leaves nothing.
-  useEffect(() => {
+  const typed = useCallback((input) => {
     const changed = shownRef.current !== input;
     shownRef.current = input;
     const id = heldRef.current;
@@ -91,7 +93,10 @@ export default function useUnsentChat(place, input, { enabled = true, onBack, on
     } else if (findUnsent(id)?.text !== input) {
       changeUnsent(id, { text: input, failed: true });
     }
-  }, [input]);
+  }, []);
+  useEffect(() => {
+    typed(input);
+  }, [typed, input]);
 
   const begin = useCallback(
     (text, chat) => {
@@ -117,5 +122,5 @@ export default function useUnsentChat(place, input, { enabled = true, onBack, on
     [place],
   );
 
-  return { settled: settledFor === place, restored: restoredFor === place, begin, answered, failed };
+  return { settled: settledFor === place, restored: restoredFor === place, begin, answered, failed, typed };
 }

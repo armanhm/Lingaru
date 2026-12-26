@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { useTranslation } from "react-i18next";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -102,7 +103,8 @@ function CorrectedText({ text, issues }) {
   return <>{parts}</>;
 }
 
-export function AssistantMessage({ msg, onUndoMemorySave, onDismissCorrection, dismissing }) {
+/* Held back while its props stay the same: what happens around it (a send, a drawer) does not render it. */
+export const AssistantMessage = memo(function AssistantMessage({ msg, onUndoMemorySave, onDismissCorrection, dismissing }) {
   const { t } = useTranslation();
   const isUser = msg.role === "user";
   const speech = plainText(msg.content);
@@ -207,7 +209,7 @@ export function AssistantMessage({ msg, onUndoMemorySave, onDismissCorrection, d
       )}
     </Bubble>
   );
-}
+});
 
 /* The tutor is writing: three quiet dots in a tutor bubble. */
 export function TypingIndicator() {

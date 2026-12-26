@@ -103,7 +103,7 @@ These switch on `user.target_language`, not on the UI language:
 
 | Where | What switches |
 |---|---|
-| `Assistant.jsx` | Roleplay scenarios (`ROLEPLAY_SCENARIOS_FR` / `_EN`), prompt starters |
+| `Assistant.jsx`, `assistant/content.js` | Roleplay scenarios (`ROLEPLAY_SCENARIOS_FR` / `_EN`), prompt starters |
 | `Today.jsx`, `components/today/` | Greeting by time of day, the line under it, date locale, the word of the day |
 | `Dictionary.jsx` | Quick-word chips |
 | `lib/featureAvailability.js` | `exam_prep`, `grammar_booster`, `gender_snap` and `conjugation` are available for `fr` only; they show `ComingSoonBadge` for `en` |

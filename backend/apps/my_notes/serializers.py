@@ -1,9 +1,30 @@
+import re
+
 from rest_framework import serializers
 
 from .models import MyNote
 
 MAX_TAGS = 20
 MAX_TAG_LENGTH = 40
+PREVIEW_LENGTH = 140
+
+_MARKS = re.compile(r"\*{1,3}|~~|`+")
+
+
+def _preview(text):
+    """The start of a note. Bold, italic, struck or code text that the cut leaves open is closed."""
+    if len(text) <= PREVIEW_LENGTH:
+        return text
+    cut = text[:PREVIEW_LENGTH].rstrip("*~` \n")
+    line = cut[cut.rfind("\n") + 1 :]
+    still_open = []
+    for match in _MARKS.finditer(line):
+        mark = match.group()
+        if mark in still_open:
+            del still_open[still_open.index(mark) :]
+        elif not line[match.end()].isspace():
+            still_open.append(mark)
+    return cut + "".join(reversed(still_open))
 
 
 def _normalize_tags(raw):
@@ -48,8 +69,7 @@ class MyNoteListSerializer(serializers.ModelSerializer):
         )
 
     def get_body_preview(self, obj):
-        text = obj.body_markdown or ""
-        return text[:140]
+        return _preview(obj.body_markdown or "")
 
 
 class MyNoteDetailSerializer(serializers.ModelSerializer):

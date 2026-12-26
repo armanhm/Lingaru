@@ -21,7 +21,7 @@
   },
   {
     "type": "fill_blank",
-    "prompt": "Lucas, _____ (être, à l'impératif) prudent sur la route, il y a du verglas.",
+    "prompt": "Lucas, _____ (être, à l'impératif, avec « tu ») prudent sur la route : il y a de la neige.",
     "correct_answer": "sois",
     "explanation": "Être est irrégulier à l'impératif : sois, soyons, soyez. Tu tutoies Lucas, donc « sois ».",
     "difficulty": 2
@@ -89,7 +89,7 @@
   },
   {
     "type": "mcq",
-    "prompt": "Remplace « la facture » par un pronom : « Envoie-moi la facture ! »",
+    "prompt": "Remplace « la facture » par un pronom, en français soigné : « Envoie-moi la facture ! »",
     "options": [
       "Envoie-moi-la !",
       "Envoie-la-moi !",
@@ -97,7 +97,7 @@
       "Envoies-la-moi !"
     ],
     "correct_answer": "Envoie-la-moi !",
-    "explanation": "À l'affirmatif, tu mets le COD « la » avant « moi », avec deux traits d'union. Tu entends parfois « envoie-moi-la », mais cet ordre est incorrect.",
+    "explanation": "À l'affirmatif, tu mets le COD « la » avant « moi », avec deux traits d'union. Tu entends parfois « envoie-moi-la », mais cet ordre est familier : évite-le à l'écrit.",
     "difficulty": 3
   },
   {

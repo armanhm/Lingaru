@@ -122,8 +122,8 @@
   },
   {
     "type": "transform",
-    "prompt": "Remplace « je » par « nous » : « Je reçois une prime en décembre. »",
-    "correct_answer": "Nous recevons une prime en décembre.",
+    "prompt": "Remplace « je » par « nous » : « Je reçois des amis samedi soir. »",
+    "correct_answer": "Nous recevons des amis samedi soir.",
     "explanation": "Avec « nous », tu reprends le radical de l'infinitif : recev- + -ons. Devant un e, le c n'a pas besoin de cédille.",
     "difficulty": 3
   }

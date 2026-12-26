@@ -282,3 +282,7 @@ Answers written from docs/night/questions-blind only, before docs/night/question
 | 10 | Choisis : « J'espère que vous _____ à mon message demain. » | répondrez |  |
 | 11 | « J'ai entendu Karim rentrer. » Remplace « Karim » par un pronom : « Je _____ rentrer. » | l'ai entendu |  |
 | 12 | Remplace « cette maison » par un pronom : « J'ai voulu visiter cette maison. » | J'ai voulu la visiter. |  |
+# After the comparison with the key
+
+Written after the answers above were pushed. My answer was the key in 200 of 200 questions. The "Other" column above stands as it was written blind.
+The files in docs/night/questions-blind are left as they were read: 12 prompts now differ from docs/night/questions.

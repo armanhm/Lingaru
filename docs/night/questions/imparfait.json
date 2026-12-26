@@ -35,7 +35,7 @@
   },
   {
     "type": "mcq",
-    "prompt": "À partir de quelle forme trouves-tu le radical de l'imparfait ?",
+    "prompt": "À partir de quelle forme trouves-tu le radical de l'imparfait, sauf pour « être » ?",
     "options": [
       "L'infinitif",
       "La forme « je » du présent",
@@ -95,7 +95,7 @@
   },
   {
     "type": "fill_blank",
-    "prompt": "À chaque réunion, nous _____ (commencer, à l'imparfait) par un tour de table.",
+    "prompt": "À chaque réunion, nous _____ (commencer, à l'imparfait) par les bonnes nouvelles.",
     "correct_answer": "commencions",
     "explanation": "Devant le i de -ions, le c garde le son « s » tout seul : tu écris « commencions » sans cédille, mais « je commençais ».",
     "difficulty": 3

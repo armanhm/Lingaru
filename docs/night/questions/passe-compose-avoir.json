@@ -69,7 +69,7 @@
   },
   {
     "type": "fill_blank",
-    "prompt": "Dimanche, les voisins _____ (avoir, au passé composé) un problème avec leur chaudière.",
+    "prompt": "Dimanche, les voisins _____ (avoir, au passé composé) un problème avec leur chauffage.",
     "correct_answer": "ont eu",
     "explanation": "Le participe d'avoir est « eu ». Le sujet « les voisins » est au pluriel : tu mets « ont » devant.",
     "difficulty": 2

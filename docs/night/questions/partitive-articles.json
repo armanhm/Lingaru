@@ -55,7 +55,7 @@
   },
   {
     "type": "fill_blank",
-    "prompt": "Je suis végétarien : je n'achète jamais _____ viande.",
+    "prompt": "Je suis végétarien : je n'achète jamais _____ viande. (écris la forme que prend « de la »)",
     "correct_answer": "de",
     "explanation": "« Ne... jamais » est une négation : « de la » devient « de ».",
     "difficulty": 2

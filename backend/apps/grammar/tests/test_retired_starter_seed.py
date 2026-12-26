@@ -106,9 +106,14 @@ CORRECTED = {
     "Trouve l'erreur : « Le école est grande. »",
     "Choisis : « Je voudrais ___ pain. »",
     "Je _____ comprends _____ .",
+    "Quelle forme est correcte ?",
 }
 # Lesson fields corrected in the file since: the migration keeps the old, wrong wording.
-CORRECTED_LESSONS = {"passe-compose-etre": ("summary",), "imparfait": ("examples",)}
+CORRECTED_LESSONS = {
+    "passe-compose-etre": ("summary", "explanation"),
+    "imparfait": ("examples",),
+    "partitive-articles": ("explanation",),
+}
 LESSON_FIELDS = (
     "title",
     "cefr_level",

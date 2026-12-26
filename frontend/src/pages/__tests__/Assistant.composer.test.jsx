@@ -122,6 +122,8 @@ describe("Assistant: the draft and the picture", () => {
     await user.click(newChat());
     expect(field()).toHaveValue("Et ceci ?");
     expect(screen.queryByText("boulangerie.png")).toBeNull();
+    // The same picture can be chosen again: a browser tells of a change only.
+    expect(document.querySelector('input[type="file"]').value).toBe("");
   });
 
   it("a starter takes the place of the draft", async () => {

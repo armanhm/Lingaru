@@ -32,9 +32,9 @@ export default function useSending({ chat, arrival, composerRef, mode, scenario,
     conversations,
     setError,
     setTurns,
-    threadRef, openingRef, resumedRef,
+    threadRef, openingRef, resumedRef, shownIdRef,
     watchCorrections,
-    fetchConversation,
+    fetchConversation, dropOpening, readAgain,
   } = chat;
   // Recordings that were not answered: { id, blob, chat }, each offered in the
   // chat it was for until it is sent or discarded, or the page is left.
@@ -110,7 +110,7 @@ export default function useSending({ chat, arrival, composerRef, mode, scenario,
         const res = await sendImageQuery(imageFile, trimmed, conversationId);
         answered(sent);
         setTurns((n) => n + 1);
-        if (thread !== threadRef.current) return;
+        if (thread !== threadRef.current) return await readAgain(res.data.conversation_id, sent);
         const assistantMessage = withKey({
           role: "assistant",
           content: res.data.ai_response,
@@ -120,6 +120,7 @@ export default function useSending({ chat, arrival, composerRef, mode, scenario,
         landIn(conversationId, res.data.conversation_id);
       } catch (err) {
         if (!takeBack(userMessage, trimmed, sent, err)) return;
+        setTurns((n) => n + 1);
         // The picture is attached again in the chat it was for, never in another.
         const same = thread === threadRef.current;
         if (same) composerRef.current?.setImageFile(imageFile);
@@ -149,8 +150,9 @@ export default function useSending({ chat, arrival, composerRef, mode, scenario,
       answered(sent);
       setTurns((n) => n + 1);
       // The learner opened another chat meanwhile: this reply belongs to the
-      // one they left, so it neither lands here nor points back there.
-      if (thread !== threadRef.current) return;
+      // one they left, so it neither lands here nor points back there. Back
+      // in that one, they get it as it is read again.
+      if (thread !== threadRef.current) return await readAgain(res.data.conversation_id, sent);
       const messageId = res.data.user_message_id;
       if (messageId != null) {
         setMessages((prev) => prev.map((m) => (m === userMessage ? { ...m, id: messageId } : m)));
@@ -171,12 +173,14 @@ export default function useSending({ chat, arrival, composerRef, mode, scenario,
       }
     } catch (err) {
       if (!takeBack(userMessage, trimmed, sent, err)) return;
+      setTurns((n) => n + 1);
       setError(sendErrorLine(t, err, t("assistant.errors.sendFailed"), { textBack: true }));
     } finally {
       setLoading(false);
     }
   }, [
     loading, mode, scenario, conversationId, t, watchCorrections, refreshMemoryCount, begin, answered, takeBack, landIn,
+    readAgain,
     // These stay the same.
     composerRef, threadRef, openingRef, resumedRef, setMessages, setLoading, setError, setTurns,
   ]);
@@ -202,22 +206,25 @@ export default function useSending({ chat, arrival, composerRef, mode, scenario,
   }, []);
 
   const sendRecording = useCallback(async (blob) => {
+    // Read now: the chat shown may have changed since Stop was pressed.
+    const chatId = shownIdRef.current;
     // Stopped while a message was on its way: it waits for its turn.
     if (loading) {
-      keepRecording(blob, conversationId);
+      keepRecording(blob, chatId);
       return;
     }
+    dropOpening();
     setLoading(true);
     setError(null);
     resumedRef.current = true;
     const userMessage = withKey({ role: "user", content: t("assistant.placeholderBubble.voice") });
     setMessages((prev) => [...prev, userMessage]);
     const thread = threadRef.current;
-    const sent = begin("", conversationId);
+    const sent = begin("", chatId);
     try {
-      const res = await sendVoiceChat(blob, conversationId);
+      const res = await sendVoiceChat(blob, chatId);
       setTurns((n) => n + 1);
-      if (thread !== threadRef.current) return;
+      if (thread !== threadRef.current) return await readAgain(res.data.conversation_id, sent);
       const assistantMessage = withKey({
         role: "assistant",
         content: res.data.ai_response_text,
@@ -229,14 +236,15 @@ export default function useSending({ chat, arrival, composerRef, mode, scenario,
         ...prev.map((m) => (m === userMessage ? { ...m, content: res.data.transcription } : m)),
         assistantMessage,
       ]);
-      landIn(conversationId, res.data.conversation_id);
+      landIn(chatId, res.data.conversation_id);
     } catch (err) {
       const heard = err.response?.data?.transcription || "";
       if (!takeBack(userMessage, heard, sent, err, heard)) {
         setRecordings([]); // of the learner before
         return;
       }
-      if (!heard) keepRecording(blob, conversationId);
+      setTurns((n) => n + 1);
+      if (!heard) keepRecording(blob, chatId);
       const same = thread === threadRef.current;
       setError(sendErrorLine(t, err, t("assistant.errors.voiceFailed"), {
         textBack: Boolean(heard),
@@ -247,9 +255,9 @@ export default function useSending({ chat, arrival, composerRef, mode, scenario,
       setLoading(false);
     }
   }, [
-    loading, conversationId, t, begin, takeBack, landIn, keepRecording,
+    loading, t, begin, takeBack, landIn, keepRecording, readAgain,
     // These stay the same.
-    threadRef, resumedRef, setMessages, setLoading, setError, setTurns,
+    dropOpening, shownIdRef, threadRef, resumedRef, setMessages, setLoading, setError, setTurns,
   ]);
 
   // Its buttons go with it: the field takes the focus after.

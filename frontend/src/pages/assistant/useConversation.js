@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { dismissCorrection, getConversation, getConversations } from "../../api/assistant";
 import { deleteMemoryNote } from "../../api/memory";
+import { learnerNow } from "../../lib/unsentChat";
 import { toIssues, withIssues } from "./content";
 import useCorrectionsPoll from "./useCorrectionsPoll";
 import useThreadScroll from "./useThreadScroll";
@@ -16,11 +17,18 @@ export default function useConversation({ arrival, composerRef, refreshMemoryCou
   const { t } = useTranslation();
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [conversationId, setConversationId] = useState(null);
+  const [conversationId, setShownId] = useState(null);
+  // The same id for what goes on after a wait, when a render's own is old.
+  const shownIdRef = useRef(null);
+  const setConversationId = useCallback((id) => {
+    shownIdRef.current = id;
+    setShownId(id);
+  }, []);
   const [conversations, setConversations] = useState([]);
   const [error, setError] = useState(null);
   // Bumped after each turn: only a turn changes the list of chats, which is
-  // then read again, the open one on top.
+  // then read again, the open one on top. After one that failed too: the
+  // server may have stored it all the same.
   const [turns, setTurns] = useState(0);
   // The corrections a "Not a mistake" is removing, as "messageId:correctionId"
   // (the state draws them; the ref guards against a second press).
@@ -57,6 +65,7 @@ export default function useConversation({ arrival, composerRef, refreshMemoryCou
   // The thread number of a conversation being opened: while it is the
   // current thread, nothing is sent (it would go to the chat being left).
   const openingRef = useRef(null);
+  const openedRef = useRef(null); // settles once that conversation is shown, or would not open
 
   const handleUndoMemorySave = useCallback(async (msg) => {
     if (!msg.memory_saved) return;
@@ -81,12 +90,13 @@ export default function useConversation({ arrival, composerRef, refreshMemoryCou
   }, [turns]);
 
   // Asks for a conversation and shows it; sets nothing until the answer comes.
-  const fetchConversation = useCallback((id) => {
+  // `again`: the chat shown is read anew, and an error line stays.
+  const fetchConversation = useCallback((id, { again = false } = {}) => {
     stopCorrections();
     threadRef.current += 1;
     const thread = threadRef.current;
     openingRef.current = thread;
-    return getConversation(id)
+    openedRef.current = getConversation(id)
       .then((res) => {
         if (thread !== threadRef.current) return;
         const loaded = (res.data.messages || []).map(withIssues);
@@ -95,7 +105,7 @@ export default function useConversation({ arrival, composerRef, refreshMemoryCou
         setEarlierError(false);
         setConversationId(id);
         setShownThread((n) => n + 1);
-        setError(null);
+        if (!again) setError(null);
         // A last message still being checked is watched as a fresh one is.
         const lastMine = [...loaded].reverse().find((m) => m.role === "user");
         if (lastMine?.correction_status === "pending" && lastMine.id != null) watchCorrections(lastMine.id);
@@ -106,7 +116,26 @@ export default function useConversation({ arrival, composerRef, refreshMemoryCou
       .finally(() => {
         if (openingRef.current === thread) openingRef.current = null;
       });
-  }, [t, stopCorrections, watchCorrections]);
+    return openedRef.current;
+  }, [t, stopCorrections, watchCorrections, setConversationId]);
+
+  // The learner speaks in the chat shown while another is being opened: the
+  // page stays in the one shown.
+  const dropOpening = useCallback(() => {
+    if (openingRef.current !== threadRef.current) return;
+    threadRef.current += 1;
+    setLoadingEarlier(false);
+  }, []);
+
+  // A turn was answered in chat `id` after the learner had moved on. When that
+  // chat is the one shown (again), once nothing is being opened, it is read
+  // anew with the answer in it; not for a page that is gone or someone else.
+  const readAgain = useCallback(async (id, sent) => {
+    while (openingRef.current === threadRef.current) await openedRef.current;
+    if (id !== shownIdRef.current || !composerRef.current || sent.learner !== learnerNow()) return;
+    setLoadingEarlier(false);
+    await fetchConversation(id, { again: true });
+  }, [composerRef, fetchConversation]);
 
   const loadConversation = useCallback((id) => {
     // A load of earlier messages still on its way belongs to the chat being left.
@@ -151,11 +180,11 @@ export default function useConversation({ arrival, composerRef, refreshMemoryCou
     setLoadingEarlier(false);
     setConversationId(null);
     setError(null);
-    composerRef.current?.setImageFile(null);
+    composerRef.current?.removeImage();
     // Mark resume as done so the auto-resume effect doesn't immediately
     // pull the previous conversation back when the list refreshes.
     resumedRef.current = true;
-  }, [stopCorrections, composerRef]);
+  }, [stopCorrections, composerRef, setConversationId]);
 
   // "Not a mistake": the correction leaves the message (and so its count, its
   // underline and the Erreurs drawer), and the learner is back in the field.
@@ -200,8 +229,8 @@ export default function useConversation({ arrival, composerRef, refreshMemoryCou
     handleUndoMemorySave,
     earlierCursor, loadingEarlier, earlierError, loadEarlier,
     messagesEndRef, earlierRef,
-    threadRef, openingRef, resumedRef,
+    threadRef, openingRef, resumedRef, shownIdRef,
     watchCorrections,
-    fetchConversation, loadConversation, startNewChat,
+    fetchConversation, loadConversation, startNewChat, dropOpening, readAgain,
   };
 }

@@ -34,6 +34,8 @@ vi.mock("../../api/memory", () => ({
 vi.mock("../../contexts/AuthContext", () => ({
   useAuth: () => ({ user: { username: "camille", mode: "general", target_language: "fr" } }),
 }));
+// How long the recorder takes to hand its recording over once it is stopped.
+const mic = vi.hoisted(() => ({ ready: null }));
 vi.mock("../../hooks/useVoiceRecorder", async () => {
   const { useState } = await import("react");
   return {
@@ -43,6 +45,7 @@ vi.mock("../../hooks/useVoiceRecorder", async () => {
         isRecording,
         startRecording: async () => setRecording(true),
         stopRecording: async () => {
+          await mic.ready;
           setRecording(false);
           return new Blob(["voice"], { type: "audio/webm" });
         },
@@ -117,6 +120,7 @@ beforeAll(() => {
 beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
+  mic.ready = null;
   localStorage.setItem("access_token", token(7));
   api.getSendState.mockReset();
   // Every address made for a picture, and those not given back yet.
@@ -569,6 +573,198 @@ describe("Assistant: the chat it opens", () => {
     await user.type(field(), "Bonjour{Enter}");
     await within(log()).findByText("Voilà.");
     expect(api.getConversations).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("Assistant: a chat opened while something is sent", () => {
+  const { voice, stopRecording } = en.assistant.composer;
+  const TEXT = "Je prends du pain.";
+  const HEARD = { data: { transcription: "Je voudrais du pain.", ai_response_text: "Voilà ton pain.", conversation_id: 3 } };
+  const STORED = [...THREADS[3], { id: 33, role: "user", content: TEXT }, { id: 34, role: "assistant", content: "Voilà." }];
+  function later() {
+    let settle;
+    const promise = new Promise((resolve, reject) => { settle = { resolve, reject }; });
+    return { promise, ...settle };
+  }
+  const answer = { data: { reply: "Voilà.", conversation_id: 3, blocks: [], user_message_id: 33 } };
+  const shown = (title) => expect(button(title)).toHaveAttribute("aria-current", "true");
+  const times = (text) => within(log()).queryAllByText(text).length;
+  // The next chat asked for waits for the test.
+  function holdNext() {
+    const held = later();
+    api.getConversation.mockReturnValueOnce(held.promise);
+    return held;
+  }
+  const cafe = { data: { id: 2, messages: THREADS[2] } };
+
+  async function sendText() {
+    const user = userEvent.setup();
+    const reply = later();
+    api.sendChatMessage.mockReturnValueOnce(reply.promise);
+    const page = renderPage();
+    await resumed();
+    await user.type(field(), `${TEXT}{Enter}`);
+    // From here on the server has the turn.
+    const store = () => api.getConversation.mockImplementation(async (id) => ({
+      data: { id, messages: structuredClone(id === 3 ? STORED : THREADS[id]) },
+    }));
+    return { user, page, reply, store };
+  }
+
+  it.each(["stopped", "sent again"])("a recording %s before the other chat has opened stays in its chat, and so does the page", async (how) => {
+    const user = userEvent.setup();
+    renderPage();
+    await resumed();
+    if (how === "sent again") api.sendVoiceChat.mockRejectedValueOnce(DOWN);
+    await user.click(button(voice));
+    if (how === "sent again") {
+      await user.click(await screen.findByRole("button", { name: stopRecording }));
+      await screen.findByRole("button", { name: en.assistant.recording.sendAgain });
+    }
+    api.sendVoiceChat.mockResolvedValueOnce(HEARD);
+    const other = holdNext();
+    await user.click(button("Au café"));
+    await user.click(await screen.findByRole("button", { name: how === "stopped" ? stopRecording : en.assistant.recording.sendAgain }));
+    await within(log()).findByText("Voilà ton pain.");
+    await act(async () => other.resolve(cafe));
+
+    expect(api.sendVoiceChat.mock.lastCall[1]).toBe(3);
+    expect(within(log()).getByText("Ce week-end, je vais au marché.")).toBeInTheDocument();
+    expect(times("Tout de suite !")).toBe(0);
+    shown("Le week-end");
+    expect(times(en.assistant.thinking)).toBe(0);
+    await user.type(field(), "Merci{Enter}");
+    expect(api.sendChatMessage).toHaveBeenCalledWith("Merci", "conversation", 3);
+  });
+
+  it("a recording that keeps the page in its chat leaves no earlier messages loading", async () => {
+    const user = userEvent.setup();
+    api.getConversation.mockResolvedValueOnce({ data: { id: 3, messages: THREADS[3], has_more: true, next_before: 31 } });
+    renderPage();
+    await resumed();
+    await user.click(button(voice));
+    holdNext();
+    await user.click(button("Au café"));
+    const before = holdNext();
+    await user.click(button(en.assistant.earlier.show));
+    api.sendVoiceChat.mockResolvedValueOnce(HEARD);
+    await user.click(await screen.findByRole("button", { name: stopRecording }));
+    await within(log()).findByText("Voilà ton pain.");
+    await act(async () => before.resolve({ data: { id: 3, messages: [], has_more: false } }));
+    expect(button(en.assistant.earlier.show)).toBeEnabled();
+  });
+
+  it("a recording handed over once the other chat is shown goes to that one", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await resumed();
+    await user.click(button(voice));
+    const handOver = later();
+    mic.ready = handOver.promise;
+    const other = holdNext();
+    await user.click(button("Au café"));
+    await user.click(await screen.findByRole("button", { name: stopRecording }));
+    await act(async () => other.resolve(cafe));
+    api.sendVoiceChat.mockResolvedValueOnce({ data: { ...HEARD.data, conversation_id: 2 } });
+    await act(async () => handOver.resolve());
+    expect(await within(log()).findByText("Voilà ton pain.")).toBeInTheDocument();
+    expect(api.sendVoiceChat.mock.lastCall[1]).toBe(2);
+    shown("Au café");
+  });
+
+  it.each(["left and opened again", "clicked in the list"])("a reply is shown in its chat, %s meanwhile", async (how) => {
+    const { user, reply, store } = await sendText();
+    if (how === "left and opened again") {
+      await user.click(button("Au café"));
+      await within(log()).findByText("Tout de suite !");
+    }
+    await user.click(button("Le week-end"));
+    await resumed();
+    store();
+    await act(async () => reply.resolve(answer));
+    expect(await within(log()).findByText("Voilà.")).toBeInTheDocument();
+    expect([times(TEXT), times("Voilà.")]).toEqual([1, 1]);
+    expect(times(en.assistant.thinking)).toBe(0);
+    expect(field()).toBeEnabled();
+  });
+
+  it("a reply that comes while its chat is being read is not lost to what was read before it", async () => {
+    const { user, reply, store } = await sendText();
+    const old = holdNext();
+    await user.click(button("Le week-end"));
+    store();
+    await act(async () => reply.resolve(answer));
+    await act(async () => old.resolve({ data: { id: 3, messages: THREADS[3] } }));
+    expect(await within(log()).findByText("Voilà.")).toBeInTheDocument();
+    expect(times(TEXT)).toBe(1);
+  });
+
+  it.each(["before", "after"])("a chat that will not open, %s the reply: the reply is shown, and the error stays", async (when) => {
+    const { user, reply, store } = await sendText();
+    const other = holdNext();
+    await user.click(button("Au café"));
+    store();
+    if (when === "before") await act(async () => other.reject(new Error("offline")));
+    await act(async () => reply.resolve(answer));
+    if (when === "after") await act(async () => other.reject(new Error("offline")));
+    expect(await within(log()).findByText("Voilà.")).toBeInTheDocument();
+    expect(times(TEXT)).toBe(1);
+    expect(screen.getByRole("alert")).toHaveTextContent(en.assistant.errors.loadConversation);
+    shown("Le week-end");
+  });
+
+  it("a reply that comes while another chat opens does not hold that one back", async () => {
+    const { user, reply, store } = await sendText();
+    const other = holdNext();
+    await user.click(button("Au café"));
+    store();
+    await act(async () => reply.resolve(answer));
+    await act(async () => other.resolve(cafe));
+    expect(await within(log()).findByText("Tout de suite !")).toBeInTheDocument();
+    shown("Au café");
+    expect(times("Voilà.")).toBe(0);
+    expect(field()).toBeEnabled();
+  });
+
+  it.each(["signed out", "someone else signed in", "the page left"])("a late reply asks for nothing: %s", async (how) => {
+    const { user, page, reply } = await sendText();
+    await user.click(button("Le week-end"));
+    await resumed();
+    if (how === "the page left") page.unmount();
+    else {
+      dropAllUnsent();
+      localStorage.removeItem("access_token");
+      if (how !== "signed out") localStorage.setItem("access_token", token(8));
+    }
+    api.getConversation.mockClear();
+    await act(async () => reply.resolve(answer));
+    expect(api.getConversation).not.toHaveBeenCalled();
+  });
+
+  const CUT = [{ response: { status: 502, data: {} } }, { response: { status: 504, data: {} } }, new Error("Network Error")];
+  it.each([
+    ["text", "sendChatMessage", (user) => user.type(field(), `${TEXT}{Enter}`)],
+    ["picture", "sendImageQuery", async (user, container) => {
+      await attach(user, container);
+      await user.click(button(en.assistant.composer.send));
+    }],
+    ["voice", "sendVoiceChat", async (user) => {
+      await user.click(button(voice));
+      await user.click(await screen.findByRole("button", { name: stopRecording }));
+    }],
+  ])("the list is read again after a failure that may have been stored: %s", async (_, call, send) => {
+    for (const error of CUT) {
+      const user = userEvent.setup();
+      api.getConversations.mockResolvedValue({ data: { results: [] } });
+      api[call].mockRejectedValueOnce(error);
+      const page = renderPage();
+      await act(async () => {});
+      api.getConversations.mockResolvedValue({ data: { results: [chat(9, "Nouveau")] } });
+      await send(user, page.container);
+      expect(await screen.findByRole("button", { name: "Nouveau" })).toBeInTheDocument();
+      page.unmount();
+      dropAllUnsent();
+    }
   });
 });
 

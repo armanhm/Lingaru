@@ -97,6 +97,22 @@ def test_a_choice_never_passes_for_its_accents(user, topic, session):
     assert response.data["spelling"] is None
 
 
+@pytest.mark.parametrize(
+    ("given", "right"),
+    [("ai", True), ("j'ai", True), ("j’ai", True), ("allé", False), ("j'", False)],
+)
+def test_the_wrong_word_may_be_typed_as_it_stands_in_the_sentence(
+    user, topic, session, given, right
+):
+    drill = GrammarDrillItem.objects.create(
+        topic=topic,
+        type="error_detect",
+        prompt="Trouve l'erreur : « Hier, j'ai allé au marché. »",
+        correct_answer="ai",
+    )
+    assert _answer(user, session, drill.id, given).data["correct"] is right
+
+
 def test_an_item_counts_once(user, topic, session):
     """A retry after a lost reply, or another tab's answer, gets the first verdict back."""
     drill = _typed(topic)

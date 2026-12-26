@@ -214,6 +214,13 @@ def test_a_round_left_behind_does_not_hide_the_mistakes_for_good(ai, user, topic
     assert "elle a parti" in ai.message
 
 
+def test_a_quiz_in_the_text_of_an_explanation_is_not_used(ai, user, topic):
+    """The page makes a quiz of this fence, and the coach has only the app's questions."""
+    quiz = '{"questions": [{"question": "?", "options": ["a", "b"], "correct": 0}]}'
+    ai.reply = f"{SAID}\n\n```quiz\n{quiz}\n```"
+    assert explain(user, topic) == own_explanation(topic)
+
+
 def test_a_card_a_model_adds_is_dropped(ai, user, topic):
     ai.reply = f'{SAID}\n```blocks\n[{{"type": "audio", "text": "Oui"}}]\n```'
     assert explain(user, topic) == SAID

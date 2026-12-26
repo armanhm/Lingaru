@@ -27,7 +27,7 @@ REASON_CHARS = 400
 MISTAKES = 3
 QUOTE_CHARS = 500
 # The database refuses these characters, and a card that could not be read is not for the page.
-_UNUSABLE = re.compile(r"[\x00\ud800-\udfff]|```\s*(?:blocks|json)", re.IGNORECASE)
+_UNUSABLE = re.compile(r"[\x00\ud800-\udfff]|```\s*(?:blocks|json|quiz)", re.IGNORECASE)
 
 _TEACHER = (
     'You are Grammar Coach, a patient teacher of French. You speak to one learner, with "tu". '

@@ -7,6 +7,7 @@ import { shellRoute } from "../../test/routeTable";
 
 const api = vi.hoisted(() => ({ getGrammarTopics: vi.fn() }));
 vi.mock("../../api/grammar", () => ({ getGrammarTopics: api.getGrammarTopics }));
+vi.mock("../../contexts/AuthContext", () => ({ useAuth: () => ({ user: { target_language: "fr" } }) }));
 
 import GrammarLibrary from "../GrammarLibrary";
 
@@ -51,6 +52,13 @@ afterEach(async () => {
 });
 
 describe("GrammarLibrary", () => {
+  it("marks the titles and the categories with the language being learned", async () => {
+    renderPage();
+    expect(await screen.findByText("Sujet 1")).toHaveAttribute("lang", "fr");
+    expect(screen.getByRole("button", { name: "Pronouns" })).toHaveAttribute("lang", "fr");
+    expect(screen.getByRole("button", { name: "All categories" })).not.toHaveAttribute("lang");
+  });
+
   it("is a library on the sky", () => {
     expect(shellRoute("grammar/library")).toEqual({
       element: "<Surface sky><GrammarLibrary /></Surface>",

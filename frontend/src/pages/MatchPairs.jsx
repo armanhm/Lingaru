@@ -306,7 +306,7 @@ function PairList({ cards }) {
   const { t } = useTranslation();
   const french = cards.filter((c) => c.lang === "fr").sort((a, b) => a.pairId - b.pairId);
   return (
-    <ul aria-label={t("miniGames.results")} className="m-0 flex list-none flex-col gap-2 p-0 text-left">
+    <ul role="list" aria-label={t("miniGames.results")} className="m-0 flex list-none flex-col gap-2 p-0 text-left">
       {french.map((fr) => {
         const english = cards.find((c) => c.pairId === fr.pairId && c.lang === "en");
         return (

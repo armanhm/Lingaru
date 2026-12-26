@@ -42,6 +42,7 @@ export default function GrammarHub() {
   const topicsMessageRef = useRef(null);
 
   const available = isAvailable("grammar_booster", user?.target_language);
+  const lang = user?.target_language === "en" ? "en" : "fr"; // of the topics' titles
 
   // The hub and the topics load side by side. Without the hub the page has
   // nothing to show (one error for the page); without the topics it keeps
@@ -143,7 +144,7 @@ export default function GrammarHub() {
       <div className="grid gap-3 sm:grid-cols-[1.4fr_1fr]">
         <ContinueCard
           label={t(`grammar.recommended.${CAPTION[recommended.status] || "continue"}`)}
-          title={recommended.title}
+          title={<span lang={lang}>{recommended.title}</span>}
           line={started ? t("grammar.library.percent", { percent }) : t("grammar.topic.notStarted")}
           progress={started ? (recommended.mastery || 0) / 100 : undefined}
           to={`/grammar/topics/${recommended.slug}`}
@@ -185,7 +186,7 @@ export default function GrammarHub() {
           {shown.map((tp) => (
             <Tile
               key={tp.id}
-              title={tp.title}
+              title={<span lang={lang}>{tp.title}</span>}
               status={t(`grammar.status.${tp.status}`)}
               progress={(tp.mastery || 0) / 100}
               to={`/grammar/topics/${tp.slug}`}

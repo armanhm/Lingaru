@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useRetryFocus } from "../hooks/useRetryFocus";
 import { getTopic } from "../api/content";
 import { getTopicProgress } from "../api/progress";
+import { isFrenchTitle } from "../lib/lessonTitle";
 import { PageState } from "../components/patterns";
 import {
   ContinueCard,
@@ -96,6 +97,9 @@ function TopicPage({ id }) {
     }
   }
 
+  // The title of a lesson of this topic, marked when it is known to be French.
+  const lessonTitle = ({ title }) => (isFrenchTitle({ title, topic }) ? <span lang="fr">{title}</span> : title);
+
   let body;
   if (failed) {
     body = <PageState kind="error" message={t("topic.error")} onRetry={retry} messageRef={messageRef} />;
@@ -116,7 +120,7 @@ function TopicPage({ id }) {
         {next && (
           <ContinueCard
             label={t("topic.continueWith")}
-            title={next.title}
+            title={lessonTitle(next)}
             line={typeLabel(next) || undefined}
             to={`/lesson/${next.id}`}
           />
@@ -129,7 +133,7 @@ function TopicPage({ id }) {
               const done = Boolean(completed?.has(lesson.id));
               // The done word comes first, so it reads before the type.
               const status = [done && t("topic.completed"), typeLabel(lesson)].filter(Boolean).join(" · ");
-              return <Tile key={lesson.id} title={lesson.title} status={status || undefined} to={`/lesson/${lesson.id}`} />;
+              return <Tile key={lesson.id} title={lessonTitle(lesson)} status={status || undefined} to={`/lesson/${lesson.id}`} />;
             })}
           </TileGrid>
         )}

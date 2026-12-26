@@ -111,11 +111,13 @@ export default function AudioPlayButton({ text, lang, label: labelProp, size = "
   const short = text.length > NAME_MAX ? `${text.slice(0, NAME_MAX).trimEnd()}…` : text;
   const label = state === "playing" ? t("reading.stopAudio") : labelProp || t("reading.listen", { text: short });
 
+  // The focus mark is an outline, not the kit ring: its gap is clear, whatever
+  // the button lies on (a sheet, a card, a bubble).
   return (
     <button
       onClick={handleClick}
       disabled={state === "loading"}
-      className={`sheet-hit inline-flex items-center justify-center transition-colors ${sizeClasses} ${colorClasses} disabled:opacity-60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas`}
+      className={`sheet-hit inline-flex items-center justify-center transition-colors ${sizeClasses} ${colorClasses} disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent`}
       aria-label={label}
     >
       {state === "loading" ? (

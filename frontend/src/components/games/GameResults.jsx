@@ -25,7 +25,7 @@ export function GameResults({ game, total, summary, extra, renderResult }) {
   const list =
     game.results.length > 0 ? (
       <div className="text-left">
-        <ul aria-label={t("miniGames.results")} className="m-0 flex list-none flex-col gap-2 p-0">
+        <ul role="list" aria-label={t("miniGames.results")} className="m-0 flex list-none flex-col gap-2 p-0">
           {game.results.map((result, i) => (
             <li key={i} className="text-body">
               {renderResult ? renderResult(result) : <WordResult result={result} />}

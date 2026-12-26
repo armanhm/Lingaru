@@ -79,7 +79,7 @@ export function WordPanel({ word, compact = false }) {
   // in `french`; French rows the other way round.
   const learnsEnglish = (user?.target_language || "fr") === "en";
   const lang = learnsEnglish ? "en" : "fr";
-  const meaningLang = learnsEnglish ? "fr" : undefined;
+  const meaningLang = learnsEnglish ? "fr" : "en";
   const headword = learnsEnglish ? word.english : word.french;
   const meaning = learnsEnglish ? word.french : word.english;
   if (!headword) return null;

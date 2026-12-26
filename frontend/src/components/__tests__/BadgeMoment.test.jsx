@@ -269,6 +269,34 @@ describe("BadgeMoment", () => {
       expect(message()).toHaveTextContent("First quiz");
     });
 
+    it.each([
+      ["online again", () => act(() => window.dispatchEvent(new Event("online")))],
+      ["looked at again", () => { tabIs("hidden"); tabIs("visible"); }],
+    ])("a look that failed is made again when the page is %s, and not after it worked", async (_, back) => {
+      waiting = [FIRST];
+      api.getNewBadges.mockRejectedValueOnce(new Error("network"));
+      await start();
+      await pass(60_000);
+      expect(api.getNewBadges).toHaveBeenCalledTimes(1);
+      back();
+      await settle();
+      expect(message()).toHaveTextContent("First quiz");
+      back();
+      await settle();
+      expect(api.getNewBadges).toHaveBeenCalledTimes(2);
+    });
+
+    it("asks once for each return, however long the server is away", async () => {
+      api.getNewBadges.mockRejectedValue(new Error("network"));
+      await start();
+      tabIs("hidden");
+      await settle();
+      expect(api.getNewBadges).toHaveBeenCalledTimes(1);
+      tabIs("visible");
+      await pass(60_000);
+      expect(api.getNewBadges).toHaveBeenCalledTimes(2);
+    });
+
     it("a badge shown but not marked is not shown twice on this page, and is marked again", async () => {
       api.markBadgesAnnounced.mockRejectedValueOnce(new Error("network"));
       await start();

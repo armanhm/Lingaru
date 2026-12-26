@@ -232,6 +232,7 @@ describe("chat widgets: the next round", () => {
       clean: async () => {
         expect(screen.getByPlaceholderText(/Tape le mot/).value).toBe("");
         await waitFor(() => expect(api.generateTTS).toHaveBeenCalledTimes(2));
+        expect(api.generateTTS).toHaveBeenLastCalledWith("la gare", "fr");
       },
     });
   });

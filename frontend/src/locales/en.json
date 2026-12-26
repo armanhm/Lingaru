@@ -1619,7 +1619,7 @@
       },
       "explanation": "Explanation",
       "mistakes": "Common mistakes",
-      "mistakeReading": "Wrong: {{wrong}}. Right: {{right}}.",
+      "mistakeReading": "Wrong: <w>{{wrong}}</w>. Right: <r>{{right}}</r>.",
       "mastered": "Mastered",
       "inProgress": "In progress {{percent}}%",
       "notStarted": "Not started",

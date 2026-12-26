@@ -14,6 +14,7 @@ const FOCUS =
 function Story({ article, lang, lead = false }) {
   const { t } = useTranslation();
   const topic = TOPIC_LABEL[article.topic];
+  const summaryLang = lang === "en" ? "fr" : "en";
   const minutes = lead && article.read_minutes ? t("news.readMinutes", { count: article.read_minutes }) : null;
   return (
     <article className="min-w-0">
@@ -22,7 +23,7 @@ function Story({ article, lang, lead = false }) {
           to={`/news/${article.id}`}
           className={cx("rounded-sm hover:underline", FOCUS, article.seen ? "text-fg-3" : "text-fg")}
         >
-          {frenchSpaces(article.title, lang)}
+          <span lang={lang}>{frenchSpaces(article.title, lang)}</span>
           {article.seen && (
             <>
               {" "}
@@ -32,7 +33,7 @@ function Story({ article, lang, lead = false }) {
         </Link>
       </h2>
       {lead && article.summary && (
-        <p className="m-0 mt-3 text-body-lg text-fg-2">{frenchSpaces(article.summary, lang === "en" ? "fr" : "en")}</p>
+        <p lang={summaryLang} className="m-0 mt-3 text-body-lg text-fg-2">{frenchSpaces(article.summary, summaryLang)}</p>
       )}
       <p className="m-0 mt-2 text-small text-fg-3">
         {topic && <span lang="fr">{topic}</span>}

@@ -70,7 +70,7 @@ export function GradingResult({ grading, criteria, transcription, feedbackLang =
       )}
       {errors.length > 0 && (
         <Block title={t("examPrep.exercise.corrections")}>
-          <ul className="m-0 flex list-none flex-col gap-3 p-0">
+          <ul role="list" className="m-0 flex list-none flex-col gap-3 p-0">
             {errors.map((err, i) => (
               <li key={i}>
                 <StruckAnswer

@@ -109,7 +109,7 @@ describe("ListeningChallenge", () => {
     await start();
     expect(getRandomWords).toHaveBeenCalledWith(3, { singleWord: true });
     expect(screen.getByRole("heading", { level: 1, name: en.miniGames.names.listening })).toBeInTheDocument();
-    expect(generateTTS).toHaveBeenCalledWith("l'école");
+    expect(generateTTS).toHaveBeenCalledWith("l'école", "fr");
     expect(audios[0].src).toBe("/media/w.mp3");
     expect(audios[0].play).toHaveBeenCalledTimes(1);
     expect(card()).toBeInTheDocument();
@@ -207,8 +207,8 @@ describe("ListeningChallenge", () => {
     });
     // The second word, not the third; its field has focus.
     await waitFor(() => expect(field()).toHaveFocus());
-    await waitFor(() => expect(generateTTS).toHaveBeenLastCalledWith("la gare"));
-    expect(generateTTS).not.toHaveBeenCalledWith("le pont");
+    await waitFor(() => expect(generateTTS).toHaveBeenLastCalledWith("la gare", "fr"));
+    expect(generateTTS).not.toHaveBeenCalledWith("le pont", "fr");
     expect(screen.getByText("1 of 3")).toBeInTheDocument();
     expect(field()).toHaveValue("");
   });
@@ -376,7 +376,7 @@ describe("ListeningChallenge", () => {
     await user.click(screen.getByRole("button", { name: en.exercise.end.again }));
     await waitFor(() => expect(field()).toHaveFocus());
     expect(getRandomWords).toHaveBeenCalledTimes(2);
-    await waitFor(() => expect(generateTTS).toHaveBeenLastCalledWith("la rivière"));
+    await waitFor(() => expect(generateTTS).toHaveBeenLastCalledWith("la rivière", "fr"));
     await waitFor(() => expect(audios).toHaveLength(played + 1));
     expect(audios.at(-1).play).toHaveBeenCalled();
     expect(card()).not.toHaveFocus();

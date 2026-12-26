@@ -275,7 +275,7 @@ function MemoryPanel() {
                   <h4 className="m-0 mb-2 text-small font-semibold text-fg-2">
                     {t(`settings.memory.categories.${cat}`)}
                   </h4>
-                  <ul className="m-0 list-none space-y-2 p-0">
+                  <ul role="list" className="m-0 list-none space-y-2 p-0">
                     {items.map((note) => (
                       <li
                         key={note.id}

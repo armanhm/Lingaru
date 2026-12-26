@@ -10,6 +10,7 @@ import VideoSection from "../components/VideoSection";
 import { Button, Example, MarginNote, ReadingMarkdown, Formula, SheetHeading, SheetLine, SheetSection } from "../components/ui";
 import { PageState } from "../components/patterns";
 import { MarkedText, ReadingMeta, ReadingSheet, ReadingTools } from "../components/patterns/reading";
+import { isFrenchTitle } from "../lib/lessonTitle";
 import { frenchSpaces } from "../lib/text";
 
 /*
@@ -45,7 +46,7 @@ function Entry({ word, learnsEnglish, lang }) {
       {word.pronunciation && !learnsEnglish && (
         <p className="m-0 font-mono text-small text-fg-2">/{word.pronunciation}/</p>
       )}
-      <p className="m-0 text-body text-fg-2">{translation}</p>
+      <p lang={learnsEnglish ? "fr" : "en"} className="m-0 text-body text-fg-2">{translation}</p>
       {sentence && (
         <div className="mt-2 flex min-w-0 items-start gap-1">
           <Example text={sentence} lang={lang} />
@@ -110,15 +111,6 @@ function GrammarRules({ rules, lang, t }) {
 
 const NO_ITEMS = [];
 
-// A lesson's title has no language of its own and the French course mixes
-// French and English ones. Known to be French: the titles seed_topics_fr
-// builds, one that is also the title of the lesson's reading text, and the
-// quiz of a French note. Any other stays unmarked.
-function isFrenchTitle({ title, topic, content, reading_texts: texts }) {
-  const built = ["Vocabulaire", "Expressions clés", "Lecture"].map((kind) => `${kind} : ${topic?.name_fr}`);
-  return built.includes(title) || content?.note_id != null || Boolean(texts?.some((text) => text.title === title));
-}
-
 // Each text in the language being learned, with the lesson's vocabulary
 // (`items`) marked, then Listen and the translation. A learner of English
 // with no English text reads the French one, unmarked (its words are not the
@@ -136,7 +128,11 @@ function Reading({ texts, learnsEnglish, items, actions, t }) {
         const learned = inEnglish === learnsEnglish;
         return (
           <article key={text.id} className="mb-12 last:mb-0">
-            {text.title && <SheetHeading level={3}>{frenchSpaces(text.title, bodyLang)}</SheetHeading>}
+            {text.title && (
+              <SheetHeading level={3}>
+                <span lang={bodyLang}>{frenchSpaces(text.title, bodyLang)}</span>
+              </SheetHeading>
+            )}
             <MarkedText
               text={body || ""}
               items={learned ? items : NO_ITEMS}

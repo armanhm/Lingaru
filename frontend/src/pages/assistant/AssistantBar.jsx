@@ -72,8 +72,8 @@ export function AssistantBar({
       </div>
 
       {/* The level's and the notes' popovers hang from this group on a
-         phone (from their own button from sm up), so they stay on screen at
-         320 px. */}
+         phone (from their own button from sm up, the level's from md), so they
+         stay on screen at 320 px. */}
       <div className="relative flex shrink-0 items-center gap-1 sm:gap-2">
         {levelButton}
 

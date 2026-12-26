@@ -13,7 +13,8 @@ const STEP = "w-full aria-disabled:pointer-events-auto! aria-disabled:cursor-not
  * The level the tutor speaks at (`shown`, from useChatLevel.js), and a small
  * panel to make this chat simpler or harder: the same modal popover as the
  * notes' (MemoryNotes, AssistantBar.jsx), hanging from the bar's group on a
- * phone and from its button from sm up. It stays open after a press, and its
+ * phone or a small tablet and from its button from md up (before that the bar
+ * has no room for the whole label, nor the panel beside it). It stays open after a press, and its
  * heading, a status, reads the new level out.
  */
 export function LevelButton({ shown, chosen, simpler, harder, automatic }) {
@@ -24,15 +25,15 @@ export function LevelButton({ shown, chosen, simpler, harder, automatic }) {
   const atMin = shown === LEVELS[0];
   const atMax = shown === LEVELS.at(-1);
   return (
-    <div className="sm:relative">
+    <div className="md:relative">
       <RadixDialog.Root>
         <RadixDialog.Trigger
           aria-label={t("assistant.level.change", { level: shown })}
           title={t("assistant.level.change", { level: shown })}
-          className={cx("inline-flex", BAR_BUTTON, "sm:px-3")}
+          className={cx("inline-flex", BAR_BUTTON, "md:px-3")}
         >
-          <span className="num sm:hidden">{shown}</span>
-          <span className="hidden sm:inline">{t("assistant.level.label", { level: shown })}</span>
+          <span className="num md:hidden">{shown}</span>
+          <span className="hidden md:inline">{t("assistant.level.label", { level: shown })}</span>
         </RadixDialog.Trigger>
         <RadixDialog.Overlay data-level-beside="" className="fixed inset-0 z-50" />
         <RadixDialog.Content
@@ -44,7 +45,7 @@ export function LevelButton({ shown, chosen, simpler, harder, automatic }) {
             e.currentTarget.focus({ preventScroll: true });
           }}
           onInteractOutside={ignoreToastInteraction}
-          className="glass-sheet absolute top-full right-0 z-50 mt-2 w-80 max-w-[calc(100vw-1.5rem)] rounded-2xl p-4 focus:outline-hidden"
+          className="glass-sheet absolute top-full right-0 z-50 mt-2 max-h-[calc(100dvh-8.5rem)] w-80 max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-2xl p-4 focus:outline-hidden"
         >
           <div role="status">
             <RadixDialog.Title className="text-body font-semibold text-fg">

@@ -120,8 +120,9 @@ describe("the level button and its panel", () => {
     renderPage();
     await open(3);
     const trigger = await levelButton("B1");
-    expect(within(trigger).getByText("B1")).toHaveClass("sm:hidden");
-    expect(within(trigger).getByText("Level B1")).toHaveClass("hidden", "sm:inline");
+    // The whole label from 768 px up: before that the bar has no room for it.
+    expect(within(trigger).getByText("B1")).toHaveClass("md:hidden");
+    expect(within(trigger).getByText("Level B1")).toHaveClass("hidden", "md:inline");
     expect(trigger).toHaveClass("min-h-11", "min-w-11", "glass-control");
     await user.click(trigger);
     expect(panel()).toHaveAccessibleName("Claire speaks at B1");

@@ -8,10 +8,12 @@ to explain. Logs hold error type names only.
 import logging
 import re
 
+from django.db.models import Q
+
 from apps.assistant.blocks import drop_card_notes, extract_blocks
 from apps.assistant.level import automatic_level, level_section
 from apps.core.models import Attempt
-from apps.grammar.models import GrammarDrillItem, GrammarTopic
+from apps.grammar.models import GrammarDrillItem, GrammarSession, GrammarTopic
 from services.llm.factory import create_llm_router
 
 logger = logging.getLogger(__name__)
@@ -21,6 +23,8 @@ EXPLANATION_CHARS = 1500
 REASON_CHARS = 400
 MISTAKES = 3
 QUOTE_CHARS = 500
+# The database refuses these characters, and a card that could not be read is not for the page.
+_UNUSABLE = re.compile(r"[\x00\ud800-\udfff]|```\s*(?:blocks|json)", re.IGNORECASE)
 
 _TEACHER = (
     'You are Grammar Coach, a patient teacher of French. You speak to one learner, with "tu". '
@@ -92,7 +96,7 @@ def _ask(system: str, message: str, longest: int) -> str | None:
     except Exception as exc:
         logger.warning("The coach's text failed: %s", type(exc).__name__)
         return None
-    return text if 0 < len(text) <= longest else None
+    return text if 0 < len(text) <= longest and not _UNUSABLE.search(text) else None
 
 
 def _explanation_prompt(user, topic: GrammarTopic) -> tuple[str, str]:
@@ -123,14 +127,19 @@ def _library_text(topic: GrammarTopic) -> str:
 
 def _last_mistakes(user, topic: GrammarTopic) -> list[str]:
     """The learner's last wrong answers on the point, from anywhere in the app, corrections in
-    the chat included. One without a word in it has nothing to correct."""
-    rows = Attempt.objects.filter(
-        user=user,
-        is_correct=False,
-        points__kind="grammar",
-        points__grammar_topic=topic,
-        user_answer__regex=r"\S",
-    ).order_by("-created_at", "-id")[:MISTAKES]
+    the chat included. One without a word in it has nothing to correct, and one on a question
+    that is open again would tell its answer."""
+    rows = (
+        Attempt.objects.filter(
+            user=user,
+            is_correct=False,
+            points__kind="grammar",
+            points__grammar_topic=topic,
+            user_answer__regex=r"\S",
+        )
+        .exclude(prompt__in=_open_prompts(user, topic))
+        .order_by("-created_at", "-id")[:MISTAKES]
+    )
     return [
         _quoted(
             "mistake",
@@ -146,6 +155,17 @@ def _last_mistakes(user, topic: GrammarTopic) -> list[str]:
         )
         for row in rows
     ]
+
+
+def _open_prompts(user, topic: GrammarTopic) -> list[str]:
+    """The topic's questions that wait for an answer in a round or drill not finished."""
+    open_ = set()
+    for session in GrammarSession.objects.filter(
+        Q(topic=topic) | Q(topic=None), user=user, completed_at=None, items__isnull=False
+    ).prefetch_related("answers"):
+        answered = {answer.drill_item_id for answer in session.answers.all()}
+        open_ |= {row["id"] for row in session.items} - answered
+    return list(topic.drills.filter(pk__in=open_).values_list("prompt", flat=True))
 
 
 def _reason_prompt(user, item: GrammarDrillItem, given: str) -> tuple[str, str]:

@@ -72,6 +72,7 @@ def _grammar_answers(counts) -> None:
             points=points_for_drill_item(drill) if drill else [],
             created_at=row.answered_at,
             spot=spots_drill(drill),
+            helped=row.is_correct and row.drill_item_id in row.session.helped,
         )
 
 

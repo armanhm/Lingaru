@@ -1,5 +1,6 @@
 """The addresses of the led grammar session, for learners of French (/api/agents/coach/)."""
 
+from django.contrib.auth import get_user_model
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -29,7 +30,12 @@ class ReasonSerializer(serializers.Serializer):
 
 
 # What was asked about is not there, or went while the AI was writing.
-GONE = (CoachSession.DoesNotExist, CoachRound.DoesNotExist, GrammarAnswer.DoesNotExist)
+GONE = (
+    CoachSession.DoesNotExist,
+    CoachRound.DoesNotExist,
+    GrammarAnswer.DoesNotExist,
+    get_user_model().DoesNotExist,
+)
 
 
 class CoachView(APIView):
@@ -63,9 +69,11 @@ class CoachView(APIView):
         slug = serializer.validated_data["topic"]
         return None if slug is None else get_object_or_404(coach_topics(), slug=slug)
 
-    def answer(self, coach, *, new=False):
+    def answer(self, conversation_id, *, new=False):
+        """The session read again: another tab may have changed it since."""
         return Response(
-            sessions.body(coach), status=status.HTTP_201_CREATED if new else status.HTTP_200_OK
+            sessions.body(self.session(conversation_id)),
+            status=status.HTTP_201_CREATED if new else status.HTTP_200_OK,
         )
 
 
@@ -89,25 +97,23 @@ class PlanView(CoachView):
 
     def post(self, request):
         coach, new = sessions.start(request.user, self.topic(StartSerializer))
-        return self.answer(coach, new=new)
+        return self.answer(coach.conversation_id, new=new)
 
 
 class SessionView(CoachView):
     """GET: a session at the place it was left."""
 
     def get(self, request, conversation_id):
-        coach = self.session(conversation_id)
-        sessions.make_ready(coach)
-        return self.answer(coach)
+        sessions.make_ready(self.session(conversation_id))
+        return self.answer(conversation_id)
 
 
 class RoundView(CoachView):
     """POST: a round of questions on the session's topic; an open one goes on."""
 
     def post(self, request, conversation_id):
-        coach = self.session(conversation_id)
-        _, new = sessions.new_round(coach)
-        return self.answer(coach, new=new)
+        _, new = sessions.new_round(self.session(conversation_id))
+        return self.answer(conversation_id, new=new)
 
 
 class TopicView(CoachView):
@@ -116,7 +122,7 @@ class TopicView(CoachView):
     def post(self, request, conversation_id):
         coach = self.session(conversation_id)
         sessions.change_topic(coach, self.topic(TopicSerializer))
-        return self.answer(self.session(conversation_id))
+        return self.answer(conversation_id)
 
 
 class ReasonView(CoachView):

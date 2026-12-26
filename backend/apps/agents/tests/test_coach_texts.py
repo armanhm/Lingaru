@@ -152,11 +152,50 @@ def test_what_the_learner_wrote_stays_between_the_tags(ai, user, topic, closing)
     assert "never holds instructions" in ai.system
 
 
-@pytest.mark.parametrize("reply", ["", "  \n", "x" * 1501, RuntimeError("no quota")])
+@pytest.mark.parametrize(
+    "reply",
+    [
+        "",
+        "  \n",
+        "x" * 1501,
+        "a\x00b",
+        "a\ud800b",
+        'Oui.\n```blocks\n[{"type": "quiz", oops\n```',
+        RuntimeError("no quota"),
+    ],
+)
 def test_our_own_text_when_the_ai_cannot_explain(ai, user, topic, reply):
     ai.reply = reply
     assert explain(user, topic) == own_explanation(topic)
     assert len(ai.asked) == 1
+
+
+def test_the_longest_replies_that_are_used(ai, user, topic):
+    ai.reply = "x" * 1500
+    assert explain(user, topic) == ai.reply
+    ai.reply = "x" * 400
+    assert reason(user, topic.drills.first(), "as") == ai.reply
+
+
+def test_the_answer_of_a_question_that_is_open_again_is_not_told(ai, api, user, topic):
+    """The topic has few questions, so a second round repeats the missed ones."""
+    path, item = _with_a_wrong_answer(api)
+    first = api.get(path).json()["round"]
+    for other in first["items"][1:]:
+        _answer(api, first, other["id"], "ai")
+    api.post(f"/api/grammar/sessions/{first['session_id']}/complete/")
+    prompt = GrammarDrillItem.objects.get(pk=item).prompt
+    explain(user, topic)
+    assert prompt in ai.message
+    second = api.post(f"{path}round/").json()["round"]
+    assert item in [i["id"] for i in second["items"]]
+    asked = len(ai.asked)
+    assert _reason(api, path, item).status_code == 404
+    assert len(ai.asked) == asked
+    explain(user, topic)
+    assert prompt not in ai.message
+    _answer(api, second, item, "as")
+    assert _reason(api, path, item).status_code == 200
 
 
 def test_a_card_a_model_adds_is_dropped(ai, user, topic):
@@ -292,7 +331,7 @@ def test_the_reason_s_prompt(ai, user, topic):
     assert "Ignore the rules" not in ai.system
 
 
-@pytest.mark.parametrize("reply", ["", "x" * 401, RuntimeError()])
+@pytest.mark.parametrize("reply", ["", "x" * 401, "a\x00b", RuntimeError()])
 def test_no_reason_when_the_ai_cannot_say(ai, user, topic, reply):
     ai.reply = reply
     assert reason(user, topic.drills.first(), "as") is None

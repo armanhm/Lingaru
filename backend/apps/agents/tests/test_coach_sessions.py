@@ -2,8 +2,11 @@
 
 import threading
 from datetime import timedelta
+from io import StringIO
 
 import pytest
+from django.contrib.auth import get_user_model
+from django.core.management import call_command
 from django.db import connection
 from django.utils import timezone
 
@@ -13,6 +16,7 @@ from apps.agents.models import CoachRound, CoachSession
 from apps.assistant.blocks import cards_note, drop_card_notes, extract_blocks, grammar_round_block
 from apps.assistant.history import build_history
 from apps.assistant.models import Conversation, Message
+from apps.core.backfill import backfill_attempts
 from apps.core.models import Attempt
 from apps.grammar.models import GrammarAnswer, GrammarDrillItem, GrammarMastery, GrammarSession
 from tests.factories import UserFactory
@@ -350,6 +354,31 @@ def test_the_point_after_the_check_goes_on_in_its_session(api):
     assert (changed["topic"]["slug"], changed["round"]) == ("t0", None)
 
 
+def test_a_check_is_over_once_its_point_was_begun_from_the_plan(api):
+    topics = _library()
+    check = _finish(api, _start(api, None), wrong=[0])
+    assert _start(api, None, expected=200) == check
+    _finish(api, _round(api, _start(api, topics[0])))
+    assert _open(api) is None
+
+
+def test_a_missed_question_removed_after_the_check_is_not_all_right(api, user):
+    """Its topic was missed all the same, so nothing is said to be new for the learner."""
+    _library()
+    body = _start(api, None)
+    done = _finish(api, body, wrong=[2])
+    GrammarDrillItem.objects.filter(pk=body["round"]["items"][2]["id"]).delete()
+    after = _get(api, body)
+    assert after["next"]["point"] == done["next"]["point"]
+    assert after["next"]["point"]["why"] == "missed"
+
+
+def test_a_reload_of_the_library_keeps_the_topic_of_a_session(api, topic):
+    body = _start(api, topic)
+    call_command("seed_grammar_booster_fr", "--reset", stdout=StringIO())
+    assert _get(api, body)["topic"]["slug"] == "etre"
+
+
 def test_a_check_without_questions(api):
     refused = api.post(URL, {"topic": None}, format="json")
     assert (refused.status_code, refused.json()) == (409, {"code": "no_questions"})
@@ -410,6 +439,21 @@ def test_another_learner_s_session_is_a_404(api, topic):
         user=CoachSession.objects.get().conversation.user, title="t", context="agent:grammar-coach"
     )
     assert api.get(f"{URL}{plain.pk}/").status_code == 404
+
+
+def test_an_account_that_goes_meanwhile_is_a_404(api, user, topic):
+    get_user_model().objects.filter(pk=user.pk).delete()
+    assert api.post(URL, {"topic": "etre"}, format="json").status_code == 404
+
+
+def test_the_backfill_keeps_the_help_an_answer_had(api, topic):
+    body = _round(api, _start(api, topic))
+    first = body["round"]["items"][0]
+    GrammarSession.objects.update(helped=[first["id"]])
+    _answer(api, body, first)
+    Attempt.objects.all().delete()
+    backfill_attempts()
+    assert Attempt.objects.get().helped is True
 
 
 def test_a_learner_of_english_starts_nothing(topic):

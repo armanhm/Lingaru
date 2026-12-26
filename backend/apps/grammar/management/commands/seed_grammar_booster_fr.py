@@ -22,6 +22,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.db.models import Exists, OuterRef
 
+from apps.agents.models import CoachSession
 from apps.grammar.models import (
     DRILL_TYPE_CHOICES,
     GrammarAnswer,
@@ -326,6 +327,7 @@ class Command(BaseCommand):
             Exists(GrammarMastery.objects.filter(topic=OuterRef("pk")))
             | Exists(GrammarSession.objects.filter(topic=OuterRef("pk")))
             | Exists(GrammarAnswer.objects.filter(drill_item__topic=OuterRef("pk")))
+            | Exists(CoachSession.objects.filter(topic=OuterRef("pk")))
         )
         kept = with_history.count()
         doomed = topics.exclude(pk__in=with_history.values("pk"))

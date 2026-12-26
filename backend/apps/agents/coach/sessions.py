@@ -109,7 +109,16 @@ def _is_open(round_: CoachRound | None) -> bool:
 def _something_left(coach: CoachSession) -> bool:
     """An explanation not practised yet, an open round, or a check whose point was not begun."""
     last = current_round(coach)
-    return last is None or _is_open(last) or coach.topic_id is None
+    if last is None or _is_open(last):
+        return True
+    return coach.topic_id is None and not _begun_since(coach, last.session.completed_at)
+
+
+def _begun_since(check: CoachSession, when: datetime) -> bool:
+    """Whether the learner went on to a point in a session of its own."""
+    return CoachSession.objects.filter(
+        conversation__user=check.conversation.user_id, topic__isnull=False, created_at__gte=when
+    ).exists()
 
 
 def _recent(user, now: datetime):
@@ -248,13 +257,20 @@ def change_topic(coach: CoachSession, topic: GrammarTopic) -> None:
 def reason_for(coach: CoachSession, item_id: int) -> str | None:
     """The coach's reason for the session's last answer to a question, which was wrong. Asked
     of the AI once: what came of it is kept, nothing too. Raises GrammarAnswer.DoesNotExist
-    when there is no such answer."""
+    when there is no such answer, and when the question is open again in a new round."""
     answer = (
         GrammarAnswer.objects.filter(session__coach_round__coach=coach, drill_item_id=item_id)
         .select_related("drill_item")
         .last()
     )
-    if answer is None or answer.is_correct:
+    last = current_round(coach)
+    open_again = (
+        answer is not None
+        and _is_open(last)
+        and last.session_id != answer.session_id
+        and any(row["id"] == item_id for row in last.session.items)
+    )
+    if answer is None or answer.is_correct or open_again:
         raise GrammarAnswer.DoesNotExist
     key = str(item_id)
     rounds = CoachRound.objects.select_for_update().filter(session=answer.session_id)
@@ -359,8 +375,9 @@ def _what_next(coach: CoachSession, last: CoachRound | None) -> list[Choice]:
     first = next((by_topic[pk] for pk in missed if pk in by_topic), None)
     if first is not None:
         point = Choice(first.topic, "missed", max(first.times, 1))
-    else:
+    elif last.session.score == last.session.total:
         point = first = next((choice for choice in found if choice.why == "new"), None)
+    # Else the missed question was removed since: the plan's own order.
     if first is None:
         return found
     return [point, *(choice for choice in found if choice is not first)]

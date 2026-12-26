@@ -47,7 +47,7 @@ CASES = [
     # cover (practice quiz). The conjugation drill folds all but the final punctuation.
     ("j\u2019ai", "j'ai", True, True, False, False, True),
     ("Il pleut.", "il pleut", True, False, False, False, True),
-    ("il pleut !", "il pleut", False, False, False, False, True),
+    ("il pleut !", "il pleut", True, False, False, False, True),
     ("il  pleut", "il pleut", True, True, False, False, True),
     (NFD_PARLE, "parlé", True, True, False, False, True),
 ]

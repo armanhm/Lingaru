@@ -81,5 +81,15 @@ def test_a_typed_answer_is_lenient_but_never_a_stored_wrong_answer(type_, given,
     assert _answer(type_, "bras", ["gras", "main"], given) is right
 
 
+@pytest.mark.parametrize("type_", ["fill_blank", "translate"])
+def test_a_typed_answer_needs_no_final_mark(type_):
+    assert _answer(type_, "Repose-toi bien !", [], "Repose-toi bien") is True
+
+
 def test_wrong_answers_that_are_not_text_are_compared_as_text():
     assert _answer("mcq", "10", [12, 20], "12") is False
+
+
+@pytest.mark.parametrize("given,right", [("avons", True), ("ont", False)])
+def test_a_conjugation_question_of_an_ordinary_lesson_is_typed_and_answered(given, right):
+    assert _answer("conjugation", "avons", ["ont"], given) is right

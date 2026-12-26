@@ -130,7 +130,7 @@ def answers_match(given: str, expected: str, *, strictness: Strictness) -> bool:
 
 def check_quiz_answer(given: str, correct: str, wrong_answers: Iterable, *, picked: bool) -> bool:
     """A lesson quiz answer. `picked` is one of the choices shown, and must be the right one.
-    A typed answer is LENIENT, but never right when it is one of the wrong answers stored
+    A typed answer is NORMALIZED or LENIENT, but never right when it is one of the wrong answers stored
     with the question ("gras" for "bras")."""
     given, correct = given.strip(), correct.strip()
     wrong = [str(answer).strip() for answer in wrong_answers or ()]
@@ -139,10 +139,9 @@ def check_quiz_answer(given: str, correct: str, wrong_answers: Iterable, *, pick
         return True
     if given in wrong:
         return False
-    right = answers_match(given, correct, strictness=Strictness.NORMALIZED)
-    if picked:
-        return right
-    if not right and normalize(given) in map(normalize, wrong):
+    if answers_match(given, correct, strictness=Strictness.NORMALIZED):
+        return True
+    if picked or normalize(given) in map(normalize, wrong):
         return False
     return answers_match(given, correct, strictness=Strictness.LENIENT)
 

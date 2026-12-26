@@ -96,7 +96,7 @@ Open sessions appear with `score` and `completed_at` null. Not language-scoped.
 
 ### GET `/api/practice/quiz/random-lesson/`
 
-Never a quiz made from a French Our Notes note.
+Only a lesson with at least one question that is not `conjugation`: the conjugation drills, one lesson of hundreds of such prompts, are left out. A lesson with some among others is picked, and its quiz asks them all. Never a quiz made from a French Our Notes note.
 
 | Status | Body |
 |--------|------|
@@ -112,8 +112,8 @@ Language scoping: only lessons in the learner's `target_language` (see D-2).
 The server decides what is a choice: every `mcq` question. In this order:
 
 1. The answer is the right one as written: correct. It is one of `wrong_answers` as written: wrong, even when only a capital or a final mark tells the two apart.
-2. A choice is correct when it is the right one after `normalize()` (case, spaces, apostrophes, final `.` `!` `?`), else wrong.
-3. A typed answer that is one of `wrong_answers` after `normalize()` ("gras" for "bras"), and not the right one: wrong.
+2. It is the right one after `normalize()` (case, spaces, apostrophes, final `.` `!` `?`): correct, picked or typed.
+3. Any other choice, or a typed answer that is one of `wrong_answers` after `normalize()` ("gras" for "bras"): wrong.
 4. Any other typed answer is compared with `answers_match(..., strictness=Strictness.LENIENT)`.
 
 The questions the browser makes itself (pairs, odd one out, reorder, error, listen) are scored there by the exact word and never sent.

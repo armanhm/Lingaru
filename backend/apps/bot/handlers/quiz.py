@@ -27,7 +27,7 @@ ANSWERING = 0
 
 
 def pick_quiz_lesson(topic_name: str | None, language: str) -> Lesson | None:
-    """Pick a random lesson in the language that has questions.
+    """Pick a random lesson in the language that has questions other than conjugation.
 
     If topic_name is provided, filter by topic name (case-insensitive
     partial match against name_en or name_fr). Returns None if no
@@ -38,11 +38,10 @@ def pick_quiz_lesson(topic_name: str | None, language: str) -> Lesson | None:
     lessons = (
         course_only(Lesson.objects.filter(language=language), "topic__")
         .select_related("topic")
-        .annotate(question_count=Count("questions"))
+        # A lesson of conjugation prompts only is the drill, hundreds of them, not a quiz.
+        # The web's random quiz (RandomQuizLessonView) leaves it out too.
+        .annotate(question_count=Count("questions", filter=~Q(questions__type="conjugation")))
         .filter(question_count__gt=0)
-        # Hundreds of raw prompts for the conjugation drill, not a quiz. The web's random
-        # quiz (RandomQuizLessonView) leaves them out too.
-        .exclude(questions__type="conjugation")
     )
 
     if topic_name:

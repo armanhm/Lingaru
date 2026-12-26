@@ -1,4 +1,4 @@
-from django.db.models import Count
+from django.db.models import Count, Q
 from django.utils import timezone
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
@@ -208,16 +208,15 @@ class QuizCompleteView(APIView):
 
 
 class RandomQuizLessonView(APIView):
-    """Return a random lesson ID that has questions."""
+    """A random lesson with questions; one of conjugation prompts only is the drill, no quiz."""
 
     permission_classes = (permissions.IsAuthenticated,)
 
     def get(self, request):
         lesson = random_row(
             course_only(Lesson.objects.filter(language=request.user.target_language), "topic__")
-            .annotate(qc=Count("questions"))
+            .annotate(qc=Count("questions", filter=~Q(questions__type="conjugation")))
             .filter(qc__gt=0)
-            .exclude(questions__type="conjugation")
         )
         if not lesson:
             return Response({"detail": "No quizzes available."}, status=status.HTTP_404_NOT_FOUND)

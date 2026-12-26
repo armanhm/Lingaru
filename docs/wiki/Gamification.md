@@ -84,7 +84,7 @@ Unknown `criteria_type` values never match. Badges are evaluated inside `award_x
 
 ### How the learner hears of a badge
 
-A badge shows as a message on the page where it was earned, with its mark, its name and a link to the marks on Progress. The answer to the request that earned it carries `X-New-Badges: 1` (`new_badges.py`, a middleware, so no caller does anything); the page then asks `badges/new/`, shows what it gets (`frontend/src/components/BadgeMoment.jsx`) and sends the ids to `badges/announced/`, which sets `UserBadge.announced_at`. The page also asks once when it starts, for badges earned in the Telegram bot or in a background job. An exam or a tab in the background holds the message back. Rules: [the spec](../specs/gamification.md), section 5.
+A badge shows as a message on the page where it was earned, with its mark, its name and a link to the badges on Progress. The answer to the request that earned it carries `X-New-Badges: 1` (`new_badges.py`, a middleware, so no caller does anything); the page then asks `badges/new/`, shows what it gets (`frontend/src/components/BadgeMoment.jsx`) and sends the ids to `badges/announced/`, which sets `UserBadge.announced_at`. The page also asks once when it starts, for badges earned in the Telegram bot or in a background job. An exam or a tab in the background holds the message back. Rules: [the spec](../specs/gamification.md), section 5.
 
 ### Where XP comes from
 

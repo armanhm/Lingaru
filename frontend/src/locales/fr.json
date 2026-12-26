@@ -2049,12 +2049,12 @@
       "days_other": "{{count}} jours"
     },
     "marks": {
-      "title": "Appréciations",
-      "listLabel": "Appréciations",
+      "title": "Badges",
+      "listLabel": "Badges",
       "note": "{{earned}} sur {{total}}",
       "noteShort": "{{earned}}/{{total}}",
-      "noteSr": "{{earned}} sur {{total}} obtenues",
-      "earned": "Obtenue le {{date}}",
+      "noteSr": "{{earned}} sur {{total}} obtenus",
+      "earned": "Obtenu le {{date}}",
       "more_one": "Encore {{n}} à obtenir.",
       "more_other": "Encore {{n}} à obtenir.",
       "seeAll": "Voir les {{n}}",

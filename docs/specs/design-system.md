@@ -461,7 +461,7 @@ The blocks: `SheetLine` (a line of text, with an optional `note` after it on the
 
 A note is a small piece of information written in red pen beside what it belongs to: `pen`, Instrument Serif italic 16 px (15 px below `md`), on one line. It is always information: a date, a count ("2 of 10"), a rank, "all time", "à revoir". Where it goes:
 
-- **Beside a heading or line, after it:** "Marks  2 of 10", "Ranking  all time", the French date beside the notebook's first line. Pass it as `note`.
+- **Beside a heading or line, after it:** "Badges  2 of 10", "Ranking  all time", the French date beside the notebook's first line. Pass it as `note`.
 - **At the start of a row:** the rank in a ranking, the French date in a history list (`RuledList` puts them in one column), and "à revoir" before the link to the mistake journal (written as a `MarginNote` inside the line).
 
 Keep notes short: about 12 characters on desktop and 6 on phones, so phones use short forms such as "29 nov." or "2/10". A note that is the only carrier of a fact (a rank) also has a screen-reader-only text. `MarginNote` (`full`, `short`, `lang`, `srText`) builds one, already in the pen's type: `short` below `md` and `full` from `md` (only the visible one is read), `lang="fr"` for the notebook's French words in an English page, and with `srText` the visible note is hidden from assistive technology, which reads `srText` instead ("2 of 10 earned"). Notes are real text in reading order: a heading's note is read after the heading, a row's rank or date before its name.

@@ -288,21 +288,24 @@ class TestChatView:
 @pytest.mark.django_db
 class TestConversationListView:
     def test_list_conversations(self, authenticated_client, user):
-        Conversation.objects.create(user=user, title="Chat 1")
-        Conversation.objects.create(user=user, title="Chat 2")
+        for title in ("Chat 1", "Chat 2"):
+            chat = Conversation.objects.create(user=user, title=title)
+            Message.objects.create(conversation=chat, role="user", content="Salut")
 
         response = authenticated_client.get("/api/assistant/conversations/")
         assert response.status_code == 200
         assert len(response.data["results"]) == 2
 
     def test_list_only_own_conversations(self, authenticated_client, user):
-        Conversation.objects.create(user=user, title="My chat")
+        mine = Conversation.objects.create(user=user, title="My chat")
         other_user = User.objects.create_user(
             username="other2",
             email="other2@example.com",
             password="testpass123!",
         )
-        Conversation.objects.create(user=other_user, title="Their chat")
+        theirs = Conversation.objects.create(user=other_user, title="Their chat")
+        for chat in (mine, theirs):
+            Message.objects.create(conversation=chat, role="user", content="Salut")
 
         response = authenticated_client.get("/api/assistant/conversations/")
         assert response.status_code == 200

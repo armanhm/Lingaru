@@ -212,6 +212,11 @@ describe("Assistant: recent chats", () => {
     await resumed();
     const side = screen.getByRole("navigation", { name: en.assistant.recentSessions });
     expect(side).toHaveClass("hidden", "lg:flex");
+    // The only list there: the bar's own buttons for it are for narrower screens.
+    for (const name of [en.assistant.header.conversations, en.assistant.header.newShort]) {
+      expect(within(pageBar()).getByRole("button", { name })).toHaveClass("lg:hidden");
+    }
+    expect(within(side).getByRole("searchbox", { name: en.assistant.drawer.search })).toBeInTheDocument();
     const items = within(side).getAllByRole("button");
     expect(items.map((b) => b.textContent)).toEqual(["Le week-end", "Au café", en.assistant.newChat]);
     expect(within(side).getByRole("button", { name: "Le week-end" })).toHaveAttribute("aria-current", "true");

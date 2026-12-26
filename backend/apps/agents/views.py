@@ -74,6 +74,8 @@ class AgentRunsView(APIView):
             AgentRun.objects.filter(user=request.user, agent=agent)
             .select_related("conversation")
             .annotate(message_count_annotated=Count("conversation__messages"))
+            # A session where nothing was said is not one to come back to.
+            .filter(message_count_annotated__gt=0)
             .order_by("-started_at", "-id")[:20]
         )
         return Response(AgentRunSerializer(runs, many=True).data)

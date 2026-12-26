@@ -12,7 +12,7 @@ import pytest
 from django.utils import timezone
 
 from apps.agents.models import Agent, AgentRun
-from apps.assistant.models import Conversation
+from apps.assistant.models import Conversation, Message
 from apps.content.models import Lesson, Topic
 from apps.discover.models import DiscoverCard
 from apps.documents.models import Document, DocumentChunk
@@ -115,7 +115,17 @@ def _many(model, count, moment, **fields):
 
 
 def _conversations(user):
-    return _many(Conversation, 21, "created_at", user=user, title="c")
+    ids = _many(Conversation, 21, "created_at", user=user, title="c")
+    _say_something(ids)
+    return ids
+
+
+def _say_something(chat_ids):
+    """One message in each chat, all of one moment: an empty chat is not listed."""
+    Message.objects.bulk_create(
+        Message(conversation_id=pk, role="user", content="x") for pk in chat_ids
+    )
+    Message.objects.update(created_at=NOW)
 
 
 def _documents(user):
@@ -214,6 +224,7 @@ def test_the_lists_cut_at_twenty_keep_the_same_rows(client, user):
     chats = [Conversation.objects.create(user=user, title="c") for _ in range(21)]
     runs = [AgentRun.objects.create(user=user, agent=agent, conversation=c).pk for c in chats]
     AgentRun.objects.update(started_at=NOW)
+    _say_something([chat.pk for chat in chats])
 
     exams = client.get("/api/exam-prep/sessions/history/").data
     talks = client.get("/api/agents/made-up/runs/").data

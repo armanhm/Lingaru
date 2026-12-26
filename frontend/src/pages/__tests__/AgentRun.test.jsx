@@ -287,7 +287,7 @@ describe("AgentRun on the Chat pattern", () => {
     renderPage();
     await title();
     await user.type(field(), "Bonjour{Enter}");
-    await user.click(screen.getByRole("button", { name: "Au marché" }));
+    await user.click(screen.getByRole("button", { name: /^Au marché/ }));
     await within(log()).findByText("J'ai allé au marché.");
     await act(async () => fail(DOWN));
     expect(field()).toHaveValue("Bonjour");
@@ -352,19 +352,20 @@ describe("AgentRun on the Chat pattern", () => {
     const side = screen.getByRole("navigation", { name: en.agentRun.sessionsTitle });
     expect(side).toHaveClass("hidden", "lg:flex");
     expect(within(side).getAllByRole("button").map((b) => b.textContent)).toEqual([
-      "Au marché",
-      "Être ou avoir",
+      expect.stringMatching(/^Au marché .*2 messages$/),
+      expect.stringMatching(/^Être ou avoir .*2 messages$/),
       en.agentRun.newSession,
     ]);
 
-    await user.click(within(side).getByRole("button", { name: "Au marché" }));
+    await user.click(within(side).getByRole("button", { name: /^Au marché/ }));
     expect(assistant.getConversation).toHaveBeenLastCalledWith(12, { limit: 100 });
     expect(await within(log()).findByText("J'ai allé au marché.")).toBeInTheDocument();
-    expect(within(side).getByRole("button", { name: "Au marché" })).toHaveAttribute("aria-current", "true");
+    expect(within(side).getByRole("button", { name: /^Au marché/ })).toHaveAttribute("aria-current", "true");
 
     // The drawer: the same runs, each with its date and count, and the tip.
     const sessions = screen.getByRole("button", { name: `${en.agentRun.sessions} 2` });
-    expect(sessions).toHaveClass("min-h-11", "min-w-11");
+    // On wide screens the side list has the sessions.
+    expect(sessions).toHaveClass("min-h-11", "min-w-11", "lg:hidden");
     await user.click(sessions);
     const drawer = screen.getByRole("dialog", { name: en.agentRun.sessionsTitle });
     const items = within(drawer).getAllByRole("button").filter((b) => b.textContent.includes("messages"));
@@ -438,13 +439,13 @@ describe("AgentRun on the Chat pattern", () => {
     await title();
     await user.type(field(), "Bonjour{Enter}");
     const side = screen.getByRole("navigation", { name: en.agentRun.sessionsTitle });
-    await user.click(within(side).getByRole("button", { name: "Au marché" }));
+    await user.click(within(side).getByRole("button", { name: /^Au marché/ }));
     expect(await within(log()).findByText("J'ai allé au marché.")).toBeInTheDocument();
     answer({ data: { reply: "Trop tard.", conversation_id: 3 } });
     await waitFor(() => expect(assistant.sendChatMessage).toHaveBeenCalled());
     await new Promise((r) => setTimeout(r, 0));
     expect(within(log()).queryByText("Trop tard.")).toBeNull();
-    expect(within(side).getByRole("button", { name: "Au marché" })).toHaveAttribute("aria-current", "true");
+    expect(within(side).getByRole("button", { name: /^Au marché/ })).toHaveAttribute("aria-current", "true");
   });
 
   it("an agent that will not load offers Retry and a way back", async () => {
@@ -479,7 +480,7 @@ describe("AgentRun on the Chat pattern", () => {
     renderPage();
     await title();
     const side = screen.getByRole("navigation", { name: en.agentRun.sessionsTitle });
-    await user.click(within(side).getByRole("button", { name: "Être ou avoir" }));
+    await user.click(within(side).getByRole("button", { name: /^Être ou avoir/ }));
     const mine = await within(log()).findByText("Je suis mangé une pomme.");
     expect(mine.closest("[data-bubble]")).toHaveAttribute("data-bubble", "me");
     expect(log().querySelector("del, ins, s, .underline-wavy")).toBeNull();
@@ -496,7 +497,7 @@ describe("AgentRun on the Chat pattern", () => {
     renderPage();
     await title();
     const side = screen.getByRole("navigation", { name: en.agentRun.sessionsTitle });
-    await user.click(within(side).getByRole("button", { name: "Au marché" }));
+    await user.click(within(side).getByRole("button", { name: /^Au marché/ }));
     await user.click(within(log()).getByRole("button", { name: STARTER }));
     expect(assistant.sendChatMessage).not.toHaveBeenCalled();
 
@@ -521,7 +522,8 @@ describe("AgentRun on the Chat pattern", () => {
     await user.click(within(log()).getByRole("button", { name: STARTER }));
     expect(assistant.sendChatMessage).not.toHaveBeenCalled();
     started();
-    await waitFor(() => expect(agents.getAgentRuns).toHaveBeenCalledTimes(2));
+    const fresh = screen.getAllByRole("button", { name: en.agentRun.newSession })[0];
+    await waitFor(() => expect(fresh).not.toHaveAttribute("aria-disabled"));
     await user.click(within(log()).getByRole("button", { name: STARTER }));
     expect(assistant.sendChatMessage).toHaveBeenCalledWith(STARTER, "conversation", 4, "tuteur");
   });
@@ -535,10 +537,10 @@ describe("AgentRun on the Chat pattern", () => {
 
     // Two sessions with as many messages each: each opening scrolls once.
     const side = screen.getByRole("navigation", { name: en.agentRun.sessionsTitle });
-    await user.click(within(side).getByRole("button", { name: "Au marché" }));
+    await user.click(within(side).getByRole("button", { name: /^Au marché/ }));
     await within(log()).findByText("J'ai allé au marché.");
     expect(scroll).toHaveBeenCalledTimes(1);
-    await user.click(within(side).getByRole("button", { name: "Être ou avoir" }));
+    await user.click(within(side).getByRole("button", { name: /^Être ou avoir/ }));
     await within(log()).findByText("Je suis mangé une pomme.");
     expect(scroll).toHaveBeenCalledTimes(2);
 
@@ -546,25 +548,43 @@ describe("AgentRun on the Chat pattern", () => {
     scroll.mockClear();
     await user.click(screen.getAllByRole("button", { name: en.agentRun.newSession })[0]);
     await waitFor(() => expect(within(log()).queryByText("Je suis mangé une pomme.")).toBeNull());
-    await waitFor(() => expect(agents.getAgentRuns).toHaveBeenCalledTimes(2));
     expect(scroll).not.toHaveBeenCalled();
   });
 
-  it("a new session whose list will not refresh still starts, without an error", async () => {
+  it("a list that will not refresh after a message says nothing", async () => {
     const user = userEvent.setup();
     renderPage();
     await title();
+    agents.getAgentRuns.mockRejectedValue(new Error("offline"));
     await user.type(field(), "Bonjour{Enter}");
     await within(log()).findByText("je suis allé");
-    agents.startAgentRun.mockResolvedValue({ data: { conversation_id: 4 } });
-    agents.getAgentRuns.mockRejectedValue(new Error("offline"));
-    await user.click(screen.getAllByRole("button", { name: en.agentRun.newSession })[0]);
-    await waitFor(() => expect(agents.getAgentRuns).toHaveBeenCalledTimes(2));
-    await waitFor(() => expect(within(log()).queryByText("je suis allé")).toBeNull());
+    expect(agents.getAgentRuns).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole("alert")).toBeNull();
     // The earlier list stays.
     const side = screen.getByRole("navigation", { name: en.agentRun.sessionsTitle });
-    expect(within(side).getByRole("button", { name: "Au marché" })).toBeInTheDocument();
+    expect(within(side).getByRole("button", { name: /^Au marché/ })).toBeInTheDocument();
+  });
+
+  it("lists a session once its first message is answered", async () => {
+    const user = userEvent.setup();
+    agents.getAgentRuns.mockResolvedValueOnce({ data: [] });
+    renderPage();
+    await title();
+    const side = screen.getByRole("navigation", { name: en.agentRun.sessionsTitle });
+    expect(within(side).getByText(en.agentRun.noSessions)).toBeInTheDocument();
+    agents.getAgentRuns.mockResolvedValue({
+      data: [{ id: 5, conversation_id: 15, title: "Le menu", started_at: "2026-12-17T08:00:00Z", message_count: 2 }],
+    });
+    assistant.sendChatMessage.mockResolvedValue({ data: { reply: "Bien sûr.", blocks: [], conversation_id: 15 } });
+    const field = screen.getByRole("textbox");
+    await user.type(field, "Un menu ?{Enter}");
+    expect(await within(side).findByRole("button", { name: /^Le menu/ })).toHaveAttribute("aria-current", "true");
+
+    // It is there now: the next message does not ask for the list again.
+    const asked = agents.getAgentRuns.mock.calls.length;
+    await user.type(field, "Et le prix ?{Enter}");
+    await waitFor(() => expect(assistant.sendChatMessage).toHaveBeenCalledTimes(2));
+    expect(agents.getAgentRuns).toHaveBeenCalledTimes(asked);
   });
 
   it("names a session of one message in the singular, and one without a title", async () => {

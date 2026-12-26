@@ -119,8 +119,8 @@ export default function Assistant() {
       />
 
       <div className={cx(CHAT_PAGE, "flex min-h-0 flex-1 gap-4")}>
-        {/* Recent chats: the History drawer's conversations, beside the
-            thread on wide screens (a phone opens them from the page bar). */}
+        {/* Recent chats beside the thread on wide screens. Narrower ones open
+            the same chats from the page bar (the History drawer) instead. */}
         <ChatSideList
           label={t("assistant.recentSessions")}
           items={conversations.map((c) => ({
@@ -131,6 +131,7 @@ export default function Assistant() {
           onSelect={loadConversation}
           onNew={startNewChat}
           newLabel={t("assistant.newChat")}
+          searchLabel={t("assistant.drawer.search")}
           emptyLabel={t("assistant.noSessions")}
         />
 

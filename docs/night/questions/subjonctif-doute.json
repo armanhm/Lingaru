@@ -1,0 +1,110 @@
+[
+  {
+    "type": "fill_blank",
+    "prompt": "Il est douteux que le vol _____ (partir) à l'heure ce soir.",
+    "correct_answer": "parte",
+    "explanation": "« Il est douteux que » exprime un doute : tu mets le subjonctif, « qu'il parte ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Je pense que nous _____ (être, au présent) en avance.",
+    "correct_answer": "sommes",
+    "explanation": "« Je pense que », à la forme affirmative, demande l'indicatif : tu mets « sommes », et pas « soyons ».",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la bonne forme : « Je trouve que cette couleur te _____ très bien. »",
+    "options": [
+      "aille",
+      "va",
+      "ailles",
+      "aller"
+    ],
+    "correct_answer": "va",
+    "explanation": "« Trouver que » donne ton opinion à la forme affirmative : tu mets l'indicatif, « va ». Le subjonctif « aille » est le piège.",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Dans quelle phrase la personne est-elle sûre ?",
+    "options": [
+      "Je ne suis pas certain que Lou ait raison.",
+      "Je doute que Lou ait raison.",
+      "Je suis certain que Lou a raison.",
+      "Il est peu probable que Lou ait raison."
+    ],
+    "correct_answer": "Je suis certain que Lou a raison.",
+    "explanation": "« Je suis certain que » + indicatif (« a ») exprime une certitude. Dans les autres phrases, tu lis un doute et le subjonctif « ait ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Le témoin conteste que cette voiture _____ (être) la sienne.",
+    "correct_answer": "soit",
+    "explanation": "« Contester que » met un fait en doute : tu utilises le subjonctif, « qu'elle soit ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Il est probable que les loyers _____ (augmenter, au futur simple) encore l'an prochain.",
+    "correct_answer": "augmenteront",
+    "explanation": "« Il est probable que » demande l'indicatif, ici le futur. C'est « il est peu probable que » qui demande le subjonctif : ne les confonds pas.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Crois-tu que ce régime _____ (faire, au subjonctif) vraiment effet ?",
+    "correct_answer": "fasse",
+    "explanation": "« Crois-tu que » pose une question sur une opinion : le subjonctif exprime ton doute. Faire est irrégulier : « qu'il fasse ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la bonne forme : « Je doute que Marc _____ ce document : ce n'est pas son écriture. »",
+    "options": [
+      "a signé",
+      "ait signé",
+      "avait signé",
+      "aura signé"
+    ],
+    "correct_answer": "ait signé",
+    "explanation": "« Douter que » demande toujours le subjonctif, ici au passé : « ait signé ». L'indicatif « a signé » est le piège.",
+    "difficulty": 2
+  },
+  {
+    "type": "error_detect",
+    "prompt": "Trouve l'erreur : « Je crois que la pharmacie soit encore ouverte. »",
+    "correct_answer": "soit",
+    "explanation": "« Je crois que », à la forme affirmative, demande l'indicatif : tu dis « je crois que la pharmacie est encore ouverte ».",
+    "difficulty": 2
+  },
+  {
+    "type": "transform",
+    "prompt": "Commence par « Je ne pense pas que », en français soigné : « Rosa vient ce soir. »",
+    "correct_answer": "Je ne pense pas que Rosa vienne ce soir.",
+    "explanation": "« Je ne pense pas que » exprime un doute : en français soigné, tu mets le subjonctif, « vienne ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Nous ne sommes pas convaincus que cette voiture _____ (valoir, au subjonctif) son prix.",
+    "correct_answer": "vaille",
+    "explanation": "« Ne pas être convaincu que » exprime un doute, et valoir est irrégulier au subjonctif : tu dis « qu'elle vaille ».",
+    "difficulty": 3
+  },
+  {
+    "type": "mcq",
+    "prompt": "Que veut dire « Je ne doute pas que Rémi réussira » ?",
+    "options": [
+      "Je me demande si Rémi réussira.",
+      "Je ne crois pas que Rémi réussisse.",
+      "Je ne suis pas sûr que Rémi réussisse.",
+      "Je suis sûr que Rémi réussira."
+    ],
+    "correct_answer": "Je suis sûr que Rémi réussira.",
+    "explanation": "La négation de « douter » exprime une certitude : c'est pourquoi tu lis ici l'indicatif « réussira ». Le piège est de comprendre « je doute ».",
+    "difficulty": 3
+  }
+]

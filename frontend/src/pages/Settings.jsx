@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Link, Navigate, useLocation, useParams } from "react-router-dom";
+import { Navigate, useLocation, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../contexts/AuthContext";
 import { useSky } from "../contexts/SkyContext";
@@ -17,18 +17,17 @@ import {
 } from "../components/patterns/settings";
 import ModePicker from "../components/settings/ModePicker";
 import InterestsGroup from "../components/settings/InterestsGroup";
-import { DeleteAccount } from "../components/settings/DeleteAccount";
-import { DownloadData } from "../components/settings/DownloadData";
 import { useAccountForm } from "../components/settings/useAccountForm";
 import { useDataDownload } from "../components/settings/useDataDownload";
 import { ThemePicker } from "../components/settings/ThemePicker";
 import { cardsADay } from "../lib/flashcardWork";
 import { NCLC_TARGETS, targetBand } from "../lib/tcf";
-import { ErrorIcon, WarningIcon } from "../components/icons";
 import { useMenuGlass } from "../hooks/useMenuGlass";
 import { setSavedMenuPosition, useSavedMenuPosition } from "../hooks/useMenuPosition";
 import { MENU_POSITIONS } from "../lib/menuPosition";
 import MemorySection from "./settings/MemorySection";
+import SecuritySection from "./settings/SecuritySection";
+import { usePasswordForm } from "./settings/usePasswordForm";
 
 // Each language named in itself, marked with its language for screen readers.
 const UI_LANGUAGE_OPTIONS = [
@@ -89,9 +88,6 @@ const GAME_GROUPS = [
   { key: "listeningChallenge", rows: [{ key: "listening_challenge_rounds", min: 3, max: 20, step: 1 }] },
 ];
 
-// A label above a field inside a block (the password change).
-const BLOCK_LABEL = "mb-1.5 block text-small font-medium text-fg";
-
 // Every IANA zone the browser knows; a short list when it cannot say.
 function timezoneOptions(current) {
   let zones = [];
@@ -101,19 +97,6 @@ function timezoneOptions(current) {
     zones = ["Europe/Paris", "Europe/London", "America/New_York", "Asia/Tokyo"];
   }
   return zones.includes(current) ? zones : [current, ...zones];
-}
-
-// "/start" in the not-linked line is a command to type: shown as code.
-function withCommand(text, command) {
-  const at = text.indexOf(command);
-  if (at < 0) return text;
-  return (
-    <>
-      {text.slice(0, at)}
-      <code className="rounded-sm bg-(--sheet-fill) px-1.5 py-0.5 font-mono text-small">{command}</code>
-      {text.slice(at + command.length)}
-    </>
-  );
 }
 
 export default function Settings() {
@@ -156,13 +139,7 @@ export default function Settings() {
   // so keyboard focus never drops to the page.
   const menuSaving = useRef(false);
 
-  // Password
-  const [oldPassword, setOldPassword] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [passwordSaving, setPasswordSaving] = useState(false);
-  const [passwordError, setPasswordError] = useState(null);
-
+  const password = usePasswordForm();
   // The learner's data as a file: one download for its group and the delete dialog.
   const download = useDataDownload();
 
@@ -307,35 +284,6 @@ export default function Settings() {
       showToast(t("settings.menu.position.errorToast"), "error");
     } finally {
       menuSaving.current = false;
-    }
-  };
-
-  const handlePasswordChange = async (e) => {
-    e.preventDefault();
-    setPasswordError(null);
-    if (newPassword !== confirmPassword) {
-      setPasswordError(t("settings.security.passwordMismatch"));
-      return;
-    }
-    setPasswordSaving(true);
-    try {
-      await client.put("/users/change-password/", {
-        old_password: oldPassword,
-        new_password: newPassword,
-      });
-      showToast(t("settings.security.passwordChangedToast"), "success");
-      setOldPassword("");
-      setNewPassword("");
-      setConfirmPassword("");
-    } catch (err) {
-      const detail =
-        err.response?.data?.old_password ||
-        err.response?.data?.new_password ||
-        err.response?.data?.detail ||
-        t("settings.security.passwordErrorFallback");
-      setPasswordError(Array.isArray(detail) ? detail[0] : detail);
-    } finally {
-      setPasswordSaving(false);
     }
   };
 
@@ -509,106 +457,7 @@ export default function Settings() {
         );
 
       case "security":
-        return (
-          <>
-            <SettingsGroup title={t("settings.security.passwordTitle")} description={t("settings.security.passwordDescription")}>
-              {/* The password change: a small form, a block inside the panel. */}
-              <form onSubmit={handlePasswordChange} className="space-y-4 py-4">
-                <div>
-                  <label htmlFor="password-current" className={BLOCK_LABEL}>{t("settings.security.currentPassword")}</label>
-                  <Input
-                    id="password-current"
-                    type="password"
-                    autoComplete="current-password"
-                    value={oldPassword}
-                    onChange={(e) => setOldPassword(e.target.value)}
-                    required
-                  />
-                </div>
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div>
-                    <label htmlFor="password-new" className={BLOCK_LABEL}>{t("settings.security.newPassword")}</label>
-                    <Input
-                      id="password-new"
-                      type="password"
-                      autoComplete="new-password"
-                      value={newPassword}
-                      onChange={(e) => setNewPassword(e.target.value)}
-                      required
-                      minLength={8}
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="password-confirm" className={BLOCK_LABEL}>{t("settings.security.confirmPassword")}</label>
-                    <Input
-                      id="password-confirm"
-                      type="password"
-                      autoComplete="new-password"
-                      value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
-                      required
-                      minLength={8}
-                    />
-                  </div>
-                </div>
-                {passwordError && (
-                  <p role="alert" className="m-0 flex items-center gap-1.5 text-small text-err">
-                    <ErrorIcon mono size={16} />
-                    {passwordError}
-                  </p>
-                )}
-                <Button type="submit" disabled={passwordSaving}>
-                  {passwordSaving ? t("settings.security.changingPassword") : t("settings.security.changePasswordButton")}
-                </Button>
-              </form>
-            </SettingsGroup>
-
-            <SettingsGroup title={t("settings.security.telegramTitle")} description={t("settings.security.telegramDescription")}>
-              <div className="py-4">
-                {user?.telegram_id ? (
-                  <div className="flex flex-wrap items-center gap-3">
-                    <span className="rounded-full bg-ok-bg px-2.5 py-0.5 text-small font-medium text-ok">
-                      {t("settings.security.telegramLinked")}
-                    </span>
-                    <span className="text-small text-fg-2">
-                      {t("settings.security.telegramId")} <code className="rounded-sm bg-(--sheet-fill) px-1.5 py-0.5 font-mono text-small">{user.telegram_id}</code>
-                    </span>
-                  </div>
-                ) : (
-                  <p className="m-0 text-small text-fg-2">{withCommand(t("settings.security.telegramNotLinked"), "/start")}</p>
-                )}
-              </div>
-            </SettingsGroup>
-
-            <SettingsGroup title={t("settings.security.documentsTitle")} description={t("settings.security.documentsDescription")}>
-              <div className="py-4">
-                <Button asChild variant="secondary">
-                  <Link to="/documents">{t("settings.security.manageDocuments")}</Link>
-                </Button>
-              </div>
-            </SettingsGroup>
-
-            <SettingsGroup title={t("settings.data.title")} description={t("settings.data.description")}>
-              <div className="py-4">
-                <DownloadData download={download} />
-              </div>
-            </SettingsGroup>
-
-            <SettingsGroup
-              tone="danger"
-              title={t("settings.security.dangerZone")}
-              description={t("settings.security.dangerZoneDescription")}
-            >
-              <div className="space-y-4 py-4">
-                <p className="m-0 flex items-start gap-2 text-small font-medium text-err">
-                  <WarningIcon mono size={18} className="mt-px shrink-0" />
-                  {t("settings.security.deleteAccountWarning")}
-                </p>
-                <DeleteAccount download={download} />
-              </div>
-            </SettingsGroup>
-          </>
-        );
+        return <SecuritySection form={password} download={download} />;
 
       case "memory":
         return <MemorySection />;

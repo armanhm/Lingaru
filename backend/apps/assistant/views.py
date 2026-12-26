@@ -37,6 +37,7 @@ from .serializers import (
 from .summary import queue_summary_if_due
 from .system_prompt import compose_system_prompt
 from .tasks import queue_check
+from .titles import image_title, voice_title
 
 logger = logging.getLogger(__name__)
 
@@ -281,7 +282,7 @@ class ImageQueryView(APIView):
                     status=status.HTTP_404_NOT_FOUND,
                 )
         else:
-            title = f"Image: {question[:40]}" if question else "Image query"
+            title = image_title(request.user, question)
             conversation = Conversation(user=request.user, title=title)
 
         # Read image bytes
@@ -413,7 +414,7 @@ class VoiceChatView(APIView):
                     status=status.HTTP_404_NOT_FOUND,
                 )
         else:
-            title = f"Voice: {user_text[:40]}..." if len(user_text) > 40 else f"Voice: {user_text}"
+            title = voice_title(request.user, user_text)
             conversation = Conversation(user=request.user, title=title)
 
         # The bounded history and the rolling summary, as in the text chat (#79).

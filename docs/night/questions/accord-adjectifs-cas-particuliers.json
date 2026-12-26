@@ -1,0 +1,110 @@
+[
+  {
+    "type": "fill_blank",
+    "prompt": "Ma voisine est très _____ (heureux) dans son nouvel appartement.",
+    "correct_answer": "heureuse",
+    "explanation": "Les adjectifs en -eux font leur féminin en -euse : avec « ma voisine », tu écris « heureuse ».",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la bonne forme : « Ils ont une très _____ terrasse au dernier étage. »",
+    "options": [
+      "beau",
+      "belle",
+      "bel",
+      "belles"
+    ],
+    "correct_answer": "belle",
+    "explanation": "« Terrasse » est au féminin singulier : « beau » devient « belle ». « Bel » est le piège : tu l'emploies devant un nom masculin qui commence par une voyelle.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Pour son entretien, il a mis des chaussures _____ (noir).",
+    "correct_answer": "noires",
+    "explanation": "« Noir » est une couleur simple : tu l'accordes avec « des chaussures », au féminin pluriel.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Ma collègue a toujours des idées : elle est très _____ (créatif).",
+    "correct_answer": "créative",
+    "explanation": "Les adjectifs en -f font leur féminin en -ve : pour « ma collègue », tu écris « créative ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Nous avons commandé deux _____-bouteilles d'eau. (demi)",
+    "correct_answer": "demi",
+    "explanation": "Avant le nom, avec un trait d'union, « demi » est invariable : tu n'ajoutes ni -e ni -s, même après « deux ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la bonne forme : « Pour la randonnée, j'ai pris deux pantalons _____. »",
+    "options": [
+      "kakis",
+      "kaki",
+      "kakie",
+      "kakies"
+    ],
+    "correct_answer": "kaki",
+    "explanation": "« Kaki » est un adjectif de couleur invariable : tu n'ajoutes pas de -s, même avec « deux pantalons ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Pour le mariage, elle a choisi des nappes _____ (rose).",
+    "correct_answer": "roses",
+    "explanation": "« Rose » vient d'un nom de fleur, mais c'est une exception : tu l'accordes comme une couleur simple, ici avec « des nappes ».",
+    "difficulty": 2
+  },
+  {
+    "type": "error_detect",
+    "prompt": "Trouve l'erreur : « Dans ce café, les serveurs portent des tabliers bleus marine. »",
+    "correct_answer": "bleus",
+    "explanation": "« Bleu marine » est une couleur composée, donc invariable : tu écris « des tabliers bleu marine ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la bonne forme : « L'été, les enfants courent _____ dans le jardin. »",
+    "options": [
+      "nus-pieds",
+      "nues-pieds",
+      "nu-pieds",
+      "nu-pied"
+    ],
+    "correct_answer": "nu-pieds",
+    "explanation": "Avant le nom, avec un trait d'union, « nu » est invariable : « nu-pieds ». Tu l'accordes seulement après le nom : « les pieds nus ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Les travaux commenceront à la _____-juin. (= au milieu du mois)",
+    "correct_answer": "mi",
+    "explanation": "« Mi » veut dire « au milieu de ». Tu le mets avant le nom, avec un trait d'union, et il ne change jamais.",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la bonne forme : « Tes sœurs ont l'air _____ ce matin. »",
+    "options": [
+      "fatigués",
+      "fatiguée",
+      "fatiguer",
+      "fatiguées"
+    ],
+    "correct_answer": "fatiguées",
+    "explanation": "Avec « avoir l'air », tu peux accorder avec le sujet, « tes sœurs » : « fatiguées ». L'accord avec « air » donnerait « fatigué », jamais « fatigués ».",
+    "difficulty": 3
+  },
+  {
+    "type": "transform",
+    "prompt": "Mets au pluriel : « une écharpe jaune citron »",
+    "correct_answer": "des écharpes jaune citron",
+    "explanation": "Le nom prend un -s, mais « jaune citron » est une couleur composée : tu la laisses invariable.",
+    "difficulty": 3
+  }
+]

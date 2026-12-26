@@ -1,0 +1,130 @@
+[
+  {
+    "type": "fill_blank",
+    "prompt": "Autrefois, nous _____ (prendre) toujours nos vacances en août.",
+    "correct_answer": "prenions",
+    "explanation": "« Autrefois » et « toujours » annoncent une habitude du passé : tu mets l'imparfait, formé sur « nous prenons ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Nadia a cherché un appartement pendant des mois, puis elle _____ (signer) un contrat la semaine dernière.",
+    "correct_answer": "a signé",
+    "explanation": "« Puis » introduit un fait nouveau, daté par « la semaine dernière » : tu mets le passé composé.",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la bonne forme : « Quand nous sommes sortis du cinéma, il _____ nuit. »",
+    "options": [
+      "a fait",
+      "faisait",
+      "fait",
+      "fera"
+    ],
+    "correct_answer": "faisait",
+    "explanation": "La nuit est le décor de votre sortie : tu mets l'imparfait. « A fait » est le piège : la nuit n'est pas ici un événement.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Je n'ai pas répondu au téléphone parce que je _____ (être) sous la douche.",
+    "correct_answer": "étais",
+    "explanation": "Être sous la douche, c'est la situation au moment de l'appel : tu mets l'imparfait. Être a le radical irrégulier ét-.",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Que veut dire « Quand nous sommes arrivés, ils dînaient » ?",
+    "options": [
+      "Ils avaient déjà fini de dîner.",
+      "Ils ont commencé à dîner après notre arrivée.",
+      "Ils allaient dîner plus tard.",
+      "Ils étaient en train de dîner."
+    ],
+    "correct_answer": "Ils étaient en train de dîner.",
+    "explanation": "L'imparfait « dînaient » montre une action en cours au moment de votre arrivée. Pour un dîner commencé après, tu dirais « ils ont dîné ».",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Comment traduis-tu « I was cooking when you called » ?",
+    "options": [
+      "Je cuisinais quand tu as appelé.",
+      "J'ai cuisiné quand tu as appelé.",
+      "Je cuisinais quand tu appelais.",
+      "J'étais cuisiner quand tu as appelé."
+    ],
+    "correct_answer": "Je cuisinais quand tu as appelé.",
+    "explanation": "« I was cooking » est une action en cours, donc l'imparfait ; l'appel l'interrompt, donc le passé composé. « Quand tu appelais » voudrait dire « chaque fois que tu appelais ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "D'habitude, Léa rentrait tard, mais un soir, elle _____ (rentrer, au passé composé ou à l'imparfait) à dix-sept heures.",
+    "correct_answer": "est rentrée",
+    "explanation": "« D'habitude » va avec l'imparfait, mais « un soir » présente un événement unique : tu mets le passé composé, accordé avec « elle ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Nous _____ (habiter, au passé composé ou à l'imparfait) deux ans à Lille, puis nous avons acheté une maison à la campagne.",
+    "correct_answer": "avons habité",
+    "explanation": "« Deux ans » donne une durée limitée, terminée avant « puis » : tu mets le passé composé, même si l'action a duré.",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Complète les deux blancs : « Mardi soir, quand la police _____, le voleur _____ déjà loin. »",
+    "options": [
+      "arrivait, a été",
+      "est arrivée, a été",
+      "est arrivée, était",
+      "est arrivée, est"
+    ],
+    "correct_answer": "est arrivée, était",
+    "explanation": "L'arrivée est un événement, donc le passé composé. « Était déjà loin » décrit la situation à ce moment-là, donc l'imparfait.",
+    "difficulty": 2
+  },
+  {
+    "type": "transform",
+    "prompt": "Raconte au passé, avec un verbe à l'imparfait et un verbe au passé composé : « Il dort quand le chien aboie. »",
+    "correct_answer": "Il dormait quand le chien a aboyé.",
+    "explanation": "Dormir est l'action en cours, à l'imparfait. « Aboyer » est l'événement qui l'interrompt, après « quand » : tu le mets au passé composé.",
+    "difficulty": 2
+  },
+  {
+    "type": "error_detect",
+    "prompt": "Trouve l'erreur : « Soudain, la lumière s'éteignait et tout le monde a crié. »",
+    "correct_answer": "éteignait",
+    "explanation": "« Soudain » annonce un événement ponctuel : tu dis « la lumière s'est éteinte », au passé composé comme « a crié ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "À cette époque, dans notre village, les gens _____ (se connaître) tous.",
+    "correct_answer": "se connaissaient",
+    "explanation": "« À cette époque » introduit la description d'une situation passée : tu mets l'imparfait, formé sur « nous connaissons ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Dans quelle phrase « avoir peur » présente-t-il un événement, et non un état ou une habitude ?",
+    "options": [
+      "Petite, Inès avait peur du noir.",
+      "En voyant le chien, Inès a eu peur.",
+      "Inès avait peur, elle ne disait rien.",
+      "Inès avait toujours peur en avion."
+    ],
+    "correct_answer": "En voyant le chien, Inès a eu peur.",
+    "explanation": "Les verbes d'état sont le plus souvent à l'imparfait. Ici, la peur arrive d'un coup, « en voyant le chien » : tu mets le passé composé.",
+    "difficulty": 3
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "L'an dernier, vous _____ (visiter, au passé composé ou à l'imparfait) cet appartement trois fois avant de le louer.",
+    "correct_answer": "avez visité",
+    "explanation": "« Trois fois » donne un nombre précis de visites terminées : tu mets le passé composé. L'imparfait irait avec une habitude sans nombre, comme « souvent ».",
+    "difficulty": 3
+  }
+]

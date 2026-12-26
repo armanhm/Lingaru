@@ -1,0 +1,124 @@
+[
+  {
+    "type": "fill_blank",
+    "prompt": "Dans un magasin, une cliente dit : « J'_____ (aimer, au conditionnel) essayer cette veste, s'il vous plaît. »",
+    "correct_answer": "aimerais",
+    "explanation": "Pour demander poliment, tu mets le conditionnel : l'infinitif « aimer » + -ais. « Aimerai », sans -s, est le futur.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "On _____ (pouvoir, au conditionnel) visiter le musée samedi, qu'en penses-tu ?",
+    "correct_answer": "pourrait",
+    "explanation": "Pour proposer une idée, tu mets pouvoir au conditionnel. Son radical est pourr-, avec deux r, et « on » demande -ait.",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Dans « Tu devrais prendre un parapluie », que fait la personne qui parle ?",
+    "options": [
+      "Elle donne un conseil.",
+      "Elle donne une nouvelle non confirmée.",
+      "Elle raconte une habitude passée.",
+      "Elle annonce une décision certaine."
+    ],
+    "correct_answer": "Elle donne un conseil.",
+    "explanation": "« Devoir » au conditionnel sert à donner un conseil. Pour une vraie obligation, tu dis « tu dois ».",
+    "difficulty": 1
+  },
+  {
+    "type": "transform",
+    "prompt": "Mets le verbe au conditionnel pour être plus poli, sans changer l'ordre des mots : « Vous avez une chambre libre ? »",
+    "correct_answer": "Vous auriez une chambre libre ?",
+    "explanation": "Le conditionnel adoucit ta question. Avoir a le radical aur- : avec « vous », tu écris « auriez ».",
+    "difficulty": 1
+  },
+  {
+    "type": "error_detect",
+    "prompt": "Trouve l'erreur : « Tu devrait prendre rendez-vous chez le dentiste. »",
+    "correct_answer": "devrait",
+    "explanation": "Avec « tu », la terminaison est -ais : tu écris « tu devrais ». « Devrait » va avec il, elle ou on.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "À vélo, vous _____ (aller, au conditionnel) plus vite au bureau qu'en voiture.",
+    "correct_answer": "iriez",
+    "explanation": "Tu imagines une situation : c'est le conditionnel. Aller a le radical ir-, comme au futur, et « vous » demande -iez.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Je savais bien que mes amis ne m'_____ (oublier, au conditionnel) pas.",
+    "correct_answer": "oublieraient",
+    "explanation": "Après « je savais », tu mets le conditionnel pour un futur vu depuis le passé. Tu gardes le e de l'infinitif : « oublieraient ».",
+    "difficulty": 2
+  },
+  {
+    "type": "transform",
+    "prompt": "Mets au discours indirect, avec « Elle a dit que » : « Je changerai de travail. »",
+    "correct_answer": "Elle a dit qu'elle changerait de travail.",
+    "explanation": "Après « elle a dit », au passé, le futur « changerai » devient un conditionnel présent : « changerait ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Quelle phrase présente la fermeture comme une information non confirmée ?",
+    "options": [
+      "L'usine fermera en juin.",
+      "L'usine va fermer en juin.",
+      "L'usine fermerait en juin.",
+      "L'usine a fermé en juin."
+    ],
+    "correct_answer": "L'usine fermerait en juin.",
+    "explanation": "Dans la presse, le conditionnel « fermerait » signale une nouvelle non confirmée. Avec le futur « fermera », tu la présentes comme sûre.",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Futur ou conditionnel ? « C'est promis, je t'_____ dès mon arrivée ce soir. »",
+    "options": [
+      "appellerais",
+      "appellerai",
+      "appelais",
+      "appellerait"
+    ],
+    "correct_answer": "appellerai",
+    "explanation": "« C'est promis » annonce une action sûre : tu mets le futur, en -ai. « Appellerais », avec -s, est le conditionnel et se prononce presque pareil.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "D'après la radio, les prix de l'essence _____ (baisser, au conditionnel) dès lundi.",
+    "correct_answer": "baisseraient",
+    "explanation": "« D'après la radio » : la nouvelle n'est pas confirmée, donc tu mets le conditionnel. « Les prix » demande -aient.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Pour éviter les bouchons, il _____ (falloir, au conditionnel) partir avant sept heures.",
+    "correct_answer": "faudrait",
+    "explanation": "Falloir a le radical faudr-, comme au futur « il faudra ». Avec -ait, tu donnes un conseil plus doux que « il faut ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Sans ton aide, nous ne _____ (savoir, au conditionnel) pas quoi faire.",
+    "correct_answer": "saurions",
+    "explanation": "« Sans ton aide » exprime une hypothèse irréelle : tu mets le conditionnel. Savoir a le radical saur-, et « nous » demande -ions.",
+    "difficulty": 3
+  },
+  {
+    "type": "mcq",
+    "prompt": "Dans quelle phrase le conditionnel exprime-t-il un futur vu depuis le passé ?",
+    "options": [
+      "Pourriez-vous fermer la fenêtre ?",
+      "Selon un voisin, l'immeuble serait vendu.",
+      "On pourrait dîner dehors ce soir.",
+      "Nina pensait que tu viendrais."
+    ],
+    "correct_answer": "Nina pensait que tu viendrais.",
+    "explanation": "« Pensait » est au passé, et ta venue était encore à venir : « viendrais » remplace le futur « viendras ». Ailleurs, c'est une demande, une nouvelle non confirmée ou une suggestion.",
+    "difficulty": 3
+  }
+]

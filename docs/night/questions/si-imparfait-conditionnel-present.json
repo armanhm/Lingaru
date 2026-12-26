@@ -1,0 +1,130 @@
+[
+  {
+    "type": "fill_blank",
+    "prompt": "Si les loyers _____ (être) moins chers ici, nous resterions en ville.",
+    "correct_answer": "étaient",
+    "explanation": "« Nous resterions » est au conditionnel : après « si », tu mets donc l'imparfait. En réalité, les loyers sont chers.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Si tu faisais plus de sport, tu _____ (dormir) mieux.",
+    "correct_answer": "dormirais",
+    "explanation": "Après « si » + imparfait (« faisais »), tu mets la conséquence au conditionnel présent : dormir + -ais.",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Comment proposes-tu une sortie à un ami ?",
+    "options": [
+      "Si on allait au théâtre samedi ?",
+      "Si on irait au théâtre samedi ?",
+      "Si on ira au théâtre samedi ?",
+      "Si on aller au théâtre samedi ?"
+    ],
+    "correct_answer": "Si on allait au théâtre samedi ?",
+    "explanation": "Pour une suggestion, tu peux employer « si » + imparfait, sans suite. Le conditionnel « irait » n'est pas possible après ce « si ».",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Que comprends-tu ? « Si j'avais un jardin, je planterais des tomates. »",
+    "options": [
+      "La personne a eu un jardin autrefois.",
+      "La personne a un jardin en ce moment.",
+      "La personne n'a pas de jardin.",
+      "La personne aura bientôt un jardin."
+    ],
+    "correct_answer": "La personne n'a pas de jardin.",
+    "explanation": "« Si » + imparfait présente ici une situation contraire à la réalité d'aujourd'hui. « Avais » ne parle donc pas du passé.",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Ta voisine te dit : « Si tu pouvais baisser la musique... » Que fait-elle ?",
+    "options": [
+      "Elle te raconte un souvenir.",
+      "Elle te demande poliment quelque chose.",
+      "Elle te donne une permission.",
+      "Elle te pose une question sur le passé."
+    ],
+    "correct_answer": "Elle te demande poliment quelque chose.",
+    "explanation": "« Si » + imparfait, sans suite, peut adoucir une demande. L'imparfait « pouvais » ne parle pas ici du passé.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Mes amis _____ (acheter) un appartement s'ils gagnaient plus d'argent.",
+    "correct_answer": "achèteraient",
+    "explanation": "La condition « s'ils gagnaient » est à l'imparfait : tu mets la conséquence au conditionnel, même en début de phrase. Tu écris « achèteraient » avec un accent grave.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Vous parleriez mieux français si vous _____ (lire) un peu tous les jours.",
+    "correct_answer": "lisiez",
+    "explanation": "« Vous parleriez » est au conditionnel : après « si », tu mets l'imparfait, même en fin de phrase. Tu pars de « nous lisons ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis le début : « _____, je n'aurais pas besoin du bus. »",
+    "options": [
+      "Si je conduirais",
+      "Si je conduis",
+      "Si je conduirai",
+      "Si je conduisais"
+    ],
+    "correct_answer": "Si je conduisais",
+    "explanation": "« Je n'aurais pas » est au conditionnel : tu mets la condition à l'imparfait. « Si je conduirais » est le piège : pas de conditionnel après ce « si ».",
+    "difficulty": 2
+  },
+  {
+    "type": "transform",
+    "prompt": "Transforme en hypothèse irréelle, avec l'imparfait et le conditionnel : « Si tu viens, je serai contente. »",
+    "correct_answer": "Si tu venais, je serais contente.",
+    "explanation": "Tu passes du possible à l'irréel : le présent « viens » devient l'imparfait, et le futur « serai » devient le conditionnel.",
+    "difficulty": 2
+  },
+  {
+    "type": "error_detect",
+    "prompt": "Trouve l'erreur : « Si j'étais plus jeune, je partirai vivre à Tokyo. »",
+    "correct_answer": "partirai",
+    "explanation": "Après « si j'étais », à l'imparfait, tu mets le conditionnel : « partirais », avec un -s. « Partirai » est le futur.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "S'il _____ (faire) moins chaud, les enfants joueraient dehors.",
+    "correct_answer": "faisait",
+    "explanation": "« Joueraient » est au conditionnel : tu mets la condition à l'imparfait. En réalité, il fait trop chaud.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Si je perdais mon passeport, je _____ (devoir) aller au consulat.",
+    "correct_answer": "devrais",
+    "explanation": "« Si je perdais » est à l'imparfait : tu mets la conséquence au conditionnel. Devoir a le radical devr-.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "C'est mon amie, mais aujourd'hui, elle me regarde comme si elle ne me _____ (connaître) pas.",
+    "correct_answer": "connaissait",
+    "explanation": "« Comme si » compare à une situation irréelle : tu mets l'imparfait, même après le présent « regarde ».",
+    "difficulty": 3
+  },
+  {
+    "type": "mcq",
+    "prompt": "Complète les deux blancs : « Si les magasins _____ le dimanche, les employés _____ davantage. »",
+    "options": [
+      "ouvraient, travailleraient",
+      "ouvriraient, travailleraient",
+      "ouvraient, travailleront",
+      "ouvriraient, travaillaient"
+    ],
+    "correct_answer": "ouvraient, travailleraient",
+    "explanation": "Tu mets l'imparfait après « si », puis le conditionnel présent. « Ouvriraient » est le piège : jamais de conditionnel après ce « si ».",
+    "difficulty": 3
+  }
+]

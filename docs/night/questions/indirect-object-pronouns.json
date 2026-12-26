@@ -1,0 +1,110 @@
+[
+  {
+    "type": "fill_blank",
+    "prompt": "Ma nièce a dix ans demain : je _____ achète un vélo.",
+    "correct_answer": "lui",
+    "explanation": "Tu achètes un vélo à ta nièce : c'est un COI au singulier, donc « lui », au féminin comme au masculin.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Les clients attendent depuis une heure. Je vais _____ expliquer le problème. (aux clients)",
+    "correct_answer": "leur",
+    "explanation": "Tu expliques quelque chose aux clients : COI pluriel, donc « leur », placé devant l'infinitif.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Quand nous étions petits, notre père _____ racontait une histoire chaque soir.",
+    "correct_answer": "nous",
+    "explanation": "Il racontait une histoire à qui ? À nous. Le COI de « nous » est « nous », la même forme que pour le COD.",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Dans « Sami sourit à sa voisine », quelle question poses-tu pour trouver le COI ?",
+    "options": [
+      "À qui ?",
+      "Qui ?",
+      "Quoi ?",
+      "De qui ?"
+    ],
+    "correct_answer": "À qui ?",
+    "explanation": "Sami sourit à qui ? À sa voisine : c'est le COI. « Qui ? » sans « à » sert à trouver un COD.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Votre commande est prête, madame : nous _____ enverrons le colis demain.",
+    "correct_answer": "vous",
+    "explanation": "Tu parles à la cliente : « envoyer quelque chose à quelqu'un », donc le COI est « vous », avant le verbe.",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Remplace le complément par un pronom : « Je réponds à cette lettre. »",
+    "options": [
+      "Je lui réponds.",
+      "Je la réponds.",
+      "J'y réponds.",
+      "Je leur réponds."
+    ],
+    "correct_answer": "J'y réponds.",
+    "explanation": "« Cette lettre » est une chose : avec « à » + une chose, tu emploies « y ». « Lui » est le piège : il remplace ici une personne.",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Remplace le complément par un pronom : « Elle pense souvent à son fils. »",
+    "options": [
+      "Elle lui pense souvent.",
+      "Elle pense souvent à lui.",
+      "Elle le pense souvent.",
+      "Elle pense souvent lui."
+    ],
+    "correct_answer": "Elle pense souvent à lui.",
+    "explanation": "Avec « penser à » + une personne, tu gardes « à » + pronom tonique. « Elle lui pense » est le piège.",
+    "difficulty": 2
+  },
+  {
+    "type": "transform",
+    "prompt": "Remplace « à leurs clients » par un pronom : « Ils ont proposé une réduction à leurs clients. »",
+    "correct_answer": "Ils leur ont proposé une réduction.",
+    "explanation": "« À leurs clients » est un COI pluriel : tu mets « leur », sans -s, avant l'auxiliaire « ont ».",
+    "difficulty": 2
+  },
+  {
+    "type": "error_detect",
+    "prompt": "Trouve l'erreur : « Ma mère ne voit pas bien, alors je la lis son courrier. »",
+    "correct_answer": "la",
+    "explanation": "Tu lis le courrier à ta mère : elle est COI, donc tu dis « je lui lis son courrier ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Nos voisines sont rentrées sans leurs clés : nous leur avons _____ (ouvrir) la porte.",
+    "correct_answer": "ouvert",
+    "explanation": "« Leur » est un COI : le participe ne s'accorde pas avec lui, même s'il représente « nos voisines ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Quelle phrase avec « montrer » est correcte ?",
+    "options": [
+      "Je leur ai montrés les photos.",
+      "Je leurs ai montré les photos.",
+      "J'ai leur montré les photos.",
+      "Je leur ai montré les photos."
+    ],
+    "correct_answer": "Je leur ai montré les photos.",
+    "explanation": "« Leur » n'a pas de -s devant un verbe et se place avant l'auxiliaire. Le participe ne s'accorde pas avec un COI.",
+    "difficulty": 3
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Mes parents vivent loin : ils me manquent, et je crois que je _____ manque aussi.",
+    "correct_answer": "leur",
+    "explanation": "« Manquer à quelqu'un » : tu manques à tes parents. C'est un COI pluriel, donc « leur ».",
+    "difficulty": 3
+  }
+]

@@ -1,0 +1,110 @@
+[
+  {
+    "type": "fill_blank",
+    "prompt": "J'essaie _____ joindre le service client depuis ce matin.",
+    "correct_answer": "de",
+    "explanation": "« Essayer » se construit avec « de » devant un infinitif : tu essaies de faire quelque chose.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Si vous avez une question, n'hésitez pas _____ nous écrire.",
+    "correct_answer": "à",
+    "explanation": "« Hésiter » demande « à » devant un infinitif : tu hésites à faire quelque chose.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Est-ce que tu as fini _____ remplir ton dossier ?",
+    "correct_answer": "de",
+    "explanation": "« Finir » se construit avec « de », alors que « commencer » se construit le plus souvent avec « à ».",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Quelle phrase avec « oser » est correcte ?",
+    "options": [
+      "Je n'ose pas de demander une augmentation.",
+      "Je n'ose pas demander une augmentation.",
+      "Je n'ose pas à demander une augmentation.",
+      "Je n'ose pas pour demander une augmentation."
+    ],
+    "correct_answer": "Je n'ose pas demander une augmentation.",
+    "explanation": "« Oser » est suivi directement de l'infinitif, comme « pouvoir » : tu ne mets pas de préposition.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "J'ai demandé au serveur _____ apporter l'addition.",
+    "correct_answer": "d'",
+    "explanation": "Tu demandes à quelqu'un de faire quelque chose : « de » devant l'infinitif, et « d' » devant une voyelle.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Mon père s'est mis _____ courir à soixante ans.",
+    "correct_answer": "à",
+    "explanation": "« Se mettre à » + infinitif veut dire commencer : la préposition est « à ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la suite : « Il y a une fuite d'eau, nous devons _____. »",
+    "options": [
+      "appeler au propriétaire",
+      "téléphoner le propriétaire",
+      "téléphoner du propriétaire",
+      "appeler le propriétaire"
+    ],
+    "correct_answer": "appeler le propriétaire",
+    "explanation": "Tu appelles quelqu'un, sans préposition, mais tu téléphones à quelqu'un. « Appeler au propriétaire » mélange les deux.",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Complète les deux blancs : « On me conseille _____ manger moins de sel et je m'habitue _____ cuisiner autrement. »",
+    "options": [
+      "de, à",
+      "à, de",
+      "de, de",
+      "à, à"
+    ],
+    "correct_answer": "de, à",
+    "explanation": "Tu conseilles à quelqu'un de faire quelque chose, mais tu t'habitues à faire quelque chose.",
+    "difficulty": 2
+  },
+  {
+    "type": "error_detect",
+    "prompt": "Trouve l'erreur : « Avec ce cours, j'arrive de comprendre les informations à la radio. »",
+    "correct_answer": "de",
+    "explanation": "Au sens de « réussir », tu dis « arriver à » + infinitif : « j'arrive à comprendre ».",
+    "difficulty": 2
+  },
+  {
+    "type": "transform",
+    "prompt": "Remplace « veulent » par « ont envie » : « Elles veulent visiter Rome. »",
+    "correct_answer": "Elles ont envie de visiter Rome.",
+    "explanation": "« Vouloir » est suivi directement de l'infinitif, mais « avoir envie » demande « de ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Après des mois de réflexion, elle s'est enfin décidée _____ changer de banque.",
+    "correct_answer": "à",
+    "explanation": "Attention au couple piégeux : tu dis « décider de », mais « se décider à ».",
+    "difficulty": 3
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la suite, en français soigné : « Je connais cette actrice, mais je ne me rappelle pas _____. »",
+    "options": [
+      "de son nom",
+      "à son nom",
+      "son nom",
+      "sur son nom"
+    ],
+    "correct_answer": "son nom",
+    "explanation": "« Se rappeler » est suivi directement du nom. « De son nom » s'entend à l'oral, mais en français soigné, « de » va avec « se souvenir ».",
+    "difficulty": 3
+  }
+]

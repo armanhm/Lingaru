@@ -1,0 +1,110 @@
+[
+  {
+    "type": "fill_blank",
+    "prompt": "Julie s'excuse : « Je me suis _____ (tromper) de salle. »",
+    "correct_answer": "trompée",
+    "explanation": "C'est Julie qui parle : « me » est COD, donc tu accordes le participe au féminin singulier.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Mes deux frères se sont _____ (inscrire) au même club de sport.",
+    "correct_answer": "inscrits",
+    "explanation": "Ils ont inscrit qui ? Eux-mêmes : « se » est COD, donc tu accordes avec « mes deux frères », au masculin pluriel.",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis le pronom : « Vous _____ occupez de la réservation ? »",
+    "options": [
+      "vous",
+      "se",
+      "te",
+      "nous"
+    ],
+    "correct_answer": "vous",
+    "explanation": "Le pronom réfléchi change avec le sujet : tu dis « vous vous occupez ». « Se » va avec il, elle, on, ils ou elles.",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Quel verbe existe seulement avec un pronom réfléchi ?",
+    "options": [
+      "Se laver",
+      "Se couper",
+      "S'évanouir",
+      "S'appeler"
+    ],
+    "correct_answer": "S'évanouir",
+    "explanation": "Tu ne peux pas dire « évanouir quelqu'un » : ce verbe est toujours pronominal. Mais tu peux dire « laver », « couper » et « appeler » quelqu'un ou quelque chose.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "En tombant de son vélo, Alice s'est _____ (casser) la jambe.",
+    "correct_answer": "cassé",
+    "explanation": "Le COD « la jambe » suit le verbe : tu ne fais pas l'accord avec Alice.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Les filles du groupe se sont _____ (moquer) de mon accent.",
+    "correct_answer": "moquées",
+    "explanation": "Se moquer existe seulement avec un pronom : tu accordes le participe avec le sujet, « les filles ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis : « Les infirmières se sont _____ que le dossier était vide. »",
+    "options": [
+      "rendues compte",
+      "rendu compte",
+      "rendus compte",
+      "rendue compte"
+    ],
+    "correct_answer": "rendu compte",
+    "explanation": "Dans « se rendre compte », « compte » est le COD et suit le verbe : « rendu » ne s'accorde jamais. « Rendues » est le piège.",
+    "difficulty": 2
+  },
+  {
+    "type": "error_detect",
+    "prompt": "Trouve l'erreur : « Mes sœurs se sont téléphonées hier soir. »",
+    "correct_answer": "téléphonées",
+    "explanation": "Tu téléphones à quelqu'un : « se » est COI, donc le participe reste invariable, « téléphoné ».",
+    "difficulty": 2
+  },
+  {
+    "type": "transform",
+    "prompt": "Mets au passé composé : « Elles se reposent dimanche. »",
+    "correct_answer": "Elles se sont reposées dimanche.",
+    "explanation": "Tu conjugues avec être. « Se » est COD, donc le participe s'accorde avec « elles », au féminin pluriel.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Hier, Paul et Sonia _____ (se perdre, au passé composé) dans la vieille ville.",
+    "correct_answer": "se sont perdus",
+    "explanation": "Tu conjugues avec être. « Se » est COD : tu accordes avec le sujet, un homme et une femme, donc au masculin pluriel.",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la bonne forme : « Trois directrices se sont _____ en deux ans. »",
+    "options": [
+      "succédées",
+      "succédés",
+      "succédée",
+      "succédé"
+    ],
+    "correct_answer": "succédé",
+    "explanation": "Tu succèdes à quelqu'un : « se » est COI, donc le participe ne s'accorde jamais. « Succédées » est le piège.",
+    "difficulty": 3
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Pendant des mois, les deux associées se sont _____ (mentir).",
+    "correct_answer": "menti",
+    "explanation": "Tu mens à quelqu'un : « se » est COI, donc « menti » reste invariable, même avec un sujet féminin pluriel.",
+    "difficulty": 3
+  }
+]

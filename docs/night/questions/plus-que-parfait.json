@@ -1,0 +1,124 @@
+[
+  {
+    "type": "fill_blank",
+    "prompt": "Quand tu as appelé Hugo, il _____ (sortir, au plus-que-parfait) du bureau.",
+    "correct_answer": "était sorti",
+    "explanation": "Hugo est sorti avant ton appel. Sortir, sans COD, se conjugue avec être : tu mets « était » + participe.",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis l'auxiliaire : « Quand la réunion a commencé, mes collègues n'_____ pas encore lu le message. »",
+    "options": [
+      "étaient",
+      "avait",
+      "avais",
+      "avaient"
+    ],
+    "correct_answer": "avaient",
+    "explanation": "Lire se conjugue avec avoir, et le sujet « mes collègues » est au pluriel : tu mets « avaient ». « Étaient » est le mauvais auxiliaire.",
+    "difficulty": 1
+  },
+  {
+    "type": "transform",
+    "prompt": "Mets au plus-que-parfait : « Ils ont vendu la maison. »",
+    "correct_answer": "Ils avaient vendu la maison.",
+    "explanation": "Tu gardes le participe « vendu » et tu mets seulement l'auxiliaire à l'imparfait : « ont » devient « avaient ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Le serveur a apporté du vin, mais vous _____ (demander, au plus-que-parfait) de l'eau.",
+    "correct_answer": "aviez demandé",
+    "explanation": "La demande vient avant l'arrivée du serveur. Avec « vous », tu mets « aviez » + participe.",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Quelle phrase dit que les invités sont partis avant l'arrivée de Marc ?",
+    "options": [
+      "Quand Marc est arrivé, les invités sont partis.",
+      "Quand Marc est arrivé, les invités étaient partis.",
+      "Quand Marc est arrivé, les invités partaient.",
+      "Quand Marc est arrivé, les invités allaient partir."
+    ],
+    "correct_answer": "Quand Marc est arrivé, les invités étaient partis.",
+    "explanation": "« Étaient partis » place le départ avant l'arrivée. Avec « sont partis », tu dis qu'ils partent à l'arrivée de Marc ou juste après.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Ce matin-là, Claire était en forme, car elle _____ (se coucher, au plus-que-parfait) tôt la veille.",
+    "correct_answer": "s'était couchée",
+    "explanation": "Un verbe pronominal prend être, ici à l'imparfait : « s'était ». Tu accordes le participe avec « Claire ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Si nous _____ (savoir) hier que tu étais seul, nous serions venus.",
+    "correct_answer": "avions su",
+    "explanation": "« Nous serions venus » parle d'un passé irréel : après « si », tu mets le plus-que-parfait. Le participe de savoir est « su ».",
+    "difficulty": 2
+  },
+  {
+    "type": "transform",
+    "prompt": "Mets au discours indirect, avec « Elle a dit que » : « J'ai trouvé un travail. »",
+    "correct_answer": "Elle a dit qu'elle avait trouvé un travail.",
+    "explanation": "Après « elle a dit », le passé composé « j'ai trouvé » devient un plus-que-parfait. « Je » devient « elle ».",
+    "difficulty": 2
+  },
+  {
+    "type": "error_detect",
+    "prompt": "Trouve l'erreur : « Mon voisin avait déjà parti quand le facteur est passé. »",
+    "correct_answer": "avait",
+    "explanation": "Partir se conjugue avec être, au plus-que-parfait aussi : tu dis « était déjà parti ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis : « Quand je l'ai vu lundi, Samir avait mal au dos : il _____ dans l'escalier deux jours plus tôt. »",
+    "options": [
+      "avait tombé",
+      "tombait",
+      "était tombé",
+      "a tombé"
+    ],
+    "correct_answer": "était tombé",
+    "explanation": "« Deux jours plus tôt » place la chute avant lundi : tu mets le plus-que-parfait. Tomber prend être, donc « avait tombé » est faux.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Elle ne reconnaissait plus la ville : en dix ans, tout _____ (changer, au plus-que-parfait).",
+    "correct_answer": "avait changé",
+    "explanation": "Les changements ont eu lieu avant le moment où « elle ne reconnaissait plus » la ville : tu mets le plus-que-parfait.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Les deux candidates _____ (arriver, au plus-que-parfait) trop tôt, alors elles ont attendu dehors.",
+    "correct_answer": "étaient arrivées",
+    "explanation": "Arriver prend être, à l'imparfait ici. Tu accordes le participe avec « les deux candidates », au féminin pluriel.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Les clés que j'_____ (oublier, au plus-que-parfait) au bureau étaient dans un tiroir.",
+    "correct_answer": "avais oubliées",
+    "explanation": "Comme au passé composé, le participe avec avoir s'accorde avec le COD placé avant : « que » remplace « les clés », donc tu écris « oubliées ».",
+    "difficulty": 3
+  },
+  {
+    "type": "mcq",
+    "prompt": "Quelle phrase contient un plus-que-parfait ?",
+    "options": [
+      "Le directeur était sorti de son bureau.",
+      "Le restaurant était complet ce soir-là.",
+      "Nous étions très heureux de vous voir.",
+      "La salle était trop petite pour nous."
+    ],
+    "correct_answer": "Le directeur était sorti de son bureau.",
+    "explanation": "« Était sorti » est le passé de l'action de sortir. Dans les autres phrases, « était » ou « étions » est suivi d'un adjectif : c'est une description à l'imparfait.",
+    "difficulty": 3
+  }
+]

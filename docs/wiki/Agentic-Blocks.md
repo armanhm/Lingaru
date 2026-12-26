@@ -108,7 +108,7 @@ Quiz question kinds. Every question has `kind` and `prompt` (≤ 400), plus an o
 
 Inline practice widgets share `InlineRoundWidget.jsx`: a header, one round in place, an "Encore" button and a "full session" link. Apart from `news` (`topic`) and `grammar_topic` (`slug`), the inline widgets ignore `config`.
 
-`pages/assistant/Message.jsx` renders `msg.content` (with legacy ` ```quiz ` segments split out by `splitChatMessage`), then `<MessageBlocks blocks={msg.blocks} />` below the bubble. `pages/AgentRun.jsx` (the dedicated agent page) renders `content` and legacy ` ```quiz ` segments only: it does **not** render `msg.blocks`.
+`pages/assistant/Message.jsx` renders `msg.content` (with legacy ` ```quiz ` segments split out by `splitChatMessage`), then `<MessageBlocks blocks={msg.blocks} />` below the bubble. `pages/AgentRun.jsx` (the dedicated agent page) renders the same two parts.
 
 ## Data model
 
@@ -140,7 +140,6 @@ The prompt texts live in code only, so a wording change needs no data migration.
 
 ## Known gaps
 
-- The agent run page (`/agents/<slug>`, `pages/AgentRun.jsx`) does not render `Message.blocks`. Content blocks that agents emit are stripped from the prose and never shown there.
 - Two quiz formats coexist in stored messages: the legacy ` ```quiz ` fence (frontend-parsed) and `quiz` blocks (backend-validated). Agent rows seeded before #78 keep the legacy wording until `seed_agents` runs again.
 - `vocab_card` and `expression` show the French field as the headword with French audio, so EN learners are not taught them.
 - Blocks are removed from `Message.content`, so the LLM does not see them in later history.

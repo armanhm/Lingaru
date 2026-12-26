@@ -765,14 +765,14 @@ The owner showed a menu they love: frosted glass over a real landscape. Lingaru'
 
 **25 December 2026, at v3.4.0.** The dashboard as the first page (#320), a memory model for flashcards and the daily session (#321 to #323), seven themes (#324), the left menu (#326), exam mode phase 2 with the writing test, the level engine and training (#303, #308, #310, #331), 96 new drills (#307, #311), lesson videos of our own (#314, #319, #328, #330, #332), account data (#334) and a dependable Ask (#336). Notes in [`releases/v3.4.0.md`](releases/v3.4.0.md).
 
-**After v3.4.0.** The pages of a place open in a second glass panel beside the left menu, with the whole page behind out of focus, and a Clear glass switch lets more of the background through ([design](superpowers/specs/2026-12-25-glass-menu-and-scenes-design.md)). Two painted themes, Mountains and a Japanese garden, by day and by night (chapter 25).
+**26 December 2026, at v3.5.0.** A glass panel beside the left menu and Clear glass (#339), two painted backgrounds (#341, chapter 25), a journal and Our Notes that are never empty (#356, #357), 256 grammar exercises (#355), 96 exam practice exercises (#358, #360), a badge shown when it is earned (#354), sooner answers and two more backups for the assistant (#347, #362), and the last points of 21 older issues. Notes in [`releases/v3.5.0.md`](releases/v3.5.0.md).
 
 **Next**
 
 - **Exam mode, next phases:** speaking in exam mode and in training, the full 39-question test, and a person's reading of the question bank before learners see it.
 - **More lesson videos:** fourteen are written and wait for their voices.
-- **The assistant:** one shared chat engine for Ask, the agents and Telegram (#84, #106), then a tutor that adapts to the learner's level (#127).
-- **Deploy:** paused while the server is off; the deploy-day steps from v3.1.0 to v3.4.0 add up.
+- **The assistant:** one shared chat engine for Ask, the agents and Telegram (#84) with replies that appear word by word (#124), then a tutor that adapts to the learner's level (#127).
+- **Deploy:** paused while the server is off; the deploy-day steps from v3.1.0 to v3.5.0 add up.
 
 **Parked ideas**
 

@@ -229,7 +229,7 @@
         {
           "word": "revenir sur sa décision",
           "definition": "Changer une décision déjà prise.",
-          "english": "to go back on one's decision",
+          "english": "to reverse one's decision, to change one's mind",
           "example": "Le maire est revenu sur sa décision : le parc restera ouvert."
         },
         {
@@ -288,7 +288,7 @@
         },
         {
           "word": "sauf votre respect",
-          "definition": "Formule polie avant une critique.",
+          "definition": "Formule de politesse qu'on dit avant une remarque qui peut déplaire.",
           "english": "with all due respect",
           "example": "Sauf votre respect, ce n'est pas ce que vous aviez promis."
         },
@@ -745,7 +745,7 @@
         {
           "word": "le dépanneur",
           "definition": "(Québec) Une petite épicerie de quartier, ouverte tard.",
-          "english": "the corner shop",
+          "english": "the corner shop, the convenience store",
           "example": "Je descends au dépanneur acheter du lait."
         },
         {
@@ -786,7 +786,7 @@
         },
         {
           "word": "une mitaine",
-          "definition": "(Québec) Un gant chaud où les doigts restent ensemble ; en France, on dit « une moufle ».",
+          "definition": "(Québec) Un gant chaud où les doigts restent ensemble ; en France, on dit « une moufle », et une mitaine laisse le bout des doigts nu.",
           "english": "a mitten",
           "example": "J'ai perdu une mitaine dans la neige."
         },
@@ -816,7 +816,7 @@
         },
         {
           "word": "la sloche",
-          "definition": "(Québec, familier) La neige sale qui fond dans la rue.",
+          "definition": "(Québec, familier) La neige sale qui fond dans la rue. À l'écrit, on préfère « la gadoue ».",
           "english": "slush",
           "example": "Mets tes bottes, la rue est pleine de sloche."
         },
@@ -870,13 +870,13 @@
         },
         {
           "word": "prendre une marche",
-          "definition": "(Québec) Se promener à pied.",
+          "definition": "(Québec, familier) Se promener à pied. À l'écrit, on préfère « faire une promenade ».",
           "english": "to go for a walk",
           "example": "On prend une marche après le souper ?"
         },
         {
           "word": "tantôt",
-          "definition": "(Québec) Dans quelques heures, ou il y a quelques heures.",
+          "definition": "(Québec) Un peu plus tard, ou un peu plus tôt, dans la journée ; en France, on dit « tout à l'heure ».",
           "english": "later on, earlier on",
           "example": "On se voit tantôt, vers cinq heures."
         },
@@ -950,7 +950,7 @@
           "word": "une drache",
           "definition": "(Belgique, familier) Une pluie forte et soudaine.",
           "english": "a downpour",
-          "example": "On a pris une drache en rentrant de l'école."
+          "example": "On s'est pris une drache en rentrant de l'école."
         },
         {
           "word": "un kot",
@@ -996,13 +996,13 @@
         },
         {
           "word": "faire la file",
-          "definition": "(Belgique) Attendre son tour derrière d'autres personnes, faire la queue.",
+          "definition": "(Belgique) Attendre son tour derrière d'autres personnes, faire la queue. On le dit aussi au Québec.",
           "english": "to queue, to stand in line",
           "example": "On a fait la file pendant une heure."
         },
         {
           "word": "une clenche",
-          "definition": "(Belgique) La poignée d'une porte. On le dit aussi dans le nord de la France.",
+          "definition": "(Belgique) La poignée d'une porte ; on dit et on écrit aussi « clinche ». Le mot existe aussi dans le nord et l'est de la France.",
           "english": "a door handle",
           "example": "La clenche est cassée, pousse fort."
         },
@@ -1086,7 +1086,7 @@
         },
         {
           "word": "une pive",
-          "definition": "(Suisse) Le fruit du sapin, la pomme de pin.",
+          "definition": "(Suisse) Le fruit du sapin ou du pin ; en France, on dit « une pomme de pin ».",
           "english": "a pine cone",
           "example": "Ma fille a trouvé une pive dans la forêt."
         },
@@ -1106,7 +1106,7 @@
     },
     {
       "note_number": 13,
-      "title": "Faux amis avec l'anglais : les noms et les adjectifs",
+      "title": "Faux amis avec l'anglais : noms, adjectifs et adverbes",
       "words": [
         {
           "word": "actuellement",
@@ -1172,7 +1172,7 @@
           "word": "évidemment",
           "definition": "Bien sûr, c'est clair pour tout le monde.",
           "english": "of course, not \"evidently\"",
-          "example": "J'ai évidemment oublié mes clés le jour où il pleuvait."
+          "example": "J'ai évidemment oublié mon parapluie le jour où il pleuvait."
         },
         {
           "word": "une issue",
@@ -1181,10 +1181,10 @@
           "example": "L'issue du match est encore incertaine."
         },
         {
-          "word": "commode",
-          "definition": "Pratique, facile à utiliser.",
-          "english": "convenient, handy",
-          "example": "Ce sac est très commode pour voyager."
+          "word": "une librairie",
+          "definition": "Un magasin qui vend des livres. Pour emprunter des livres, on va à la bibliothèque.",
+          "english": "a bookshop, not \"a library\"",
+          "example": "J'ai acheté ce roman dans une librairie du centre-ville."
         },
         {
           "word": "un délai",
@@ -1196,7 +1196,7 @@
           "word": "un physicien",
           "definition": "Un scientifique qui étudie la physique.",
           "english": "a physicist, not \"a physician\"",
-          "example": "Ce physicien explique très bien les étoiles."
+          "example": "Ce physicien explique très bien comment naissent les étoiles."
         }
       ]
     },
@@ -1291,7 +1291,7 @@
         {
           "word": "avertir",
           "definition": "Prévenir, donner une information importante.",
-          "english": "to warn, to notify",
+          "english": "to warn, to notify, not \"to avert\"",
           "example": "Avertissez-moi si vous avez du retard."
         }
       ]
@@ -1398,7 +1398,7 @@
       "words": [
         {
           "word": "se passer de",
-          "definition": "Vivre ou faire une chose sans quelque chose.",
+          "definition": "Vivre ou agir sans une chose.",
           "english": "to do without",
           "example": "Je ne peux pas me passer de café le matin."
         },
@@ -1458,7 +1458,7 @@
         },
         {
           "word": "risquer de",
-          "definition": "Avoir des chances d'arriver, souvent pour une chose désagréable.",
+          "definition": "Pouvoir faire ou subir une chose désagréable, sans le vouloir.",
           "english": "to be likely to, might",
           "example": "Dépêche-toi, tu risques de rater le bus."
         },
@@ -2312,7 +2312,7 @@
           "word": "tourner autour du pot",
           "definition": "Parler sans oser dire l'essentiel.",
           "english": "to beat about the bush",
-          "example": "Arrête de tourner autour du pot, que veux-tu ?"
+          "example": "Arrête de tourner autour du pot et dis-moi ce que tu veux."
         },
         {
           "word": "avoir un cœur d'artichaut",
@@ -2378,7 +2378,7 @@
           "word": "mettre fin à",
           "definition": "Arrêter une chose pour toujours.",
           "english": "to put an end to",
-          "example": "Cet accord met fin à dix ans de dispute."
+          "example": "Cet accord met fin à dix ans de conflit."
         },
         {
           "word": "mettre en place",
@@ -2454,7 +2454,7 @@
         },
         {
           "word": "suite à",
-          "definition": "Après, à cause de.",
+          "definition": "Après, à cause de. Très courant dans les courriels ; « à la suite de » est plus soigné.",
           "english": "further to, following",
           "example": "Suite à notre conversation, je vous envoie le dossier."
         },
@@ -2474,7 +2474,7 @@
           "word": "je vous prie d'agréer",
           "definition": "(Soutenu) Début de la formule finale d'une lettre très polie.",
           "english": "yours faithfully, yours sincerely",
-          "example": "Je vous prie d'agréer, Madame, l'expression de mes salutations distinguées."
+          "example": "Je vous prie d'agréer, Madame, mes salutations distinguées."
         },
         {
           "word": "cordialement",
@@ -2636,7 +2636,7 @@
           "word": "de mon point de vue",
           "definition": "Selon moi.",
           "english": "from my point of view",
-          "example": "De mon point de vue, le télétravail a plus d'avantages que de défauts."
+          "example": "De mon point de vue, le télétravail a plus d'avantages que d'inconvénients."
         },
         {
           "word": "il me semble que",
@@ -2814,7 +2814,7 @@
         },
         {
           "word": "en quoi consiste",
-          "definition": "Demande ce qu'il y a à faire, ou comment est une chose.",
+          "definition": "Sert à demander ce qu'est une chose ou ce qu'il faut y faire.",
           "english": "what does it involve",
           "example": "En quoi consiste ce travail exactement ?"
         }
@@ -2935,7 +2935,7 @@
         {
           "word": "charges comprises",
           "definition": "Avec l'eau, l'entretien et parfois le chauffage dans le prix.",
-          "english": "bills included",
+          "english": "service charges included",
           "example": "Le loyer est de sept cents euros charges comprises."
         },
         {
@@ -3449,10 +3449,10 @@
           "example": "Il ne reste plus une seule place assise dans le bus."
         },
         {
-          "word": "être supprimé",
-          "definition": "Ne pas circuler, en parlant d'un train, d'un bus ou d'un vol.",
-          "english": "to be cancelled",
-          "example": "Mon train est supprimé, je prends le suivant."
+          "word": "un train supprimé",
+          "definition": "Un train qui était prévu, mais qui ne circulera pas.",
+          "english": "a cancelled train",
+          "example": "Encore un train supprimé ! Je vais prendre le suivant."
         },
         {
           "word": "le covoiturage",
@@ -3636,7 +3636,7 @@
         },
         {
           "word": "une pièce d'identité",
-          "definition": "Une carte ou un passeport qui dit qui on est.",
+          "definition": "Une carte ou un passeport qui prouve qui on est.",
           "english": "an identity document",
           "example": "Il faut présenter une pièce d'identité à l'entrée."
         },

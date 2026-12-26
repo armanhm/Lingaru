@@ -54,8 +54,20 @@ def _chosen_level(user, conversation: Conversation) -> str:
 
 def _level_after(user, reply: Message) -> str:
     """The chat's choice once the turn is stored. Read again, as another send may have changed
-    it while the AI was answering."""
-    return _chosen_level(user, Conversation.objects.get(pk=reply.conversation_id))
+    it while the AI was answering. Never raises: the reply is stored by now. When it cannot be
+    read, the level the conversation in memory has is told."""
+    if prompt_language(user) != "fr":
+        return ""
+    try:
+        return Conversation.objects.values_list("level", flat=True).get(pk=reply.conversation_id)
+    except Exception as exc:
+        logger.warning("Reading a chat's level again failed: %s", type(exc).__name__)
+    try:
+        # In memory after a turn. For a repeated send it is one more read.
+        return reply.conversation.level
+    except Exception as exc:
+        logger.warning("Reading a chat's level failed: %s", type(exc).__name__)
+        return ""
 
 
 class ChatView(APIView):

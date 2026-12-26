@@ -221,7 +221,8 @@ def store(
     """Store the whole turn together: the conversation when it is new, the level chosen for it,
     the learner's message and the reply. The message of a ``checked`` turn is checked for
     mistakes in the background. ``also`` is called with both messages as the last step of the
-    transaction; when it raises, nothing is stored. The summary and the points come after, and never raise."""
+    transaction; when it raises, nothing is stored. The summary and the points come after, and
+    never raise."""
     turn = prepared.turn
     conversation = turn.conversation
     if conversation is None:

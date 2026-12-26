@@ -6,6 +6,7 @@ import pytest
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import OperationalError, connection
 from PIL import Image
 from rest_framework.test import APIClient
 
@@ -528,6 +529,73 @@ class TestChosenLevel:
 
         tutor.generate.side_effect = choose_meanwhile
         assert send("text", conversation_id=conversation.pk).data["level"] == "A2"
+
+    @pytest.fixture
+    def unreadable(self):
+        """Set ``now``, and every read of a conversation fails."""
+        state = SimpleNamespace(now=False)
+
+        def refuse(execute, sql, *args):
+            if state.now and 'FROM "assistant_conversations"' in sql:
+                raise OperationalError("secret")
+            return execute(sql, *args)
+
+        with connection.execute_wrapper(refuse):
+            yield state
+
+    @pytest.mark.parametrize("path", PATHS)
+    @pytest.mark.parametrize("given", [{}, {"level": "C1"}, {"level": ""}])
+    def test_a_level_that_cannot_be_read_again_costs_no_reply(
+        self, send, conversation, unreadable, caplog, path, given
+    ):
+        """Nothing after the store may fail the reply: the level known by then is told."""
+        Conversation.objects.update(level="A2")
+
+        def stored(*args):
+            unreadable.now = True
+
+        with patch("apps.assistant.engine._reward_conversation", side_effect=stored):
+            response = send(path, conversation_id=conversation.pk, **given)
+        assert response.status_code == 200
+        assert "Bonjour! Comment allez-vous?" in response.data.values()
+        assert response.data["level"] == given.get("level", "A2")
+        assert "OperationalError" in caplog.text
+        assert "secret" not in caplog.text
+
+    @pytest.mark.parametrize("path", PATHS)
+    def test_a_repeated_send_whose_chat_cannot_be_read_is_answered(
+        self, send, unreadable, caplog, path
+    ):
+        first = send(path, level="A2", send_key="k1")
+        unreadable.now = True
+        again = send(path, level="A2", send_key="k1")
+        assert (again.status_code, again.data) == (200, {**first.data, "level": ""})
+        assert "OperationalError" in caplog.text
+        assert "secret" not in caplog.text
+
+    @pytest.mark.parametrize("path", PATHS)
+    def test_a_chat_deleted_after_the_store_costs_no_reply(self, send, conversation, path):
+        def delete_chat(*args, **kwargs):
+            Conversation.objects.all().delete()
+            return SimpleNamespace(audio_file=SimpleNamespace(url="/media/x.mp3"))
+
+        # By voice it goes while the speech is made.
+        after = "views.get_or_create_audio" if path == "voice" else "engine._reward_conversation"
+        with patch(f"apps.assistant.{after}", side_effect=delete_chat):
+            response = send(path, conversation_id=conversation.pk, level="A2")
+        assert not Conversation.objects.exists()
+        assert response.status_code == 200
+        assert "Bonjour! Comment allez-vous?" in response.data.values()
+        assert response.data["level"] == "A2"
+
+    def test_a_learner_of_english_needs_no_such_read(self, send, learner, unreadable, caplog):
+        learner.target_language = "en"
+        learner.save(update_fields=["target_language"])
+        first = send("text", send_key="k1")
+        unreadable.now = True
+        assert send("text", send_key="k1").data == first.data
+        assert first.data["level"] == ""
+        assert "OperationalError" not in caplog.text
 
     @pytest.mark.parametrize("path", PATHS)
     def test_an_agents_session_takes_none(self, send, tutor, user, path):

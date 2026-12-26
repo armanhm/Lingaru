@@ -14,7 +14,7 @@
   },
   {
     "type": "fill_blank",
-    "prompt": "_____ coûte ce canapé ? (tu demandes le prix)",
+    "prompt": "_____ coûte ce canapé ? (tu demandes le prix, sept lettres)",
     "correct_answer": "Combien",
     "explanation": "Pour demander un prix ou une quantité, tu commences la question par « combien ».",
     "difficulty": 1

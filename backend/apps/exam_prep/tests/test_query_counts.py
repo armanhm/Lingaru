@@ -63,7 +63,7 @@ def test_hub_is_four_queries(django_assert_num_queries):
                 "estimated_cefr": "",
                 "exam_short_available": True,
                 "unfinished_exam": None,
-                "exam_mode": {"max_questions": 15, "seconds_per_question": 60},
+                "exam_mode": {"max_questions": 16, "seconds_per_question": 60},
                 "training_available": True,
             },
             {
@@ -81,7 +81,7 @@ def test_hub_is_four_queries(django_assert_num_queries):
                     "timed": True,
                     "paused": False,
                 },
-                "exam_mode": {"max_questions": 15, "seconds_per_question": 90},
+                "exam_mode": {"max_questions": 16, "seconds_per_question": 90},
                 "training_available": True,
             },
             {

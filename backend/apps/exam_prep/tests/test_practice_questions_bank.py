@@ -242,6 +242,7 @@ def test_a_learner_of_french_practises_two_of_them_and_can_get_them_all_right():
     data = {"section": "CO", "cefr_level": "B1"}
     start = "/api/exam-prep/sessions/start/"
     with patch("services.tts.service.get_or_create_audio") as speak:
+        speak.return_value.audio_file.url = "/media/audio/x.mp3"
         assert english.post(start, data, format="json").status_code == 404
         body = french.post(start, data, format="json").json()
     assert speak.call_count == len(body["exercises"]) == 2

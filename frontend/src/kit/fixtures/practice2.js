@@ -78,8 +78,8 @@ const examHub = () => ({
 });
 
 // Three made-up exercises at the level asked for; the third has a long title,
-// so a row shows how it wraps. A reading or listening session takes them all; a
-// speaking one takes two and a writing one one, here with the first one done.
+// so a row shows how it wraps. A session takes two of them, a writing one one, here
+// with the first one done.
 function examExercises({ params }) {
   const level = params?.level || "A1";
   const section = params?.section || "CE";
@@ -100,7 +100,7 @@ function examExercises({ params }) {
     ];
   }
   return [
-    exercise(301, "Le samedi de Lucie", 3, 300),
+    exercise(301, "Le samedi de Lucie", 3, 300, false),
     exercise(302, "Un avis du quartier", 1, 120),
     exercise(303, "La fête du quartier aura lieu dans le jardin de la bibliothèque municipale", 4, 480),
   ];

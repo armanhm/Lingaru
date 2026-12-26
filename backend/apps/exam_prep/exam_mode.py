@@ -10,7 +10,8 @@ from apps.exam_prep.levels import LEVEL_ORDER, attempt_weight, higher_level
 from apps.exam_prep.models import ExamExercise, ExamProgress, ExamSession
 from apps.exam_prep.scoring import XP_EXAM_MOCK_COMPLETE, XP_EXAM_PERFECT, score_to_cefr
 
-SHORT_TEST_MAX_QUESTIONS = 15
+# Four texts of four questions: with fewer, a reading test often spanned three levels only.
+SHORT_TEST_MAX_QUESTIONS = 16
 SECONDS_PER_QUESTION = {"CE": 90, "CO": 60}
 DEADLINE_GRACE_SECONDS = 5
 # A writing exam's last autosave is given longer.
@@ -32,12 +33,29 @@ def _question_count(exercise: ExamExercise) -> int:
     return len((exercise.content or {}).get("questions") or [])
 
 
+def short_test_pool(section: str, language: str) -> list[ExamExercise]:
+    """The exercises a short test may draw, from A1 up.
+
+    The rows of the question bank are left out: they are kept for the full test.
+    """
+    exercises = ExamExercise.objects.filter(
+        section=section, language=language, is_active=True, bank_id__isnull=True
+    )
+    return sorted(
+        (e for e in exercises if e.cefr_level in LEVEL_ORDER and _question_count(e) > 0),
+        key=lambda e: (LEVEL_ORDER.index(e.cefr_level), e.order, e.id),
+    )
+
+
 def draw_short_test(
-    section: str, language: str, rng: random.Random | None = None
+    section: str,
+    language: str,
+    rng: random.Random | None = None,
+    pool: list[ExamExercise] | None = None,
 ) -> tuple[list[ExamExercise], list[dict]]:
     """Draw whole exercises spanning the lowest to the highest available level.
 
-    The rows of the question bank are left out: they are kept for the full test.
+    From `pool`, a part of `short_test_pool`; all of it by default.
 
     Each level's exercises are shuffled first (`rng`, the `random` module by
     default), so two tests rarely hold the same texts. One exercise of the
@@ -49,21 +67,15 @@ def draw_short_test(
     split.
     """
     rng = rng if rng is not None else random
-    exercises = list(
-        ExamExercise.objects.filter(
-            section=section, language=language, is_active=True, bank_id__isnull=True
-        )
-    )
+    # In a stable order, so a seeded rng always gives the same draw.
+    exercises = short_test_pool(section, language) if pool is None else pool
     rank = {lvl: i for i, lvl in enumerate(LEVEL_ORDER)}
-    exercises = [e for e in exercises if e.cefr_level in rank and _question_count(e) > 0]
-    # A stable base order, so a seeded rng always gives the same draw.
-    exercises.sort(key=lambda e: (rank[e.cefr_level], e.order, e.id))
 
     by_level: dict[str, list[ExamExercise]] = {}
     for ex in exercises:
         by_level.setdefault(ex.cefr_level, []).append(ex)
-    for pool in by_level.values():
-        rng.shuffle(pool)
+    for level_exercises in by_level.values():
+        rng.shuffle(level_exercises)
     levels = sorted(by_level, key=rank.__getitem__)
     if not levels:
         return [], []

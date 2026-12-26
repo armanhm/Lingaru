@@ -395,8 +395,8 @@ export const EXAM_MODE_UNFINISHED = () => ({
   remaining_seconds: 17 * 60,
 });
 export const EXAM_MODE_SIZE = {
-  CE: { max_questions: 15, seconds_per_question: 90 },
-  CO: { max_questions: 15, seconds_per_question: 60 },
+  CE: { max_questions: 16, seconds_per_question: 90 },
+  CO: { max_questions: 16, seconds_per_question: 60 },
   EE: {
     full_seconds: 3600,
     tasks: [

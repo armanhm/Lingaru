@@ -5,12 +5,15 @@ from datetime import timedelta
 from unittest.mock import patch
 
 import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from rest_framework.test import APIClient
 
 from apps.exam_prep.models import ExamExercise, ExamResponse, ExamSession
 from apps.exam_prep.practice import drawn_questions
 from apps.exam_prep.writing import GRADING_STALL_SECONDS
+from apps.media.models import AudioClip
 from tests.factories import UserFactory
 
 START = "/api/exam-prep/sessions/start/"
@@ -66,13 +69,13 @@ def _ids(body):
 
 
 def _done(user, exercise, days_ago=0, status="done", questions=None, **session):
-    """Answers to the first `questions` of an exercise's questions, all by default."""
+    """Answers to an exercise's questions: those of the indexes `questions`, or all."""
     session = ExamSession.objects.create(
         user=user, section=exercise.section, cefr_level="B1", **session
     )
     if questions is None:
-        questions = len(exercise.content.get("questions", [""]))
-    for index in range(questions):
+        questions = range(len(exercise.content.get("questions", [""])))
+    for index in questions:
         ExamResponse.objects.create(
             session=session,
             exercise=exercise,
@@ -118,8 +121,8 @@ def test_those_not_done_come_first_then_the_one_done_longest_ago(client, user, s
 def test_a_text_is_done_when_all_its_questions_are_answered_in_one_session(client, user):
     rows = _exercises("CE", count=3)
     # Left in the middle, twice: together the answers cover it, but no session did.
-    _done(user, rows[0], questions=1)
-    _done(user, rows[0], questions=1)
+    _done(user, rows[0], questions=[0])
+    _done(user, rows[0], questions=[1])
     _done(user, rows[1])
     assert _ids(_start(client, "CE")) == [rows[0].id, rows[2].id]
 
@@ -141,8 +144,39 @@ def test_listening_asks_only_for_the_recordings_of_the_session(client):
         row.content["passage_fr"] = row.title
         row.save()
     with patch("services.tts.service.get_or_create_audio") as speak:
+        speak.return_value.audio_file.url = "/media/audio/x.mp3"
         _start(client, "CO")
     assert [call.args[0] for call in speak.call_args_list] == ["CO B1 0", "CO B1 1"]
+
+
+@pytest.mark.parametrize(
+    "cached,url", [(("gtts",), "gtts"), (("gtts", "gemini_tts"), "gemini_tts")]
+)
+def test_listening_never_asks_for_a_recording_there_already_is(client, settings, cached, url):
+    settings.GEMINI_API_KEY = "test-key"
+    [row] = _exercises("CO", count=1)
+    row.content["passage_fr"] = "Un passage."
+    row.save()
+    for provider in cached:
+        AudioClip.objects.create(
+            text_content="Un passage.",
+            audio_file=f"audio/{provider}.wav",
+            language="fr",
+            provider=provider,
+        )
+    with patch("services.tts.service._synthesize") as synth:
+        [shown] = _start(client, "CO")["exercises"]
+    synth.assert_not_called()
+    assert shown["content"]["audio_url"].endswith(f"audio/{url}.wav")
+
+
+def test_a_recording_that_cannot_be_made_does_not_stop_the_session(client):
+    [row] = _exercises("CO", count=1)
+    row.content["passage_fr"] = "Un passage."
+    row.save()
+    with patch("services.tts.service.get_or_create_audio", side_effect=RuntimeError("down")):
+        [shown] = _start(client, "CO")["exercises"]
+    assert "audio_url" not in shown["content"]
 
 
 def test_a_session_begun_with_the_whole_level_keeps_it(client, user):
@@ -202,11 +236,12 @@ def _next(client, query):
     return [row["id"] for row in rows if row["in_next_session"]]
 
 
-@pytest.mark.parametrize("section", ["EE", "EO", "CE"])
-def test_the_list_names_the_exercises_the_next_session_takes(client, user, section):
+@pytest.mark.parametrize("section,size", [("EE", 1), ("EO", 2), ("CE", 2)])
+def test_the_list_names_the_exercises_the_next_session_takes(client, user, section, size):
     rows = _exercises(section, count=4)
     _done(user, rows[0])
     shown = _next(client, f"section={section}&level=B1")
+    assert len(shown) == size
     assert sorted(shown) == sorted(_ids(_start(client, section)))
 
 
@@ -217,3 +252,15 @@ def test_the_list_of_every_level_asks_for_the_answers_once(client, django_assert
     with django_assert_num_queries(2):
         shown = _next(client, "")
     assert len(shown) == 2 * (1 + 2 + 2)
+
+
+def test_past_answers_are_read_once_and_without_their_long_columns(client, user):
+    for section in ("EE", "CE"):
+        for row in _exercises(section, count=3):
+            # A text still being marked: its session's end is looked at too.
+            _done(user, row, status="pending" if section == "EE" else "done")
+    with CaptureQueriesContext(connection) as queries:
+        _next(client, "")
+    [sql] = [q["sql"] for q in queries if '"exam_prep_responses"' in q["sql"]]
+    for column in ("user_answer", "ai_feedback", "drawn"):
+        assert f'"{column}"' not in sql

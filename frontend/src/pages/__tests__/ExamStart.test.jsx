@@ -14,7 +14,7 @@ import ExamStart from "../ExamStart";
 
 const S = en.examMode.start;
 
-// The server's sizes: 15 questions, 90 s each in reading and 60 s in listening.
+// The server's sizes: 16 questions, 90 s each in reading and 60 s in listening.
 const SECONDS = { CE: 90, CO: 60 };
 const hub = (unfinished = {}, extra = {}) => ({
   data: {
@@ -22,7 +22,7 @@ const hub = (unfinished = {}, extra = {}) => ({
       code,
       unfinished_exam: unfinished[code] ?? null,
       exam_short_available: code in SECONDS,
-      ...(code in SECONDS ? { exam_mode: { max_questions: 15, seconds_per_question: SECONDS[code] } } : {}),
+      ...(code in SECONDS ? { exam_mode: { max_questions: 16, seconds_per_question: SECONDS[code] } } : {}),
       ...extra[code],
     })),
   },
@@ -66,12 +66,12 @@ describe("ExamStart", () => {
   it("shows the section, the size of the test and the timer choice, with timer by default", async () => {
     renderAt("CO");
     expect(await screen.findByRole("heading", { level: 1, name: "TCF, Compréhension orale" })).toBeInTheDocument();
-    expect(await screen.findByText("Short test, up to 15 questions")).toBeInTheDocument();
+    expect(await screen.findByText("Short test, up to 16 questions")).toBeInTheDocument();
     expect(screen.getByRole("group", { name: S.timer })).toBeInTheDocument();
     const timed = screen.getByRole("radio", { name: S.timed });
     expect(timed).toBeChecked();
-    // Listening: 15 questions of 60 s.
-    expect(timed).toHaveAccessibleDescription("Up to 15 min, with pauses allowed.");
+    // Listening: 16 questions of 60 s.
+    expect(timed).toHaveAccessibleDescription("Up to 16 min, with pauses allowed.");
     expect(screen.getByRole("radio", { name: S.untimed })).toHaveAccessibleDescription(S.untimedLine);
     expect(screen.getByRole("link", { name: S.back })).toHaveAttribute("href", "/exam-prep");
     expect(screen.queryByRole("link", { name: S.resume })).not.toBeInTheDocument();
@@ -81,9 +81,9 @@ describe("ExamStart", () => {
   it("says how long the timed reading test is, from the server's sizes", async () => {
     await i18n.changeLanguage("fr");
     renderAt("CE");
-    // 15 questions of 90 s: 22.5 min, rounded up.
+    // 16 questions of 90 s.
     expect(await screen.findByRole("radio", { name: fr.examMode.start.timed })).toHaveAccessibleDescription(
-      "Jusqu'à 23 min, avec pause possible.",
+      "Jusqu'à 24 min, avec pause possible.",
     );
   });
 
@@ -169,7 +169,7 @@ describe("ExamStart", () => {
     await i18n.changeLanguage("fr");
     renderAt();
     expect(await screen.findByRole("button", { name: fr.examMode.start.start })).toBeInTheDocument();
-    expect(screen.getByText("Épreuve courte, jusqu'à 15 questions")).toBeInTheDocument();
+    expect(screen.getByText("Épreuve courte, jusqu'à 16 questions")).toBeInTheDocument();
     expect(fr.examMode.start.unfinished).toBe(
       "Tu as une épreuve en cours. Si tu en commences une nouvelle, celle-ci sera terminée avec tes réponses.",
     );

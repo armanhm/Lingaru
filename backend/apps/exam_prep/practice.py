@@ -59,7 +59,15 @@ def next_exercises(user, exercises: list[ExamExercise]) -> list[ExamExercise]:
         sent = (
             ExamResponse.objects.filter(session__user=user, exercise__in=needed)
             .select_related("session")
-            .defer("user_answer", "ai_feedback")
+            .only(
+                "session",
+                "session__completed_at",
+                "exercise_id",
+                "question_index",
+                "answered_at",
+                "grading_status",
+                "grading_queued_at",
+            )
             .order_by("answered_at")
         )
         answered: dict[tuple[int, int], set[int]] = {}

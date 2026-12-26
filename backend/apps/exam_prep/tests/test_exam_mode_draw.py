@@ -1,12 +1,15 @@
 import random
+from io import StringIO
 
 import pytest
 from django.contrib.auth import get_user_model
+from django.core.management import call_command
 
 from apps.exam_prep.exam_mode import (
     LEVEL_ORDER,
     SHORT_TEST_MAX_QUESTIONS,
     draw_short_test,
+    short_test_pool,
     time_for,
 )
 from apps.exam_prep.models import ExamExercise, ExamSession
@@ -36,11 +39,11 @@ def test_draw_orders_by_level_then_order():
 
 
 def test_draw_never_splits_an_exercise():
-    for i in range(4):
+    for i in range(5):
         _ex("A1", 4, order=i)
     exercises, drawn = draw_short_test("CE", "fr")
-    assert len(drawn) == 12
-    assert len(exercises) == 3
+    assert len(drawn) == 16
+    assert len(exercises) == 4
 
 
 def test_draw_takes_one_exercise_even_if_large():
@@ -70,14 +73,14 @@ def test_draw_spans_a1_to_c2_on_seed_like_data():
 
 
 def test_draw_skips_an_exercise_that_would_pass_the_cap_and_goes_on():
-    a1 = _ex("A1", 14)
+    a1 = _ex("A1", 15)
     c2 = _ex("C2", 1)
     small = _ex("A2", 1)
     exercises, drawn = draw_short_test("CE", "fr")
-    # C2 first (1), A1 (14) fits exactly to 15, A2 (1) would pass the cap: skipped.
+    # C2 first (1), A1 (15) fits exactly to 16, A2 (1) would pass the cap: skipped.
     assert {e.id for e in exercises} == {c2.id, a1.id}
     assert small.id not in {e.id for e in exercises}
-    assert len(drawn) == 15
+    assert len(drawn) == 16
 
 
 def test_draw_ignores_exercises_without_questions():
@@ -156,3 +159,16 @@ def test_draw_with_the_same_seed_is_the_same():
     assert [e.id for e in first[0]] == [e.id for e in again[0]]
     assert first[1] == again[1]
     _assert_rules(*first, "A1", "B2")
+
+
+@pytest.mark.parametrize("section,levels", [("CE", 4), ("CO", 5)])
+def test_a_short_test_on_the_shipped_exercises_spans_most_levels(section, levels):
+    for command in ("seed_exam_exercises", "seed_exam_all_levels"):
+        call_command(command, stdout=StringIO())
+    pool = short_test_pool(section, "fr")
+    for seed in range(300):
+        exercises, drawn = draw_short_test(section, "fr", random.Random(seed), pool)
+        shown = [e.cefr_level for e in exercises]
+        assert len(set(shown)) >= levels, (seed, shown)
+        assert (shown[0], shown[-1]) == ("A1", "C2")
+        assert len(drawn) <= SHORT_TEST_MAX_QUESTIONS

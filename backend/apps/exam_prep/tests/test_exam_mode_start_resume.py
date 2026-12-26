@@ -1,7 +1,11 @@
 import json
+from datetime import timedelta
 from unittest.mock import patch
 
 import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
+from django.utils import timezone
 from rest_framework.test import APIClient
 
 from apps.exam_prep.exam_mode import time_for
@@ -165,6 +169,43 @@ def test_co_start_uses_cached_audio_urls(client):
     urls = [e["content"]["audio_url"] for e in r.json()["exercises"]]
     assert urls[0].endswith("clip-a1.mp3")
     assert urls[1].endswith("clip-b2.mp3")
+
+
+def test_co_start_draws_among_the_passages_with_a_clip(client):
+    ready = _co("A1", order=1)
+    for order in (0, 2, 3):
+        other = _co("A1", order=order)
+        other.content["passage_fr"] = f"Sans enregistrement {order}"
+        other.save()
+    top = _co("B2")
+    _clip("Passage A1", "clip-a1")
+    _clip("Passage B2", "clip-b2")
+    for _ in range(5):
+        r = _start(client, "CO")
+        assert r.status_code == 201
+        assert [e["id"] for e in r.json()["exercises"]] == [ready.id, top.id]
+
+
+def test_co_start_looks_the_clips_up_in_one_query(client):
+    for level in ("A1", "A2", "B1"):
+        for order in range(3):
+            ex = _co(level, order=order)
+            ex.content["passage_fr"] = f"Passage {level} {order}"
+            ex.save()
+            _clip(f"Passage {level} {order}", f"{level}-{order}")
+    AudioClip.objects.update(last_used_at=timezone.now() - timedelta(days=60))
+    with CaptureQueriesContext(connection) as queries:
+        assert _start(client, "CO").status_code == 201
+    clips = [q["sql"] for q in queries if '"media_audio_clips"' in q["sql"]]
+    assert [sql.split()[0] for sql in clips] == ["SELECT", "UPDATE"]
+
+
+def test_co_start_refuses_when_a_level_has_no_passage_with_a_clip(client):
+    _co("A1")
+    _co("B2")
+    _clip("Passage A1", "clip-a1")
+    r = _start(client, "CO")
+    assert (r.status_code, r.json()["code"]) == (409, "audio_not_ready")
 
 
 def test_exam_start_is_french_only():

@@ -14,7 +14,7 @@ from apps.core.attempts import safe_record_attempt
 from apps.core.grading import Strictness, answers_match
 from apps.core.skills import exam_skill
 from apps.gamification.services import award_xp, safe_check_streak
-from services.tts.service import find_cached_audio, find_cached_audios
+from services.tts.service import find_cached_audios
 
 from .exam_mode import (
     SECONDS_PER_QUESTION,
@@ -29,6 +29,7 @@ from .exam_mode import (
     exam_result,
     pause_session,
     record_progress,
+    short_test_pool,
     time_for,
     unpause_session,
 )
@@ -267,21 +268,11 @@ class SessionStartView(APIView):
                 status=status.HTTP_404_NOT_FOUND,
             )
 
-        # For CO exercises, generate audio URLs
         if section == "CO":
-            from services.tts.service import get_or_create_audio
-
+            audio_urls = _practice_audio_urls(request, exercises)
             for ex in exercises:
-                passage = ex.content.get("passage_fr", "")
-                if passage and "audio_url" not in ex.content:
-                    try:
-                        clip = get_or_create_audio(passage, language=ex.language)
-                        if clip and hasattr(clip, "audio_file"):
-                            ex.content["audio_url"] = request.build_absolute_uri(
-                                clip.audio_file.url
-                            )
-                    except Exception:
-                        pass  # TTS failure is non-fatal
+                if ex.id in audio_urls:
+                    ex.content["audio_url"] = audio_urls[ex.id]
 
         # Calculate total time and max score
         drawn = drawn_questions(section, exercises)
@@ -367,21 +358,26 @@ class SessionStartView(APIView):
         )
         for stale in unfinished.exclude(section=section):
             close_if_expired(stale, now)
+        audio_urls = {}
         if section == "EE":
             exercises = draw_writing_test(user, kind, data.get("task_number"))
             drawn = [{"exercise_id": ex.id, "question_index": 0} for ex in exercises]
         else:
-            exercises, drawn = draw_short_test(section, user.target_language)
+            pool = short_test_pool(section, user.target_language)
+            if section == "CO":
+                # Only recordings that are ready, but never a test that lacks a level for
+                # want of one.
+                audio_urls = _cached_audio_urls(request, pool)
+                levels = {ex.cefr_level for ex in pool}
+                pool = [ex for ex in pool if ex.id in audio_urls]
+                if levels != {ex.cefr_level for ex in pool}:
+                    return Response({"code": "audio_not_ready"}, status=status.HTTP_409_CONFLICT)
+            exercises, drawn = draw_short_test(section, user.target_language, pool=pool)
         if not drawn:
             return Response(
                 {"detail": "No exercises available for this section."},
                 status=status.HTTP_404_NOT_FOUND,
             )
-        audio_urls = {}
-        if section == "CO":
-            audio_urls = _cached_audio_urls(request, exercises)
-            if audio_urls is None:
-                return Response({"code": "audio_not_ready"}, status=status.HTTP_409_CONFLICT)
 
         # A new exam of a section replaces the unfinished one, even a paused or
         # untimed one. Only now: a Start that fails leaves the old one open.
@@ -412,20 +408,19 @@ class SessionStartView(APIView):
         return Response(_exam_body(session, exercises, audio_urls), status=status.HTTP_201_CREATED)
 
 
-def _cached_audio_urls(request, exercises, strict=True):
-    """exercise id -> absolute audio URL from cached clips only.
-
-    Strict (Start): None as soon as one clip is missing. Not strict (Resume):
-    exercises without a clip are left out and the others keep their URL.
-    """
-    urls = {}
+def _cached_audio_urls(request, exercises):
+    """exercise id -> absolute URL of its recording, from the cache only: those without
+    one are left out. One lookup per language, however many exercises."""
+    by_language = {}
     for ex in exercises:
-        clip = find_cached_audio((ex.content or {}).get("passage_fr", ""), ex.language)
-        if clip is None:
-            if strict:
-                return None
-            continue
-        urls[ex.id] = request.build_absolute_uri(clip.audio_file.url)
+        if passage := (ex.content or {}).get("passage_fr"):
+            by_language.setdefault(ex.language, {})[ex.id] = passage
+    urls = {}
+    for language, passages in by_language.items():
+        clips = find_cached_audios(list(passages.values()), language)
+        for exercise_id, passage in passages.items():
+            if passage in clips:
+                urls[exercise_id] = request.build_absolute_uri(clips[passage].audio_file.url)
     return urls
 
 
@@ -497,7 +492,7 @@ class SessionResumeView(APIView):
         exercises = [by_id[i] for i in dict.fromkeys(ids) if i in by_id]
         audio_urls = {}
         if session.section == "CO":
-            audio_urls = _cached_audio_urls(request, exercises, strict=False)
+            audio_urls = _cached_audio_urls(request, exercises)
         if session.is_training:
             body = _training_body(session, exercises)
         else:
@@ -516,34 +511,28 @@ class SessionResumeView(APIView):
 
 
 def _practice_audio_urls(request, exercises):
-    """exercise id -> its recording's URL, as Start gives it. One gone from the cache is
-    made again; one that cannot be made is left out."""
+    """exercise id -> its recording's URL, at Start and when a session is opened again.
+
+    A cached one of either voice is used as it is: nobody waits, or spends the better
+    voice's quota, for a passage that has one. One that is missing is made; one that
+    cannot be made is left out."""
     from services.tts.service import get_or_create_audio
 
-    urls, missing = {}, {}
-    for ex in exercises:
-        content = ex.content or {}
-        if "audio_url" in content:
-            urls[ex.id] = content["audio_url"]
-        elif content.get("passage_fr"):
-            missing[ex.id] = ex
-    by_language = {}
-    for ex in missing.values():
-        by_language.setdefault(ex.language, []).append(ex.content["passage_fr"])
-    clips = {
-        (language, text): clip
-        for language, texts in by_language.items()
-        for text, clip in find_cached_audios(texts, language).items()
+    stored = {
+        ex.id: ex.content["audio_url"] for ex in exercises if "audio_url" in (ex.content or {})
     }
-    for ex in missing.values():
-        text = ex.content["passage_fr"]
-        clip = clips.get((ex.language, text))
-        if clip is None:
-            try:
-                clip = get_or_create_audio(text, language=ex.language)
-            except Exception as exc:
-                logger.warning("No recording for a reopened session: %s", type(exc).__name__)
-                continue
+    others = [
+        ex for ex in exercises if ex.id not in stored and (ex.content or {}).get("passage_fr")
+    ]
+    urls = stored | _cached_audio_urls(request, others)
+    for ex in others:
+        if ex.id in urls:
+            continue
+        try:
+            clip = get_or_create_audio(ex.content["passage_fr"], language=ex.language)
+        except Exception as exc:
+            logger.warning("No recording for a practice session: %s", type(exc).__name__)
+            continue
         urls[ex.id] = request.build_absolute_uri(clip.audio_file.url)
     return urls
 

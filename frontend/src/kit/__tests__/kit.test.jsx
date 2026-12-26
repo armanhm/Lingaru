@@ -168,7 +168,7 @@ describe("the UI kit", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it.each([["CE", 3], ["EO", 2], ["EE", 1]])("the %s exercises say which the next session takes: %i", async (section, taken) => {
+  it.each([["CE", 2], ["EO", 2], ["EE", 1]])("the %s exercises say which the next session takes: %i", async (section, taken) => {
     const { data } = await client.get("/exam-prep/exercises/", { params: { section, level: "B1" } });
     expect(data).toHaveLength(3);
     expect(data.filter((ex) => ex.in_next_session)).toHaveLength(taken);
@@ -244,7 +244,7 @@ describe("the UI kit", () => {
     }
     if (id === "exam-mode-start") {
       expect(await screen.findByRole("radio", { name: "With timer" }, { timeout: 4000 })).toBeChecked();
-      expect(screen.getByText("Short test, up to 15 questions")).toBeInTheDocument();
+      expect(screen.getByText("Short test, up to 16 questions")).toBeInTheDocument();
       expect(screen.getByRole("link", { name: "Resume the test in progress" })).toBeInTheDocument();
     }
     if (id === "exam-mode-paused") {
@@ -300,7 +300,7 @@ describe("the UI kit", () => {
     expect(within(list).getAllByRole("listitem")).toHaveLength(3);
     expect(screen.getByRole("group", { name: "Level" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "B1" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("button", { name: "Start practice (3 exercises)" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Start practice (2 exercises)" })).toBeInTheDocument();
   });
 
   it("the exam fixtures answer a reading answer, a grade and the end of a session", async () => {

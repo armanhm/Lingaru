@@ -1,0 +1,110 @@
+[
+  {
+    "type": "mcq",
+    "prompt": "Choisis le mot : « Je n'ai pas répondu _____ j'étais en réunion. »",
+    "options": [
+      "à cause de",
+      "grâce à",
+      "parce que",
+      "en raison de"
+    ],
+    "correct_answer": "parce que",
+    "explanation": "Après le blanc, tu as un sujet et un verbe, « j'étais » : il faut « parce que ». « À cause de » se met devant un nom.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Nous avons trouvé la maison _____ à ton plan. (cause positive, un mot)",
+    "correct_answer": "grâce",
+    "explanation": "Le plan a aidé : pour une cause positive, tu dis « grâce à » + nom.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "À cause _____ travaux, la rue est fermée jusqu'à vendredi. (de + article)",
+    "correct_answer": "des",
+    "explanation": "Tu dis « à cause de » + nom : devant « les travaux », « de + les » devient « des ».",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis le début : « _____ la tempête, le bateau est resté au port. »",
+    "options": [
+      "Grâce à",
+      "À cause de",
+      "Parce que",
+      "Comme"
+    ],
+    "correct_answer": "À cause de",
+    "explanation": "« La tempête » est un nom et son effet est négatif : tu mets « à cause de ». « Grâce à » annonce un résultat positif.",
+    "difficulty": 1
+  },
+  {
+    "type": "error_detect",
+    "prompt": "Trouve l'erreur : « Car le magasin était fermé, je suis rentré sans pain. »",
+    "correct_answer": "Car",
+    "explanation": "« Car » ne se met jamais en début de phrase. Quand tu commences par la cause, tu dis « comme » : « Comme le magasin était fermé ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "L'entreprise a été condamnée _____ fraude. (la cause, un mot)",
+    "correct_answer": "pour",
+    "explanation": "Devant un nom sans article comme « fraude », « pour » donne la cause d'une punition : tu comprends « parce qu'elle a fraudé ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "_____ tu as déjà le double des clés, entre sans sonner. (cause connue de vous deux, sept lettres)",
+    "correct_answer": "Puisque",
+    "explanation": "La cause est déjà connue de la personne à qui tu parles : tu mets « puisque » + indicatif.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Étant _____ que l'ascenseur est en panne, le facteur laisse les colis en bas. (cause, registre soutenu)",
+    "correct_answer": "donné",
+    "explanation": "Tu reconnais « étant donné que » + indicatif : il présente une cause objective, dans un registre soutenu.",
+    "difficulty": 2
+  },
+  {
+    "type": "transform",
+    "prompt": "Remplace « parce qu'il y a » par « à cause de » : « Nous sommes en retard parce qu'il y a de la neige. »",
+    "correct_answer": "Nous sommes en retard à cause de la neige.",
+    "explanation": "Après « à cause de », tu mets seulement le nom avec son article, « la neige », sans verbe.",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Quelle phrase donne correctement la cause avec « comme » ou « à cause de » ?",
+    "options": [
+      "J'ai ouvert les biscuits comme j'avais faim.",
+      "À cause de j'avais faim, j'ai ouvert les biscuits.",
+      "J'avais faim, comme j'ai ouvert les biscuits.",
+      "Comme j'avais faim, j'ai ouvert les biscuits."
+    ],
+    "correct_answer": "Comme j'avais faim, j'ai ouvert les biscuits.",
+    "explanation": "Pour la cause, tu mets toujours « comme » au début, avant le résultat. Au milieu de la phrase, tu dirais « parce que j'avais faim ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis l'expression : « Le vol est retardé _____ l'avion attend encore des passagers. »",
+    "options": [
+      "en raison de",
+      "du fait que",
+      "grâce à",
+      "du fait de"
+    ],
+    "correct_answer": "du fait que",
+    "explanation": "Après le blanc, « l'avion attend » a un verbe : tu mets « du fait que » + indicatif. « En raison de » et « du fait de » demandent un nom.",
+    "difficulty": 3
+  },
+  {
+    "type": "transform",
+    "prompt": "Remplace « parce que » par « pour » + infinitif passé : « Elle a été félicitée parce qu'elle a aidé un client. »",
+    "correct_answer": "Elle a été félicitée pour avoir aidé un client.",
+    "explanation": "Le sujet est le même : tu mets « pour » + infinitif passé, « avoir aidé », pour donner la cause.",
+    "difficulty": 3
+  }
+]

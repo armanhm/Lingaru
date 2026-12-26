@@ -22,8 +22,8 @@ function ClockGlyph(p) {
  * The page bar of an agent's run, straight on the sky, as the Assistant's
  * is: the way back to every agent, the agent's handle (`@slug`) over its
  * name (the page's h1, focusable from code for useRetryFocus), then
- * Sessions, with how many there are, and New session. Its text uses on-sky
- * tokens; its controls are round glass, each at least 44 px. On a phone the
+ * Sessions, with how many there are, and New session, both below lg only: the
+ * side list has them on wide screens. Its text uses on-sky tokens; its controls are round glass, each at least 44 px. On a phone the
  * labels of the back link and the two buttons are read, not shown.
  *
  * Until the agent is loaded (`name` empty), and when it will not load,
@@ -64,7 +64,7 @@ export function AgentRunBar({ slug, name, titleRef, sessionCount = 0, onOpenSess
             type="button"
             onClick={onOpenSessions}
             aria-label={sessionCount > 0 ? `${t("agentRun.sessions")} ${sessionCount}` : undefined}
-            className={cx(BUTTON, "px-2.5 sm:px-3")}
+            className={cx(BUTTON, "px-2.5 sm:px-3 lg:hidden")}
           >
             <ClockGlyph className="h-4 w-4" />
             <span className="sr-only sm:not-sr-only">{t("agentRun.sessions")}</span>
@@ -74,7 +74,7 @@ export function AgentRunBar({ slug, name, titleRef, sessionCount = 0, onOpenSess
             type="button"
             onClick={onNewSession}
             aria-disabled={starting || undefined}
-            className={cx(BUTTON, "sm:px-3 aria-disabled:cursor-not-allowed aria-disabled:opacity-60")}
+            className={cx(BUTTON, "sm:px-3 lg:hidden aria-disabled:cursor-not-allowed aria-disabled:opacity-60")}
           >
             <SparkleGlyph className="h-3.5 w-3.5" />
             <span className="sr-only sm:not-sr-only">{t("agentRun.newSession")}</span>

@@ -9,8 +9,8 @@ import { ChevronGlyph, FlagGlyph, MenuGlyph, NoteGlyph, SparkleGlyph, TutorGlyph
 
 /*
  * The Assistant's page bar, straight on the sky (moved from the session
- * header of Assistant.jsx): the conversations (the History drawer, which
- * also holds the recent chats on a phone), New, the mode or scene as the
+ * header of Assistant.jsx): below lg the conversations (the History drawer)
+ * and New, which the side list has on wide screens; the mode or scene as the
  * page's title, then the tutor (Tuteur drawer), the memory notes in use (a
  * popover) and the corrections of this session (Erreurs drawer). Its text
  * uses on-sky tokens; its buttons are glass.
@@ -39,7 +39,7 @@ export function AssistantBar({
         onClick={onOpenHistory}
         title={t("assistant.header.conversations")}
         aria-label={t("assistant.header.conversations")}
-        className={ROUND}
+        className={cx(ROUND, "lg:hidden")}
       >
         <MenuGlyph className="h-[18px] w-[18px]" />
       </button>
@@ -48,12 +48,12 @@ export function AssistantBar({
         type="button"
         onClick={onNewChat}
         title={t("assistant.header.newConversation")}
-        className={cx(BAR_BUTTON, "hidden px-3 sm:inline-flex")}
+        className={cx(BAR_BUTTON, "hidden px-3 sm:inline-flex lg:hidden")}
       >
         <SparkleGlyph className="h-3.5 w-3.5" /> {t("assistant.header.newShort")}
       </button>
 
-      <div className="ml-1 min-w-0 flex-1">
+      <div className="ml-1 min-w-0 flex-1 lg:ml-0">
         <div className="flex min-w-0 items-center gap-2">
           <h1 className="truncate font-editorial text-h4 leading-tight text-fg sm:text-h3">{title}</h1>
           {level && (

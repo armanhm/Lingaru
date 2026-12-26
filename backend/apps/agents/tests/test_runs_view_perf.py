@@ -47,3 +47,19 @@ def test_runs_list_does_not_n_plus_one(user_with_runs, api_client, django_assert
     assert all(r["message_count"] == 3 for r in response.data), (
         f"got message_counts {[r['message_count'] for r in response.data]}"
     )
+
+
+@pytest.mark.django_db
+def test_a_session_is_listed_once_something_was_said_in_it(user_with_runs, api_client):
+    """Opening the agent's page starts one each time."""
+    user, agent = user_with_runs
+    api_client.force_authenticate(user=user)
+    started = api_client.post(f"/api/agents/{agent.slug}/start/").data["conversation_id"]
+
+    def listed():
+        rows = api_client.get(f"/api/agents/{agent.slug}/runs/").data
+        return [row["conversation_id"] for row in rows]
+
+    assert started not in listed()
+    Message.objects.create(conversation_id=started, role="user", content="Salut")
+    assert started in listed()

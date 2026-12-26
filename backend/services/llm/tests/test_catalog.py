@@ -1,9 +1,11 @@
+import runpy
 from datetime import datetime, timezone
 
 import pytest
 from django.test import override_settings
 
 from services.llm import catalog
+from services.llm.factory import build_provider
 
 
 @pytest.fixture(autouse=True)
@@ -262,3 +264,54 @@ def test_a_gemma_name_override_turns_off_system_prompt_and_vision():
         writing = [s.id for s in catalog.job_models("writing")]
     assert (spec.system_prompt, spec.vision) == (False, False)
     assert "gemini-3.1-flash-lite" not in writing
+
+
+BACKUPS = {"OPENROUTER_API_KEY": "fake-o", "CLOUDFLARE_API_TOKEN": "fake-c"}
+
+
+@override_settings(**KEYS, **BACKUPS)
+@pytest.mark.parametrize("in_request", [False, True])
+def test_the_backups_come_last_in_the_light_jobs(in_request):
+    ids = [s.id for s in catalog.job_models("light", in_request=in_request)]
+    assert ids[-3:] == ["groq-gpt-oss-120b", "cloudflare-gpt-oss-120b", "openrouter-nemotron"]
+
+
+@override_settings(**KEYS, **BACKUPS)
+@pytest.mark.parametrize("job", ["chat", "writing", "vision", "tools"])
+def test_openrouter_gets_no_job_whose_prompt_holds_more_than_the_text(job):
+    # Its free providers may keep prompts; chat sends the learner's memory and documents.
+    assert "openrouter-nemotron" not in [s.id for s in catalog.job_models(job)]
+
+
+@override_settings(**KEYS, **BACKUPS)
+def test_backup_names_fit_the_provider_column():
+    models = catalog.enabled_models()
+    names = [
+        build_provider(models[i]).name for i in ("cloudflare-gpt-oss-120b", "openrouter-nemotron")
+    ]
+    assert names == ["cloudflare", "openrouter"]
+
+
+@override_settings(**KEYS)
+def test_a_backup_without_a_key_is_left_out_without_a_warning(caplog):
+    for job in ("light", "chat", "writing"):
+        assert catalog.job_models(job)[-1].id in ("groq-gpt-oss-120b", "gemma-4-31b")
+    assert caplog.text == ""
+
+
+def _base_settings():
+    """The base settings read afresh, with the environment of the test."""
+    from config.settings import base
+
+    return runpy.run_path(base.__file__)
+
+
+def test_the_cloudflare_token_counts_only_with_the_account(monkeypatch):
+    monkeypatch.setenv("CLOUDFLARE_API_TOKEN", "fake-c")
+    monkeypatch.setenv("CLOUDFLARE_ACCOUNT_ID", "")
+    assert _base_settings()["CLOUDFLARE_API_TOKEN"] == ""
+    monkeypatch.setenv("CLOUDFLARE_ACCOUNT_ID", "abc")
+    base = _base_settings()
+    assert base["CLOUDFLARE_API_TOKEN"] == "fake-c"
+    entry = next(m for m in base["_AI_POOL_MODELS_DEFAULT"] if m["id"].startswith("cloudflare"))
+    assert entry["base_url"] == "https://api.cloudflare.com/client/v4/accounts/abc/ai/v1"

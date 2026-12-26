@@ -217,6 +217,9 @@ GROQ_MODEL = config("GROQ_MODEL", default="openai/gpt-oss-120b")
 # limits from each provider's dashboard; replace the lists with a JSON
 # string in AI_POOL_MODELS_JSON / AI_POOL_JOBS_JSON when they change.
 OPENROUTER_API_KEY = config("OPENROUTER_API_KEY", default="")
+# Workers AI has the account in its address, so the token counts only with the id.
+CLOUDFLARE_ACCOUNT_ID = config("CLOUDFLARE_ACCOUNT_ID", default="")
+CLOUDFLARE_API_TOKEN = config("CLOUDFLARE_API_TOKEN", default="") if CLOUDFLARE_ACCOUNT_ID else ""
 
 
 def _gemini(pool_id, model, rpm, tpm, rpd, *, gemma=False, tools=False):
@@ -256,9 +259,44 @@ _AI_POOL_MODELS_DEFAULT = [
         "base_url": "https://api.groq.com/openai/v1",
         "key_setting": "GROQ_API_KEY",
     },
+    # Free per day: 10,000 "neurons", about 170 requests of 1,000 tokens in and 400 out.
+    # Cloudflare keeps no prompt or reply and trains on none.
+    {
+        "id": "cloudflare-gpt-oss-120b",
+        "provider": "openai_compat",
+        "model": "@cf/openai/gpt-oss-120b",
+        "rpm": 300,
+        "tpm": None,
+        "rpd": 150,
+        "day_zone": "UTC",
+        "system_prompt": True,
+        "vision": False,
+        "tools": False,
+        "base_url": f"https://api.cloudflare.com/client/v4/accounts/{CLOUDFLARE_ACCOUNT_ID}/ai/v1",
+        "key_setting": "CLOUDFLARE_API_TOKEN",
+        "optional": True,
+    },
+    # 50 requests a day over all free models of the account.
+    {
+        "id": "openrouter-nemotron",
+        "provider": "openai_compat",
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "rpm": 20,
+        "tpm": None,
+        "rpd": 50,
+        "day_zone": "UTC",
+        "system_prompt": True,
+        "vision": False,
+        "tools": False,
+        "base_url": "https://openrouter.ai/api/v1",
+        "key_setting": "OPENROUTER_API_KEY",
+        "optional": True,
+    },
 ]
 # A job's models in the order they are asked. A second list, "<job>_in_request",
 # is used when someone waits on the HTTP request.
+# OpenRouter's free providers may keep what they are sent: it is the last resort of the
+# light jobs only, never of chat, whose prompts hold the learner's memory and documents.
 _AI_POOL_JOBS_DEFAULT = {
     "writing": [
         "gemini-3.8-flash",
@@ -267,6 +305,7 @@ _AI_POOL_JOBS_DEFAULT = {
         "gemini-3.1-flash-lite",
         "gemini-3.5-flash-lite",
         "groq-gpt-oss-120b",
+        "cloudflare-gpt-oss-120b",
     ],
     "light": [
         "gemma-4-31b",
@@ -274,13 +313,22 @@ _AI_POOL_JOBS_DEFAULT = {
         "gemini-3.1-flash-lite",
         "gemini-3.5-flash-lite",
         "groq-gpt-oss-120b",
+        "cloudflare-gpt-oss-120b",
+        "openrouter-nemotron",
     ],
     # No Gemma: it needs longer than a request has.
-    "light_in_request": ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "groq-gpt-oss-120b"],
+    "light_in_request": [
+        "gemini-3.1-flash-lite",
+        "gemini-3.5-flash-lite",
+        "groq-gpt-oss-120b",
+        "cloudflare-gpt-oss-120b",
+        "openrouter-nemotron",
+    ],
     "chat": [
         "gemini-3.1-flash-lite",
         "gemini-3.5-flash-lite",
         "groq-gpt-oss-120b",
+        "cloudflare-gpt-oss-120b",
         "gemma-4-31b",
     ],
     "vision": ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite"],

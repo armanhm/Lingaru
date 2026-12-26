@@ -102,7 +102,7 @@ None in this layer. Celery tasks in other apps (`exam_prep`, `content`, `discove
 |---|---|---|
 | `google-genai` | `>=1.0.0,<2.0` | Gemini chat and vision |
 | `httpx` | `==0.28.1` | OpenAI-compatible chat (Groq, OpenRouter) |
-| Settings | | `GEMINI_API_KEY`, `GEMINI_MODEL`, `GROQ_API_KEY`, `GROQ_MODEL`, `OPENROUTER_API_KEY`, `AI_POOL_*` |
+| Settings | | `GEMINI_API_KEY`, `GEMINI_MODEL`, `GROQ_API_KEY`, `GROQ_MODEL`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, `OPENROUTER_API_KEY`, `AI_POOL_*` |
 
 ## 8. Deviations / open questions
 
@@ -114,5 +114,5 @@ None in this layer. Celery tasks in other apps (`exam_prep`, `content`, `discove
 - The cache-first helper described in `docs/superpowers/specs/2026-06-27-llm-cache-layer-design.md` as `services/llm/cache.py` lives in `apps/dictionary/cache.py`.
 - `pytest.ini` `testpaths = apps` excludes `services/**` tests from default and CI runs.
 - Model defaults should be reviewed against provider deprecation schedules. The embedding default is `models/gemini-embedding-2` at 768 dimensions (`text-embedding-004` was retired on 2026-01-14); see `documents-rag.md` before changing it. The TTS default is `gemini-3.8-flash-tts` (`GEMINI_TTS_MODEL`; the 2.5 preview shuts down on 2027-01-30), and TTS needs the `v1beta` API.
-- OpenRouter's 429 wording is unconfirmed: if it matches neither the minute nor the day pattern in `openai_compat.py`, it reads as an unclear limit (60 s park, the day after 3 in a row). Check a real reply before adding OpenRouter models.
+- OpenRouter's usual 429 ("temporarily rate-limited upstream", seen on 2026-12-26) names no minute or day: it reads as an unclear limit (60 s park, the day after 3 in a row). Its wording for the spent day is unconfirmed, and so is Cloudflare's.
 - There is no same-model retry on 429 or 5xx: the pool parks the model and sends to the next one, which keeps the live deadline and `AI_POOL_MAX_SENDS` for models with room.

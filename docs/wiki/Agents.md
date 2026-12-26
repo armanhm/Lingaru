@@ -51,6 +51,7 @@ System prompts are never serialized to clients.
 2. If the user's `target_language == "en"` and `system_prompt_en` is non-empty, use it. Otherwise use `system_prompt`. If both are empty, use the mode prompt.
 3. `compose_system_prompt` adds the block instruction for the learner's language (FR and EN), and the agentic footer if `user.mode == "agentic"`. Agent rows store the persona only (migration `0005`).
 4. RAG is **skipped** when an agent is active. Memory context is still prepended when enabled.
+5. For learners of French the level part follows the persona and goes before any level the persona names. It is the learner's automatic level: an agent's chat has no level button. The learner's own text (an agent of mode `grammar_correction`, `translation-lab`) and exam questions (`exam-coach`) keep their own level. Agents get neither the missed points nor the corrections part. See [The level of the tutor](AI-Assistant.md#the-level-of-the-tutor).
 
 The frontend sends `agent.mode` as the chat `mode`, but when an agent is active the server picks the prompt from the agent. The mode only matters as a fallback when the agent's prompts are empty.
 

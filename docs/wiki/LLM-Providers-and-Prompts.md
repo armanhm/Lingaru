@@ -133,13 +133,15 @@ Providers raise typed errors (`QuotaExceeded`, `ProviderTimeout`, `ProviderUnrea
 
 | Mode | Purpose | Output | Used by |
 |---|---|---|---|
-| `conversation` | Default tutor (FR: patient B1-B2 tutor; EN: "Claire") | prose | the chat engine: web chat, voice, Telegram |
+| `conversation` | Default tutor (FR: a patient tutor; EN: "Claire") | prose | the chat engine: web chat, voice, Telegram |
 | `grammar_correction` | Correct a text and list errors | prose | the chat engine: web chat, voice, pictures |
 | `grammar_explanation` | Explain a grammar point (under 200 words) | prose | the chat engine: web chat, voice, pictures |
 | `image_query` | Read text in an image, translate it, explain it | prose | the chat engine: a picture in a plain conversation, on the web and on Telegram |
 | `roleplay_*` (11) | hotel, airport, bank, school, job_interview, restaurant, doctor, market, train, pharmacy, deli | prose, in character | the chat engine: web chat, voice, pictures |
 | `exam_ee_grading` | Writing exam grader, score /20 | strict JSON | `apps/exam_prep/tasks.py` |
 | `exam_eo_grading` | Speaking exam grader (from a transcript), score /20 | strict JSON | `apps/exam_prep/tasks.py` |
+
+The French chat prompts name no level and do not say when to correct: the level, the missed points and the corrections are parts of their own (`apps/assistant/level.py`, see [The level of the tutor](AI-Assistant.md#the-level-of-the-tutor)). The English ones still hold both.
 
 The EN JSON prompts reuse the FR key names "for compatibility" (`article_fr`, `example_fr`, `feedback_fr`), so downstream parsers stay the same.
 
@@ -150,6 +152,7 @@ Other prompt sources outside this file:
 | Agent personas | `Agent.system_prompt` / `system_prompt_en` (DB, seeded) | [Agents](Agents.md) |
 | Structured-blocks instruction | `apps/agents/prompts.py` | [Agentic Blocks](Agentic-Blocks.md) |
 | Block instruction, documents section, agentic-mode footer | `apps/assistant/prompt_parts.py`, composed by `apps/assistant/system_prompt.py` | [Agentic Blocks](Agentic-Blocks.md) |
+| Level, missed points, corrections (learners of French) | `apps/assistant/level.py` | [AI Assistant](AI-Assistant.md#the-level-of-the-tutor) |
 | Learner context block | built by `services/memory/context.py` | [Memory](Memory.md) |
 | Memory extractor | `services/memory/prompts.py` | [Memory](Memory.md) |
 | Dictionary lookup and conjugation | `apps/dictionary/views.py` | Dictionary |

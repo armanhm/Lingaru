@@ -12,6 +12,7 @@ import { ROLEPLAY_SCENARIOS_EN, PROMPT_TEMPLATES_EN } from "../assistant/content
  */
 
 const api = vi.hoisted(() => ({
+  getAutomaticLevel: vi.fn(() => Promise.resolve({ data: { automatic: "B1" } })),
   sendChatMessage: vi.fn(),
   getConversations: vi.fn(),
   getConversation: vi.fn(),

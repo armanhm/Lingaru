@@ -20,7 +20,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 - **FR-2** Otherwise it returns `"## LEARNER CONTEXT\n\n" + "\n\n".join(sections) + "\n"`. Sections appear in this order, each omitted when empty:
   1. `**Profile:**`: present values of `target_level` (as `<x> target`), `proficiency_level`, `mode=<x>`, `native=<x>`, `<n> min/day goal`, joined with ` . `.
   2. `**Goals:**`: bullet list of active `goal` notes in the user's `target_language`, oldest first.
-  3. `**Recent mistakes (last 7 days):**`: top 3 `MistakeEntry.mistake_type` values by count, as `<type> (<n>x)`, counting mistakes recorded in `target_language` (`MistakeEntry.language`, which covers chat corrections too).
+  3. `**Recent mistakes (last 7 days):**`: top 3 `MistakeEntry.mistake_type` values by count, as `<type> (<n>x)`, counting mistakes recorded in `target_language` (`MistakeEntry.language`, which covers chat corrections too). For learners of English only: a learner of French has no such line, as the chat engine names the missed points itself ([assistant.md](assistant.md), FR-19).
   4. `**Weakest grammar topics:**`: 3 lowest `GrammarMastery.mastery_score` rows with `attempts > 0` on a topic in `target_language`, as `<topic title> (<int>%)`.
   5. `**This week:**`: non-zero counts of lessons completed, mock exams completed, and flashcard reviews done (read from the `srs_review` XP awards, one per card per day) in the last 7 days, each in `target_language`.
   6. `**Preferences:**`, `**Weaknesses (user-reported):**`, `**Background:**`: active notes of those categories in `target_language`, oldest first.

@@ -9,6 +9,7 @@ vi.mock("../../contexts/AuthContext", () => ({
 vi.mock("../../api/assistant", () => ({
   getConversations: vi.fn(() => Promise.resolve({ data: { results: [] } })),
   getConversation: vi.fn(),
+  getAutomaticLevel: vi.fn(() => Promise.resolve({ data: { automatic: "B1" } })),
   sendChatMessage: vi.fn(),
   sendImageQuery: vi.fn(),
   sendVoiceChat: vi.fn(),

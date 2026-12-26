@@ -14,12 +14,14 @@ import {
 } from "./assistant/content";
 import { AssistantBar, MemoryNotes } from "./assistant/AssistantBar";
 import { AssistantComposer } from "./assistant/AssistantComposer";
+import { LevelButton } from "./assistant/LevelButton";
 import { EmptyThread } from "./assistant/EmptyThread";
 import { ErreursDrawer, HistoryDrawer, TuteurDrawer } from "./assistant/Drawers";
 import { AssistantMessage, TypingIndicator } from "./assistant/Message";
 import { KeptRecordings } from "./assistant/KeptRecordings";
 import { RestoredLine } from "./assistant/RestoredLine";
 import useArrival from "./assistant/useArrival";
+import useChatLevel from "./assistant/useChatLevel";
 import useConversation from "./assistant/useConversation";
 import useMemoryNotes from "./assistant/useMemoryNotes";
 import useSending from "./assistant/useSending";
@@ -29,7 +31,7 @@ import useSending from "./assistant/useSending";
  * declared <Surface sky fill> at its route: the page bar on top, recent chats
  * in a side list on wide screens, the thread and its composer. This file
  * keeps the mode or scene chosen and what is open; the open chat
- * (useConversation), what is sent in it (useSending), the composer with its
+ * (useConversation), the level spoken in it (useChatLevel), what is sent in it (useSending), the composer with its
  * draft, the content (modes, scenes, agents) and the other pieces (drawers,
  * messages, page bar) live in ./assistant/.
  */
@@ -64,15 +66,16 @@ export default function Assistant() {
   const { refreshMemoryCount } = memory;
   // The composer's own state (AssistantComposer), given to and taken from the hooks.
   const composerRef = useRef(null);
-  const chat = useConversation({ arrival, composerRef, refreshMemoryCount });
+  const level = useChatLevel({ enabled: Boolean(user) && !isEn });
+  const chat = useConversation({ arrival, composerRef, refreshMemoryCount, level });
   const {
     messages, loading, error, setError,
-    conversationId, conversations, loadConversation, startNewChat,
+    conversationId, conversations, agentChat, loadConversation, startNewChat,
     earlierCursor, loadingEarlier, earlierError, loadEarlier,
     messagesEndRef, earlierRef,
     dismissing, handleDismissCorrection, handleUndoMemorySave,
   } = chat;
-  const sending = useSending({ chat, arrival, composerRef, mode, scenario, refreshMemoryCount });
+  const sending = useSending({ chat, arrival, composerRef, mode, scenario, refreshMemoryCount, level });
 
   const [historyOpen, setHistoryOpen] = useState(false);
   const [tuteurOpen, setTuteurOpen] = useState(false);
@@ -108,13 +111,22 @@ export default function Assistant() {
       <RestoredLine restored={sending.restored} />
       <AssistantBar
         title={mode === "roleplay" ? sc.label : t(activeMode.labelKey)}
-        level={mode === "roleplay" ? sc.level : null}
+        level={isEn && mode === "roleplay" ? sc.level : null}
         line={mode === "roleplay" ? sc.blurb || sc.sub : t(activeMode.descriptionKey)}
         onOpenHistory={() => setHistoryOpen(true)}
         onNewChat={startNewChat}
         onOpenTutor={() => setTuteurOpen(true)}
         onOpenCorrections={() => setErreursOpen(true)}
         correctionCount={mistakes.length}
+        levelButton={!agentChat && (
+          <LevelButton
+            shown={level.shown}
+            chosen={level.chosen}
+            simpler={level.simpler}
+            harder={level.harder}
+            automatic={level.automatic}
+          />
+        )}
         memory={<MemoryNotes {...memory.popover} />}
       />
 

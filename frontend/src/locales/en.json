@@ -1164,6 +1164,17 @@
     "thinking": "Thinking…",
     "recentSessions": "Recent",
     "noSessions": "No conversations yet",
+    "level": {
+      "label": "Level {{level}}",
+      "change": "Level {{level}}, change",
+      "title": "{{name}} speaks at {{level}}",
+      "automatic": "Follows your daily sessions",
+      "chosen": "Your choice for this chat",
+      "simpler": "Simpler",
+      "harder": "Harder",
+      "back": "Back to automatic",
+      "note": "It counts from your next message."
+    },
     "memory": {
       "saved": "Saved to memory",
       "undo": "Undo",

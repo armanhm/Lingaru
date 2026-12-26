@@ -11,9 +11,10 @@ import useThreadScroll from "./useThreadScroll";
  * The chat that is open and the list it was chosen from: opening one, its
  * earlier messages, a new one, and what changes a message in place (its
  * corrections, a memory note undone). What is sent in it is useSending.js,
- * which takes from here all it needs, as one object.
+ * which takes from here all it needs, as one object. `level` (useChatLevel.js)
+ * is told of the choice each chat keeps.
  */
-export default function useConversation({ arrival, composerRef, refreshMemoryCount }) {
+export default function useConversation({ arrival, composerRef, refreshMemoryCount, level }) {
   const { t } = useTranslation();
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -24,6 +25,8 @@ export default function useConversation({ arrival, composerRef, refreshMemoryCou
     shownIdRef.current = id;
     setShownId(id);
   }, []);
+  // An agent's chat (its `context` is "agent:<slug>") takes no choice of level.
+  const [agentChat, setAgentChat] = useState(false);
   const [conversations, setConversations] = useState([]);
   const [error, setError] = useState(null);
   // Bumped after each turn: only a turn changes the list of chats, which is
@@ -42,6 +45,7 @@ export default function useConversation({ arrival, composerRef, refreshMemoryCou
   const [earlierCursor, setEarlierCursor] = useState(null);
   const [loadingEarlier, setLoadingEarlier] = useState(false);
   const [earlierError, setEarlierError] = useState(false);
+  const { opened: levelOpened, answered: levelAnswered } = level;
   const { messagesEndRef, earlierRef, keepPosition } = useThreadScroll(messages.length, loading, shownThread);
 
   // The check of the learner's last message: its corrections land on that
@@ -103,6 +107,10 @@ export default function useConversation({ arrival, composerRef, refreshMemoryCou
         setMessages(loaded);
         setEarlierCursor(res.data.has_more ? res.data.next_before ?? null : null);
         setEarlierError(false);
+        // The chat shown read anew keeps a choice pressed meanwhile.
+        if (id === shownIdRef.current) levelAnswered(res.data.level);
+        else levelOpened(res.data.level);
+        setAgentChat((res.data.context || "").startsWith("agent:"));
         setConversationId(id);
         setShownThread((n) => n + 1);
         if (!again) setError(null);
@@ -117,7 +125,7 @@ export default function useConversation({ arrival, composerRef, refreshMemoryCou
         if (openingRef.current === thread) openingRef.current = null;
       });
     return openedRef.current;
-  }, [t, stopCorrections, watchCorrections, setConversationId]);
+  }, [t, stopCorrections, watchCorrections, setConversationId, levelOpened, levelAnswered]);
 
   // The learner speaks in the chat shown while another is being opened: the
   // page stays in the one shown.
@@ -178,13 +186,15 @@ export default function useConversation({ arrival, composerRef, refreshMemoryCou
     setEarlierCursor(null);
     setEarlierError(false);
     setLoadingEarlier(false);
+    levelOpened("");
+    setAgentChat(false);
     setConversationId(null);
     setError(null);
     composerRef.current?.removeImage();
     // Mark resume as done so the auto-resume effect doesn't immediately
     // pull the previous conversation back when the list refreshes.
     resumedRef.current = true;
-  }, [stopCorrections, composerRef, setConversationId]);
+  }, [stopCorrections, composerRef, setConversationId, levelOpened]);
 
   // "Not a mistake": the correction leaves the message (and so its count, its
   // underline and the Erreurs drawer), and the learner is back in the field.
@@ -223,6 +233,7 @@ export default function useConversation({ arrival, composerRef, refreshMemoryCou
     loading, setLoading,
     conversationId, setConversationId,
     conversations,
+    agentChat,
     error, setError,
     setTurns,
     dismissing, handleDismissCorrection,

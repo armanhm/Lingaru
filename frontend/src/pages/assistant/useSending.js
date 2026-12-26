@@ -17,13 +17,17 @@ const withKey = (message) => {
   return { key: `n${made}`, ...message };
 };
 
+// The last argument of a send: there only when there is news of the level.
+const withLevel = (level) => (level == null ? [] : [{ level }]);
+
 /*
  * What the learner sends in the open chat (`chat`, from useConversation.js):
  * a text, a picture or a recording, the prompt of a link, and what comes of
  * each when it fails. It also opens the chat the page starts with, since
- * words left unsent before have the first say in that.
+ * words left unsent before have the first say in that. A choice of level the
+ * server does not have yet goes along (`level`, useChatLevel.js).
  */
-export default function useSending({ chat, arrival, composerRef, mode, scenario, refreshMemoryCount }) {
+export default function useSending({ chat, arrival, composerRef, mode, scenario, refreshMemoryCount, level }) {
   const { t } = useTranslation();
   const {
     setMessages,
@@ -36,6 +40,7 @@ export default function useSending({ chat, arrival, composerRef, mode, scenario,
     watchCorrections,
     fetchConversation, dropOpening, readAgain,
   } = chat;
+  const { toSend: levelToSend, answered: levelAnswered } = level;
   // The mode or scene that what is sent now belongs to.
   const sendMode = mode === "roleplay" ? scenario : mode;
   // Recordings that were not answered: { id, blob, chat, mode }, each offered
@@ -98,6 +103,7 @@ export default function useSending({ chat, arrival, composerRef, mode, scenario,
     resumedRef.current = true;
     const thread = threadRef.current;
     const sent = begin(trimmed, conversationId);
+    const news = levelToSend();
 
     if (imageFile) {
       const userMessage = withKey({
@@ -109,7 +115,7 @@ export default function useSending({ chat, arrival, composerRef, mode, scenario,
       composerRef.current?.setInput("");
       composerRef.current?.removeImage();
       try {
-        const res = await sendImageQuery(imageFile, trimmed, conversationId, sendMode);
+        const res = await sendImageQuery(imageFile, trimmed, conversationId, sendMode, ...withLevel(news));
         answered(sent);
         setTurns((n) => n + 1);
         if (thread !== threadRef.current) return await readAgain(res.data.conversation_id, sent);
@@ -121,6 +127,7 @@ export default function useSending({ chat, arrival, composerRef, mode, scenario,
         });
         setMessages((prev) => [...prev, assistantMessage]);
         landIn(conversationId, res.data.conversation_id);
+        levelAnswered(res.data.level);
       } catch (err) {
         if (!takeBack(userMessage, trimmed, sent, err)) return;
         setTurns((n) => n + 1);
@@ -147,9 +154,10 @@ export default function useSending({ chat, arrival, composerRef, mode, scenario,
     const agent = parseMentions(trimmed).at(-1)?.key;
 
     try {
-      const res = agent
-        ? await sendChatMessage(trimmed, "conversation", conversationId, null, { mention: agent })
-        : await sendChatMessage(trimmed, sendMode, conversationId);
+      const extra = { ...(agent && { mention: agent }), ...withLevel(news)[0] };
+      const res = await sendChatMessage(
+        trimmed, agent ? "conversation" : sendMode, conversationId, ...(Object.keys(extra).length ? [null, extra] : []),
+      );
       answered(sent);
       setTurns((n) => n + 1);
       // The learner opened another chat meanwhile: this reply belongs to the
@@ -171,6 +179,7 @@ export default function useSending({ chat, arrival, composerRef, mode, scenario,
       });
       setMessages((prev) => [...prev, assistantMessage]);
       landIn(conversationId, res.data.conversation_id);
+      levelAnswered(res.data.level);
       if (res.data.memory_saved) {
         refreshMemoryCount();
       }
@@ -183,7 +192,7 @@ export default function useSending({ chat, arrival, composerRef, mode, scenario,
     }
   }, [
     loading, sendMode, conversationId, t, watchCorrections, refreshMemoryCount, begin, answered, takeBack, landIn,
-    readAgain,
+    readAgain, levelToSend, levelAnswered,
     // These stay the same.
     composerRef, threadRef, openingRef, resumedRef, setMessages, setLoading, setError, setTurns,
   ]);
@@ -225,8 +234,9 @@ export default function useSending({ chat, arrival, composerRef, mode, scenario,
     setMessages((prev) => [...prev, userMessage]);
     const thread = threadRef.current;
     const sent = begin("", chatId);
+    const news = levelToSend();
     try {
-      const res = await sendVoiceChat(blob, chatId, spokenIn);
+      const res = await sendVoiceChat(blob, chatId, spokenIn, ...withLevel(news));
       setTurns((n) => n + 1);
       if (thread !== threadRef.current) return await readAgain(res.data.conversation_id, sent);
       const assistantMessage = withKey({
@@ -241,6 +251,7 @@ export default function useSending({ chat, arrival, composerRef, mode, scenario,
         assistantMessage,
       ]);
       landIn(chatId, res.data.conversation_id);
+      levelAnswered(res.data.level);
     } catch (err) {
       const heard = err.response?.data?.transcription || "";
       if (!takeBack(userMessage, heard, sent, err, heard)) {
@@ -259,7 +270,7 @@ export default function useSending({ chat, arrival, composerRef, mode, scenario,
       setLoading(false);
     }
   }, [
-    loading, sendMode, t, begin, takeBack, landIn, keepRecording, readAgain,
+    loading, sendMode, t, begin, takeBack, landIn, keepRecording, readAgain, levelToSend, levelAnswered,
     // These stay the same.
     dropOpening, shownIdRef, threadRef, resumedRef, setMessages, setLoading, setError, setTurns,
   ]);

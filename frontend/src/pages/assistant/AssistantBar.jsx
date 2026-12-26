@@ -11,7 +11,9 @@ import { ChevronGlyph, FlagGlyph, MenuGlyph, NoteGlyph, SparkleGlyph, TutorGlyph
  * The Assistant's page bar, straight on the sky (moved from the session
  * header of Assistant.jsx): below lg the conversations (the History drawer)
  * and New, which the side list has on wide screens; the mode or scene as the
- * page's title, then the tutor (Tuteur drawer), the memory notes in use (a
+ * page's title, then the level the tutor speaks at (`levelButton`,
+ * LevelButton.jsx; learners of English see a scene's fixed `level` beside the
+ * title instead), the tutor (Tuteur drawer), the memory notes in use (a
  * popover) and the corrections of this session (Erreurs drawer). Its text
  * uses on-sky tokens; its buttons are glass.
  */
@@ -27,6 +29,7 @@ export function AssistantBar({
   onOpenTutor,
   onOpenCorrections,
   correctionCount,
+  levelButton,
   memory,
 }) {
   const { t } = useTranslation();
@@ -68,9 +71,12 @@ export function AssistantBar({
         </p>
       </div>
 
-      {/* The memory popover hangs from this group on a phone (from the
-         notes button from sm up), so it stays on screen at 320 px. */}
+      {/* The level's and the notes' popovers hang from this group on a
+         phone (from their own button from sm up), so they stay on screen at
+         320 px. */}
       <div className="relative flex shrink-0 items-center gap-1 sm:gap-2">
+        {levelButton}
+
         <button type="button" onClick={onOpenTutor} title={t("assistant.header.tutor")} className={cx(ROUND, "sm:px-3")}>
           <TutorGlyph className="h-4 w-4 sm:hidden" />
           <span className="sr-only sm:not-sr-only">{TUTOR.name}</span>

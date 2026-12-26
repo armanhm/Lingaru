@@ -11,6 +11,7 @@ import { dropAllUnsent, keepUnsent } from "../../lib/unsentChat";
  * the server never stores one message twice when only its answer was lost.
  */
 
+const FILE = new File(["img"], "a.png", { type: "image/png" });
 const keyOf = (call) => (call[1] instanceof FormData ? call[1].get("send_key") : call[1].send_key);
 const keys = () => post.mock.calls.map(keyOf);
 
@@ -162,5 +163,18 @@ describe("the key of a send", () => {
     const [text, voice, textLater, voiceAgain] = keys();
     expect(voiceAgain).toBe(voice);
     expect(textLater).not.toBe(text);
+  });
+
+  it.each([
+    ["message", (level) => sendChatMessage("Oui", "conversation", 3, null, { level })],
+    ["picture", (level) => sendImageQuery(FILE, "Quoi ?", 3, "conversation", { level })],
+    ["recording", (level) => sendVoiceChat(FILE, 3, "conversation", { level })],
+  ])("of a %s stays the same with another level, which goes along only when there is news", async (_, send) => {
+    post.mockRejectedValue(new Error("Network Error"));
+    for (const level of ["A2", "B1", "", null, undefined]) await send(level).catch(() => {});
+    expect(new Set(keys()).size).toBe(1);
+    const levels = post.mock.calls.map(([, body]) =>
+      body instanceof FormData ? body.getAll("level") : [body.level].filter((l) => l != null));
+    expect(levels).toEqual([["A2"], ["B1"], [""], [], []]);
   });
 });

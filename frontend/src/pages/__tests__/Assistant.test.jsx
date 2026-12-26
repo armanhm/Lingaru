@@ -13,6 +13,7 @@ import i18n from "../../i18n";
  */
 
 const api = vi.hoisted(() => ({
+  getAutomaticLevel: vi.fn(() => Promise.resolve({ data: { automatic: "B1" } })),
   sendChatMessage: vi.fn(),
   getConversations: vi.fn(),
   getConversation: vi.fn(),
@@ -181,7 +182,9 @@ describe("Assistant on the sky", () => {
   it("keeps the mode, the scene and the prompt from the address", async () => {
     renderPage("/assistant?mode=roleplay&scenario=roleplay_hotel&prompt=Bonjour%20!");
     expect(await screen.findByRole("heading", { level: 1, name: "À l'hôtel" })).toBeInTheDocument();
-    expect(within(pageBar()).getByText("A2+")).toBeInTheDocument();
+    // The learner's level instead of the scene's own (#127).
+    expect(await within(pageBar()).findByRole("button", { name: "Level B1, change" })).toBeInTheDocument();
+    expect(within(pageBar()).queryByText("A2+")).toBeNull();
     expect(field()).toHaveValue("Bonjour !");
   });
 });

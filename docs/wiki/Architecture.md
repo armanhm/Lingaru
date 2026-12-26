@@ -105,9 +105,9 @@ React 19 + Vite 8 + Tailwind 4 + React Router 7 + Axios + i18next. One file per 
 
 ## A typical chat turn
 
-1. The Assistant page (`pages/assistant/useSending.js`) posts `/api/assistant/chat/` with `{message, mode, conversation_id?, agent_slug?}`.
+1. The Assistant page (`pages/assistant/useSending.js`) posts `/api/assistant/chat/` with `{message, mode, conversation_id?, mention?, level?}`.
 2. `ChatView` finds the `Conversation`, or prepares a new one, and hands the turn to the chat engine (`apps/assistant/engine.py`), which loads the history. Voice, pictures and the Telegram bot use the same engine.
-3. The engine builds the system prompt with `compose_system_prompt`, in a fixed order: the LEARNER CONTEXT block (when memory is enabled), the agent's persona or the mode prompt, the block instruction (agents and agentic users), the RAG excerpts (conversation mode, no agent), the agentic footer, then the summary of a long conversation and the instruction of an @-mention.
+3. The engine builds the system prompt with `compose_system_prompt`, in a fixed order: the LEARNER CONTEXT block (when memory is enabled), the agent's persona or the mode prompt, for learners of French the level with the missed points and who corrects, the block instruction (agents and agentic users), the RAG excerpts (conversation mode, no agent), the agentic footer, then the summary of a long conversation and the instruction of an @-mention.
 4. `AIPool` picks a model for the job and calls it, then tries the next one on failure.
 5. `blocks.extract_blocks` strips structured JSON blocks from the reply. The learner's `Message` and the reply, its text and blocks, are saved together; a reply that fails saves nothing. Then XP is awarded.
 6. The frontend renders the prose plus a card per block.

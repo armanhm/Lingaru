@@ -1,0 +1,74 @@
+[
+ {
+  "type": "fill_blank",
+  "prompt": "Il s'est blessé en _____ (ouvrir) une boîte de conserve."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Vous éviterez les bouchons en _____ (choisir) un autre chemin."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis la bonne forme : « Elle répond à ses messages _____ le bus. »",
+  "options": [
+   "en attendre",
+   "par attendant",
+   "en attendu",
+   "en attendant"
+  ]
+ },
+ {
+  "type": "mcq",
+  "prompt": "Que veut dire « En réservant aujourd'hui, vous aurez une réduction » ?",
+  "options": [
+   "Vous avez réservé, mais sans réduction.",
+   "Si vous réservez aujourd'hui, vous aurez une réduction.",
+   "Vous aurez une réduction, même sans réserver.",
+   "Vous réserverez quand vous aurez une réduction."
+  ]
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "_____ (être, au participe présent) absente lundi, Zoé n'a pas reçu la consigne."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Nous cherchons deux infirmières _____ (connaître, au participe présent) la langue des signes."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Ces nouvelles sont vraiment _____ (inquiéter, à l'adjectif en -ant)."
+ },
+ {
+  "type": "mcq",
+  "prompt": "« J'ai aperçu Bruno descendant du tram. » Qui descendait du tram ?",
+  "options": [
+   "Bruno",
+   "Moi",
+   "Bruno et moi",
+   "Une autre personne"
+  ]
+ },
+ {
+  "type": "error_detect",
+  "prompt": "Trouve l'erreur : « En finant son travail plus tôt, il évite la foule. »"
+ },
+ {
+  "type": "transform",
+  "prompt": "Remplace « qui contiennent » par un participe présent : « Les plats qui contiennent du lait sont signalés. »"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "J'étais en congé la semaine _____ (précéder, à l'adjectif)."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis la bonne forme : « Ces longs trajets sont vraiment _____. »",
+  "options": [
+   "fatiguants",
+   "fatiguant",
+   "fatigants",
+   "fatigant"
+  ]
+ }
+]

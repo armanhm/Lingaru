@@ -128,11 +128,13 @@ export default function ListeningChallengeInline() {
               </p>
               <p className="text-[12px] text-surface-500 dark:text-surface-400">
                 <Trans
-                  i18nKey="chat.rounds.listening.wordWas"
-                  values={{ word: word.french }}
-                  components={{ fr: <span lang="fr" className="font-bold text-surface-900 dark:text-surface-50" /> }}
+                  i18nKey={word.english ? "chat.rounds.listening.wordWasMeaning" : "chat.rounds.listening.wordWas"}
+                  values={{ word: word.french, english: word.english }}
+                  components={{
+                    fr: <span lang="fr" className="font-bold text-surface-900 dark:text-surface-50" />,
+                    en: <span lang="en" className="italic" />,
+                  }}
                 />
-                {word.english && <>: <span lang="en" className="italic">{word.english}</span></>}
               </p>
             </div>
           )}

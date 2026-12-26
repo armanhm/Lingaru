@@ -2654,7 +2654,8 @@
         "label": "The word you hear",
         "right": "You heard it perfectly!",
         "wrong": "Not quite.",
-        "wordWas": "The word was <fr>{{word}}</fr>"
+        "wordWas": "The word was <fr>{{word}}</fr>",
+        "wordWasMeaning": "The word was <fr>{{word}}</fr>: <en>{{english}}</en>"
       },
       "pairs": {
         "empty": "Not enough vocabulary to make pairs.",
@@ -2706,6 +2707,9 @@
     "noEnglishConjugation": "Conjugation drills are not yet available for English.",
     "noExercises": "No exercises available for this section and level.",
     "fileType": "Unsupported file type: .{{type}}. Supported: .pdf, .txt",
+    "noText": "No text could be extracted from the file.",
+    "noChunks": "Text extraction produced no usable chunks.",
+    "fileNoType": "Unsupported file type: .. Supported: .pdf, .txt",
     "fileEmpty": "The submitted file is empty.",
     "tagTooLong": "each tag must be at most {{count}} characters.",
     "tooManyTags": "at most {{count}} tags allowed."

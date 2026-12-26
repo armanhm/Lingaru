@@ -83,7 +83,7 @@ export default function MissingLetterInline() {
           <p className="text-[11px] uppercase tracking-[0.14em] font-semibold text-surface-500 dark:text-surface-400 text-center">
             <Trans i18nKey="chat.rounds.letter.prompt" values={{ english: word.english }} components={{ en: <span lang="en" /> }} />
           </p>
-          <div lang="fr" className="flex items-center justify-center gap-1 font-mono text-[22px] sm:text-[24px] font-extrabold text-surface-900 dark:text-surface-50">
+          <div className="flex items-center justify-center gap-1 font-mono text-[22px] sm:text-[24px] font-extrabold text-surface-900 dark:text-surface-50">
             {target.split("").map((ch, i) => {
               if (i === blankIdx) {
                 return (
@@ -108,7 +108,7 @@ export default function MissingLetterInline() {
                 );
               }
               return (
-                <span key={i} className="px-0.5">{ch}</span>
+                <span key={i} lang="fr" className="px-0.5">{ch}</span>
               );
             })}
           </div>

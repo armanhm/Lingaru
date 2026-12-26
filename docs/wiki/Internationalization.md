@@ -163,5 +163,4 @@ print('missing in fr:',e-r,'missing in en:',r-e)"
 ## Known gaps
 
 - Plural suffix keys (`_one`/`_other`) are used only in newer copy (Today, Progress and others); older `{{count}}` strings without them do not pluralise correctly in all cases.
-- Some older French texts say "vous" where the interface says "tu" (for example `today.yourAnswer`, `review.startError`, `grammar.noCategories`).
 - A server message that is not in `serverErrors` is replaced by the page's general line in a French interface, so the exact reason is lost.

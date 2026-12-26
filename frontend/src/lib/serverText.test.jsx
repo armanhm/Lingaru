@@ -19,6 +19,10 @@ describe("serverText", () => {
     expect(serverText("Request was throttled. Expected available in 1 second.")).toBe("Trop de demandes. Réessaie dans 1 seconde.");
     expect(serverText("Request was throttled. Expected available in 42 seconds.")).toBe("Trop de demandes. Réessaie dans 42 secondes.");
     expect(serverText("Unsupported file type: .docx. Supported: .pdf, .txt")).toContain(".docx.");
+    // A file without an ending, and the two reasons a document has no text.
+    expect(serverText("Unsupported file type: .. Supported: .pdf, .txt")).toMatch(/^Ce type de fichier n'est pas accepté\. /);
+    expect(serverText("No text could be extracted from the file.")).toBe("Aucun texte n'a pu être extrait du fichier.");
+    expect(serverText("Text extraction produced no usable chunks.")).not.toBe("");
   });
 
   it("leaves a sentence it does not know to the page's own line", async () => {

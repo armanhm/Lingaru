@@ -2622,7 +2622,7 @@
       "conjugation": {
         "empty": "Pas de verbe à conjuguer pour le moment.",
         "emptyHint": "Les verbes seront ajoutés au fur et à mesure de tes leçons.",
-        "open": "Aller à Conjugaison →",
+        "open": "Aller à la conjugaison →",
         "other": "Autre question",
         "prompt": "Conjugue le verbe",
         "rightForm": "Forme correcte : <fr>{{form}}</fr>"
@@ -2631,13 +2631,13 @@
         "title": "Dictée express",
         "empty": "Pas de dictée pour le moment.",
         "emptyHint": "Les dictées sont générées au fur et à mesure de tes leçons.",
-        "open": "Aller à Dictée →",
+        "open": "Aller à la dictée →",
         "expected": "Attendu :",
         "score": "Score : <b>{{percent}} %</b>"
       },
       "gender": {
-        "empty": "Pas encore de noms genrés à pratiquer.",
-        "emptyHint": "Les noms avec genre marqué (<fr>le</fr>/<fr>la</fr>) débloqueront ce jeu.",
+        "empty": "Pas encore de noms pour ce jeu.",
+        "emptyHint": "Les noms appris avec <fr>le</fr> ou <fr>la</fr> débloqueront ce jeu.",
         "prompt": "Quel est le genre de :"
       },
       "grammar": {
@@ -2654,7 +2654,8 @@
         "label": "Le mot que tu entends",
         "right": "Parfaitement entendu !",
         "wrong": "Pas tout à fait.",
-        "wordWas": "Le mot était <fr>{{word}}</fr>"
+        "wordWas": "Le mot était <fr>{{word}}</fr>",
+        "wordWasMeaning": "Le mot était <fr>{{word}}</fr> : <en>{{english}}</en>"
       },
       "pairs": {
         "empty": "Pas assez de vocabulaire pour faire des paires.",
@@ -2670,7 +2671,7 @@
       },
       "speed": {
         "empty": "Pas assez de vocabulaire pour générer une question.",
-        "itMeant": "La vraie traduction de <fr>{{french}}</fr> est <en>{{english}}</en>."
+        "itMeant": "<fr>{{french}}</fr> se traduit par <en>{{english}}</en>."
       },
       "scramble": {
         "empty": "Pas de mot à mélanger pour le moment.",
@@ -2682,7 +2683,7 @@
     "throttled_one": "Trop de demandes. Réessaie dans {{count}} seconde.",
     "throttled_other": "Trop de demandes. Réessaie dans {{count}} secondes.",
     "badLogin": "Nom d'utilisateur ou mot de passe incorrect.",
-    "pendingApproval": "Ton compte attend l'accord d'un administrateur. Réessaie quand il sera activé.",
+    "pendingApproval": "Ton compte attend l'accord d'un administrateur. Réessaie quand ton compte sera activé.",
     "usernameTaken": "Ce nom d'utilisateur est déjà pris.",
     "usernameInvalid": "Ce nom d'utilisateur n'est pas valide. Utilise seulement des lettres, des chiffres et les signes @ . + - _",
     "emailTaken": "Un compte existe déjà avec cette adresse e-mail.",
@@ -2699,15 +2700,18 @@
     "noSentences": "Pas encore de phrase pour la dictée.",
     "noVocabulary": "Pas encore de vocabulaire.",
     "speechFailed": "La reconnaissance vocale a échoué. Réessaie.",
-    "answerTooLong": "Une réponse a au plus {{count}} caractères.",
+    "answerTooLong": "Une réponse ne peut pas dépasser {{count}} caractères.",
     "wordTooLong": "Ce mot est trop long.",
     "verbTooLong": "Ce verbe est trop long.",
     "noExercisesSection": "Pas d'exercice pour cette épreuve.",
     "noEnglishConjugation": "La conjugaison n'est pas encore disponible pour l'anglais.",
     "noExercises": "Pas d'exercice pour cette épreuve à ce niveau.",
     "fileType": "Ce type de fichier n'est pas accepté : .{{type}}. Types acceptés : .pdf, .txt",
+    "noText": "Aucun texte n'a pu être extrait du fichier.",
+    "noChunks": "Le texte du fichier n'a pas pu être découpé pour la recherche.",
+    "fileNoType": "Ce type de fichier n'est pas accepté. Types acceptés : .pdf, .txt",
     "fileEmpty": "Ce fichier est vide.",
-    "tagTooLong": "Un tag a au plus {{count}} caractères.",
+    "tagTooLong": "Un tag ne peut pas dépasser {{count}} caractères.",
     "tooManyTags": "{{count}} tags au plus."
   },
   "exercise": {

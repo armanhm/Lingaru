@@ -19,8 +19,8 @@ class TestChatViewRAGIntegration(TestCase):
         )
         self.client.force_authenticate(user=self.user)
 
-    @patch("apps.assistant.views.retrieve_context_for_query")
-    @patch("apps.assistant.views.create_llm_router")
+    @patch("apps.assistant.engine.retrieve_context_for_query")
+    @patch("apps.assistant.engine.create_llm_router")
     def test_chat_uses_rag_prompt_when_context_found(
         self,
         mock_router_fn,
@@ -52,8 +52,8 @@ class TestChatViewRAGIntegration(TestCase):
         system_prompt = call_args[1]["system_prompt"]
         self.assertIn("Le subjonctif", system_prompt)
 
-    @patch("apps.assistant.views.retrieve_context_for_query")
-    @patch("apps.assistant.views.create_llm_router")
+    @patch("apps.assistant.engine.retrieve_context_for_query")
+    @patch("apps.assistant.engine.create_llm_router")
     def test_chat_uses_normal_prompt_when_no_context(
         self,
         mock_router_fn,
@@ -85,8 +85,8 @@ class TestChatViewRAGIntegration(TestCase):
         system_prompt = call_args[1]["system_prompt"]
         self.assertNotIn("excerpts", system_prompt.lower())
 
-    @patch("apps.assistant.views.retrieve_context_for_query")
-    @patch("apps.assistant.views.create_llm_router")
+    @patch("apps.assistant.engine.retrieve_context_for_query")
+    @patch("apps.assistant.engine.create_llm_router")
     def test_chat_skips_rag_for_non_conversation_modes(
         self,
         mock_router_fn,
@@ -112,8 +112,8 @@ class TestChatViewRAGIntegration(TestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         mock_retrieve.assert_not_called()
 
-    @patch("apps.assistant.views.retrieve_context_for_query")
-    @patch("apps.assistant.views.create_llm_router")
+    @patch("apps.assistant.engine.retrieve_context_for_query")
+    @patch("apps.assistant.engine.create_llm_router")
     def test_chat_response_includes_rag_used_flag(
         self,
         mock_router_fn,

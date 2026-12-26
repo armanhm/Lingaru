@@ -38,7 +38,7 @@ def test_chat_uses_en_system_prompt_when_target_language_en(authed_client):
     client, _ = authed_client("en")
     fake = mock.Mock()
     fake.generate.return_value = _llm("Hello!")
-    with mock.patch("apps.assistant.views.create_llm_router", return_value=fake):
+    with mock.patch("apps.assistant.engine.create_llm_router", return_value=fake):
         response = client.post(
             "/api/assistant/chat/",
             {"message": "Hi", "mode": "conversation"},
@@ -57,7 +57,7 @@ def test_chat_uses_fr_system_prompt_when_target_language_fr(authed_client):
     client, _ = authed_client("fr")
     fake = mock.Mock()
     fake.generate.return_value = _llm("Bonjour!")
-    with mock.patch("apps.assistant.views.create_llm_router", return_value=fake):
+    with mock.patch("apps.assistant.engine.create_llm_router", return_value=fake):
         response = client.post(
             "/api/assistant/chat/",
             {"message": "Salut", "mode": "conversation"},
@@ -81,7 +81,7 @@ def test_chat_agent_with_en_prompt_used_for_en_user(authed_client):
     client, _ = authed_client("en")
     fake = mock.Mock()
     fake.generate.return_value = _llm("ok")
-    with mock.patch("apps.assistant.views.create_llm_router", return_value=fake):
+    with mock.patch("apps.assistant.engine.create_llm_router", return_value=fake):
         response = client.post(
             "/api/assistant/chat/",
             {"message": "Hi", "mode": "conversation", "agent_slug": "grammar-en-test"},
@@ -104,7 +104,7 @@ def test_chat_agent_with_empty_en_prompt_falls_back_to_fr(authed_client):
     client, _ = authed_client("en")
     fake = mock.Mock()
     fake.generate.return_value = _llm("ok")
-    with mock.patch("apps.assistant.views.create_llm_router", return_value=fake):
+    with mock.patch("apps.assistant.engine.create_llm_router", return_value=fake):
         response = client.post(
             "/api/assistant/chat/",
             {"message": "Hi", "mode": "conversation", "agent_slug": "vocab-fallback-test"},

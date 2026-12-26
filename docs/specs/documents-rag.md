@@ -9,7 +9,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 - `backend/services/rag/`: text extraction, chunking, Gemini embeddings, similarity ranking, context retrieval for chat.
 
 **Out of scope:**
-- How `ChatView` injects the context ([assistant.md](assistant.md) FR-6 part 4, `documents_section` in `apps/assistant/prompt_parts.py`).
+- How the chat engine injects the context ([assistant.md](assistant.md) FR-6 part 5, `documents_section` in `apps/assistant/prompt_parts.py`).
 
 ## 2. Requirements
 
@@ -31,7 +31,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 - **FR-7** Otherwise it embeds the query (`RETRIEVAL_QUERY`). An embedding failure, or no answer within `RAG_QUERY_TIMEOUT_SECONDS` (5), returns `None` (ERROR log).
 - **FR-8** It ranks all of the user's chunks by cosine similarity, keeps those ≥ `RAG_MIN_SIMILARITY`, sorts them in descending order and takes the top `RAG_TOP_K`. If none qualify, it returns `None`.
 - **FR-9** It returns the excerpts formatted as `[Excerpt {i} from "{document title}"]:\n{content}` joined by `\n\n`, with `i` starting at 1.
-- **FR-10** It is only called by `ChatView` for `mode == "conversation"` with no agent. Its failure never fails the chat turn.
+- **FR-10** It is only called by the chat engine (typed and spoken messages, web and Telegram) for `mode == "conversation"` with no agent and no picture. Its failure never fails the chat turn.
 
 **Management**
 - **FR-11** Users can list their documents with chunk counts, delete their own documents (cascading to chunks), and list the chunks of their own documents.

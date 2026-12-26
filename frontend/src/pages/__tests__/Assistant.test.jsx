@@ -464,7 +464,7 @@ describe("Assistant: modes, memory notes, voice, sessions and the History, Tuteu
 
     await user.click(stop);
     expect(mic.stop).toHaveBeenCalledTimes(1);
-    expect(api.sendVoiceChat).toHaveBeenCalledWith(expect.any(Blob), 3);
+    expect(api.sendVoiceChat).toHaveBeenCalledWith(expect.any(Blob), 3, "conversation");
     expect(await within(log()).findByText("Je voudrais du pain.")).toBeInTheDocument();
     expect(await within(log()).findByText("Voilà ton pain !")).toBeInTheDocument();
     expect(field().closest("[data-composer-field]")).not.toHaveClass("hidden");
@@ -621,7 +621,7 @@ describe("Assistant: modes, memory notes, voice, sessions and the History, Tuteu
     expect(field()).toHaveAttribute("placeholder", en.assistant.placeholders.imageQuestion);
     // Send works with no text when an image is attached.
     await user.click(screen.getByRole("button", { name: en.assistant.composer.send }));
-    expect(api.sendImageQuery).toHaveBeenCalledWith(photo, "", 3);
+    expect(api.sendImageQuery).toHaveBeenCalledWith(photo, "", 3, "conversation");
     expect(await within(log()).findByText("C'est une boulangerie.")).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByText("boulangerie.png")).toBeNull());
   });

@@ -8,7 +8,7 @@ from telegram.ext import ConversationHandler
 
 from apps.assistant.models import Conversation
 from apps.bot.handlers.chat import CHATTING, chat_voice
-from apps.bot.tests.helpers import make_context, make_update, sent_texts
+from apps.bot.tests.helpers import make_context, make_update, open_chat, sent_texts
 from services.llm.base import LLMResponse
 from services.stt.base import STTResult
 from tests.factories import UserFactory
@@ -31,7 +31,7 @@ def _voice_update():
 @pytest.mark.asyncio
 @pytest.mark.parametrize("learner", ["fr", "en"])
 @patch("apps.bot.handlers.chat.get_or_create_audio")
-@patch("apps.bot.handlers.chat.create_llm_router")
+@patch("apps.assistant.engine.create_llm_router")
 @patch("apps.bot.handlers.chat.GroqWhisperProvider")
 async def test_chat_voice_uses_the_learners_language(mock_stt_cls, mock_router, mock_tts, learner):
     user, conversation = await sync_to_async(_learner_and_conversation)(learner)
@@ -45,7 +45,7 @@ async def test_chat_voice_uses_the_learners_language(mock_stt_cls, mock_router, 
     )
     mock_tts.return_value.audio_file.path = "/tmp/reply.mp3"
     update, context = _voice_update(), make_context()
-    context.user_data.update(conversation_id=conversation.id, user_id=user.id)
+    open_chat(context, conversation.id, user.id, chat_id=6161)
 
     with patch("builtins.open", MagicMock()):
         assert await chat_voice(update, context) == CHATTING
@@ -62,9 +62,7 @@ async def test_chat_voice_uses_the_learners_language(mock_stt_cls, mock_router, 
 async def test_chat_voice_without_a_known_learner_ends_the_chat(mock_stt_cls, mock_tts, user_id):
     _, conversation = await sync_to_async(_learner_and_conversation)("en")
     update, context = _voice_update(), make_context()
-    context.user_data["conversation_id"] = conversation.id
-    if user_id is not None:
-        context.user_data["user_id"] = user_id
+    open_chat(context, conversation.id, user_id, chat_id=6161)
 
     assert await chat_voice(update, context) == ConversationHandler.END
 

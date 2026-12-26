@@ -15,7 +15,7 @@ from apps.bot.handlers.daily import daily_command
 from apps.bot.handlers.dictation import dictation_answer
 from apps.bot.handlers.news import news_command
 from apps.bot.handlers.word import word_command
-from apps.bot.tests.helpers import make_context, make_update, sent_texts
+from apps.bot.tests.helpers import make_context, make_update, open_chat, sent_texts
 from apps.content.models import Lesson, Topic, Vocabulary
 from apps.discover.models import DiscoverCard
 from apps.progress.models import SRSCard
@@ -168,12 +168,11 @@ class TestNoBlockingOnEventLoop:
     async def _conversation(self, user):
         conv = await Conversation.objects.acreate(user=user, title="t", context="telegram")
         context = make_context()
-        context.user_data["conversation_id"] = conv.id
-        context.user_data["user_id"] = user.id
+        open_chat(context, conv.id, user.id)
         return context
 
     @pytest.mark.asyncio
-    @patch("apps.bot.handlers.chat.create_llm_router")
+    @patch("apps.assistant.engine.create_llm_router")
     async def test_chat_message_llm_off_loop_and_chunked(self, mock_factory, user):
         loop_thread = threading.get_ident()
         seen = []
@@ -191,7 +190,7 @@ class TestNoBlockingOnEventLoop:
         assert len(texts) > 1 and all(len(t) <= MAX_LEN for t in texts)
 
     @pytest.mark.asyncio
-    @patch("apps.bot.handlers.chat.create_llm_router")
+    @patch("apps.assistant.engine.create_llm_router")
     async def test_chat_photo_llm_off_loop(self, mock_factory, user):
         loop_thread = threading.get_ident()
         seen = []
@@ -222,7 +221,7 @@ class TestNoBlockingOnEventLoop:
 
     @pytest.mark.asyncio
     @patch("apps.bot.handlers.chat.get_or_create_audio", side_effect=RuntimeError("no tts"))
-    @patch("apps.bot.handlers.chat.create_llm_router")
+    @patch("apps.assistant.engine.create_llm_router")
     @patch("apps.bot.handlers.chat.GroqWhisperProvider")
     async def test_chat_voice_stt_and_llm_off_loop(self, mock_stt_cls, mock_factory, _tts, user):
         loop_thread = threading.get_ident()
@@ -257,7 +256,7 @@ class TestNoBlockingOnEventLoop:
         assert len(seen) == 2 and all(t != loop_thread for t in seen)
 
     @pytest.mark.asyncio
-    @patch("apps.bot.handlers.agents.create_llm_router")
+    @patch("apps.assistant.engine.create_llm_router")
     async def test_agent_run_chunks_long_reply(self, mock_factory):
         await Agent.objects.acreate(slug="a", name="A", emoji="x", system_prompt="p")
         mock_factory.return_value.generate.return_value = LLMResponse(

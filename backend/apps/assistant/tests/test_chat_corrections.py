@@ -18,7 +18,7 @@ from services.llm.base import LLMResponse
 
 User = get_user_model()
 CHAT = "/api/assistant/chat/"
-CHAT_ROUTER = "apps.assistant.views.create_llm_router"
+CHAT_ROUTER = "apps.assistant.engine.create_llm_router"
 CHECK_ROUTER = "apps.core.practice.chat.create_llm_router"
 TEXT = "Hier je suis allé au marché et je achète des pommes."
 FIX_JSON = json.dumps(

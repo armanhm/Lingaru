@@ -1,17 +1,22 @@
 """The conversation history one chat turn sends to the model (#79).
 
-Web chat, voice chat and the Telegram bot all build it here. The model gets
-the newest messages that fit ``CHAT_HISTORY_MAX_TOKENS`` (approximate tokens,
-characters / 4), oldest first, and the conversation's rolling summary when it
-has one; the summary counts toward the budget. Messages the summary covers
-are never sent again. The newest learner message is always sent, even when it
-alone is over the budget.
+The chat engine (``engine.py``) builds it here for every turn, on the web and on
+Telegram; the summary's refresh reads the same window. The model gets the newest
+messages that fit ``CHAT_HISTORY_MAX_TOKENS`` (approximate tokens, characters / 4),
+oldest first, and the conversation's rolling summary when it has one; the summary
+counts toward the budget. A tutor's reply is sent with one line for each card or
+quiz it had (``blocks.cards_note``), which counts too, so the model knows what it
+gave; ``blocks.drop_card_notes`` takes such lines out of a reply that copies them.
+``card_lines`` says that the history holds one, so that the prompt explains them.
+A stored message with nothing to send (no text, no card) is left out.
+Messages the summary covers are never sent again. The newest learner message is
+always sent, even when it alone is over the budget.
 
-The caller puts ``summary`` in the system prompt (``compose_system_prompt``'s
-``summary``, or ``summary_section`` for the bot), so the model reads it as
-the earlier part of the conversation. Only the newest rows are read, a page at
-a time (one query unless the window holds more than ``PAGE_ROWS`` messages),
-so a turn costs the same in a long conversation as in a short one.
+The engine puts ``summary`` in the system prompt (``compose_system_prompt``'s
+``summary``), so the model reads it as the earlier part of the conversation.
+Only the newest rows are read, a page at a time (one query unless the window
+holds more than ``PAGE_ROWS`` messages), so a turn costs the same in a long
+conversation as in a short one.
 This module only reads; it never logs message text.
 """
 
@@ -21,6 +26,7 @@ from dataclasses import dataclass, field
 
 from django.conf import settings
 
+from .blocks import cards_note, has_card_note
 from .models import Message
 
 CHARS_PER_TOKEN = 4
@@ -35,6 +41,20 @@ def approx_tokens(text: str | None) -> int:
     return -(-len(text or "") // CHARS_PER_TOKEN)
 
 
+def sent_rows(rows) -> list[tuple[int, str, str]]:
+    """(pk, role, text as the model is sent it) for each message of the ``rows`` queryset,
+    in its order, in one query."""
+    return [
+        (pk, role, with_cards(content, blocks) if role == "assistant" else content)
+        for pk, role, content, blocks in rows.values_list("pk", "role", "content", "blocks")
+    ]
+
+
+def with_cards(content: str, blocks) -> str:
+    """A tutor's reply as the model is sent it: its text, then a line for each card."""
+    return "\n".join(part for part in (content, cards_note(blocks)) if part)
+
+
 @dataclass(frozen=True)
 class ChatHistory:
     """What one turn sends: ``messages`` ({role, content}, oldest first) and the
@@ -42,13 +62,14 @@ class ChatHistory:
     when that is the new message, not stored yet);
     ``truncated`` says older messages exist that are neither sent nor covered
     by the summary (the part a summary refresh would cover); ``tokens`` is the
-    approximate size of ``messages``."""
+    approximate size of ``messages``; ``card_lines`` says a reply in it names a card."""
 
     messages: list[dict] = field(default_factory=list)
     summary: str = ""
     first_id: int | None = None
     truncated: bool = False
     tokens: int = 0
+    card_lines: bool = False
 
 
 def build_history(
@@ -69,7 +90,7 @@ def build_history(
     )
     if through is not None:
         rows = rows.filter(pk__gt=through)
-    rows = rows.order_by("-pk").values_list("pk", "role", "content")
+    rows = rows.order_by("-pk")
 
     picked: list[tuple[int | None, str, str]] = []  # newest first
     used = 0
@@ -81,8 +102,10 @@ def build_history(
     truncated = False
     before = None
     while not truncated:
-        page = list((rows.filter(pk__lt=before) if before else rows)[:PAGE_ROWS])
+        page = sent_rows((rows.filter(pk__lt=before) if before else rows)[:PAGE_ROWS])
         for pk, role, content in page:
+            if not content.strip():
+                continue
             cost = approx_tokens(content)
             if kept_learner and used + cost > budget:
                 truncated = True
@@ -106,4 +129,5 @@ def build_history(
         first_id=picked[0][0] if picked else None,
         truncated=truncated,
         tokens=sum(approx_tokens(content) for _, _, content in picked),
+        card_lines=any(role == "assistant" and has_card_note(text) for _, role, text in picked),
     )

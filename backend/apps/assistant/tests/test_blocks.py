@@ -6,7 +6,9 @@ a new block type, mirror its acceptance criteria here.
 
 import json
 
-from apps.assistant.blocks import extract_blocks
+import pytest
+
+from apps.assistant.blocks import cards_note, drop_card_notes, extract_blocks
 
 
 def _wrap(blocks):
@@ -888,3 +890,110 @@ class TestSingleQuizFromImparfaitBug:
         mcq, tf = quiz["questions"]
         assert mcq["correct"] == 0
         assert tf["correct"] is False
+
+
+VOCAB = {"type": "vocab_card", "french": "le march\u00e9", "english": "the market"}
+
+
+def _quiz(*prompts):
+    return {"type": "quiz", "questions": [{"kind": "short", "prompt": p} for p in prompts]}
+
+
+class TestCardsNote:
+    @pytest.mark.parametrize(
+        ("block", "line"),
+        [
+            ({"type": "audio", "text": "Bonjour"}, "[audio: Bonjour]"),
+            (VOCAB, "[vocab card: le march\u00e9 (the market)]"),
+            (
+                {"type": "expression", "fr": "poser un lapin", "en": "to stand someone up"},
+                "[expression card: poser un lapin (to stand someone up)]",
+            ),
+            (
+                {"type": "conjugation_table", "verb": "aller", "tense": "pr\u00e9sent"},
+                "[conjugation table: aller, pr\u00e9sent]",
+            ),
+            (
+                _quiz("Je ___ all\u00e9.", "Tu ___ venu."),
+                "[quiz, 2 questions: Je ___ all\u00e9. / Tu ___ venu.]",
+            ),
+            (_quiz("Je ___ all\u00e9."), "[quiz, 1 question: Je ___ all\u00e9.]"),
+            ({"type": "feature_widget", "widget": "news"}, "[card: feature_widget, news]"),
+            ({"type": "feature_widget"}, "[card: feature_widget]"),
+            (
+                {"type": "action", "route": "/practice/srs", "label": "Cartes"},
+                "[card: action, /practice/srs]",
+            ),
+        ],
+    )
+    def test_one_line_per_block(self, block, line):
+        assert cards_note([block]) == line
+        # What is written is what is dropped from a reply that copies it.
+        assert drop_card_notes(f"Voil\u00e0 !\n{line}") == "Voil\u00e0 !"
+
+    def test_blocks_are_joined_by_a_line_break(self):
+        note = cards_note([{"type": "audio", "text": "Un"}, {"type": "audio", "text": "Deux"}])
+        assert note == "[audio: Un]\n[audio: Deux]"
+
+    def test_no_blocks_no_note(self):
+        assert cards_note([]) == ""
+
+    def test_a_long_line_is_cut_and_still_closed(self):
+        line = cards_note([{"type": "audio", "text": "a" * 400}])
+        assert len(line) == 160
+        assert line.startswith("[audio: aaa")
+        assert line.endswith("]")
+        assert drop_card_notes(line) == ""
+
+    def test_at_most_six_lines(self):
+        note = cards_note([{"type": "audio", "text": str(i)} for i in range(8)])
+        assert note.split("\n") == [f"[audio: {i}]" for i in range(6)]
+
+    def test_line_breaks_in_a_value_become_spaces(self):
+        note = cards_note([{"type": "audio", "text": "Un\r\nDeux\nTrois"}])
+        assert note == "[audio: Un Deux Trois]"
+
+    @pytest.mark.parametrize(
+        "block",
+        [
+            {"type": "audio"},
+            {"type": "audio", "text": 3},
+            {"type": "vocab_card", "french": "march\u00e9"},
+            {"type": "expression", "en": "market"},
+            {"type": "conjugation_table", "verb": "aller"},
+            {"type": "quiz"},
+            {"type": "quiz", "questions": "non"},
+            {"type": "quiz", "questions": [None, {"kind": "short"}]},
+            {"type": "feature_widget", "widget": 3},
+            {"type": "action", "label": "Ouvrir"},
+        ],
+    )
+    def test_a_stored_block_with_a_missing_field_is_named_by_its_type(self, block):
+        assert cards_note([block]) == f"[card: {block['type']}]"
+
+    @pytest.mark.parametrize(
+        "blocks", [None, {}, "audio", [None], ["audio"], [{}], [{"type": 3}], [{"type": []}]]
+    )
+    def test_odd_stored_values_give_nothing(self, blocks):
+        assert cards_note(blocks) == ""
+
+
+class TestDropCardNotes:
+    def test_drops_the_line_and_keeps_the_rest(self):
+        reply = "Voil\u00e0 !\n  [audio: Bonjour]  \nAu revoir."
+        assert drop_card_notes(reply) == "Voil\u00e0 !\nAu revoir."
+
+    @pytest.mark.parametrize(
+        "prose",
+        [
+            "[audio] is a word",
+            "Voir [1]",
+            "[audio: x] is how I write it",
+            "Tape [audio: x]",
+            "[note: x]",
+            "  Une liste :\n\n- un\n",
+            "",
+        ],
+    )
+    def test_other_text_stays_as_it_is(self, prose):
+        assert drop_card_notes(prose) == prose

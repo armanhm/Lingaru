@@ -6,17 +6,31 @@
 
 ## Overview
 
-Three entry points write into the same `Conversation` / `Message` tables:
+One engine, `apps/assistant/engine.py`, answers a turn wherever the learner talks to the tutor. The views and the bot only find the conversation, turn speech and pictures into a `Turn`, and make their own answer from the stored messages.
 
-| Endpoint | View | Input | Pipeline |
+| Place | Code | Input | Around the engine |
 |---|---|---|---|
-| `POST /api/assistant/chat/` | `ChatView` | text | agent → RAG → memory → compose prompt → LLM → blocks → memory extraction → XP |
-| `POST /api/assistant/voice-chat/` | `VoiceChatView` | audio | STT → LLM (composed: mode prompt, plus block instruction and footer for agentic users) → blocks → TTS → XP |
-| `POST /api/assistant/image-query/` | `ImageQueryView` | image + optional question | Gemini vision (no history) |
+| `POST /api/assistant/chat/` | `ChatView` | text | the check of the learner's message, then the extraction of a note |
+| `POST /api/assistant/voice-chat/` | `VoiceChatView` | audio | speech to text before, text to speech after |
+| `POST /api/assistant/image-query/` | `ImageQueryView` | image + optional question | keeps the picture as an `ImageQuery` |
+| Telegram `/chat` | `apps/bot/handlers/chat.py` | text, photo, voice | the same for photos and voice, see [Telegram Bot](Telegram-Bot.md) |
+| Telegram `/agents` | `apps/bot/handlers/agents.py` | one text | no conversation, so no history, and nothing is stored |
+
+What the tutor knows and does in each place:
+
+| | Text (web) | Agent (web) | Voice (web) | Picture (web) | Telegram text and voice | Telegram photo | Telegram agent |
+|---|---|---|---|---|---|---|---|
+| Earlier messages and the summary | yes | yes | yes | yes, as text | yes | yes, as text | no |
+| The learner's notes | yes | yes | yes | yes | yes | yes | no |
+| Their documents | plain conversation | no | plain conversation | no | yes | no | no |
+| Cards | yes | yes | yes | yes | no | no | no |
+| Points at the 5th message | yes | yes | yes | yes | yes | yes | no |
+| Saves a note | yes | yes | no | no | no | no | no |
+| The message is checked for mistakes | yes, [when it qualifies](#corrections-in-the-chat) | no | no | no | no | no | no |
+
+Notes are read and saved only when `LINGARU_MEMORY_ENABLED` is on. A plain conversation is the mode `conversation` without an agent.
 
 Two read endpoints list and open conversations. Two more serve the corrections of the learner's own messages (below).
-
-The Telegram bot (`apps/bot/handlers/chat.py`, `agents.py`) has its own copy of a simpler pipeline over the same models.
 
 ## Key concepts
 
@@ -33,6 +47,18 @@ The Telegram bot (`apps/bot/handlers/chat.py`, `agents.py`) has its own copy of 
 
 ## How it works
 
+### One turn (`engine.py`)
+
+A `Turn` says who speaks (`user`, `conversation`), what is stored (`said`), what the model reads instead when that differs (`asked`), and what the place can do (`mode`, `agent`, `mention`, `picture`, `cards`, `knows_learner`). It is answered in three steps:
+
+1. **`prepare`** builds what the model is told: the history (`build_history`), the notes, the documents and the system prompt. Notes or documents that cannot be read are logged by error type and left out.
+2. **`send`** asks the AI pool, live: the `chat` job, or the `vision` job for a picture. It takes the cards out of the text, and the card lines the model copied from the history. In a place without cards they are dropped. A reply with nothing left to read or use raises `EmptyReply`.
+3. **`store`** saves the conversation when it is new, the learner's message and the reply in one transaction. The place can add its own last step to it (`also`). After the commit come the summary, if due, and the points at the 5th message; neither can fail the reply.
+
+`run_turn` does all three, for voice and pictures on the web; `ChatView` calls them one by one, as it answers whether documents were read. The Telegram bot calls them one by one too: `prepare` and `store` on its database thread, `send` on a thread of its own, so that no database connection waits for the AI. It handles one update after the other, so a slow reply does hold up the other learners. A reply that fails stores nothing, in every place.
+
+The history sent to the model names the cards and quizzes a reply had, in one short line each (`blocks.cards_note`), so the tutor knows what it gave; the line of an inline widget or a button says which widget or page (`[card: feature_widget, news]`, `[card: action, /grammar]`). When the history sent holds such a line, the prompt says what it is (part 8 below). A stored message with no text and no card is not sent.
+
 ### Text chat turn (`ChatView.post`)
 
 ```mermaid
@@ -40,42 +66,43 @@ sequenceDiagram
     autonumber
     participant FE as Frontend
     participant CV as ChatView
+    participant EN as engine
     participant DB as Postgres
-    participant AG as Agent table
     participant RAG as services.rag.context
     participant MEM as services.memory
     participant LLM as AIPool (chat job)
-    participant BL as blocks.extract_blocks
     participant GM as gamification
 
     FE->>CV: POST /api/assistant/chat/ {message, mode, conversation_id?, agent_slug?, mention?}
     CV->>DB: get Conversation(pk, user), or a new one not saved yet (title = first 50 chars)
-    CV->>DB: build_history: newest messages within CHAT_HISTORY_MAX_TOKENS (the new one included) + rolling summary
     opt agent_slug
-        CV->>AG: Agent(slug, is_active=True)
+        CV->>DB: Agent(slug, is_active=True)
     end
+    CV->>EN: prepare(Turn)
+    EN->>DB: build_history: newest messages within CHAT_HISTORY_MAX_TOKENS (the new one included) + rolling summary
     opt mode == conversation and no agent
-        CV->>RAG: retrieve_context_for_query(user, message)
-        RAG-->>CV: excerpts or None
+        EN->>RAG: retrieve_context_for_query(user, message)
+        RAG-->>EN: excerpts or None
     end
     opt LINGARU_MEMORY_ENABLED
-        CV->>MEM: assemble_user_context(user)
+        EN->>MEM: assemble_user_context(user)
     end
-    Note over CV: compose_system_prompt(user, mode, agent, excerpts, learner context, summary, mention)
-    CV->>LLM: generate(history, prompt)
-    LLM-->>CV: LLMResponse(content, provider, tokens)
-    CV->>BL: extract_blocks(content)
-    BL-->>CV: (prose, blocks)
-    CV->>DB: in one transaction: the new Conversation, Message(role=user, correction_status=pending if it qualifies), Message(role=assistant, content=prose, blocks, provider, tokens_used)
-    Note over CV: a qualifying message queues assistant.check_chat_message on commit
-    Note over CV: once the window was cut or this reply fills it, queues assistant.summarize_conversation on commit
-    opt LINGARU_MEMORY_ENABLED
-        CV->>MEM: maybe_extract_note(user, message, prose)
-        Note over MEM: second LLM call (light job), may save a MemoryNote
-    end
-    CV->>DB: count user messages
+    Note over EN: compose_system_prompt(user, mode, agent, excerpts, learner context, summary, mention)
+    CV->>EN: send(prepared)
+    EN->>LLM: generate(history, prompt)
+    LLM-->>EN: LLMResponse(content, provider, tokens)
+    Note over EN: extract_blocks(content): the text and the cards
+    CV->>EN: store(prepared, reply)
+    EN->>DB: in one transaction: the new Conversation, Message(role=user, correction_status=pending if it qualifies), Message(role=assistant, content=text, blocks, provider, tokens_used)
+    Note over EN: a qualifying message queues assistant.check_chat_message on commit
+    Note over EN: once the window was cut or this reply fills it, queues assistant.summarize_conversation
+    EN->>DB: count user messages
     opt count == 5
-        CV->>GM: record_activity(ai_conversation, 15 XP)
+        EN->>GM: record_activity(ai_conversation, 15 XP)
+    end
+    opt LINGARU_MEMORY_ENABLED
+        CV->>MEM: maybe_extract_note(user, message, text)
+        Note over MEM: when the message may ask to remember something: a second LLM call (light job), may save a MemoryNote
     end
     CV-->>FE: {reply, blocks, conversation_id, provider, tokens_used, rag_used, memory_saved?, user_message_id, corrections_pending}
 ```
@@ -85,12 +112,14 @@ How the system prompt is assembled: `compose_system_prompt` (`apps/assistant/sys
 | Part | Condition | Text |
 |---|---|---|
 | 1. learner context | memory flag on and context non-empty | the LEARNER CONTEXT block |
-| 2. base | always | the agent's persona (EN persona for EN learners when set) or `get_system_prompt(user.target_language, mode)` |
-| 3. block instruction | an agent is active, or `user.mode == "agentic"` | the ```blocks schema, per language |
-| 4. documents | `mode == "conversation"`, no agent, RAG returned excerpts | the excerpts between `<documents>` tags |
-| 5. agentic footer | `user.mode == "agentic"` | `action` routes, `feature_widget` keys, rules, per language |
-| 6. summary | the conversation has a rolling summary | the recap between `<summary>` tags |
-| 7. mention | the message calls an @-mention | that mention's instruction, per language, for this message only |
+| 2. base | always | the agent's persona (EN persona for EN learners when set) or `get_system_prompt(user.target_language, mode)`; a picture in a plain conversation has the `image_query` prompt |
+| 3. picture | a picture sent in another mode | what to do with it while staying in the role; in a scene or with an agent also the language to answer in |
+| 4. block instruction | the place shows cards, and an agent is active or `user.mode == "agentic"` | the ```blocks schema, per language |
+| 5. documents | `mode == "conversation"`, no agent, no picture, RAG returned excerpts | the excerpts between `<documents>` tags |
+| 6. agentic footer | the place shows cards, and `user.mode == "agentic"` | `action` routes, `feature_widget` keys, rules, per language |
+| 7. summary | the conversation has a rolling summary | the recap between `<summary>` tags |
+| 8. card lines | the history sent holds a line that names a card | that the app added such lines and the model never writes one; with part 4 or 6, that a card is given with the blocks fence |
+| 9. mention | the message calls an @-mention | that mention's instruction, per language, for this message only |
 
 Error handling:
 - An unknown or foreign `conversation_id` returns **404**.
@@ -101,24 +130,19 @@ Error handling:
 
 ### Voice chat (`VoiceChatView.post`)
 
-1. Transcribe the uploaded audio with Groq Whisper (`services/stt/groq_whisper.py`), language `fr`. An STT failure returns **503** and a recording without words **422**; the page keeps the recording in its chat, with "Send again" and "Discard the recording", until one of them is pressed or the page is left.
+1. Transcribe the uploaded audio with Groq Whisper (`services/stt/groq_whisper.py`), in the learner's `target_language`. An STT failure returns **503** and a recording without words **422**; the page keeps the recording in its chat, with "Send again" and "Discard the recording", until one of them is pressed or the page is left.
 2. Find the conversation, or prepare a new one (title `Voice: <first 40 chars>`, or `Voix : ...` when `ui_language` is `fr`).
-3. System prompt = `compose_system_prompt(user, mode=mode)`: the mode prompt, plus the block instruction and the agentic footer for agentic users. **No agent, RAG or memory.**
-4. LLM call, then `extract_blocks`. A failure returns **503** with the `transcription`, which the page puts in the field; nothing is stored.
-5. Store the conversation, the transcription and the reply in one transaction.
-6. Synthesise the prose with `get_or_create_audio(prose, language="fr")`. A TTS failure gives `ai_response_audio_url: null`.
-7. Same XP rule as text chat (5th user message gives +15 XP).
+3. `run_turn` with the transcription and the `mode` the page sent, so a role play stays one. A reply that fails returns **503** with the `transcription`, which the page puts in the field; nothing is stored.
+4. Synthesise the text of the stored reply with `get_or_create_audio`, in the learner's `target_language`. A TTS failure gives `ai_response_audio_url: null`.
 
 Response: `{transcription, ai_response_text, blocks, ai_response_audio_url, conversation_id, provider, tokens_used}`.
 
 ### Image query (`ImageQueryView.post`)
 
 1. Find the conversation, or prepare a new one (title `Image: <question[:40]>` or `Image query`; `Image : ...` or `Question sur une image` when `ui_language` is `fr`).
-2. Read the image bytes and call `router.generate_with_image(...)` with the `image_query` prompt. Vision job, Gemini models only. No conversation history, agent, memory or footer.
-3. In one transaction, once the model has answered (a 503 stores nothing), save the new conversation, an `ImageQuery` row (file under `image_queries/`) and two messages: `[Image uploaded] <question>` (or `[Image uploaded for analysis]`) and the raw reply.
-4. Return `{image_query_id, ai_response, conversation_id, provider, tokens_used}`.
-
-The reply is not passed through `extract_blocks`.
+2. `run_turn` with the image, the question and the `mode` the page sent. Vision job, Gemini models only. The earlier messages go along as text, an earlier picture itself does not.
+3. The turn is stored as two messages, `[Image uploaded] <question>` (or `[Image uploaded for analysis]`) and the reply, with an `ImageQuery` row (file under `image_queries/`) in the same transaction. `keeping_picture` (`pictures.py`, used by the bot too) makes the row, and deletes its file when the turn is not stored after all.
+4. Return `{image_query_id, ai_response, blocks, conversation_id, provider, tokens_used}`; a failed reply is a **503**.
 
 ### Conversations
 
@@ -159,7 +183,7 @@ Nothing about a check is logged but the message id and an error type name.
 | `GEMINI_API_KEY`, `GROQ_API_KEY`, `GEMINI_MODEL`, `GROQ_MODEL` | LLM providers (see [LLM Providers and Prompts](LLM-Providers-and-Prompts.md)) |
 | `LINGARU_MEMORY_ENABLED` (default `False`) | Learner-context injection and post-turn note extraction ([Memory](Memory.md)) |
 | `RAG_TOP_K` (5), `RAG_MIN_SIMILARITY` (0.3) | Document retrieval ([Documents and RAG](Documents-and-RAG.md)) |
-| `CHAT_HISTORY_MAX_TOKENS` (6000) | The history one turn sends (web chat, voice chat, the bot), the rolling summary included; approximate tokens (characters / 4). The newest learner message is always sent. |
+| `CHAT_HISTORY_MAX_TOKENS` (6000) | The history one turn sends, in every place with a conversation, the rolling summary included; approximate tokens (characters / 4). The newest learner message is always sent. |
 | `CHAT_SUMMARY_TRIGGER_TOKENS` (1500), `CHAT_SUMMARY_INPUT_MAX_TOKENS` (4000), `CHAT_SUMMARY_MAX_TOKENS` (400) | The room a refresh leaves free in the window (it summarises ahead, so the chat grows by about this much between refreshes), how much one refresh reads, and the summary's longest length |
 | `CHAT_DOCUMENTS_MAX_TOKENS` (1600), `CHAT_LEARNER_CONTEXT_MAX_TOKENS` (600) | Caps on the excerpts (whole excerpts, most relevant first) and on the LEARNER CONTEXT block in the system prompt |
 | `User.target_language`, `User.mode` | Prompt language, and whether the block instruction and the agentic footer are added |
@@ -169,6 +193,7 @@ Nothing about a check is logged but the message id and an error type name.
 ## Working on it
 
 - **Tests** live in `backend/apps/assistant/tests/`:
+  - `test_engine.py`: the three steps of a turn, and what voice and pictures get from them.
   - `test_views.py`: chat and conversations.
   - `test_chat_language.py`: FR/EN prompt and agent selection.
   - `test_chat_rag.py`
@@ -178,17 +203,14 @@ Nothing about a check is logged but the message id and an error type name.
   - `test_blocks.py`
   - `test_chat_corrections.py`: which messages are checked, the task, the poll and "Not a mistake" endpoints, the setting.
   - `conftest.py` gives every test a fake chat-check reply, so no test reaches the AI.
-- **Mocking:** patch `apps.assistant.views.create_llm_router`. If your `.env` sets `LINGARU_MEMORY_ENABLED=true` and real keys, also patch `apps.assistant.views.maybe_extract_note` (or export `LINGARU_MEMORY_ENABLED=false`). Otherwise the extractor makes real API calls during tests.
+- **Mocking:** patch `apps.assistant.engine.create_llm_router`, for the bot's tests too. If your `.env` sets `LINGARU_MEMORY_ENABLED=true` and real keys, also patch `apps.assistant.views.maybe_extract_note` (or export `LINGARU_MEMORY_ENABLED=false`). Otherwise the extractor makes real API calls during tests.
 - **Add a chat mode:** add the prompt under every language in `services/llm/prompts.py`, then add the choice to `ChatRequestSerializer.MODE_CHOICES`.
-- **Change prompt composition:** the order is fixed in `ChatView.post`. Keep `test_memory_context_survives_rag_template_replacement` passing.
+- **Change prompt composition:** the order is fixed in `system_prompt.py` (`PART_ORDER`). Keep `test_memory_context_survives_rag_template_replacement` passing.
 - The XP rule fires on exactly the 5th user message of a conversation, once per conversation.
 
 ## Known gaps
 
-- Voice chat transcribes and synthesises in the learner's `target_language`. It does not use agents, RAG or memory.
-- Image queries ignore conversation history and do not parse blocks.
+- Voice and image requests carry no `agent_slug`: an agent answers typed messages only.
 - The history window counts approximate tokens (characters / 4), not a provider's tokenizer. A conversation summarised for the first time after it grew long keeps a recap of only the newest part of what is not sent (`CHAT_SUMMARY_INPUT_MAX_TOKENS`). In steady state, at most about one exchange is briefly neither sent nor summarised, between the turn that cuts the window and its refresh.
-- `extract_blocks` strips blocks from `content`, so later turns cannot see the quizzes or widgets the assistant already emitted.
-- Text, voice, image and the Telegram bot each build prompts separately.
-- Memory extraction runs synchronously on every turn when enabled, adding a second LLM call.
+- Memory extraction runs inside the request: a typed message that may ask to remember something waits for a second LLM call.
 - A chat message whose check is left pending (a queue that was down, a worker that stopped) is never queued again.

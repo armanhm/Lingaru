@@ -48,8 +48,8 @@ def ai():
     router = MagicMock()
     router.generate.return_value = LLMResponse(content="Voilà.", provider="gemini", tokens_used=5)
     with (
-        patch("apps.assistant.views.create_llm_router", return_value=router),
-        patch("apps.assistant.views.retrieve_context_for_query", return_value=None) as documents,
+        patch("apps.assistant.engine.create_llm_router", return_value=router),
+        patch("apps.assistant.engine.retrieve_context_for_query", return_value=None) as documents,
     ):
         router.documents = documents
         yield router

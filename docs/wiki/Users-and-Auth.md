@@ -83,7 +83,7 @@ The whole table: [the design](../superpowers/specs/2026-12-25-account-data-desig
 
 ### Telegram linkage
 
-`telegram_id` holds the learner's Telegram user id. The bot (`apps/bot/handlers/start.py`) looks users up by this field on `/start`. See [Telegram Bot](Telegram-Bot.md).
+`telegram_id` holds the learner's Telegram user id. The bot (`apps/bot/handlers/start.py`) looks users up by this field on `/start`. The profile shows it read-only: the bot sets it when it makes an account, and an admin can set it. See [Telegram Bot](Telegram-Bot.md).
 
 ## Data model
 

@@ -40,19 +40,21 @@ The agents app owns the **catalogue** (the `Agent` table) and the **run index** 
 |---|---|---|
 | `GET /api/agents/` | `AgentListView` | Active agents ordered by `order, name`. Lean shape: slug, name, emoji, tint, tagline, best_for, mode, output_shape, order. |
 | `GET /api/agents/<slug>/` | `AgentDetailView` | Full display shape. 404 if the agent is missing or inactive. |
-| `POST /api/agents/<slug>/start/` | `AgentStartRunView` | Creates a `Conversation` (title `"<name>, new session"`, or `"<name>, nouvelle session"` when `ui_language` is `fr`, `context="agent:<slug>"`) and an `AgentRun`. Returns 201 `{agent, conversation_id, run_id}`. |
+| `POST /api/agents/<slug>/start/` | `AgentStartRunView` | Creates a `Conversation` (title `"<name>, new session"`, or `"<name>, nouvelle session"` when `ui_language` is `fr`, `context="agent:<slug>"`) and an `AgentRun`. Returns 201 `{agent, conversation_id, run_id}`. The first message then becomes the session's title (its first 50 characters, as in a chat). |
 | `GET /api/agents/<slug>/runs/` | `AgentRunsView` | The user's last 20 runs for this agent in which something was said, with an annotated message count (one query, no N+1). |
 
 System prompts are never serialized to clients.
 
-### Prompt selection at chat time (`apps/assistant/views.py`)
+### Prompt selection at chat time (`apps/assistant/`)
 
-1. `Agent.objects.filter(slug=agent_slug, is_active=True).first()`.
+1. `ChatView` finds the agent: `Agent.objects.filter(slug=agent_slug, is_active=True).first()`. The chat engine (`engine.py`) does the rest.
 2. If the user's `target_language == "en"` and `system_prompt_en` is non-empty, use it. Otherwise use `system_prompt`. If both are empty, use the mode prompt.
 3. `compose_system_prompt` adds the block instruction for the learner's language (FR and EN), and the agentic footer if `user.mode == "agentic"`. Agent rows store the persona only (migration `0005`).
 4. RAG is **skipped** when an agent is active. Memory context is still prepended when enabled.
 
 The frontend sends `agent.mode` as the chat `mode`, but when an agent is active the server picks the prompt from the agent. The mode only matters as a fallback when the agent's prompts are empty.
+
+On Telegram, `/agents` asks the same engine for one answer outside a conversation: the persona in the learner's language, without notes, history or cards, and nothing is stored.
 
 ### The two pages
 
@@ -110,10 +112,8 @@ Agent prompt selection in chat is covered by `apps/assistant/tests/test_chat_lan
 
 ## Known gaps
 
-- `system_prompt_en` does not get the structured-blocks instruction, so EN learners rarely receive cards from agents.
-- `pages/AgentRun.jsx` does not render `Message.blocks` (see [Agentic Blocks](Agentic-Blocks.md)).
+- The block instruction for learners of English offers no `vocab_card` and no `expression`, as those cards show their French field first. Their agents give audio, conjugation tables and quizzes, and in agentic mode buttons and widgets too.
 - Some FR prompts (grammar-coach, exam-coach) describe both the legacy ` ```quiz ` fence and `quiz` blocks.
-- `Conversation.context` (`agent:<slug>`) is read only to keep agent runs out of the chat corrections. The agent is chosen per request from `agent_slug`, not from the conversation.
+- `Conversation.context` (`agent:<slug>`) is read only to keep agent runs out of the chat corrections and to title a session by its first message. The agent is chosen per request from `agent_slug`, not from the conversation.
 - There are no view tests for list, detail and start (only perf and serializer tests).
 - The `seed_agents` docstring and help text say "8 starter agents". The seed has 9.
-- The blocks instruction is stored inside DB prompts rather than composed at request time, so changing its wording needs a data migration.

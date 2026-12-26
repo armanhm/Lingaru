@@ -28,8 +28,8 @@ def test_a_message_is_answered_with_the_modes_own_prompt(api_client, user, langu
     router = MagicMock()
     router.generate.return_value = LLMResponse(content="Ok.", provider="gemini", tokens_used=5)
     with (
-        patch("apps.assistant.views.create_llm_router", return_value=router),
-        patch("apps.assistant.views.retrieve_context_for_query", return_value=None),
+        patch("apps.assistant.engine.create_llm_router", return_value=router),
+        patch("apps.assistant.engine.retrieve_context_for_query", return_value=None),
     ):
         res = api_client.post(
             "/api/assistant/chat/", {"message": "Hello", "mode": mode}, format="json"

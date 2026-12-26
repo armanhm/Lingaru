@@ -1,21 +1,28 @@
 """Compose the chat system prompt at request time (#78).
 
-Every chat path (text chat, agent runs, voice chat) builds its system
-prompt here, from ordered parts. Each part is optional and appears at most
-once; the order is fixed:
+Every turn of the chat engine (``engine.py``: typed messages, agents, voice
+and pictures, on the web and on Telegram) builds its system prompt here,
+from ordered parts. Each part is optional and appears at most once; the
+order is fixed:
 
 1. ``learner_context``: the LEARNER CONTEXT block from the memory layer.
 2. ``base``: the agent's persona (``system_prompt_en`` for EN learners when
-   set, else ``system_prompt``), or the prompt for the language and mode.
-3. ``block_instruction``: the ```blocks schema, on agent turns and for
-   agentic users.
-4. ``documents``: the learner's retrieved excerpts, in a delimited section.
-5. ``agentic_footer``: the ``action`` and ``feature_widget`` blocks, for
-   agentic users.
-6. ``summary``: the rolling summary of the earlier part of a long
+   set, else ``system_prompt``), or the prompt for the language and mode. A
+   picture in a plain conversation has the ``image_query`` prompt.
+3. ``picture``: what to do with a picture sent in any other mode or to an
+   agent, which keep their own ``base``. A scene and an agent are told the
+   language to answer in, the grammar modes are not.
+4. ``block_instruction``: the ```blocks schema, on agent turns and for
+   agentic users, where cards can be shown.
+5. ``documents``: the learner's retrieved excerpts, in a delimited section.
+6. ``agentic_footer``: the ``action`` and ``feature_widget`` blocks, for
+   agentic users, where cards can be shown.
+7. ``summary``: the rolling summary of the earlier part of a long
    conversation (#79), after the rules, so the model reads it right before
    the messages that continue it.
-7. ``mention``: the instruction of the turn's @-mention (``mentions.py``,
+8. ``card_lines``: what the lines naming cards in the history are, when it
+   holds one. It names the blocks fence only when part 4 or 6 applies.
+9. ``mention``: the instruction of the turn's @-mention (``mentions.py``,
    #106), last, as it is about the learner's last message only.
 
 The learner context and the excerpts are capped here (#79):
@@ -41,19 +48,23 @@ from .mentions import mention_section
 from .prompt_parts import (
     AGENTIC_FOOTER,
     BLOCK_INSTRUCTION,
+    card_lines_section,
     clip_documents,
     clip_lines,
     documents_section,
+    picture_section,
     summary_section,
 )
 
 PART_ORDER = (
     "learner_context",
     "base",
+    "picture",
     "block_instruction",
     "documents",
     "agentic_footer",
     "summary",
+    "card_lines",
     "mention",
 )
 LANGUAGES = ("fr", "en")
@@ -93,6 +104,9 @@ def prompt_parts(
     learner_context: str = "",
     summary: str = "",
     mention: str | None = None,
+    cards: bool = True,
+    picture: bool = False,
+    card_lines: bool = False,
 ) -> dict[str, str]:
     """Every part of the prompt by name, in ``PART_ORDER``; absent parts are ''."""
     language = prompt_language(user)
@@ -103,13 +117,26 @@ def prompt_parts(
     documents = clip_documents(
         documents or "", settings.CHAT_DOCUMENTS_MAX_TOKENS * CHARS_PER_TOKEN
     )
+    # A scene, a tool or an agent stays what it is when a picture comes.
+    in_role = agent is not None or mode != "conversation"
+    if picture and not in_role:
+        mode = "image_query"
+    speaks_the_language = agent is not None or mode.startswith("roleplay_")
+    block_instruction = BLOCK_INSTRUCTION[language] if cards and (agent or agentic) else ""
+    agentic_footer = AGENTIC_FOOTER[language] if cards and agentic else ""
     return {
         "learner_context": learner_context,
         "base": base_prompt(language, mode, agent).strip(),
-        "block_instruction": BLOCK_INSTRUCTION[language] if (agent or agentic) else "",
+        "picture": picture_section(language, in_the_language=speaks_the_language)
+        if picture and in_role
+        else "",
+        "block_instruction": block_instruction,
         "documents": documents_section(documents) if documents else "",
-        "agentic_footer": AGENTIC_FOOTER[language] if agentic else "",
+        "agentic_footer": agentic_footer,
         "summary": summary_section(summary) if (summary or "").strip() else "",
+        "card_lines": card_lines_section(fence=bool(block_instruction or agentic_footer))
+        if card_lines
+        else "",
         "mention": mention_section(language, mention) if mention else "",
     }
 
@@ -123,6 +150,9 @@ def compose_system_prompt(
     learner_context: str = "",
     summary: str = "",
     mention: str | None = None,
+    cards: bool = True,
+    picture: bool = False,
+    card_lines: bool = False,
 ) -> str:
     """The system prompt for one chat turn of ``user``.
 
@@ -130,7 +160,9 @@ def compose_system_prompt(
     roleplay...), ``agent`` the active ``Agent`` or None, ``documents`` the
     retrieved excerpts or None, ``learner_context`` the memory block or '',
     ``summary`` the conversation's rolling summary or '', ``mention`` the key
-    of the turn's @-mention or None.
+    of the turn's @-mention or None, ``cards`` whether the place shows cards,
+    ``picture`` whether the learner sent one with the message, ``card_lines``
+    whether the history names cards.
     Parts are joined by a blank line. A part is not added again when its
     exact text is already in the prompt, and the block instruction or the
     footer is not added when its heading (first line) is already in the
@@ -146,6 +178,9 @@ def compose_system_prompt(
         learner_context=learner_context,
         summary=summary,
         mention=mention,
+        cards=cards,
+        picture=picture,
+        card_lines=card_lines,
     )
     composed = ""
     for name in PART_ORDER:

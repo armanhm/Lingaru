@@ -25,12 +25,18 @@ def create_with_file(model, **values):
         with transaction.atomic():
             row.save(force_insert=True)
     except Exception:
-        for field in model._meta.fields:
-            file = getattr(row, field.name) if isinstance(field, FileField) else None
-            if file and file._committed:
-                _drop(file)
+        drop_files(row)
         raise
     return row
+
+
+def drop_files(row) -> None:
+    """Delete the files of a row that was not stored: refused, or saved in a transaction that
+    was rolled back later, which leaves its files behind."""
+    for field in row._meta.fields:
+        file = getattr(row, field.name) if isinstance(field, FileField) else None
+        if file and file._committed:
+            _drop(file)
 
 
 def _drop(file) -> None:

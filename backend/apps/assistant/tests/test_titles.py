@@ -55,7 +55,7 @@ def test_image_query(learner, language, question, french, english):
     picture = io.BytesIO()
     Image.new("RGB", (10, 10)).save(picture, format="JPEG")
     image = SimpleUploadedFile("menu.jpg", picture.getvalue(), content_type="image/jpeg")
-    with patch("apps.assistant.views.create_llm_router") as router:
+    with patch("apps.assistant.engine.create_llm_router") as router:
         router.return_value.generate_with_image.return_value = REPLY
         title = _post(
             learner,
@@ -72,7 +72,7 @@ def test_image_query(learner, language, question, french, english):
 def test_voice_chat(learner, language, said, excerpt):
     audio = SimpleUploadedFile("a.webm", b"sound", content_type="audio/webm")
     with (
-        patch("apps.assistant.views.create_llm_router") as router,
+        patch("apps.assistant.engine.create_llm_router") as router,
         patch("apps.assistant.views.GroqWhisperProvider") as whisper,
         patch("apps.assistant.views.get_or_create_audio") as speech,
     ):

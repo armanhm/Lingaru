@@ -12,13 +12,14 @@ from django.contrib import admin
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.core.management import CommandError, call_command
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError, OperationalError, connection, transaction
 from django.test import Client
 from PIL import Image
 from rest_framework.test import APIClient
 
+from apps.assistant.engine import Picture, Turn, prepare, send
 from apps.assistant.models import Conversation, ImageQuery
-from apps.bot.handlers.chat import _save_image_query
+from apps.bot.handlers.chat import _store
 from apps.core.retention import delete_files
 from apps.documents.models import Document
 from apps.media.models import AudioClip, PronunciationAttempt
@@ -280,14 +281,17 @@ def send_on_the_web(user):
 
 def send_in_the_bot(user):
     chat = Conversation.objects.create(user_id=user.pk)
-    return _save_image_query(user, chat, picture(), "", "a menu")
+    photo = Picture(picture(), "image/jpeg")
+    turn = Turn(user, chat, said="[Image uploaded]", asked="", picture=photo, cards=False)
+    prepared = prepare(turn)
+    return _store(prepared, send(prepared))
 
 
 @pytest.fixture
 def vision(monkeypatch):
     answer = SimpleNamespace(content="a menu", provider="none", tokens_used=1)
     router = SimpleNamespace(generate_with_image=lambda **kwargs: answer)
-    monkeypatch.setattr("apps.assistant.views.create_llm_router", lambda *a, **kw: router)
+    monkeypatch.setattr("apps.assistant.engine.create_llm_router", lambda *a, **kw: router)
     return router
 
 
@@ -312,6 +316,59 @@ def test_a_picture_whose_row_is_refused_leaves_no_file(user, vision, monkeypatch
     with pytest.raises(IntegrityError):
         send(user)
     assert default_storage.listdir("image_queries")[1] == []
+
+
+def test_a_picture_whose_turn_is_not_stored_leaves_no_file(user, vision, monkeypatch):
+    """Its row was saved, and went again with the rest of the turn."""
+
+    def fail(*args, **kwargs):
+        assert ImageQuery.objects.exists()
+        assert default_storage.listdir("image_queries")[1]
+        raise IntegrityError
+
+    monkeypatch.setattr("apps.assistant.views.remember_turn", fail)
+    with pytest.raises(IntegrityError):
+        send_on_the_web(user)
+    assert not ImageQuery.objects.exists()
+    assert default_storage.listdir("image_queries")[1] == []
+
+
+@pytest.mark.parametrize("send", [send_on_the_web, send_in_the_bot])
+def test_a_picture_whose_commit_fails_leaves_no_file(user, vision, monkeypatch, send):
+    def fail():
+        raise OperationalError("database is locked")
+
+    with monkeypatch.context() as broken, pytest.raises(OperationalError):
+        broken.setattr(connection, "commit", fail)
+        send(user)
+    assert not ImageQuery.objects.exists()
+    assert default_storage.listdir("image_queries")[1] == []
+
+
+def test_a_stored_picture_keeps_its_file_whatever_fails_later(user, vision, monkeypatch):
+    def fail(*args):
+        raise RuntimeError
+
+    monkeypatch.setattr("apps.assistant.engine._reward_conversation", fail)
+    with pytest.raises(RuntimeError):
+        send_on_the_web(user)
+    assert default_storage.exists(ImageQuery.objects.get().image_file.name)
+
+
+def test_a_picture_that_cannot_be_looked_up_keeps_its_file(user, vision, monkeypatch):
+    """The error is the one that happened, and the file is kept: its row may be there."""
+
+    def fail(*args, **kwargs):
+        monkeypatch.setattr(ImageQuery.objects, "filter", locked)
+        raise IntegrityError
+
+    def locked(*args, **kwargs):
+        raise OperationalError("database is locked")
+
+    monkeypatch.setattr("apps.assistant.views.remember_turn", fail)
+    with pytest.raises(IntegrityError):
+        send_on_the_web(user)
+    assert len(default_storage.listdir("image_queries")[1]) == 1
 
 
 def test_a_recording_in_use_is_no_orphan(user):

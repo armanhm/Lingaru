@@ -57,8 +57,7 @@ def test_db_worker_leaves_a_connection_inside_a_transaction():
     "module, name",
     [
         ("apps.bot.handlers.agents", "_run_agent_sync"),
-        ("apps.bot.handlers.chat", "_generate_sync"),
-        ("apps.bot.handlers.chat", "_generate_with_image"),
+        ("apps.bot.handlers.chat", "_send_sync"),
     ],
 )
 def test_bot_thread_entry_points_refresh_connections(module, name):

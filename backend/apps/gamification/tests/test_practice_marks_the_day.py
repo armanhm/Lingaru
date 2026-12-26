@@ -49,7 +49,7 @@ def offline():
     with (
         patch("apps.media.views.GroqWhisperProvider") as media_stt,
         patch("apps.assistant.views.GroqWhisperProvider") as chat_stt,
-        patch("apps.assistant.views.create_llm_router") as router,
+        patch("apps.assistant.engine.create_llm_router") as router,
         patch("apps.core.practice.chat.create_llm_router") as checker,
         patch("apps.assistant.views.get_or_create_audio") as speech,
     ):

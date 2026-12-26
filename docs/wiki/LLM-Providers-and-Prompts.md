@@ -76,7 +76,7 @@ Cloudflare's free day is 10,000 "neurons", about 170 requests of 1,000 tokens in
 | `vision` | the two flash-lite models |
 | `tools` | the two flash-lite models, `groq-gpt-oss-120b` |
 
-Callers: chat, voice chat and the Telegram bot use `chat`; image questions use `vision`; dictionary, notes, news and the memory extractor use `light`; exam grading, content extraction and session items use `writing`; the follow-up loop on Today uses `tools`. Two callers set `in_request`: exam grading (live share, but a polled Celery task, so `in_request=False`) and the memory extractor (background share, but it holds up the chat reply, so `in_request=True`, with a `deadline` of 4 seconds in all; out of time, no note is saved and the reply goes out).
+Callers: the chat engine (`apps/assistant/engine.py`) uses `chat` for typed and spoken messages and agents, and `vision` for pictures, on the web and on Telegram; dictionary, notes, news and the memory extractor use `light`; exam grading, content extraction and session items use `writing`; the follow-up loop on Today uses `tools`. Two callers set `in_request`: exam grading (live share, but a polled Celery task, so `in_request=False`) and the memory extractor (background share, but it holds up the chat reply, so `in_request=True`, with a `deadline` of 4 seconds in all; out of time, no note is saved and the reply goes out).
 
 The two backups are asked when the models before them have no quota left; a call still sends at most `AI_POOL_MAX_SENDS` (3) requests. Cloudflare states that it keeps no prompt or reply and trains on none. OpenRouter's free providers may keep what they are sent, so it stands only in the `light` lists, never in `chat`, whose prompts hold the learner's memory and documents.
 
@@ -113,7 +113,7 @@ Staff users can open `/admin/ai-pool/`. It is read only. It shows, for each mode
 
 | Provider | File | Request mapping | Notes |
 |---|---|---|---|
-| Gemini | `services/llm/gemini.py` | Role `user` stays `user` and every other role becomes `model`. `system_prompt` is sent as `system_instruction`. | `generate_with_image` sends one inline image blob plus the **last** message's text only. Gemma models take no system prompt, so the pool puts it at the start of the first user message. |
+| Gemini | `services/llm/gemini.py` | Role `user` stays `user` and every other role becomes `model`. `system_prompt` is sent as `system_instruction`. | `generate_with_image` sends one inline image blob with the **last** message's text; the earlier messages go before it as text. Gemma models take no system prompt, so the pool puts it at the start of the first user message. |
 | OpenAI-compatible | `services/llm/openai_compat.py` | Adds `{"role": "system"}` as the first message and posts to `<base_url>/chat/completions`. | Used for Groq and OpenRouter. No vision. |
 
 Providers raise typed errors (`QuotaExceeded`, `ProviderTimeout`, `ProviderUnreachable`, `ProviderFailed`, and the `ProviderFailed` kinds `RequestRejected` for a 400 and `AccessDenied` for 401, 403 and 404), and the pool decides what each one means.
@@ -133,11 +133,11 @@ Providers raise typed errors (`QuotaExceeded`, `ProviderTimeout`, `ProviderUnrea
 
 | Mode | Purpose | Output | Used by |
 |---|---|---|---|
-| `conversation` | Default tutor (FR: patient B1-B2 tutor; EN: "Claire") | prose | `ChatView`, `VoiceChatView`, bot |
-| `grammar_correction` | Correct a text and list errors | prose | `ChatView` |
-| `grammar_explanation` | Explain a grammar point (under 200 words) | prose | `ChatView`, agents with that mode |
-| `image_query` | Read text in an image, translate it, explain it | prose | `ImageQueryView`, bot |
-| `roleplay_*` (11) | hotel, airport, bank, school, job_interview, restaurant, doctor, market, train, pharmacy, deli | prose, in character | `ChatView` |
+| `conversation` | Default tutor (FR: patient B1-B2 tutor; EN: "Claire") | prose | the chat engine: web chat, voice, Telegram |
+| `grammar_correction` | Correct a text and list errors | prose | the chat engine: web chat, voice, pictures |
+| `grammar_explanation` | Explain a grammar point (under 200 words) | prose | the chat engine: web chat, voice, pictures |
+| `image_query` | Read text in an image, translate it, explain it | prose | the chat engine: a picture in a plain conversation, on the web and on Telegram |
+| `roleplay_*` (11) | hotel, airport, bank, school, job_interview, restaurant, doctor, market, train, pharmacy, deli | prose, in character | the chat engine: web chat, voice, pictures |
 | `exam_ee_grading` | Writing exam grader, score /20 | strict JSON | `apps/exam_prep/tasks.py` |
 | `exam_eo_grading` | Speaking exam grader (from a transcript), score /20 | strict JSON | `apps/exam_prep/tasks.py` |
 
@@ -196,7 +196,7 @@ All of these are read through `python-decouple` in `config/settings/base.py`, so
 ## Working on it
 
 - **Run the tests:** `cd backend && python -m pytest services/llm -q`. `pytest.ini` sets `testpaths = apps`, so a plain `pytest` does **not** collect `services/`. Pass the path explicitly.
-- **Mock at the factory:** views import `create_llm_router` into their own module, so patch it there, for example `@patch("apps.assistant.views.create_llm_router")`.
+- **Mock at the factory:** each caller imports `create_llm_router` into its own module, so patch it there, for example `@patch("apps.assistant.engine.create_llm_router")` for every chat.
 - **Add a mode:** add the key under **every** language in `SYSTEM_PROMPTS` (the parity test fails otherwise). If it is a chat mode, also add it to `ChatRequestSerializer.MODE_CHOICES`.
 - **Add a provider:** for an OpenAI-compatible API, add a model entry (see above). For anything else, subclass `BaseProvider`, return an `LLMResponse`, and wire it in `build_provider` in `factory.py`.
 - **House style:** the FR prompts tell the model not to use the em-dash.

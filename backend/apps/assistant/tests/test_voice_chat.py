@@ -26,7 +26,7 @@ class TestVoiceChatAPI(TestCase):
         self.url = "/api/assistant/voice-chat/"
 
     @patch("apps.assistant.views.get_or_create_audio")
-    @patch("apps.assistant.views.create_llm_router")
+    @patch("apps.assistant.engine.create_llm_router")
     @patch("apps.assistant.views.GroqWhisperProvider")
     def test_voice_chat_full_pipeline(self, mock_stt_cls, mock_create_router, mock_tts):
         """Audio in -> STT -> LLM -> TTS -> response with text + audio."""
@@ -71,7 +71,7 @@ class TestVoiceChatAPI(TestCase):
         self.assertIn("conversation_id", response.data)
 
     @patch("apps.assistant.views.get_or_create_audio")
-    @patch("apps.assistant.views.create_llm_router")
+    @patch("apps.assistant.engine.create_llm_router")
     @patch("apps.assistant.views.GroqWhisperProvider")
     def test_voice_chat_with_existing_conversation(
         self,
@@ -123,7 +123,7 @@ class TestVoiceChatAPI(TestCase):
         self.assertEqual(messages.last().role, "assistant")
 
     @patch("apps.assistant.views.get_or_create_audio")
-    @patch("apps.assistant.views.create_llm_router")
+    @patch("apps.assistant.engine.create_llm_router")
     @patch("apps.assistant.views.GroqWhisperProvider")
     def test_voice_chat_asks_for_chat_live(self, mock_stt_cls, mock_create_router, mock_tts):
         mock_stt_cls.return_value.transcribe.return_value = STTResult(
@@ -178,7 +178,7 @@ class TestVoiceChatAPI(TestCase):
 
 @pytest.mark.django_db
 @patch("apps.assistant.views.get_or_create_audio", side_effect=Exception("no TTS"))
-@patch("apps.assistant.views.create_llm_router", side_effect=Exception("no LLM"))
+@patch("apps.assistant.engine.create_llm_router", side_effect=Exception("no LLM"))
 @patch("services.stt.groq_whisper.Groq")
 def test_voice_chat_sends_a_safari_recording_as_mp4(groq, _router, _tts, settings):
     settings.GROQ_API_KEY = "fake-key"

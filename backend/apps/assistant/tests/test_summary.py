@@ -160,6 +160,46 @@ class TestRefreshSummary:
         conversation.refresh_from_db()
         assert 0 < len(conversation.summary) <= 200
 
+    def test_card_lines_count_in_what_is_summarised_ahead(
+        self, conversation, small_budget, summary_router
+    ):
+        small_budget.CHAT_SUMMARY_MAX_TOKENS = 100
+        small_budget.CHAT_SUMMARY_TRIGGER_TOKENS = 100
+        cards = [{"type": "audio", "text": f"{i} " + "a" * 200} for i in range(3)]
+        for i in range(12):
+            Message.objects.create(conversation=conversation, role="user", content=f"u{i}")
+            Message.objects.create(
+                conversation=conversation, role="assistant", content="", blocks=cards
+            )
+
+        assert refresh_summary(conversation.pk) == "done"
+
+        conversation.refresh_from_db()
+        after = build_history(conversation)
+        # What is left, as it is sent, leaves the room kept free: 1000 - 100 - 100.
+        assert after.truncated is False
+        assert 0 < after.tokens <= 800
+        # The part folded in names its cards too: a reply of cards only is not empty.
+        text = summary_router.generate.call_args.kwargs["messages"][0]["content"]
+        assert "Tutor: [audio: 0 " in text
+
+    def test_what_is_left_never_starts_on_the_reply_to_a_blank_message(
+        self, conversation, small_budget, summary_router
+    ):
+        small_budget.CHAT_SUMMARY_MAX_TOKENS = 100
+        small_budget.CHAT_SUMMARY_TRIGGER_TOKENS = 100
+        for i in range(12):
+            said = f"u{i}" if i % 2 == 0 else ""
+            Message.objects.create(conversation=conversation, role="user", content=said)
+            Message.objects.create(conversation=conversation, role="assistant", content="b" * 400)
+
+        assert refresh_summary(conversation.pk) == "done"
+
+        conversation.refresh_from_db()
+        after = build_history(conversation)
+        assert after.truncated is False
+        assert after.messages[0] == {"role": "user", "content": "u6"}
+
     def test_missing_conversation(self, db, summary_router):
         assert refresh_summary(999999) == "missing"
 

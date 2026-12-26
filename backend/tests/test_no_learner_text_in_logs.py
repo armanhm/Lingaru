@@ -155,12 +155,12 @@ def _webm():
 @pytest.mark.parametrize(
     ("broken", "path", "body", "status"),
     [
-        ("create_llm_router", CHAT, {"message": SECRET}, 503),
-        ("assemble_user_context", CHAT, {"message": SECRET}, 200),
-        ("maybe_extract_note", CHAT, {"message": SECRET}, 200),
-        ("create_llm_router", PICTURE, {"image": _png, "question": SECRET}, 503),
-        ("GroqWhisperProvider", VOICE, {"audio": _webm}, 503),
-        ("create_llm_router", VOICE, {"audio": _webm}, 503),
+        ("engine.create_llm_router", CHAT, {"message": SECRET}, 503),
+        ("engine.assemble_user_context", CHAT, {"message": SECRET}, 200),
+        ("views.maybe_extract_note", CHAT, {"message": SECRET}, 200),
+        ("engine.create_llm_router", PICTURE, {"image": _png, "question": SECRET}, 503),
+        ("views.GroqWhisperProvider", VOICE, {"audio": _webm}, 503),
+        ("engine.create_llm_router", VOICE, {"audio": _webm}, 503),
     ],
 )
 def test_a_chat_error_is_logged_by_type(
@@ -171,14 +171,14 @@ def test_a_chat_error_is_logged_by_type(
     heard = STTResult(transcription=SECRET, provider="groq_whisper", language="fr")
     caplog.set_level(logging.DEBUG)
     with (
-        patch("apps.assistant.views.create_llm_router") as router,
+        patch("apps.assistant.engine.create_llm_router") as router,
         patch("apps.assistant.views.GroqWhisperProvider") as ear,
-        patch("apps.assistant.views.assemble_user_context", return_value=""),
+        patch("apps.assistant.engine.assemble_user_context", return_value=""),
         patch("apps.assistant.views.maybe_extract_note", return_value=None),
     ):
         router.return_value.generate.return_value = reply
         ear.return_value.transcribe.return_value = heard
-        with patch(f"apps.assistant.views.{broken}", side_effect=ECHO):
+        with patch(f"apps.assistant.{broken}", side_effect=ECHO):
             res = authenticated_client.post(
                 path,
                 {name: value() if callable(value) else value for name, value in body.items()},
@@ -223,7 +223,7 @@ def test_an_agent_lookup_error_is_logged_by_type(authenticated_client, caplog):
     reply = LLMResponse(content="D'accord.", provider="gemini", tokens_used=1)
     caplog.set_level(logging.DEBUG)
     with (
-        patch("apps.assistant.views.create_llm_router") as router,
+        patch("apps.assistant.engine.create_llm_router") as router,
         patch("apps.agents.models.Agent.objects.filter", side_effect=ECHO),
     ):
         router.return_value.generate.return_value = reply

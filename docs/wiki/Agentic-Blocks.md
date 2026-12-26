@@ -36,7 +36,7 @@ flowchart LR
 
 | Source | Applied when | Teaches |
 |---|---|---|
-| `BLOCK_INSTRUCTION[lang]` (`apps/assistant/prompt_parts.py`) | At request time, by `compose_system_prompt`, on agent turns and for agentic users, in text and voice chat | content blocks (EN leaves out `vocab_card` and `expression`, whose renderers are French-only) |
+| `BLOCK_INSTRUCTION[lang]` (`apps/assistant/prompt_parts.py`) | At request time, by `compose_system_prompt`, on agent turns and for agentic users, in text, voice and picture chat | content blocks (EN leaves out `vocab_card` and `expression`, whose renderers are French-only) |
 | `AGENTIC_FOOTER[lang]` (`apps/assistant/prompt_parts.py`) | At request time, by `compose_system_prompt`, when `user.mode == "agentic"` | `action` routes, `feature_widget` slugs, routing rules ("never a widget for greetings") |
 | `mention_section(lang, key)` (`apps/assistant/mentions.py`) | At request time, by `compose_system_prompt`, last, when the message calls `@grammar`, `@vocab`, `@conjugate` or another mention | content blocks (the same ones per language), asked for firmly, with an example where one helps; `test_mentions.py` runs each example and the named fields through the schema's own check |
 
@@ -108,11 +108,11 @@ Quiz question kinds. Every question has `kind` and `prompt` (≤ 400), plus an o
 
 Inline practice widgets share `InlineRoundWidget.jsx`: a header, one round in place, an "Encore" button and a "full session" link. Apart from `news` (`topic`) and `grammar_topic` (`slug`), the inline widgets ignore `config`.
 
-`pages/assistant/Message.jsx` renders `msg.content` (with legacy ` ```quiz ` segments split out by `splitChatMessage`), then `<MessageBlocks blocks={msg.blocks} />` below the bubble. `pages/AgentRun.jsx` (the dedicated agent page) renders `content` and legacy ` ```quiz ` segments only: it does **not** render `msg.blocks`.
+`pages/assistant/Message.jsx` renders `msg.content` (with legacy ` ```quiz ` segments split out by `splitChatMessage`), then `<MessageBlocks blocks={msg.blocks} />` below the bubble. `pages/AgentRun.jsx` (the dedicated agent page) renders the same two parts.
 
 ## Data model
 
-Blocks are stored on `assistant.Message.blocks` (JSON list, default `[]`) for assistant messages. The prose without the fences is stored in `Message.content`.
+Blocks are stored on `assistant.Message.blocks` (JSON list, default `[]`) for assistant messages. The prose without the fences is stored in `Message.content`. The replies to text, voice and pictures on the web are all parsed. When an earlier reply is sent to the LLM again, one short line names each of its cards (`blocks.cards_note`), so it knows what it gave.
 
 ## Configuration
 
@@ -140,8 +140,5 @@ The prompt texts live in code only, so a wording change needs no data migration.
 
 ## Known gaps
 
-- The agent run page (`/agents/<slug>`, `pages/AgentRun.jsx`) does not render `Message.blocks`. Content blocks that agents emit are stripped from the prose and never shown there.
 - Two quiz formats coexist in stored messages: the legacy ` ```quiz ` fence (frontend-parsed) and `quiz` blocks (backend-validated). Agent rows seeded before #78 keep the legacy wording until `seed_agents` runs again.
 - `vocab_card` and `expression` show the French field as the headword with French audio, so EN learners are not taught them.
-- Blocks are removed from `Message.content`, so the LLM does not see them in later history.
-- Image-query replies are not parsed for blocks.

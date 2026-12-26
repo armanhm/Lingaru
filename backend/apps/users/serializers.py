@@ -132,7 +132,16 @@ class UserSerializer(serializers.ModelSerializer):
         )
         # first_name is not set through this API: an admin sets it, or the Telegram
         # bot from the Telegram profile when it creates the account (Today greets with it).
-        read_only_fields = ("id", "first_name", "date_joined", "is_staff", "city_lat", "city_lon")
+        # telegram_id is set by the bot or an admin.
+        read_only_fields = (
+            "id",
+            "first_name",
+            "telegram_id",
+            "date_joined",
+            "is_staff",
+            "city_lat",
+            "city_lon",
+        )
 
     def validate_timezone(self, value):
         if value not in available_timezones():

@@ -36,7 +36,7 @@ def long_conversation(user):
 def chat_router():
     router = MagicMock()
     router.generate.return_value = REPLY
-    with patch("apps.assistant.views.create_llm_router", return_value=router):
+    with patch("apps.assistant.engine.create_llm_router", return_value=router):
         yield router
 
 
@@ -197,12 +197,12 @@ class TestBotChat:
         router = MagicMock()
         router.generate.return_value = REPLY
         context = make_context()
-        with patch("apps.bot.handlers.chat.create_llm_router", return_value=router):
+        with patch("apps.assistant.engine.create_llm_router", return_value=router):
             await chat_start(make_update("/chat"), context)
 
             @sync_to_async
             def fill():
-                conversation = Conversation.objects.get(pk=context.user_data["conversation_id"])
+                conversation = Conversation.objects.get()
                 rows = []
                 for i in range(150):
                     rows.append(Message(conversation=conversation, role="user", content="a" * 400))

@@ -24,7 +24,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 - **FR-2** `LLMResponse` carries `content: str`, `provider: str` (the provider name: `gemini`, `groq`, or the id prefix of any added provider, cut to 10 characters to fit `Message.provider`), `tokens_used: int` (0 when the provider reports no usage), `model: str` (the pool id that answered), `input_tokens: int` and `output_tokens: int`.
 - **FR-3** `GeminiProvider.generate` maps role `user` to Gemini `user` and every other role to `model`, and passes `system_prompt` as `system_instruction`.
 - **FR-4** `OpenAICompatibleProvider.generate` sends `[{"role": "system", "content": system_prompt}, *messages]` to `<base_url>/chat/completions`.
-- **FR-5** `GeminiProvider.generate_with_image(messages, image_data, image_mime_type, system_prompt)` sends one user turn: an inline image blob followed by the text of the last message (if any).
+- **FR-5** `GeminiProvider.generate_with_image(messages, image_data, image_mime_type, system_prompt)` sends the earlier messages as text, then one user turn: an inline image blob followed by the text of the last message (if any).
 - **FR-6** Providers that do not support vision raise `NotImplementedError` from `generate_with_image`.
 - **FR-7** Providers raise typed errors (`QuotaExceeded`, `ProviderTimeout`, `ProviderUnreachable`, `ProviderFailed`, and the `ProviderFailed` kinds `RequestRejected` for HTTP 400 and `AccessDenied` for 401, 403 and 404) and never return an error object. Gemini answers a bad or expired key with a 400 whose error details carry reason `API_KEY_INVALID`; that 400 is `AccessDenied`, not `RequestRejected`.
 - **FR-8** `AIPool.generate` walks the job's model list in order and returns the first usable reply. It skips a model that is parked, has no room (RPM, TPM, or RPD with the background reserve) or lacks vision when an image is sent. It sends to at most `AI_POOL_MAX_SENDS` models. When someone waits on the HTTP request (`in_request`), each send gets at most `AI_POOL_TIMEOUT_LIVE` seconds, cut to what is left of `AI_POOL_LIVE_DEADLINE_SECONDS` (or of the caller's own `deadline`), and no send starts with under 3 seconds left; otherwise each send gets `AI_POOL_TIMEOUT_BACKGROUND` seconds and there is no overall deadline. If no model answers it raises `PoolExhausted`.
@@ -108,7 +108,6 @@ None in this layer. Celery tasks in other apps (`exam_prep`, `content`, `discove
 
 - Counters live in the cache and restart from zero if it is cleared. Local runs share a file cache between the web app and the bot (`LOCAL_CACHE`, see `config/settings/caches.py`); its increments are not atomic across processes, so `LOCAL_CACHE=redis` is the exact option.
 - The free-tier numbers are typed in by hand from the AI Studio dashboard and provider pages. Check them by hand.
-- `generate_with_image` ignores all but the last message (no history).
 - Tool calling is used only by the follow-up loop.
 - LLM JSON parsing is reimplemented in about seven modules. There is no shared helper, and the providers' native JSON modes are not used.
 - The cache-first helper described in `docs/superpowers/specs/2026-06-27-llm-cache-layer-design.md` as `services/llm/cache.py` lives in `apps/dictionary/cache.py`.

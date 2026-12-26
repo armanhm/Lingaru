@@ -22,6 +22,7 @@ def make_update_with_photo(user_id=123, first_name="Test", username="testuser", 
     update = MagicMock(spec=Update)
     update.effective_user = MagicMock(spec=TGUser)
     update.effective_user.id = user_id
+    update.effective_chat.id = user_id
     update.effective_user.first_name = first_name
     update.effective_user.username = username
     update.message = MagicMock(spec=TGMessage)
@@ -43,6 +44,7 @@ def make_update_with_voice(user_id=123, first_name="Test", username="testuser"):
     update = MagicMock(spec=Update)
     update.effective_user = MagicMock(spec=TGUser)
     update.effective_user.id = user_id
+    update.effective_chat.id = user_id
     update.effective_user.first_name = first_name
     update.effective_user.username = username
     update.message = MagicMock(spec=TGMessage)
@@ -58,14 +60,10 @@ def make_update_with_voice(user_id=123, first_name="Test", username="testuser"):
     return update
 
 
-def make_context(conversation_id=None, user_id=None):
+def make_context():
     """Create a mock context with user_data dict."""
     context = MagicMock()
     context.user_data = {}
-    if conversation_id is not None:
-        context.user_data["conversation_id"] = conversation_id
-    if user_id is not None:
-        context.user_data["user_id"] = user_id
     context.args = []
     return context
 
@@ -75,7 +73,7 @@ class TestChatPhoto:
     """Test that photo messages in /chat mode trigger image queries."""
 
     @pytest.mark.asyncio
-    @patch("apps.bot.handlers.chat.create_llm_router")
+    @patch("apps.assistant.engine.create_llm_router")
     async def test_photo_message_calls_vision_and_replies(self, mock_factory):
         """Photo in chat triggers Gemini Vision and replies with analysis."""
         # Start a chat first to get conversation_id and user_id
@@ -84,6 +82,7 @@ class TestChatPhoto:
         start_update = MagicMock(spec=Update)
         start_update.effective_user = MagicMock(spec=TGUser)
         start_update.effective_user.id = 111222
+        start_update.effective_chat.id = 111222
         start_update.effective_user.first_name = "Photo"
         start_update.effective_user.username = "photouser"
         start_update.message = MagicMock(spec=TGMessage)
@@ -116,12 +115,13 @@ class TestChatPhoto:
         assert any("Interdit" in t for t in reply_texts)
 
     @pytest.mark.asyncio
-    @patch("apps.bot.handlers.chat.create_llm_router")
+    @patch("apps.assistant.engine.create_llm_router")
     async def test_photo_saves_image_query(self, mock_factory):
         """Photo handler saves an ImageQuery record."""
         start_update = MagicMock(spec=Update)
         start_update.effective_user = MagicMock(spec=TGUser)
         start_update.effective_user.id = 111333
+        start_update.effective_chat.id = 111333
         start_update.effective_user.first_name = "Photo2"
         start_update.effective_user.username = "photo2user"
         start_update.message = MagicMock(spec=TGMessage)
@@ -161,12 +161,13 @@ class TestChatPhoto:
         assert result == ConversationHandler.END
 
     @pytest.mark.asyncio
-    @patch("apps.bot.handlers.chat.create_llm_router")
+    @patch("apps.assistant.engine.create_llm_router")
     async def test_photo_vision_error_handled(self, mock_factory):
         """Vision API error is handled gracefully."""
         start_update = MagicMock(spec=Update)
         start_update.effective_user = MagicMock(spec=TGUser)
         start_update.effective_user.id = 111444
+        start_update.effective_chat.id = 111444
         start_update.effective_user.first_name = "PhotoErr"
         start_update.effective_user.username = "photoerruser"
         start_update.message = MagicMock(spec=TGMessage)
@@ -193,7 +194,7 @@ class TestChatVoice:
 
     @pytest.mark.asyncio
     @patch("apps.bot.handlers.chat.get_or_create_audio")
-    @patch("apps.bot.handlers.chat.create_llm_router")
+    @patch("apps.assistant.engine.create_llm_router")
     @patch("apps.bot.handlers.chat.GroqWhisperProvider")
     async def test_voice_message_full_pipeline(
         self,
@@ -206,6 +207,7 @@ class TestChatVoice:
         start_update = MagicMock(spec=Update)
         start_update.effective_user = MagicMock(spec=TGUser)
         start_update.effective_user.id = 333444
+        start_update.effective_chat.id = 333444
         start_update.effective_user.first_name = "Voice"
         start_update.effective_user.username = "voiceuser"
         start_update.message = MagicMock(spec=TGMessage)
@@ -256,6 +258,7 @@ class TestChatVoice:
         start_update = MagicMock(spec=Update)
         start_update.effective_user = MagicMock(spec=TGUser)
         start_update.effective_user.id = 333555
+        start_update.effective_chat.id = 333555
         start_update.effective_user.first_name = "VoiceErr"
         start_update.effective_user.username = "voiceerruser"
         start_update.message = MagicMock(spec=TGMessage)
@@ -288,7 +291,7 @@ class TestChatVoice:
 
     @pytest.mark.asyncio
     @patch("apps.bot.handlers.chat.get_or_create_audio")
-    @patch("apps.bot.handlers.chat.create_llm_router")
+    @patch("apps.assistant.engine.create_llm_router")
     @patch("apps.bot.handlers.chat.GroqWhisperProvider")
     async def test_voice_saves_messages(
         self,
@@ -300,6 +303,7 @@ class TestChatVoice:
         start_update = MagicMock(spec=Update)
         start_update.effective_user = MagicMock(spec=TGUser)
         start_update.effective_user.id = 333666
+        start_update.effective_chat.id = 333666
         start_update.effective_user.first_name = "VoiceMsg"
         start_update.effective_user.username = "voicemsguser"
         start_update.message = MagicMock(spec=TGMessage)
@@ -333,7 +337,7 @@ class TestChatVoice:
         with patch("builtins.open", MagicMock()):
             await chat_voice(voice_update, context)
 
-        conversation_id = context.user_data["conversation_id"]
+        conversation_id = context.user_data["open_chats"][333666]["conversation_id"]
         user_msg_exists = await sync_to_async(
             Message.objects.filter(
                 conversation_id=conversation_id,
@@ -353,7 +357,7 @@ class TestChatVoice:
 
     @pytest.mark.asyncio
     @patch("apps.bot.handlers.chat.get_or_create_audio")
-    @patch("apps.bot.handlers.chat.create_llm_router")
+    @patch("apps.assistant.engine.create_llm_router")
     @patch("apps.bot.handlers.chat.GroqWhisperProvider")
     async def test_voice_tts_failure_still_sends_text(
         self,
@@ -365,6 +369,7 @@ class TestChatVoice:
         start_update = MagicMock(spec=Update)
         start_update.effective_user = MagicMock(spec=TGUser)
         start_update.effective_user.id = 333777
+        start_update.effective_chat.id = 333777
         start_update.effective_user.first_name = "VoiceTTS"
         start_update.effective_user.username = "voicettsuser"
         start_update.message = MagicMock(spec=TGMessage)

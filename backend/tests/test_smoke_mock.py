@@ -193,8 +193,8 @@ def test_the_mock_answers_as_the_api_does(api_client, content, learner):
     router = MagicMock()
     router.generate.return_value = reply
     with (
-        patch("apps.assistant.views.create_llm_router", return_value=router),
-        patch("apps.assistant.views.retrieve_context_for_query", return_value=None),
+        patch("apps.assistant.engine.create_llm_router", return_value=router),
+        patch("apps.assistant.engine.retrieve_context_for_query", return_value=None),
     ):
         real = real_answers(api_client)
 

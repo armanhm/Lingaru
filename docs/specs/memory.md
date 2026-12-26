@@ -9,7 +9,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 - `backend/services/memory/`: learner-context assembly, post-turn note extraction, the extractor prompt, the feature flag.
 
 **Out of scope:**
-- How `ChatView` uses these functions ([assistant.md](assistant.md) FR-6, FR-10).
+- How the chat engine and `ChatView` use these functions ([assistant.md](assistant.md) FR-6, FR-10).
 - The Settings > Memory UI.
 - Episodic recall and vector memory (deferred in the design).
 
@@ -36,7 +36,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 - **FR-9** Otherwise it creates `MemoryNote(content[:500], category if valid else "other", source="assistant_detected", language=user.target_language)`, logs `extracted=True` with the note link, and returns the note.
 
 **Flag**
-- **FR-10** `is_memory_enabled()` returns `bool(settings.LINGARU_MEMORY_ENABLED)`. When it is false, `ChatView` calls neither function. The REST API is unaffected.
+- **FR-10** `is_memory_enabled()` returns `bool(settings.LINGARU_MEMORY_ENABLED)`. When it is false, the chat calls neither function. The REST API is unaffected.
 
 **REST**
 - **FR-11** Users can list, create, partially update and soft-delete their own notes. Another user's note returns 404.
@@ -124,4 +124,4 @@ None. Extraction runs synchronously in the chat request. Migration `0003` backfi
 - Resolved (#95): `memory.prune_extraction_logs` deletes logs older than 30 days (`RETENTION_MEMORY_LOG_DAYS`) except the log of a note that still exists. See [Retention](../wiki/Deployment-and-Operations.md#retention).
 - Resolved (#87): the "SRS reviews" count reads the `srs_review` XP awards of the last 7 days (one per card per day) on cards in the learner's language, not `next_review_at`, which counted nearly every card ever reviewed.
 - Resolved (#79): notes are capped where they are built (the newest 10 of each kind) and the composer cuts the whole block to `CHAT_LEARNER_CONTEXT_MAX_TOKENS` (600).
-- Only `ChatView` uses memory. Voice chat, image queries and the Telegram bot do not.
+- The chat engine reads the notes for every chat (typed, spoken, pictures, Telegram's `/chat` in a private chat). Only `ChatView` saves them.

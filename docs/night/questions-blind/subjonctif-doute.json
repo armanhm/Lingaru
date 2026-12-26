@@ -51,7 +51,7 @@
  },
  {
   "type": "error_detect",
-  "prompt": "Trouve l'erreur : « Je crois que la pharmacie soit encore ouverte. »"
+  "prompt": "Trouve l'erreur : « Je crois que la pharmacie soit encore ouverte : je vois de la lumière. »"
  },
  {
   "type": "transform",

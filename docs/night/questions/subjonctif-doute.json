@@ -75,7 +75,7 @@
   },
   {
     "type": "error_detect",
-    "prompt": "Trouve l'erreur : « Je crois que la pharmacie soit encore ouverte. »",
+    "prompt": "Trouve l'erreur : « Je crois que la pharmacie soit encore ouverte : je vois de la lumière. »",
     "correct_answer": "soit",
     "explanation": "« Je crois que », à la forme affirmative, demande l'indicatif : tu dis « je crois que la pharmacie est encore ouverte ».",
     "difficulty": 2

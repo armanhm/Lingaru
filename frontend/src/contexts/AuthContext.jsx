@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
-import client from "../api/client";
+import { createAccount, getMe, logIn, updateMe } from "../api/users";
 import { clearMenuAttribute } from "../lib/menuPosition";
 import { dropDeletedNote, leaveDeletedNote } from "../lib/deletedNote";
 import { forgetLearner } from "../lib/forgetLearner";
@@ -32,8 +32,7 @@ function detectTimezone(me, onSaved) {
       markDetected();
       return;
     }
-    client
-      .patch("/users/me/", { timezone: zone })
+    updateMe({ timezone: zone })
       .then(() => {
         markDetected();
         onSaved(zone);
@@ -93,8 +92,7 @@ export function AuthProvider({ children }) {
   const loadMe = useCallback(() => {
     const load = (again) => {
       const askedWith = localStorage.getItem("refresh_token");
-      return client
-        .get("/users/me/")
+      return getMe()
         .then((res) => {
           claimSessionStorage(res.data);
           setUser(res.data);
@@ -157,10 +155,10 @@ export function AuthProvider({ children }) {
   }, [bootFailed, retryBoot]);
 
   const login = async (username, password) => {
-    const response = await client.post("/users/login/", { username, password });
+    const response = await logIn(username, password);
     localStorage.setItem("access_token", response.data.access);
     localStorage.setItem("refresh_token", response.data.refresh);
-    const userResponse = await client.get("/users/me/");
+    const userResponse = await getMe();
     claimSessionStorage(userResponse.data);
     setUser(userResponse.data);
     setBootFailed(false);
@@ -171,13 +169,7 @@ export function AuthProvider({ children }) {
   const register = async (username, email, password, passwordConfirm) => {
     // New accounts are created inactive, an admin must approve them
     // before they can log in. We DO NOT call login() here.
-    const res = await client.post("/users/register/", {
-      username,
-      email,
-      password,
-      password_confirm: passwordConfirm,
-    });
-    // Returns { status: "pending_approval", detail, username, email }
+    const res = await createAccount({ username, email, password, passwordConfirm });
     return res.data;
   };
 
@@ -214,7 +206,7 @@ export function AuthProvider({ children }) {
   };
 
   const refreshUser = () =>
-    client.get("/users/me/").then((res) => setUser(res.data));
+    getMe().then((res) => setUser(res.data));
 
   return (
     <AuthContext.Provider value={{ user, loading, bootFailed, retrying, retryFailed, retryBoot, login, register, logout, deleted, accountDeleted, refreshUser }}>

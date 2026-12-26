@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
-import client from "../../api/client";
+import { updateMe } from "../../api/users";
 import { useAuth } from "../../contexts/AuthContext";
 import { useToast } from "../../contexts/ToastContext";
 import { setSavedMenuPosition, useSavedMenuPosition } from "../../hooks/useMenuPosition";
@@ -24,7 +24,7 @@ export function useMenuPlace() {
     menuSaving.current = true;
     setSavedMenuPosition(next);
     try {
-      await client.patch("/users/me/", { preferences: { menu_position: next } });
+      await updateMe({ preferences: { menu_position: next } });
       refreshUser?.()?.catch?.(() => {});
     } catch {
       setSavedMenuPosition(before);

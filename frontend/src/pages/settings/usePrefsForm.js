@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import client from "../../api/client";
+import { updateMe } from "../../api/users";
 import { useAuth } from "../../contexts/AuthContext";
 import { useToast } from "../../contexts/ToastContext";
 
@@ -17,7 +17,7 @@ export function usePrefsForm({ form, edit, editPref, markSaved }) {
     try {
       // `prefs` has only the keys this form owns: the server merges preferences,
       // so a stale tab never sends back an old menu_position or today_widgets.
-      await client.patch("/users/me/", { preferences: prefs, correct_chat_messages: correctChat });
+      await updateMe({ preferences: prefs, correct_chat_messages: correctChat });
       markSaved({ prefs, correctChat });
       await refreshUser()?.catch?.(() => {}); // saved, whether or not it can be read again
       showToast(t("settings.prefs.savedToast"), "success");

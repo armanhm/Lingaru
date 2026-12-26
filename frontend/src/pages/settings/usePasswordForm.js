@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import client from "../../api/client";
+import { changePassword } from "../../api/users";
 import { useToast } from "../../contexts/ToastContext";
-import { serverText } from "../../lib/serverText";
+import { errorText } from "../../lib/serverText";
 
 /** The password change of Security. */
 export function usePasswordForm() {
@@ -23,21 +23,13 @@ export function usePasswordForm() {
     }
     setPasswordSaving(true);
     try {
-      await client.put("/users/change-password/", {
-        old_password: oldPassword,
-        new_password: newPassword,
-      });
+      await changePassword(oldPassword, newPassword);
       showToast(t("settings.security.passwordChangedToast"), "success");
       setOldPassword("");
       setNewPassword("");
       setConfirmPassword("");
     } catch (err) {
-      const detail =
-        serverText(err.response?.data?.old_password) ||
-        serverText(err.response?.data?.new_password) ||
-        serverText(err.response?.data?.detail) ||
-        t("settings.security.passwordErrorFallback");
-      setPasswordError(detail);
+      setPasswordError(errorText(err, "old_password", "new_password") || t("settings.security.passwordErrorFallback"));
     } finally {
       setPasswordSaving(false);
     }

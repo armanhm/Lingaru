@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import client from "../../api/client";
+import { updateMe } from "../../api/users";
 import { useAuth } from "../../contexts/AuthContext";
 import { useToast } from "../../contexts/ToastContext";
 
@@ -15,7 +15,7 @@ export function useModeForm({ form, edit, markSaved }) {
   const handleModeSave = async () => {
     setModeSaving(true);
     try {
-      await client.patch("/users/me/", { mode, proficiency_level: proficiency });
+      await updateMe({ mode, proficiency_level: proficiency });
       markSaved({ mode, proficiency });
       await refreshUser()?.catch?.(() => {}); // saved, whether or not it can be read again
       showToast(t(`modes.${mode}.title`), "success");

@@ -98,12 +98,15 @@ After a wrong answer the right one and the stored explanation are there at once,
 
 French grammar topics with at least five questions, in this order:
 
-1. **Missed lately:** the heaviest mistakes first, from every place that records an answer or a correction (`missed_points`, grammar only). "You missed it 3 times lately."
-2. **Due for review:** topics practised before whose time has come. "Time to look at it again."
-3. **Nothing known yet:** a learner without a grammar answer gets a short check: 8 questions from 8 topics of their level, one from each. The first wrong one becomes the point. All right: the coach says so and offers a new topic.
-4. **New:** the next topic of the learner's level they have not practised. "New for you."
+1. **Missed lately:** wrong answers and chat corrections of the last 30 days, the most often missed first. "You missed it 3 times lately." A topic leaves this group after four right answers since its last mistake, so a good round moves the learner on (`mistakes_by_point` counts both).
+2. **Due for review:** topics whose own date has come (`GrammarMastery.next_review_at`, the date the grammar pages use, which moves once for each round). "Time to look at it again."
+3. **Nothing known yet:** a learner without any grammar answer gets a short check: 8 questions from 8 topics, one from each. The first wrong one becomes the point. All right: the coach says so and offers a new topic.
+4. **New:** a topic the learner never answered a question on, anywhere in the app. "New for you."
+5. **Weakest:** when nothing else is left, the practised topic with the lowest score. "Let's keep it fresh." So there is always a point.
 
-"Another point" offers the next three from the same order and a link to the grammar library. The level is the one of the daily session (`effective_level`).
+The check and the new topics start at the learner's level, the one of the daily session (`effective_level`). When it has too few topics they are filled from the level below, then the one above: the library has 2 topics at A1, 14 at A2, 27 at B1, 16 at B2 and none at C1 and C2, where B2 is used.
+
+"Another point" offers the next three from the same order and a link to the grammar library.
 
 ### The parts of a session
 
@@ -119,17 +122,19 @@ French grammar topics with at least five questions, in this order:
 
 **When the AI cannot answer,** the session goes on: the explanation is then the topic's summary, its formula and two examples from our library, and after a wrong answer the stored explanation stands alone. A typed question says that it could not be answered and gives the words back, as in the chat.
 
-**Questions during a round.** The coach is told which question is open and gives a hint, not the answer. "I don't know" shows the answer at any time and counts as a wrong answer. A right answer after such a hint counts as practice only, as a hint in the daily session does.
+**Questions during a round.** The coach is told which question is open and gives a hint, not the answer. "I don't know" shows the answer at any time and counts as a wrong answer. A question is helped when the learner got a reply to anything they typed while it was open. A right answer to it counts in the round and its score as usual; on the learner's map it counts as practice only, as after a hint in the daily session.
+
+**Asking for exercises in words.** "Give me another exercise" gets the next round from the app, through the button under the reply. The coach has no quiz of its own in a led session: its instructions there do not offer one, and a quiz a model writes anyway is dropped.
 
 **Leaving and coming back.** A session keeps its place. The coach's page offers "Continue" for one begun in the last 24 hours; older ones open from the list as they ended. Opening the page creates nothing: a session exists from Start, or from the first typed message.
 
 ### How it is built
 
 - `CoachSession`: one to one with a `Conversation`, its topic, its current round (a `GrammarSession`), the questions asked with help, when it ended. The part the session is in follows from these; it is not stored twice.
-- A round is an ordinary `GrammarSession` of five questions, answered and completed through the grammar addresses that exist. So mastery, points, streak and the learner's map work without new code, and the coach's page shows the question with the exercise parts the grammar page uses.
-- Explanation, reasons and round results are messages of the conversation. A round is a card, `grammar_round`, that only the app can add; one written by a model is dropped. The history names it as it names other cards: the questions answered so far with the learner's answer and the right one, and an open question without its answer.
-- The learner's typed questions go through `run_turn` with the coach as the agent and one more part in the instructions: the topic, where the session is, and the hint rule while a question is open.
-- New addresses under `/api/agents/grammar-coach/`: the plan (read), start with a topic or the check, a new round, the reason for an answer. Each acts on the learner's own session only. Start and round pressed twice give the same session and round.
+- A round is an ordinary `GrammarSession` of five questions, answered and completed through the grammar addresses that exist. So mastery, points, streak and the learner's map work as they do on the grammar pages; the one addition is that an answer can be marked as helped. The coach's page shows the question with the exercise parts the grammar page uses.
+- Explanation, reasons and round results are messages of the conversation. A round is a card, `grammar_round`, that only the app can add; one written by a model is dropped. In the history it is one short line with the topic and the result. The details are in the instructions of the turn: the questions of the current round with the learner's answers and the right ones, and the open question without its answer.
+- The learner's typed questions go through `run_turn` with a coach's text of their own, kept in the code, and one more part: the topic, where the session is, and the hint rule while a question is open. The agent's stored text stays for learners of English and Telegram.
+- New addresses under `/api/agents/coach/`, beside the ones all agents have: the plan (read), start with a topic or the check, a new round, the reason for an answer. Each acts on the learner's own session only. Start and round pressed twice give the same session and round.
 - Explanations and reasons use the pool's `chat` job. The learner's answers are quoted to the model as text to explain, not as instructions.
 - Logs hold error type names only.
 
@@ -151,12 +156,12 @@ The follow-up questions of the daily session already look things up before they 
 | `find_article` | Articles in the app by subject and level, with a short extract |
 | `my_documents` | Excerpts of what the learner uploaded (when notes and documents may be read) |
 
-- An answer may use two rounds of lookups with two tools each, then it must answer: at most three requests for a message. A greeting needs none and costs one, as now.
+- An answer may use two rounds of lookups with two tools each, then it must answer: at most three requests for a message. A greeting needs none and costs one, as now. A word or verb the app does not know yet costs one request more, as in the dictionary itself; at most one such word for a message.
 - Each agent has its own list of tools, set in the code beside its name; the plain tutor has all.
-- Tools only read, and only the learner's own rows. What they return is material, not instructions.
+- Tools change nothing of the learner's, and read only the learner's own rows and the app's content. What they return is material, not instructions.
 - While the agent looks something up the chat says so in plain words ("Looking at your mistakes"), if that is possible without word-by-word replies; else the usual writing sign.
-- The learner's mistakes and documents are then fetched when needed and leave the instructions of every message, which makes these shorter.
-- When the models that can use tools are used up, the message is answered without them, as today.
+- The points missed lately stay in the instructions, as #127 puts them there: they are short and steer the talk. Document excerpts are fetched by the tool instead of for every message.
+- When the models that can use tools are used up, the message is answered without them, and the documents are read as today.
 - Learners of English and Telegram keep the chat without tools.
 
 ## Step 3: show the right thing
@@ -167,22 +172,27 @@ The agent asks the app to show something, and the app checks the request and fil
 |---|---|---|
 | A grammar round | topic | yes |
 | A conjugation round | verb, tense | yes |
-| A dictation, a word game | level, theme | yes |
+| A dictation | level | yes |
+| A word game | theme | no: the browser judges it |
 | An article to read and discuss | the article | no |
 | A lesson video | topic | no |
 | A word, a verb table | the word, the verb | no |
 
-When a round ends, its result is part of the history, so the agent's next answer knows it. The chat does not send anything by itself: the learner writes, or presses "What did I miss?". These cards need no agent mode; the switch in Settings keeps its meaning for the older cards until they are all replaced.
+A round whose result goes back is a set of questions the app keeps and checks on the server, five for grammar and conjugation, one text for a dictation. When it ends, its result is part of the history, so the agent's next answer knows it. The chat does not send anything by itself: the learner writes, or presses "What did I miss?". These cards need no agent mode; the switch in Settings keeps its meaning for the older cards until they are all replaced.
 
 ## Limits of the free AI plans
 
-The models that can use tools allow about 500, 500 and 1,000 requests a day. A coached round costs one to six, a typed message with lookups up to three. For one learner that is far from the limit. With many learners the coach goes on with our own texts first, and lookups stop before the chat does.
+The models that can use tools allow about 500, 500 and 1,000 requests a day. A coached round costs one to six, a typed message with lookups usually up to three. For one learner that is far from the limit. With many learners the coach goes on with our own texts first, and lookups stop before the chat does.
 
 ## How we know it is good
 
 - Tests for the order of the points, the check, leaving and coming back, two presses, a failing AI at every part, another learner's session, and learners of English seeing no change. No test calls a real AI.
 - Before step 1 is merged: twelve made-up wrong answers over six topics and three levels, explained by the real models on a throwaway database. The owner reads them with pictures of the page on a computer and a phone.
 - Before step 2 is merged: twenty messages, with the tools the agent chose and its answers, checked by hand for lookups that were missing or useless.
+
+## Decided while checking the design
+
+A second reader compared this design with the code. These calls were made then, by Claude, and can be changed: when a topic stops being a weak point (four right answers since the last mistake); the grammar pages' date for reviews; a helped answer counts in the round but not as proof on the map; no quiz made up by the AI in a led session; neighbouring levels fill a level with few topics; word games do not report their result to the agent.
 
 ## Left to the builder
 

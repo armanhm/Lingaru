@@ -12,9 +12,12 @@ export const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
  * A choice goes with the next message: `toSend()` is it, "" for back to
  * automatic, null when there is no news. It is read as the message goes, as a
  * recording is sent by a render that may be old. `opened(level)` tells of the
- * chat now shown and the choice it keeps, `answered(level)` of an answer in
- * it. Only an answer with the same level settles a choice: one that failed,
- * or that was on its way before the learner pressed, leaves it for the next.
+ * chat now shown and the choice it keeps (`carry`: the page opened it by
+ * itself, and a choice made while it did goes with it), `reread(level)` of the
+ * same chat read anew, `answered(level)` of an answer in it. Only an answer
+ * with the same level settles a choice: one that was on its way before the
+ * learner pressed leaves it for the next. `failed(choice)` gives back what a
+ * send that failed took along, unless there is a newer one.
  */
 export default function useChatLevel({ enabled }) {
   const [automaticLevel, setAutomaticLevel] = useState(null);
@@ -47,7 +50,13 @@ export default function useChatLevel({ enabled }) {
     if (next) choose(next);
   };
 
-  const opened = useCallback((level) => change({ kept: level || "", choice: null }), [change]);
+  const opened = useCallback((level, { carry = false } = {}) => {
+    change({ kept: level || "", choice: carry ? chatRef.current.choice : null });
+  }, [change]);
+  const reread = useCallback((level) => change({ ...chatRef.current, kept: level || "" }), [change]);
+  const failed = useCallback((choice) => {
+    if (chatRef.current.choice == null) choose(choice);
+  }, [choose]);
   const answered = useCallback((level) => {
     if (level == null) return;
     const { choice } = chatRef.current;
@@ -64,6 +73,8 @@ export default function useChatLevel({ enabled }) {
     harder: () => step(1),
     automatic: () => choose(""),
     opened,
+    reread,
     answered,
+    failed,
   };
 }

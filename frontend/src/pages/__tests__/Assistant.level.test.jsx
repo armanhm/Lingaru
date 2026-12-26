@@ -250,9 +250,13 @@ describe("the choice and the next message", () => {
     await user.click(await levelButton("A2"));
     await press(user, "Back to automatic");
     await closePanel(user);
+    api.sendChatMessage.mockResolvedValue(answer(""));
     await send(user, "@vocab la clé");
     expect(api.sendChatMessage).toHaveBeenLastCalledWith("@vocab la clé", "conversation", 3, null, { mention: "vocab", level: "" });
     await levelButton("B1");
+    await waitFor(() => expect(within(log()).getAllByText("Très bien.")).toHaveLength(3));
+    await send(user, "Salut");
+    expect(api.sendChatMessage).toHaveBeenLastCalledWith("Salut", "conversation", 3);
   });
 
   it("goes with a picture and with a recording", async () => {
@@ -355,5 +359,61 @@ describe("the choice and the next message", () => {
     await act(async () => reply(answer("")));
     await waitFor(() => expect(api.getConversation.mock.calls.length).toBeGreaterThan(reads));
     expect(panel()).toHaveAccessibleName("Claire speaks at B2");
+  });
+
+  it("is kept when pressed while the page opens its first chat", async () => {
+    const user = userEvent.setup();
+    let show;
+    api.getConversation.mockReturnValueOnce(new Promise((resolve) => { show = resolve; }));
+    renderPage();
+    await user.click(await levelButton("B1"));
+    await press(user, "Simpler");
+    await act(async () => show({ data: { id: 3, context: null, level: "", messages: [{ id: 30, role: "user", content: CHATS[3].said }] } }));
+    expect(panel()).toHaveAccessibleName("Claire speaks at A2");
+    await closePanel(user);
+    await open(3);
+    await send(user, "Bonjour");
+    expect(api.sendChatMessage).toHaveBeenLastCalledWith("Bonjour", "conversation", 3, null, { level: "A2" });
+  });
+
+  it("is not settled by the chat read before the answer was stored", async () => {
+    const user = userEvent.setup();
+    let reply;
+    api.sendChatMessage.mockReturnValueOnce(new Promise((resolve) => { reply = resolve; }));
+    await withPanel(user);
+    await press(user, "Simpler");
+    await closePanel(user);
+    await send(user, "Bonjour");
+    await user.click(await levelButton("A2"));
+    await press(user, "Back to automatic");
+    await closePanel(user);
+    const reads = api.getConversation.mock.calls.length;
+    await user.click(button("Le week-end"));
+    await waitFor(() => expect(api.getConversation.mock.calls.length).toBe(reads + 1));
+    api.getConversation.mockResolvedValue({ data: { id: 3, context: null, level: "A2", messages: [{ id: 30, role: "user", content: CHATS[3].said }] } });
+    await act(async () => reply(answer("A2")));
+    await waitFor(() => expect(api.getConversation.mock.calls.length).toBe(reads + 2));
+    await levelButton("B1");
+    await send(user, "Merci");
+    expect(api.sendChatMessage).toHaveBeenLastCalledWith("Merci", "conversation", 3, null, { level: "" });
+  });
+
+  it("comes back with a send that fails after the learner left the chat and returned", async () => {
+    const user = userEvent.setup();
+    let fail;
+    api.sendChatMessage.mockReturnValueOnce(new Promise((_, reject) => { fail = reject; }));
+    await withPanel(user);
+    await press(user, "Simpler");
+    await closePanel(user);
+    await send(user, "Bonjour");
+    await user.click(button("Au café"));
+    await open(2);
+    await user.click(button("Le week-end"));
+    await open(3);
+    await levelButton("B1");
+    await act(async () => fail(DOWN));
+    await levelButton("A2");
+    await send(user, "");
+    expect(api.sendChatMessage).toHaveBeenLastCalledWith("Bonjour", "conversation", 3, null, { level: "A2" });
   });
 });

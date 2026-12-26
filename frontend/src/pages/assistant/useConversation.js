@@ -45,7 +45,7 @@ export default function useConversation({ arrival, composerRef, refreshMemoryCou
   const [earlierCursor, setEarlierCursor] = useState(null);
   const [loadingEarlier, setLoadingEarlier] = useState(false);
   const [earlierError, setEarlierError] = useState(false);
-  const { opened: levelOpened, answered: levelAnswered } = level;
+  const { opened: levelOpened, reread: levelReread, answered: levelAnswered } = level;
   const { messagesEndRef, earlierRef, keepPosition } = useThreadScroll(messages.length, loading, shownThread);
 
   // The check of the learner's last message: its corrections land on that
@@ -94,8 +94,9 @@ export default function useConversation({ arrival, composerRef, refreshMemoryCou
   }, [turns]);
 
   // Asks for a conversation and shows it; sets nothing until the answer comes.
-  // `again`: the chat shown is read anew, and an error line stays.
-  const fetchConversation = useCallback((id, { again = false } = {}) => {
+  // `again`: the chat shown is read anew, and an error line stays. `first`: the
+  // page opens it by itself, so a level chosen while it does goes along.
+  const fetchConversation = useCallback((id, { again = false, first = false } = {}) => {
     stopCorrections();
     threadRef.current += 1;
     const thread = threadRef.current;
@@ -107,9 +108,8 @@ export default function useConversation({ arrival, composerRef, refreshMemoryCou
         setMessages(loaded);
         setEarlierCursor(res.data.has_more ? res.data.next_before ?? null : null);
         setEarlierError(false);
-        // The chat shown read anew keeps a choice pressed meanwhile.
-        if (id === shownIdRef.current) levelAnswered(res.data.level);
-        else levelOpened(res.data.level);
+        if (id === shownIdRef.current) levelReread(res.data.level);
+        else levelOpened(res.data.level, { carry: first });
         setAgentChat((res.data.context || "").startsWith("agent:"));
         setConversationId(id);
         setShownThread((n) => n + 1);
@@ -125,7 +125,7 @@ export default function useConversation({ arrival, composerRef, refreshMemoryCou
         if (openingRef.current === thread) openingRef.current = null;
       });
     return openedRef.current;
-  }, [t, stopCorrections, watchCorrections, setConversationId, levelOpened, levelAnswered]);
+  }, [t, stopCorrections, watchCorrections, setConversationId, levelOpened, levelReread]);
 
   // The learner speaks in the chat shown while another is being opened: the
   // page stays in the one shown.
@@ -138,12 +138,14 @@ export default function useConversation({ arrival, composerRef, refreshMemoryCou
   // A turn was answered in chat `id` after the learner had moved on. When that
   // chat is the one shown (again), once nothing is being opened, it is read
   // anew with the answer in it; not for a page that is gone or someone else.
-  const readAgain = useCallback(async (id, sent) => {
+  // `level` is the one the answer told.
+  const readAgain = useCallback(async (id, sent, level) => {
     while (openingRef.current === threadRef.current) await openedRef.current;
     if (id !== shownIdRef.current || !composerRef.current || sent.learner !== learnerNow()) return;
     setLoadingEarlier(false);
+    levelAnswered(level);
     await fetchConversation(id, { again: true });
-  }, [composerRef, fetchConversation]);
+  }, [composerRef, fetchConversation, levelAnswered]);
 
   const loadConversation = useCallback((id) => {
     // A load of earlier messages still on its way belongs to the chat being left.

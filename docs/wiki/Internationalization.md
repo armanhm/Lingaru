@@ -140,7 +140,7 @@ These switch on `user.target_language`, not on the UI language:
 
 1. Copy `locales/en.json` to `locales/<code>.json`, translate it, and set `_meta`.
 2. Import it in `i18n.js`, add it to `resources`, and add the code to `SUPPORTED_LANGUAGES`.
-3. Add the choice to `User.UI_LANGUAGE_CHOICES` (backend migration) and to `UI_LANGUAGE_OPTIONS` in `Settings.jsx`.
+3. Add the choice to `User.UI_LANGUAGE_CHOICES` (backend migration) and to `UI_LANGUAGE_OPTIONS` in `pages/settings/ProfileSection.jsx`.
 
 ### Add a target language
 

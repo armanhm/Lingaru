@@ -1,15 +1,17 @@
+import { useEffect } from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
+import { Link, MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
 import en from "../../locales/en.json";
 import fr from "../../locales/fr.json";
 import i18n from "../../i18n";
 
 // The account as the server has it: preferences merge key by key there, and a
 // key sent as null is removed (backend/apps/users/serializers.py).
-const server = vi.hoisted(() => ({ user: null, get: vi.fn(), patch: vi.fn() }));
-vi.mock("../../api/client", () => ({ default: { get: server.get, patch: server.patch, put: vi.fn() } }));
+const server = vi.hoisted(() => ({ user: null, get: vi.fn(), patch: vi.fn(), put: vi.fn() }));
+vi.mock("../../api/client", () => ({ default: { get: server.get, patch: server.patch, put: server.put } }));
+vi.mock("../../api/memory", () => ({ listMemoryNotes: () => Promise.resolve({ data: [] }) }));
 vi.mock("../../api/core", () => ({
   getInterests: () => Promise.resolve({ data: { set: true, topics: [] } }),
   toggleInterest: vi.fn(),
@@ -55,8 +57,14 @@ function save(body) {
 }
 
 // The shell's part: the menu's place, its pages, and a way to read the account again.
+// `go` moves as the browser's own buttons do.
+let go;
 function Shell() {
   const { user, refreshUser } = useAuth();
+  const navigate = useNavigate();
+  useEffect(() => {
+    go = navigate;
+  }, [navigate]);
   useMenuPosition();
   return (
     <>
@@ -195,6 +203,192 @@ describe("Settings: a save keeps the unsaved edits of the other sections", () =>
     await waitFor(() => expect(showToast).toHaveBeenCalledWith(S.profile.savedToast, "success"));
     expect(city).toHaveValue("Lyon 3e");
   });
+});
+
+describe("Settings: leaving a section and coming back", () => {
+  const { security: SEC } = S;
+  const scene = {
+    profile: { button: S.profile.saveButton, busy: en.common.saving, call: "patch" },
+    learning: { button: S.prefs.save, busy: en.common.saving, call: "patch" },
+    mode: { button: S.mode.saveButton, busy: en.common.saving, call: "patch" },
+    security: { button: SEC.changePasswordButton, busy: SEC.changingPassword, call: "put" },
+  };
+  const typePasswords = async (user, confirm = "new-secret-1") => {
+    await user.type(screen.getByLabelText(SEC.currentPassword), "old-secret");
+    await user.type(screen.getByLabelText(SEC.newPassword), "new-secret-1");
+    await user.type(screen.getByLabelText(SEC.confirmPassword), confirm);
+  };
+
+  it("the password form keeps its text and its error, also when the account is read again", async () => {
+    const user = await renderAt("/settings/security");
+    await typePasswords(user, "new-secret-2");
+    await press(user, SEC.changePasswordButton);
+    await open(user, "mode");
+    await savedAndRead(user, S.mode.saveButton);
+    await open(user, "security");
+    expect(screen.getByLabelText(SEC.currentPassword)).toHaveValue("old-secret");
+    expect(screen.getByLabelText(SEC.confirmPassword)).toHaveValue("new-secret-2");
+    expect(screen.getByRole("alert")).toHaveTextContent(SEC.passwordMismatch);
+  });
+
+  it("a city that was not found is still said, with what was typed", async () => {
+    server.patch.mockRejectedValueOnce({ response: { data: { city: ["not found"] } } });
+    const user = await renderAt("/settings/profile");
+    await user.type(screen.getByLabelText(S.profile.city), "Nowhere");
+    await press(user, S.profile.saveButton);
+    await open(user, "games");
+    await open(user, "profile");
+    expect(screen.getByRole("alert")).toHaveTextContent(S.profile.cityNotFound);
+    expect(screen.getByLabelText(S.profile.city)).toHaveValue("Nowhere");
+    expect(screen.getByLabelText(S.profile.city)).toBeInvalid();
+  });
+
+  it.each(Object.entries(scene))("a save of %s that still runs shows, and ends", async (section, { button, busy, call }) => {
+    let answer;
+    server[call].mockImplementationOnce((_, body) => new Promise((ok) => (answer = () => ok(call === "put" ? { data: {} } : save(body)))));
+    const user = await renderAt(`/settings/${section}`);
+    if (section === "security") await typePasswords(user);
+    await press(user, button);
+    await open(user, "appearance");
+    await open(user, section);
+    expect(screen.getByRole("button", { name: busy })).toBeDisabled();
+    await act(async () => answer());
+    await waitFor(() => expect(screen.getByRole("button", { name: button })).toBeEnabled());
+    if (section === "security") expect(screen.getByLabelText(SEC.currentPassword)).toHaveValue("");
+  });
+
+  it("Learning and Games are one save: it shows in both while it runs", async () => {
+    let answer;
+    server.patch.mockImplementationOnce((_, body) => new Promise((ok) => (answer = () => ok(save(body)))));
+    const user = await renderAt("/settings/learning");
+    await press(user, S.prefs.save);
+    await open(user, "games");
+    expect(screen.getByRole("button", { name: en.common.saving })).toBeDisabled();
+    await act(async () => answer());
+    await waitFor(() => expect(screen.getByRole("button", { name: S.prefs.save })).toBeEnabled());
+  });
+
+  it("a second place for the menu waits for the first save, also after coming back", async () => {
+    let refuse;
+    server.patch.mockImplementationOnce(() => new Promise((_, no) => (refuse = () => no(new Error("offline")))));
+    const user = await renderAt("/settings/appearance");
+    await user.click(screen.getByRole("radio", { name: S.menu.position.top }));
+    await open(user, "learning");
+    await open(user, "appearance");
+    await user.click(screen.getByRole("radio", { name: S.menu.position.left }));
+    expect(server.patch).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("radio", { name: S.menu.position.top })).toBeChecked();
+    await act(async () => refuse());
+    expect(screen.getByRole("radio", { name: S.menu.position.bottom })).toBeChecked();
+  });
+
+  it("a download of the learner's data still shows that it runs", async () => {
+    const user = await renderAt("/settings/security");
+    server.get.mockImplementationOnce(() => new Promise(() => {}));
+    await press(user, S.data.button);
+    await open(user, "learning");
+    await open(user, "security");
+    expect(within(screen.getByRole("region", { name: S.data.title })).getByRole("status")).toHaveTextContent(S.data.running);
+  });
+
+  it("the question about the learned language stays through the browser's Back", async () => {
+    const user = await renderAt("/settings/learning");
+    await open(user, "profile");
+    await user.selectOptions(screen.getByLabelText(S.profile.targetLanguage), "en");
+    await screen.findByRole("dialog");
+    await act(async () => go(-1));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: L.coaching_tips.label, hidden: true })).toBeInTheDocument();
+  });
+
+  it("on a phone the section list between two sections keeps the edits", async () => {
+    window.matchMedia = vi.fn(() => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }));
+    try {
+      const user = await renderAt("/settings/profile");
+      await retype(user, username(), "camille2");
+      await act(async () => go("/settings"));
+      expect(screen.queryByLabelText(S.profile.username)).toBeNull();
+      await open(user, "profile");
+      expect(username()).toHaveValue("camille2");
+    } finally {
+      delete window.matchMedia;
+    }
+  });
+});
+
+describe("Settings: the section that is open while the account is read again", () => {
+  it("keeps the field the learner types in, with its focus", async () => {
+    const user = await renderAt("/settings/profile");
+    await user.type(screen.getByLabelText(S.profile.city), "Ly");
+    const field = document.activeElement;
+    await changedElsewhere({ email: "new@example.com" });
+    expect(field).toHaveFocus();
+    expect(screen.getByLabelText(S.profile.city)).toBe(field);
+    await user.keyboard("on");
+    expect(field).toHaveValue("Lyon");
+  });
+
+  it("keeps a note that is being written", async () => {
+    const user = await renderAt("/settings/memory");
+    await press(user, S.memory.addNote);
+    await user.type(screen.getByLabelText(S.memory.contentLabel), "Prefers short answers");
+    await changedElsewhere({ email: "new@example.com" });
+    expect(screen.getByLabelText(S.memory.contentLabel)).toHaveValue("Prefers short answers");
+  });
+});
+
+describe("Settings: a save that fails keeps the edits and says so", () => {
+  it.each([
+    [{ username: ["That name is taken."] }, "That name is taken."],
+    [{ email: ["Not an email."] }, "Not an email."],
+    [{ detail: "Slow down." }, "Slow down."],
+    [undefined, S.profile.errorFallback],
+  ])("profile (%o)", async (data, text) => {
+    server.patch.mockRejectedValueOnce({ response: { data } });
+    const user = await renderAt("/settings/profile");
+    await retype(user, username(), "camille2");
+    await press(user, S.profile.saveButton);
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith(text, "error"));
+    expect(username()).toHaveValue("camille2");
+  });
+
+  it("learning and mode", async () => {
+    server.patch.mockRejectedValueOnce(new Error("offline")).mockRejectedValueOnce(new Error("offline"));
+    const user = await renderAt("/settings/learning");
+    await user.click(screen.getByRole("radio", { name: L.srs_new_per_day.options["10"] }));
+    await press(user, S.prefs.save);
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith(S.prefs.errorToast, "error"));
+    expect(screen.getByRole("radio", { name: L.srs_new_per_day.options["10"] })).toBeChecked();
+    await open(user, "mode");
+    await user.selectOptions(screen.getByRole("combobox"), "C1");
+    await press(user, S.mode.saveButton);
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith(S.mode.errorToast, "error"));
+    expect(screen.getByRole("combobox")).toHaveValue("C1");
+  });
+
+  it.each([
+    [{ old_password: ["Wrong password."] }, "Wrong password."],
+    [{ new_password: "Too common." }, "Too common."],
+    [undefined, S.security.passwordErrorFallback],
+  ])("password (%o)", async (data, text) => {
+    server.put.mockRejectedValueOnce({ response: { data } });
+    const user = await renderAt("/settings/security");
+    for (const label of ["currentPassword", "newPassword", "confirmPassword"]) {
+      await user.type(screen.getByLabelText(S.security[label]), "new-secret-1");
+    }
+    await press(user, S.security.changePasswordButton);
+    expect(await screen.findByRole("alert")).toHaveTextContent(text);
+    expect(screen.getByLabelText(S.security.currentPassword)).toHaveValue("new-secret-1");
+  });
+});
+
+it("Settings: security says whether Telegram is linked", async () => {
+  await renderAt("/settings/security");
+  const group = screen.getByRole("region", { name: S.security.telegramTitle });
+  expect(within(group).getByText("/start").tagName).toBe("CODE");
+  await changedElsewhere({ telegram_id: 4242 });
+  expect(within(group).getByText("4242").tagName).toBe("CODE");
+  expect(within(group).getByText(S.security.telegramLinked)).toBeInTheDocument();
 });
 
 describe("Settings: what was not edited follows the account", () => {

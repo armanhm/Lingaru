@@ -1,0 +1,110 @@
+[
+  {
+    "type": "fill_blank",
+    "prompt": "Tu peux fermer _____ porte, s'il te plaît ? Il fait froid. (article défini)",
+    "correct_answer": "la",
+    "explanation": "Tu parles d'une porte précise. « Porte » est féminin singulier : tu mets « la ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Le matin, je vais _____ bureau à vélo. (à + article défini)",
+    "correct_answer": "au",
+    "explanation": "« Bureau » est masculin singulier : « à + le » devient « au ».",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis : « _____ histoire de ce film est triste. »",
+    "options": [
+      "La",
+      "Le",
+      "Les",
+      "L'"
+    ],
+    "correct_answer": "L'",
+    "explanation": "« Histoire » est féminin, mais commence par un h muet : tu écris « l'histoire ». Le piège est « la ».",
+    "difficulty": 1
+  },
+  {
+    "type": "transform",
+    "prompt": "Mets au singulier : « les entreprises »",
+    "correct_answer": "l'entreprise",
+    "explanation": "Au singulier, « entreprise » est féminin et commence par une voyelle : « la » devient « l' ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Le professeur parle _____ parents de Lina. (à + article défini)",
+    "correct_answer": "aux",
+    "explanation": "« Parents » est au pluriel : « à + les » devient « aux ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Nous attendons la réponse _____ directeur. (de + article défini)",
+    "correct_answer": "du",
+    "explanation": "« Directeur » est masculin singulier : « de + le » devient « du ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Les horaires _____ trains changent en décembre. (de + article défini)",
+    "correct_answer": "des",
+    "explanation": "« Trains » est au pluriel : « de + les » devient « des ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis : « Ma fille a de la fièvre : elle ne va pas _____ école aujourd'hui. »",
+    "options": [
+      "à la",
+      "à l'",
+      "au",
+      "à"
+    ],
+    "correct_answer": "à l'",
+    "explanation": "« École » commence par une voyelle : tu dis « à l'école ». « À la » est le piège : le nom est féminin, mais l'élision est obligatoire.",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis : « Karim n'aime pas le dimanche soir, parce qu'il déteste _____ lundis. »",
+    "options": [
+      "les",
+      "des",
+      "le",
+      "aux"
+    ],
+    "correct_answer": "les",
+    "explanation": "Après « détester », tu mets l'article défini pour une généralité. « Lundis » est au pluriel : « les », et non « des ».",
+    "difficulty": 2
+  },
+  {
+    "type": "error_detect",
+    "prompt": "Trouve l'erreur : « Mon fils adore du chocolat. »",
+    "correct_answer": "du",
+    "explanation": "Après « adorer », tu parles du chocolat en général : tu mets l'article défini, « Mon fils adore le chocolat. »",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Avant d'acheter cette armoire, je mesure _____ hauteur de la pièce. (article défini)",
+    "correct_answer": "la",
+    "explanation": "« Hauteur » est féminin et commence par un h aspiré : tu ne fais pas l'élision, « la hauteur ».",
+    "difficulty": 3
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis : « Pardon, quelle est l'adresse _____ hôpital ? »",
+    "options": [
+      "du",
+      "de la",
+      "de l'",
+      "d'"
+    ],
+    "correct_answer": "de l'",
+    "explanation": "« Hôpital » commence par un h muet : tu dis « de l'hôpital ». « Du » est le piège : « de + le » se contracte seulement quand « le » ne s'élide pas.",
+    "difficulty": 3
+  }
+]

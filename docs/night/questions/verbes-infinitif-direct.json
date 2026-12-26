@@ -1,0 +1,110 @@
+[
+  {
+    "type": "fill_blank",
+    "prompt": "Je vends ma moto. Je veux _____ ma moto. (même verbe)",
+    "correct_answer": "vendre",
+    "explanation": "Après « vouloir », tu mets directement l'infinitif : « je vends » devient « je veux vendre ».",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis : « Pour ce poste, il faut _____ anglais. »",
+    "options": [
+      "de parler",
+      "parler",
+      "à parler",
+      "parlé"
+    ],
+    "correct_answer": "parler",
+    "explanation": "Après « il faut », tu mets l'infinitif sans préposition. « Parlé » se prononce comme « parler », mais c'est un participe passé.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Vous dites la vérité. Vous n'osez pas _____ la vérité. (même verbe)",
+    "correct_answer": "dire",
+    "explanation": "« Oser » est suivi directement de l'infinitif : « vous dites » devient « vous n'osez pas dire ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "J'attends au téléphone. Je déteste _____ au téléphone. (même verbe)",
+    "correct_answer": "attendre",
+    "explanation": "Après « détester », comme après « aimer », tu mets l'infinitif sans préposition.",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis : « Tu peux descendre _____ le courrier ? »",
+    "options": [
+      "de chercher",
+      "à chercher",
+      "cherches",
+      "chercher"
+    ],
+    "correct_answer": "chercher",
+    "explanation": "« Descendre » est un verbe de mouvement : tu mets l'infinitif tout de suite après pour dire le but. Ni « à » ni « de » ne convient ici.",
+    "difficulty": 2
+  },
+  {
+    "type": "error_detect",
+    "prompt": "Trouve l'erreur : « Ma fille préfère de travailler le soir. »",
+    "correct_answer": "de",
+    "explanation": "« Préférer » est suivi directement de l'infinitif : tu dis « elle préfère travailler ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Mon fils joue dehors. Je laisse mon fils _____ dehors. (même verbe)",
+    "correct_answer": "jouer",
+    "explanation": "« Laisser » + infinitif exprime la permission : tu dis « je laisse mon fils jouer », sans préposition.",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Un peintre travaille dans ta cuisine à ta demande. Que dis-tu ?",
+    "options": [
+      "Je repeins ma cuisine.",
+      "Je fais ma cuisine repeindre.",
+      "Je fais repeindre ma cuisine.",
+      "Je fais repeint ma cuisine."
+    ],
+    "correct_answer": "Je fais repeindre ma cuisine.",
+    "explanation": "Une autre personne fait le travail pour toi : tu dis « faire » + infinitif, et le nom vient après. « Je repeins ma cuisine » veut dire que tu le fais toi-même.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Cette date convient à tout le monde. Cette date semble _____ à tout le monde. (même verbe)",
+    "correct_answer": "convenir",
+    "explanation": "Après « sembler », tu mets directement l'infinitif : « convient » vient du verbe convenir.",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis : « J'espère que vous _____ à mon message demain. »",
+    "options": [
+      "répondrez",
+      "répondiez",
+      "répondre",
+      "ayez répondu"
+    ],
+    "correct_answer": "répondrez",
+    "explanation": "Après « espérer que », tu mets l'indicatif, ici le futur à cause de « demain ». « Répondiez » est le piège : tu n'emploies pas le subjonctif.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "« J'ai entendu Karim rentrer. » Remplace « Karim » par un pronom : « Je _____ rentrer. »",
+    "correct_answer": "l'ai entendu",
+    "explanation": "Avec un verbe de perception, tu mets le pronom devant l'auxiliaire, pas devant l'infinitif : « je l'ai entendu rentrer ».",
+    "difficulty": 3
+  },
+  {
+    "type": "transform",
+    "prompt": "Remplace « cette maison » par un pronom : « J'ai voulu visiter cette maison. »",
+    "correct_answer": "J'ai voulu la visiter.",
+    "explanation": "Avec un modal comme « vouloir », tu mets le pronom devant l'infinitif. « Maison » est au féminin : « la visiter ».",
+    "difficulty": 3
+  }
+]

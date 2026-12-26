@@ -1,0 +1,74 @@
+[
+ {
+  "type": "fill_blank",
+  "prompt": "Tu peux fermer _____ porte, s'il te plaît ? Il fait froid. (article défini)"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Le matin, je vais _____ bureau à vélo. (à + article défini)"
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis : « _____ histoire de ce film est triste. »",
+  "options": [
+   "La",
+   "Le",
+   "Les",
+   "L'"
+  ]
+ },
+ {
+  "type": "transform",
+  "prompt": "Mets au singulier : « les entreprises »"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Le professeur parle _____ parents de Lina. (à + article défini)"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Nous attendons la réponse _____ directeur. (de + article défini)"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Les horaires _____ trains changent en décembre. (de + article défini)"
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis : « Ma fille a de la fièvre : elle ne va pas _____ école aujourd'hui. »",
+  "options": [
+   "à la",
+   "à l'",
+   "au",
+   "à"
+  ]
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis : « Karim n'aime pas le dimanche soir, parce qu'il déteste _____ lundis. »",
+  "options": [
+   "les",
+   "des",
+   "le",
+   "aux"
+  ]
+ },
+ {
+  "type": "error_detect",
+  "prompt": "Trouve l'erreur : « Mon fils adore du chocolat. »"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Avant d'acheter cette armoire, je mesure _____ hauteur de la pièce. (article défini)"
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis : « Pardon, quelle est l'adresse _____ hôpital ? »",
+  "options": [
+   "du",
+   "de la",
+   "de l'",
+   "d'"
+  ]
+ }
+]

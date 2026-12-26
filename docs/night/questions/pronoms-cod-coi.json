@@ -1,0 +1,130 @@
+[
+  {
+    "type": "fill_blank",
+    "prompt": "Mon fils travaille à Nice : je _____ appelle tous les soirs.",
+    "correct_answer": "l'",
+    "explanation": "Tu appelles quelqu'un, sans « à » : c'est un COD. Devant la voyelle de « appelle », « le » devient « l' ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Tu n'étais pas chez toi, alors je _____ ai laissé un message.",
+    "correct_answer": "t'",
+    "explanation": "Laisser un message à quelqu'un : la personne est « tu ». « Te » sert de COD et de COI, et devient « t' » devant une voyelle.",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis le pronom : « Ma directrice est exigeante, mais je _____ respecte. »",
+    "options": [
+      "lui",
+      "leur",
+      "la",
+      "elle"
+    ],
+    "correct_answer": "la",
+    "explanation": "Tu respectes quelqu'un, sans « à » : c'est un COD au féminin singulier, donc « la ». « Lui » est le piège : c'est un COI.",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Quel verbe se construit avec « à » devant une personne ?",
+    "options": [
+      "demander",
+      "attendre",
+      "écouter",
+      "remercier"
+    ],
+    "correct_answer": "demander",
+    "explanation": "Tu demandes quelque chose à quelqu'un : la personne est un COI. Tu attends, tu écoutes et tu remercies quelqu'un, sans « à ».",
+    "difficulty": 1
+  },
+  {
+    "type": "transform",
+    "prompt": "Remplace « à son frère » par un pronom : « Elle prête sa voiture à son frère. »",
+    "correct_answer": "Elle lui prête sa voiture.",
+    "explanation": "Prêter quelque chose à quelqu'un : « à son frère » est un COI au singulier, donc « lui », avant le verbe.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Paul raconte bien les histoires : ses collègues _____ écoutent toujours. (Paul)",
+    "correct_answer": "l'",
+    "explanation": "Tu écoutes quelqu'un, sans « à » : Paul est un COD, donc « le », et « l' » devant une voyelle. Le piège est « lui ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Ta mère t'a écrit la semaine dernière. Est-ce que tu _____ as répondu ? (à ta mère)",
+    "correct_answer": "lui",
+    "explanation": "Tu réponds à quelqu'un : « à ta mère » est un COI au singulier, donc « lui », même pour une femme.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Les enfants ont faim : je vais _____ préparer un repas.",
+    "correct_answer": "leur",
+    "explanation": "Tu prépares un repas à quelqu'un : « les enfants » est ici un COI au pluriel, donc « leur », avant l'infinitif.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Nos clients sont fidèles, alors nous _____ remercions chaque année.",
+    "correct_answer": "les",
+    "explanation": "Tu remercies quelqu'un, sans « à » : c'est un COD au pluriel, donc « les », pas « leur ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis le pronom : « Mes parents sont inquiets, parce que je ne _____ ai rien dit. »",
+    "options": [
+      "les",
+      "leurs",
+      "lui",
+      "leur"
+    ],
+    "correct_answer": "leur",
+    "explanation": "Tu dis quelque chose à quelqu'un : « mes parents » est un COI au pluriel, donc « leur ». Le pronom ne prend jamais de -s : « leurs » est le piège.",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Remplace « à ta voisine » par un pronom : « Demande à ta voisine ! »",
+    "options": [
+      "Demande-la !",
+      "Demande-lui !",
+      "Lui demande !",
+      "Demande-elle !"
+    ],
+    "correct_answer": "Demande-lui !",
+    "explanation": "Tu demandes à quelqu'un : « à ta voisine » est un COI, donc « lui », placé après l'impératif. « La » est le piège : c'est un COD.",
+    "difficulty": 2
+  },
+  {
+    "type": "error_detect",
+    "prompt": "Trouve l'erreur : « Les invités arrivent : je leur attends devant la gare. »",
+    "correct_answer": "leur",
+    "explanation": "Tu attends quelqu'un, sans « à » : c'est un COD au pluriel, « je les attends devant la gare ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Mes sœurs sont en vacances : je leur ai _____ (parler) hier soir.",
+    "correct_answer": "parlé",
+    "explanation": "Tu parles à quelqu'un : « leur » est un COI. Le participe s'accorde seulement avec un COD placé avant, donc « parlé » ne change pas.",
+    "difficulty": 3
+  },
+  {
+    "type": "mcq",
+    "prompt": "Complète les deux blancs : « J'ai vu Nora hier : je _____ ai invitée et je _____ ai donné notre adresse. »",
+    "options": [
+      "l', lui",
+      "lui, l'",
+      "l', l'",
+      "lui, lui"
+    ],
+    "correct_answer": "l', lui",
+    "explanation": "Tu invites quelqu'un (COD) : « l' ». Tu donnes quelque chose à quelqu'un (COI) : « lui ». Chaque verbe demande son propre pronom.",
+    "difficulty": 3
+  }
+]

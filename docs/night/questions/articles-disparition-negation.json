@@ -1,0 +1,110 @@
+[
+  {
+    "type": "fill_blank",
+    "prompt": "Dans mon immeuble, il n'y a pas _____ ascenseur.",
+    "correct_answer": "d'",
+    "explanation": "Après la négation, « un » devient « de », et « d' » devant la voyelle de « ascenseur ».",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis l'article : « Il y a _____ monsieur à la porte. Je ne le connais pas. »",
+    "options": [
+      "le",
+      "du",
+      "un",
+      "de"
+    ],
+    "correct_answer": "un",
+    "explanation": "Tu ne connais pas ce monsieur : tu mets l'article indéfini « un ». « Le » désignerait une personne déjà connue.",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis : « Vous prenez une tasse _____ avec nous ? »",
+    "options": [
+      "de thé",
+      "du thé",
+      "le thé",
+      "thé"
+    ],
+    "correct_answer": "de thé",
+    "explanation": "« Une tasse » est une expression de quantité : tu mets « de » sans article. « Du thé » est le piège, juste seulement sans « une tasse ».",
+    "difficulty": 1
+  },
+  {
+    "type": "transform",
+    "prompt": "Mets à la forme négative, avec « ne... pas » : « Il y a une pharmacie ici. »",
+    "correct_answer": "Il n'y a pas de pharmacie ici.",
+    "explanation": "Après la négation, l'article indéfini « une » devient « de ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Le dimanche, il n'y a jamais _____ courrier.",
+    "correct_answer": "de",
+    "explanation": "« Ne... jamais » est une négation, comme « ne... pas » : « du » devient « de ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Cette semaine, j'ai moins _____ travail que la semaine dernière.",
+    "correct_answer": "de",
+    "explanation": "Dans une comparaison avec « moins » et un nom, tu mets « de » sans article.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Je ne déteste pas _____ hiver, mais je préfère l'été. (l'hiver en général)",
+    "correct_answer": "l'",
+    "explanation": "« Détester » présente une généralité : l'article défini reste après la négation. Devant le h muet de « hiver », tu écris « l' ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Complète les deux blancs : « Elle n'aime pas _____ viande et elle ne mange pas _____ poisson. »",
+    "options": [
+      "de, de",
+      "la, du",
+      "de la, de",
+      "la, de"
+    ],
+    "correct_answer": "la, de",
+    "explanation": "Avec « aimer », l'article défini « la » reste après la négation. Avec « manger », le partitif « du » devient « de ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis : « J'ai _____ à Montréal. »",
+    "options": [
+      "plusieurs d'amis",
+      "plusieurs amis",
+      "plusieurs des amis",
+      "beaucoup des amis"
+    ],
+    "correct_answer": "plusieurs amis",
+    "explanation": "« Plusieurs » se met directement devant le nom, sans « de ». C'est « beaucoup » qui demande « d' » : « beaucoup d'amis ».",
+    "difficulty": 2
+  },
+  {
+    "type": "error_detect",
+    "prompt": "Trouve l'erreur : « Nous avons autant des vacances que vous. »",
+    "correct_answer": "des",
+    "explanation": "Après « autant », tu mets « de » sans article : « autant de vacances que vous ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Ce n'est pas _____ erreur, c'est un choix. (article indéfini)",
+    "correct_answer": "une",
+    "explanation": "Avec le verbe être, l'article reste après la négation : pas de « d' » ici. « Erreur » est féminin, donc « une ».",
+    "difficulty": 3
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Complète en registre soutenu : « Nous avons passé _____ excellentes vacances. »",
+    "correct_answer": "d'",
+    "explanation": "L'adjectif « excellentes » est avant le nom pluriel : en registre soutenu, « des » devient « de », et « d' » devant une voyelle.",
+    "difficulty": 3
+  }
+]

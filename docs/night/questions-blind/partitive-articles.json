@@ -1,0 +1,74 @@
+[
+ {
+  "type": "fill_blank",
+  "prompt": "Pour parler en public, il faut _____ courage. (article partitif)"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Le soir, nous mangeons souvent _____ soupe. (article partitif)"
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis : « Pour cette recette, il me faut un litre _____. »",
+  "options": [
+   "du lait",
+   "lait",
+   "de lait",
+   "le lait"
+  ]
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis : « Tu as _____ chance : il reste une place dans le train ! »",
+  "options": [
+   "de la",
+   "du",
+   "de",
+   "la"
+  ]
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Le jeudi, Inès fait _____ escalade avec ses collègues. (article partitif)"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Ajoute un peu _____ huile dans la poêle."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Je suis végétarien : je n'achète jamais _____ viande."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis : « Cette candidate a _____ expérience dans la vente. »",
+  "options": [
+   "de la",
+   "d'",
+   "du",
+   "de l'"
+  ]
+ },
+ {
+  "type": "transform",
+  "prompt": "Mets à la forme négative, avec « ne... pas » : « Elle fait du vélo. »"
+ },
+ {
+  "type": "error_detect",
+  "prompt": "Trouve l'erreur : « Au marché, j'achète de légumes et du fromage. »"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Goûte ce dessert : ce n'est pas _____ crème, c'est du yaourt. (article partitif)"
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis : « Est-ce que vous avez assez _____ pour payer le loyer ? »",
+  "options": [
+   "de l'argent",
+   "d'argent",
+   "de argent",
+   "l'argent"
+  ]
+ }
+]

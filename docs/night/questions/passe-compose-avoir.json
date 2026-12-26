@@ -1,0 +1,90 @@
+[
+  {
+    "type": "fill_blank",
+    "prompt": "Nous _____ (vendre, au passé composé) notre voiture le mois dernier.",
+    "correct_answer": "avons vendu",
+    "explanation": "Vendre est un verbe en -re : son participe se termine en -u. Avec « nous », tu écris « avons vendu ».",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis : « Nous _____ malades toute la semaine dernière. »",
+    "options": [
+      "sommes été",
+      "avons eu",
+      "avons été",
+      "sommes étés"
+    ],
+    "correct_answer": "avons été",
+    "explanation": "« Malades » se dit avec être, et être se conjugue lui-même avec avoir : tu dis « nous avons été ». « Sommes été » est le piège : être n'est jamais son propre auxiliaire.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Mon chef _____ (lire, au passé composé) mon rapport dans le train.",
+    "correct_answer": "a lu",
+    "explanation": "Lire a un participe irrégulier : « lu ». Avec « mon chef », tu mets « a » : « a lu ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Samedi, j'_____ (mettre, au passé composé) trois heures pour rentrer à cause de la neige.",
+    "correct_answer": "ai mis",
+    "explanation": "Mettre a un participe irrégulier en -s : « mis ». Après « j' », tu mets l'auxiliaire « ai ».",
+    "difficulty": 2
+  },
+  {
+    "type": "error_detect",
+    "prompt": "Trouve l'erreur : « J'ai pouvu parler au médecin ce matin. »",
+    "correct_answer": "pouvu",
+    "explanation": "Le participe de pouvoir est irrégulier et très court : « pu ». Tu dis « j'ai pu parler ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Hier soir, Hugo _____ (ne pas vouloir, au passé composé) sortir avec nous.",
+    "correct_answer": "n'a pas voulu",
+    "explanation": "À la forme négative, « ne... pas » encadre l'auxiliaire et le participe vient après : tu écris « n'a pas voulu ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis : « L'été dernier, nous _____ en Bretagne pendant deux semaines. »",
+    "options": [
+      "avons voyagé",
+      "sommes voyagé",
+      "sommes voyagés",
+      "avons voyager"
+    ],
+    "correct_answer": "avons voyagé",
+    "explanation": "Voyager exprime un mouvement, mais il ne fait pas partie des verbes avec être : tu dis « nous avons voyagé ». « Sommes voyagés » est le piège.",
+    "difficulty": 3
+  },
+  {
+    "type": "transform",
+    "prompt": "Mets au passé composé : « Vous buvez un café avec Inès. »",
+    "correct_answer": "Vous avez bu un café avec Inès.",
+    "explanation": "Boire a un participe irrégulier : « bu ». Avec « vous », tu mets l'auxiliaire « avez ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Dimanche, les voisins _____ (avoir, au passé composé) un problème avec leur chaudière.",
+    "correct_answer": "ont eu",
+    "explanation": "Le participe d'avoir est « eu ». Le sujet « les voisins » est au pluriel : tu mets « ont » devant.",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis : « Les clés que tu as _____ étaient sous le canapé. »",
+    "options": [
+      "cherché",
+      "cherchés",
+      "chercher",
+      "cherchées"
+    ],
+    "correct_answer": "cherchées",
+    "explanation": "Le COD « les clés » est placé avant le verbe : tu accordes le participe au féminin pluriel, « cherchées ». « Cherché » serait juste si le COD venait après.",
+    "difficulty": 3
+  }
+]

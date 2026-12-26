@@ -1,0 +1,88 @@
+[
+ {
+  "type": "fill_blank",
+  "prompt": "Mon fils travaille à Nice : je _____ appelle tous les soirs."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Tu n'étais pas chez toi, alors je _____ ai laissé un message."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis le pronom : « Ma directrice est exigeante, mais je _____ respecte. »",
+  "options": [
+   "lui",
+   "leur",
+   "la",
+   "elle"
+  ]
+ },
+ {
+  "type": "mcq",
+  "prompt": "Quel verbe se construit avec « à » devant une personne ?",
+  "options": [
+   "demander",
+   "attendre",
+   "écouter",
+   "remercier"
+  ]
+ },
+ {
+  "type": "transform",
+  "prompt": "Remplace « à son frère » par un pronom : « Elle prête sa voiture à son frère. »"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Paul raconte bien les histoires : ses collègues _____ écoutent toujours. (Paul)"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Ta mère t'a écrit la semaine dernière. Est-ce que tu _____ as répondu ? (à ta mère)"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Les enfants ont faim : je vais _____ préparer un repas."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Nos clients sont fidèles, alors nous _____ remercions chaque année."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis le pronom : « Mes parents sont inquiets, parce que je ne _____ ai rien dit. »",
+  "options": [
+   "les",
+   "leurs",
+   "lui",
+   "leur"
+  ]
+ },
+ {
+  "type": "mcq",
+  "prompt": "Remplace « à ta voisine » par un pronom : « Demande à ta voisine ! »",
+  "options": [
+   "Demande-la !",
+   "Demande-lui !",
+   "Lui demande !",
+   "Demande-elle !"
+  ]
+ },
+ {
+  "type": "error_detect",
+  "prompt": "Trouve l'erreur : « Les invités arrivent : je leur attends devant la gare. »"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Mes sœurs sont en vacances : je leur ai _____ (parler) hier soir."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Complète les deux blancs : « J'ai vu Nora hier : je _____ ai invitée et je _____ ai donné notre adresse. »",
+  "options": [
+   "l', lui",
+   "lui, l'",
+   "l', l'",
+   "lui, lui"
+  ]
+ }
+]

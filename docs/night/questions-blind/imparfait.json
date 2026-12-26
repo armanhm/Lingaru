@@ -1,0 +1,74 @@
+[
+ {
+  "type": "fill_blank",
+  "prompt": "Mon mari et moi, nous _____ (être, à l'imparfait) souvent absents le week-end."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis la bonne forme de l'imparfait : « Quand elle était petite, Zoé _____ peur du noir. »",
+  "options": [
+   "avais",
+   "avait",
+   "avaient",
+   "aurait"
+  ]
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Avant, vous _____ (prendre, à l'imparfait) le bus tous les matins."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Au lycée, je _____ (finir, à l'imparfait) les cours à dix-sept heures."
+ },
+ {
+  "type": "mcq",
+  "prompt": "À partir de quelle forme trouves-tu le radical de l'imparfait ?",
+  "options": [
+   "L'infinitif",
+   "La forme « je » du présent",
+   "La forme « nous » du présent",
+   "Le participe passé"
+  ]
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Le directeur _____ (annoncer, à l'imparfait) toujours les changements au dernier moment."
+ },
+ {
+  "type": "error_detect",
+  "prompt": "Trouve l'erreur : « Avant, mes voisins écoutait la radio très fort. »"
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis la bonne orthographe : « Mon père _____ beaucoup pour son travail. »",
+  "options": [
+   "voyagait",
+   "voyageais",
+   "voyagais",
+   "voyageait"
+  ]
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Hier, à midi, nous _____ (boire, à l'imparfait) un café quand l'alarme a sonné."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Dans « Je lisais quand le téléphone a sonné », pourquoi emploies-tu l'imparfait ?",
+  "options": [
+   "Pour une action en cours à ce moment-là",
+   "Pour une action soudaine et terminée",
+   "Pour une habitude de tous les jours",
+   "Pour une action qui va commencer"
+  ]
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "À chaque réunion, nous _____ (commencer, à l'imparfait) par un tour de table."
+ },
+ {
+  "type": "transform",
+  "prompt": "Mets à l'imparfait : « Tu ne veux pas déménager. »"
+ }
+]

@@ -1,0 +1,60 @@
+[
+ {
+  "type": "fill_blank",
+  "prompt": "Nous _____ (vendre, au passé composé) notre voiture le mois dernier."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis : « Nous _____ malades toute la semaine dernière. »",
+  "options": [
+   "sommes été",
+   "avons eu",
+   "avons été",
+   "sommes étés"
+  ]
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Mon chef _____ (lire, au passé composé) mon rapport dans le train."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Samedi, j'_____ (mettre, au passé composé) trois heures pour rentrer à cause de la neige."
+ },
+ {
+  "type": "error_detect",
+  "prompt": "Trouve l'erreur : « J'ai pouvu parler au médecin ce matin. »"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Hier soir, Hugo _____ (ne pas vouloir, au passé composé) sortir avec nous."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis : « L'été dernier, nous _____ en Bretagne pendant deux semaines. »",
+  "options": [
+   "avons voyagé",
+   "sommes voyagé",
+   "sommes voyagés",
+   "avons voyager"
+  ]
+ },
+ {
+  "type": "transform",
+  "prompt": "Mets au passé composé : « Vous buvez un café avec Inès. »"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Dimanche, les voisins _____ (avoir, au passé composé) un problème avec leur chaudière."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis : « Les clés que tu as _____ étaient sous le canapé. »",
+  "options": [
+   "cherché",
+   "cherchés",
+   "chercher",
+   "cherchées"
+  ]
+ }
+]

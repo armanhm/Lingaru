@@ -1,0 +1,110 @@
+[
+  {
+    "type": "fill_blank",
+    "prompt": "Mon mari et moi, nous _____ (être, à l'imparfait) souvent absents le week-end.",
+    "correct_answer": "étions",
+    "explanation": "Être a le radical ét- à l'imparfait. Avec « nous », tu ajoutes -ions : « étions ».",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la bonne forme de l'imparfait : « Quand elle était petite, Zoé _____ peur du noir. »",
+    "options": [
+      "avais",
+      "avait",
+      "avaient",
+      "aurait"
+    ],
+    "correct_answer": "avait",
+    "explanation": "Zoé, c'est « elle » : la terminaison est -ait. « Avais » se prononce de la même façon, mais tu l'écris avec « je » ou « tu ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Avant, vous _____ (prendre, à l'imparfait) le bus tous les matins.",
+    "correct_answer": "preniez",
+    "explanation": "Tu pars de « nous prenons » : le radical est pren-, sans d. Avec « vous », tu ajoutes -iez.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Au lycée, je _____ (finir, à l'imparfait) les cours à dix-sept heures.",
+    "correct_answer": "finissais",
+    "explanation": "Tu pars de « nous finissons » : le radical est finiss-. Avec « je », tu ajoutes -ais.",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "À partir de quelle forme trouves-tu le radical de l'imparfait ?",
+    "options": [
+      "L'infinitif",
+      "La forme « je » du présent",
+      "La forme « nous » du présent",
+      "Le participe passé"
+    ],
+    "correct_answer": "La forme « nous » du présent",
+    "explanation": "Tu prends « nous » au présent et tu enlèves -ons : « nous buvons » donne « je buvais ». L'infinitif, lui, sert à former le futur simple.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Le directeur _____ (annoncer, à l'imparfait) toujours les changements au dernier moment.",
+    "correct_answer": "annonçait",
+    "explanation": "Devant le a de -ait, tu mets une cédille pour garder le son « s » : « annonçait ».",
+    "difficulty": 2
+  },
+  {
+    "type": "error_detect",
+    "prompt": "Trouve l'erreur : « Avant, mes voisins écoutait la radio très fort. »",
+    "correct_answer": "écoutait",
+    "explanation": "Le sujet « mes voisins » est au pluriel : la terminaison est -aient, « écoutaient ». Tu n'entends pas la différence, mais tu dois l'écrire.",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la bonne orthographe : « Mon père _____ beaucoup pour son travail. »",
+    "options": [
+      "voyagait",
+      "voyageais",
+      "voyagais",
+      "voyageait"
+    ],
+    "correct_answer": "voyageait",
+    "explanation": "Tu gardes le e de voyager devant -ait pour garder le son « j ». Dans « voyagait », sans ce e, le g se prononce comme dans « gare ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Hier, à midi, nous _____ (boire, à l'imparfait) un café quand l'alarme a sonné.",
+    "correct_answer": "buvions",
+    "explanation": "L'action était en cours quand l'alarme a sonné : c'est l'imparfait. Tu pars de « nous buvons » : buv- + -ions.",
+    "difficulty": 3
+  },
+  {
+    "type": "mcq",
+    "prompt": "Dans « Je lisais quand le téléphone a sonné », pourquoi emploies-tu l'imparfait ?",
+    "options": [
+      "Pour une action en cours à ce moment-là",
+      "Pour une action soudaine et terminée",
+      "Pour une habitude de tous les jours",
+      "Pour une action qui va commencer"
+    ],
+    "correct_answer": "Pour une action en cours à ce moment-là",
+    "explanation": "Tu étais en train de lire : « lisais » montre une action en cours. L'action soudaine et terminée, c'est « a sonné », au passé composé.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "À chaque réunion, nous _____ (commencer, à l'imparfait) par un tour de table.",
+    "correct_answer": "commencions",
+    "explanation": "Devant le i de -ions, le c garde le son « s » tout seul : tu écris « commencions » sans cédille, mais « je commençais ».",
+    "difficulty": 3
+  },
+  {
+    "type": "transform",
+    "prompt": "Mets à l'imparfait : « Tu ne veux pas déménager. »",
+    "correct_answer": "Tu ne voulais pas déménager.",
+    "explanation": "Tu pars de « nous voulons » : voul- + -ais. La négation « ne... pas » reste autour du verbe.",
+    "difficulty": 2
+  }
+]

@@ -1,0 +1,74 @@
+[
+ {
+  "type": "fill_blank",
+  "prompt": "Le film _____ (finir, au futur simple) vers 22 heures."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis le futur simple : « Les travaux _____ en septembre. »",
+  "options": [
+   "commencerons",
+   "commenceraient",
+   "commenceront",
+   "commencent"
+  ]
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Demain, vous _____ (prendre, au futur simple) le premier train."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Dès que vous _____ (recevoir, au futur simple) ma lettre, vous m'appellerez."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis le futur simple : « Je _____ ma promesse, c'est sûr. »",
+  "options": [
+   "tenirai",
+   "tiendrai",
+   "tiendrais",
+   "tiendra"
+  ]
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "La mairie vous _____ (envoyer, au futur simple) une réponse sous dix jours."
+ },
+ {
+  "type": "transform",
+  "prompt": "Remplace le futur proche par le futur simple : « Nous allons vendre la maison. »"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Il _____ (falloir, au futur simple) arriver une heure avant le départ."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis la bonne forme du futur : « Après les travaux, les locataires _____ payer plus cher. »",
+  "options": [
+   "devront",
+   "deveront",
+   "devoiront",
+   "devrons"
+  ]
+ },
+ {
+  "type": "error_detect",
+  "prompt": "Trouve l'erreur : « Un jour, ma fille voulra vivre à l'étranger. »"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Quand Nadia _____ (savoir, au futur simple) la vérité, elle sera furieuse."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis : « Demain, quand vous _____ à la gare, vous m'appellerez. »",
+  "options": [
+   "arrivez",
+   "arriviez",
+   "arriver",
+   "arriverez"
+  ]
+ }
+]

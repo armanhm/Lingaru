@@ -1,0 +1,74 @@
+[
+ {
+  "type": "fill_blank",
+  "prompt": "Je vends ma moto. Je veux _____ ma moto. (même verbe)"
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis : « Pour ce poste, il faut _____ anglais. »",
+  "options": [
+   "de parler",
+   "parler",
+   "à parler",
+   "parlé"
+  ]
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Vous dites la vérité. Vous n'osez pas _____ la vérité. (même verbe)"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "J'attends au téléphone. Je déteste _____ au téléphone. (même verbe)"
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis : « Tu peux descendre _____ le courrier ? »",
+  "options": [
+   "de chercher",
+   "à chercher",
+   "cherches",
+   "chercher"
+  ]
+ },
+ {
+  "type": "error_detect",
+  "prompt": "Trouve l'erreur : « Ma fille préfère de travailler le soir. »"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Mon fils joue dehors. Je laisse mon fils _____ dehors. (même verbe)"
+ },
+ {
+  "type": "mcq",
+  "prompt": "Un peintre travaille dans ta cuisine à ta demande. Que dis-tu ?",
+  "options": [
+   "Je repeins ma cuisine.",
+   "Je fais ma cuisine repeindre.",
+   "Je fais repeindre ma cuisine.",
+   "Je fais repeint ma cuisine."
+  ]
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Cette date convient à tout le monde. Cette date semble _____ à tout le monde. (même verbe)"
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis : « J'espère que vous _____ à mon message demain. »",
+  "options": [
+   "répondrez",
+   "répondiez",
+   "répondre",
+   "ayez répondu"
+  ]
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "« J'ai entendu Karim rentrer. » Remplace « Karim » par un pronom : « Je _____ rentrer. »"
+ },
+ {
+  "type": "transform",
+  "prompt": "Remplace « cette maison » par un pronom : « J'ai voulu visiter cette maison. »"
+ }
+]

@@ -1,0 +1,88 @@
+[
+ {
+  "type": "fill_blank",
+  "prompt": "Tu _____ (être, au présent) libre jeudi matin ?"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Nous _____ (avoir, au présent) rendez-vous chez le dentiste à 10 heures."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis la bonne forme de « mettre » : « Il _____ son manteau avant de sortir. »",
+  "options": [
+   "mets",
+   "met",
+   "mettent",
+   "mette"
+  ]
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Mes collègues _____ (vouloir, au présent) changer les horaires."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis la bonne forme du présent : « Vous _____ à quelle heure ferme la pharmacie ? »",
+  "options": [
+   "sachez",
+   "savent",
+   "savez",
+   "saivez"
+  ]
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Les candidats _____ (devoir, au présent) présenter une pièce d'identité."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Vous _____ (voir, au présent) le panneau au bout de la rue ?"
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis la bonne forme : « Mes cousins _____ du Sénégal. »",
+  "options": [
+   "venent",
+   "vient",
+   "viennes",
+   "viennent"
+  ]
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Je _____ (dormir, au présent) mal en ce moment."
+ },
+ {
+  "type": "error_detect",
+  "prompt": "Trouve l'erreur : « Le samedi, mes parents faisent les courses ensemble. »"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Pour aller au travail, elles _____ (prendre, au présent) le métro."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis la bonne forme de « connaître » : « Ces deux médecins se _____ depuis l'université. »",
+  "options": [
+   "connaissent",
+   "connaîtent",
+   "connaît",
+   "connaissons"
+  ]
+ },
+ {
+  "type": "mcq",
+  "prompt": "Dans quelle forme les lettres « ai » se prononcent-elles comme le « e » de « le » ?",
+  "options": [
+   "je fais",
+   "vous faites",
+   "nous faisons",
+   "il fait"
+  ]
+ },
+ {
+  "type": "transform",
+  "prompt": "Remplace « je » par « nous » : « Je reçois une prime en décembre. »"
+ }
+]

@@ -1,0 +1,130 @@
+[
+  {
+    "type": "fill_blank",
+    "prompt": "Tu _____ (être, au présent) libre jeudi matin ?",
+    "correct_answer": "es",
+    "explanation": "Être, au présent : je suis, tu es, il est. Avec « tu », tu écris « es », avec un -s.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Nous _____ (avoir, au présent) rendez-vous chez le dentiste à 10 heures.",
+    "correct_answer": "avons",
+    "explanation": "Avoir, au présent : tu dis « nous avons », alors que « ils » donne « ont ».",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la bonne forme de « mettre » : « Il _____ son manteau avant de sortir. »",
+    "options": [
+      "mets",
+      "met",
+      "mettent",
+      "mette"
+    ],
+    "correct_answer": "met",
+    "explanation": "Avec « il », tu écris « met », sans rien ajouter au t. « Mets », avec un -s, va avec « je » et « tu ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Mes collègues _____ (vouloir, au présent) changer les horaires.",
+    "correct_answer": "veulent",
+    "explanation": "La voyelle change : tu dis « nous voulons », mais « ils veulent ». « Mes collègues », c'est « ils » ou « elles ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la bonne forme du présent : « Vous _____ à quelle heure ferme la pharmacie ? »",
+    "options": [
+      "sachez",
+      "savent",
+      "savez",
+      "saivez"
+    ],
+    "correct_answer": "savez",
+    "explanation": "Savoir, au présent : nous savons, vous savez. « Sachez » est l'impératif : tu ne peux pas le mettre après « vous » sujet.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Les candidats _____ (devoir, au présent) présenter une pièce d'identité.",
+    "correct_answer": "doivent",
+    "explanation": "Tu dis « nous devons », mais « ils doivent » : avec « les candidats », la voyelle change et le v reste.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Vous _____ (voir, au présent) le panneau au bout de la rue ?",
+    "correct_answer": "voyez",
+    "explanation": "Avec « nous » et « vous », le i de voir devient y : tu écris « vous voyez ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la bonne forme : « Mes cousins _____ du Sénégal. »",
+    "options": [
+      "venent",
+      "vient",
+      "viennes",
+      "viennent"
+    ],
+    "correct_answer": "viennent",
+    "explanation": "Avec « mes cousins », tu écris « viennent », avec deux n. « Venent » est le piège : le radical ven- va seulement avec « nous » et « vous ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Je _____ (dormir, au présent) mal en ce moment.",
+    "correct_answer": "dors",
+    "explanation": "Au singulier, dormir perd son m : tu écris « je dors », comme « je pars » et « je sors ».",
+    "difficulty": 1
+  },
+  {
+    "type": "error_detect",
+    "prompt": "Trouve l'erreur : « Le samedi, mes parents faisent les courses ensemble. »",
+    "correct_answer": "faisent",
+    "explanation": "Faire est irrégulier à la troisième personne du pluriel : tu dis « ils font ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Pour aller au travail, elles _____ (prendre, au présent) le métro.",
+    "correct_answer": "prennent",
+    "explanation": "Prendre perd son d au pluriel : nous prenons, vous prenez. Avec « elles », tu écris deux n : « prennent ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la bonne forme de « connaître » : « Ces deux médecins se _____ depuis l'université. »",
+    "options": [
+      "connaissent",
+      "connaîtent",
+      "connaît",
+      "connaissons"
+    ],
+    "correct_answer": "connaissent",
+    "explanation": "Au pluriel, connaître a le radical connaiss- : tu écris « ils se connaissent ». « Connaîtent » n'existe pas : le t de l'infinitif disparaît.",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Dans quelle forme les lettres « ai » se prononcent-elles comme le « e » de « le » ?",
+    "options": [
+      "je fais",
+      "vous faites",
+      "nous faisons",
+      "il fait"
+    ],
+    "correct_answer": "nous faisons",
+    "explanation": "Tu écris « faisons », mais tu prononces « fesons ». Dans « fais », « fait » et « faites », « ai » garde le son « è ».",
+    "difficulty": 3
+  },
+  {
+    "type": "transform",
+    "prompt": "Remplace « je » par « nous » : « Je reçois une prime en décembre. »",
+    "correct_answer": "Nous recevons une prime en décembre.",
+    "explanation": "Avec « nous », tu reprends le radical de l'infinitif : recev- + -ons. Devant un e, le c n'a pas besoin de cédille.",
+    "difficulty": 3
+  }
+]

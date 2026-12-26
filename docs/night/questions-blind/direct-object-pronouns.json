@@ -1,0 +1,74 @@
+[
+ {
+  "type": "fill_blank",
+  "prompt": "Où est ma veste ? Je ne _____ trouve pas."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Tes voisins sont bruyants : est-ce que tu _____ entends la nuit ?"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Cet acteur est formidable : je _____ admire beaucoup."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis : « Un instant, madame : le directeur _____ reçoit dans cinq minutes. »",
+  "options": [
+   "te",
+   "toi",
+   "vous",
+   "votre"
+  ]
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Tu es en retard ! Nous _____ attendons depuis une heure."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Ton dossier est complet : tu peux _____ envoyer aujourd'hui."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Remplace par un pronom : « J'ai perdu mon passeport. »",
+  "options": [
+   "J'ai le perdu.",
+   "Je l'ai perdu.",
+   "J'ai perdu le.",
+   "Je lui ai perdu."
+  ]
+ },
+ {
+  "type": "mcq",
+  "prompt": "Remplace par un pronom : « Appelle le plombier ! »",
+  "options": [
+   "L'appelle !",
+   "Appelle-lui !",
+   "Appelle-les !",
+   "Appelle-le !"
+  ]
+ },
+ {
+  "type": "mcq",
+  "prompt": "Remplace par un pronom : « Ne fermez pas la fenêtre ! »",
+  "options": [
+   "Ne la fermez pas !",
+   "Ne fermez-la pas !",
+   "Ne fermez pas la !",
+   "La ne fermez pas !"
+  ]
+ },
+ {
+  "type": "transform",
+  "prompt": "Remplace « la réunion » par un pronom : « Nous allons préparer la réunion. »"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Ces photos sont superbes ! Qui les a _____ (prendre) ?"
+ },
+ {
+  "type": "error_detect",
+  "prompt": "Trouve l'erreur : « La facture ? Je l'ai payé hier. »"
+ }
+]

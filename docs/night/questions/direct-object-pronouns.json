@@ -1,0 +1,110 @@
+[
+  {
+    "type": "fill_blank",
+    "prompt": "Où est ma veste ? Je ne _____ trouve pas.",
+    "correct_answer": "la",
+    "explanation": "Tu trouves quelque chose : « ma veste » est un COD au féminin singulier, donc « la ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Tes voisins sont bruyants : est-ce que tu _____ entends la nuit ?",
+    "correct_answer": "les",
+    "explanation": "Tu entends quelqu'un : « tes voisins » est un COD au pluriel, donc « les ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Cet acteur est formidable : je _____ admire beaucoup.",
+    "correct_answer": "l'",
+    "explanation": "« Cet acteur » est un COD au masculin singulier. Devant la voyelle de « admire », « le » devient « l' ».",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis : « Un instant, madame : le directeur _____ reçoit dans cinq minutes. »",
+    "options": [
+      "te",
+      "toi",
+      "vous",
+      "votre"
+    ],
+    "correct_answer": "vous",
+    "explanation": "Tu dis « madame », donc tu vouvoies : le pronom COD est « vous ». Le piège est « te », réservé aux personnes que tu tutoies.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Tu es en retard ! Nous _____ attendons depuis une heure.",
+    "correct_answer": "t'",
+    "explanation": "Attendre quelqu'un : la personne est « tu », donc le COD est « te », et « t' » devant une voyelle.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Ton dossier est complet : tu peux _____ envoyer aujourd'hui.",
+    "correct_answer": "l'",
+    "explanation": "« Ton dossier » est le COD de « envoyer » : le pronom va avant l'infinitif, et « le » devient « l' » devant une voyelle.",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Remplace par un pronom : « J'ai perdu mon passeport. »",
+    "options": [
+      "J'ai le perdu.",
+      "Je l'ai perdu.",
+      "J'ai perdu le.",
+      "Je lui ai perdu."
+    ],
+    "correct_answer": "Je l'ai perdu.",
+    "explanation": "Au passé composé, tu mets le pronom avant l'auxiliaire : « je l'ai perdu ». Le piège est de le placer entre « ai » et « perdu ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Remplace par un pronom : « Appelle le plombier ! »",
+    "options": [
+      "L'appelle !",
+      "Appelle-lui !",
+      "Appelle-les !",
+      "Appelle-le !"
+    ],
+    "correct_answer": "Appelle-le !",
+    "explanation": "À l'impératif affirmatif, tu mets le pronom après le verbe, avec un trait d'union. « Lui » est le piège : tu appelles quelqu'un, sans « à ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Remplace par un pronom : « Ne fermez pas la fenêtre ! »",
+    "options": [
+      "Ne la fermez pas !",
+      "Ne fermez-la pas !",
+      "Ne fermez pas la !",
+      "La ne fermez pas !"
+    ],
+    "correct_answer": "Ne la fermez pas !",
+    "explanation": "À l'impératif négatif, le pronom reste avant le verbe. « Fermez-la » est le piège : cet ordre va seulement avec l'impératif affirmatif.",
+    "difficulty": 2
+  },
+  {
+    "type": "transform",
+    "prompt": "Remplace « la réunion » par un pronom : « Nous allons préparer la réunion. »",
+    "correct_answer": "Nous allons la préparer.",
+    "explanation": "« La réunion » est le COD de « préparer » : tu mets « la » juste avant cet infinitif, pas avant « allons ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Ces photos sont superbes ! Qui les a _____ (prendre) ?",
+    "correct_answer": "prises",
+    "explanation": "Le COD « les » est placé avant le participe et remplace « ces photos », au féminin pluriel : tu écris « prises ».",
+    "difficulty": 3
+  },
+  {
+    "type": "error_detect",
+    "prompt": "Trouve l'erreur : « La facture ? Je l'ai payé hier. »",
+    "correct_answer": "payé",
+    "explanation": "Le COD « l' » est avant le participe et remplace « la facture », au féminin : tu écris « Je l'ai payée hier. »",
+    "difficulty": 3
+  }
+]

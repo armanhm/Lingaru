@@ -1,0 +1,130 @@
+[
+  {
+    "type": "fill_blank",
+    "prompt": "Vous partez en voiture ? Est-ce que je peux venir avec _____ ?",
+    "correct_answer": "vous",
+    "explanation": "Après la préposition « avec », tu mets un pronom tonique. Tu parles à « vous » : la forme reste « vous ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Je vais prendre un café. Et _____, tu prends un dessert ? (pour insister)",
+    "correct_answer": "toi",
+    "explanation": "Pour insister sur le sujet « tu », tu ajoutes le pronom tonique « toi ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "S'il te plaît, attends-_____ : j'arrive dans deux minutes ! (la personne qui parle)",
+    "correct_answer": "moi",
+    "explanation": "À l'impératif affirmatif, « me » devient « moi » après le verbe. « J'arrive » montre que c'est toi qui parles.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Personne ne nous a aidés : nous avons repeint l'appartement _____-mêmes.",
+    "correct_answer": "nous",
+    "explanation": "Devant « même », tu mets le pronom tonique du sujet. Le sujet est « nous », donc « nous-mêmes ».",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Une amie te dit : « J'adore ce quartier. » Tu l'adores comme elle. Que réponds-tu ?",
+    "options": [
+      "Je aussi.",
+      "Me aussi.",
+      "Moi aussi.",
+      "Moi non plus."
+    ],
+    "correct_answer": "Moi aussi.",
+    "explanation": "Dans une réponse sans verbe, tu mets le pronom tonique « moi ». « Moi non plus » est le piège : il répond à une phrase négative.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Julie et Léa étaient à l'heure, mais nous sommes arrivés après _____. (Julie et Léa)",
+    "correct_answer": "elles",
+    "explanation": "Après la préposition « après », tu mets un pronom tonique. Julie et Léa sont deux femmes : « elles ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Théo et _____, nous cherchons un studio à louer. (la personne qui parle)",
+    "correct_answer": "moi",
+    "explanation": "Dans un sujet double, « je » devient le pronom tonique « moi » : « Théo et moi, nous... ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Tes parents ont beaucoup travaillé : tu peux être fier d'_____.",
+    "correct_answer": "eux",
+    "explanation": "Après la préposition « de », tu mets un pronom tonique. « Tes parents » est au masculin pluriel : « eux ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis le pronom : « Karim gagne plus que Sophie, mais il travaille moins qu'_____. »",
+    "options": [
+      "la",
+      "elle",
+      "sa",
+      "il"
+    ],
+    "correct_answer": "elle",
+    "explanation": "Dans une comparaison, après « que », tu mets un pronom tonique. Pour Sophie, c'est « elle » ; « la » est un COD, placé avant un verbe.",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis le pronom : « Après la fête, chacun est rentré chez _____. »",
+    "options": [
+      "se",
+      "leur",
+      "son",
+      "soi"
+    ],
+    "correct_answer": "soi",
+    "explanation": "Après « chez », tu mets un pronom tonique. « Chacun » ne désigne personne en particulier : « soi » convient. « Se » est le piège : il va seulement devant un verbe.",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis le pronom : « Où sont les clients ? J'ai un message pour _____. »",
+    "options": [
+      "eux",
+      "leur",
+      "ils",
+      "les"
+    ],
+    "correct_answer": "eux",
+    "explanation": "Après la préposition « pour », tu mets le pronom tonique « eux ». « Leur » est le piège : ce COI se place avant un verbe, sans préposition.",
+    "difficulty": 2
+  },
+  {
+    "type": "error_detect",
+    "prompt": "Trouve l'erreur : « Mon mari et je partons en Italie demain. »",
+    "correct_answer": "je",
+    "explanation": "Dans un sujet double, tu mets un pronom tonique, pas « je » : « Mon mari et moi partons en Italie demain. »",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis : « Nos nouveaux collègues parlent beaucoup, mais je m'habitue _____. »",
+    "options": [
+      "leur",
+      "à leur",
+      "à ils",
+      "à eux"
+    ],
+    "correct_answer": "à eux",
+    "explanation": "Avec « s'habituer à » et des personnes, tu gardes « à » et tu mets un pronom tonique : « à eux ». « Leur » est le piège : ce verbe ne l'admet pas.",
+    "difficulty": 3
+  },
+  {
+    "type": "transform",
+    "prompt": "Remplace « son fils » par un pronom : « Elle fait attention à son fils. »",
+    "correct_answer": "Elle fait attention à lui.",
+    "explanation": "Avec « faire attention à » et une personne, tu gardes « à » et tu mets le pronom tonique après : « à lui », pas « elle lui fait attention ».",
+    "difficulty": 3
+  }
+]

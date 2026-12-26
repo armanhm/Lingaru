@@ -1,0 +1,110 @@
+[
+  {
+    "type": "fill_blank",
+    "prompt": "Ma grand-mère _____ (naître, au passé composé) en 1948 à Lille.",
+    "correct_answer": "est née",
+    "explanation": "Naître prend être et son participe est « né ». « Ma grand-mère » est au féminin : tu ajoutes un -e.",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis : « Mes voisins _____ au Portugal l'année dernière. »",
+    "options": [
+      "ont retourné",
+      "sont retournés",
+      "ont retournés",
+      "sont retourner"
+    ],
+    "correct_answer": "sont retournés",
+    "explanation": "Retourner à un endroit se conjugue avec être, et tu accordes avec « mes voisins » : « sont retournés ». « Ont retourné » est le piège : ici, il n'y a pas de COD.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Ce peintre _____ (mourir, au passé composé) à Marseille en 1952.",
+    "correct_answer": "est mort",
+    "explanation": "Mourir prend être et son participe est irrégulier : « mort ». « Ce peintre » est au masculin singulier : tu n'ajoutes rien.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Ma mère et ma sœur _____ (descendre, au passé composé) à la station suivante.",
+    "correct_answer": "sont descendues",
+    "explanation": "Descendre n'a pas de COD ici : tu prends être. Le sujet, « ma mère et ma sœur », est au féminin pluriel : « descendues ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Lequel de ces verbes de mouvement ne prend pas être au passé composé ?",
+    "options": [
+      "tomber",
+      "venir",
+      "courir",
+      "retourner"
+    ],
+    "correct_answer": "courir",
+    "explanation": "Tu dis « j'ai couru » : courir est un verbe de mouvement, mais il prend avoir. Tomber, venir et retourner sont dans la liste des verbes avec être.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Madame Petit, vous _____ (tomber, au passé composé) dans l'escalier hier ?",
+    "correct_answer": "êtes tombée",
+    "explanation": "Tu dis « vous » à une seule personne, « Madame Petit » : le participe se met au féminin singulier, « tombée ».",
+    "difficulty": 2
+  },
+  {
+    "type": "error_detect",
+    "prompt": "Trouve l'erreur : « Mon collègue a resté au bureau jusqu'à vingt heures. »",
+    "correct_answer": "a",
+    "explanation": "Rester n'exprime pas un mouvement, mais il prend être quand même : tu dis « il est resté ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis : « Après ses études, Julie _____ infirmière. »",
+    "options": [
+      "est devenue",
+      "a devenu",
+      "est devenu",
+      "a devenue"
+    ],
+    "correct_answer": "est devenue",
+    "explanation": "Devenir se conjugue avec être, comme venir, et tu accordes avec Julie : « est devenue ». Dans « est devenu », il manque le -e du féminin.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Le livreur _____ (monter, au passé composé) les cartons au troisième étage.",
+    "correct_answer": "a monté",
+    "explanation": "Monter a ici un COD, « les cartons » : tu prends avoir et non être. Sans COD, tu dis « il est monté au troisième étage ».",
+    "difficulty": 3
+  },
+  {
+    "type": "transform",
+    "prompt": "Mets au passé composé : « Elles sortent à midi. »",
+    "correct_answer": "Elles sont sorties à midi.",
+    "explanation": "Sortir n'a pas de COD ici : tu prends être. Avec « elles », tu ajoutes -es au participe : « sorties ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Ce matin, Chloé _____ (se réveiller, au passé composé) à cinq heures.",
+    "correct_answer": "s'est réveillée",
+    "explanation": "Tous les verbes pronominaux prennent être : tu mets « s'est ». Chloé est au féminin, donc « réveillée ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Quelle phrase est correcte ?",
+    "options": [
+      "Nous sommes passés une semaine à la mer.",
+      "Nous avons passés une semaine à la mer.",
+      "Nous sommes passé une semaine à la mer.",
+      "Nous avons passé une semaine à la mer."
+    ],
+    "correct_answer": "Nous avons passé une semaine à la mer.",
+    "explanation": "« Une semaine » complète directement passer : tu prends avoir, et le participe ne s'accorde pas avec « nous ». Sans COD, tu prends être : « nous sommes passés à la banque ».",
+    "difficulty": 3
+  }
+]

@@ -1,0 +1,74 @@
+[
+ {
+  "type": "fill_blank",
+  "prompt": "Le lundi, le musée est fermé : il _____ ouvre pas."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Aujourd'hui, Karim ne travaille _____ : c'est son jour de repos. (négation simple)"
+ },
+ {
+  "type": "mcq",
+  "prompt": "Un ami t'écrit : « Elle vient pas ce soir. » Comment l'écris-tu dans un courriel au travail ?",
+  "options": [
+   "Elle vient ne pas ce soir.",
+   "Elle ne vient ce soir.",
+   "Elle ne vient pas ce soir.",
+   "Elle pas vient ce soir."
+  ]
+ },
+ {
+  "type": "error_detect",
+  "prompt": "Trouve l'erreur : « Nous ne avons pas le temps aujourd'hui. »"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Hier, tu _____ à mon message. (répondre, au passé composé, avec ne... pas)"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Le bébé dort : merci de _____ faire de bruit. (ne... pas, à la bonne place)"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Nous _____ en centre-ville, mais en banlieue. (habiter, au présent, avec ne... pas)"
+ },
+ {
+  "type": "mcq",
+  "prompt": "À l'écrit, complète : « Elle prend un taxi pour _____ son train. »",
+  "options": [
+   "ne manquer pas",
+   "ne pas manquer",
+   "pas manquer",
+   "ne manquer"
+  ]
+ },
+ {
+  "type": "mcq",
+  "prompt": "Mets à la forme négative : « Ils ont signé le contrat. »",
+  "options": [
+   "Ils n'ont signé pas le contrat.",
+   "Ils ont ne pas signé le contrat.",
+   "Ils ne pas ont signé le contrat.",
+   "Ils n'ont pas signé le contrat."
+  ]
+ },
+ {
+  "type": "mcq",
+  "prompt": "Mets à la forme négative : « Je la connais. »",
+  "options": [
+   "Je ne la connais pas.",
+   "Je la ne connais pas.",
+   "Je ne connais la pas.",
+   "Je ne connais pas la."
+  ]
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Où sont mes clés ? Je _____ sur la table. (les voir, au présent, avec ne... pas)"
+ },
+ {
+  "type": "transform",
+  "prompt": "Mets à la forme négative, avec « ne... pas » : « Ils ont loué un appartement. »"
+ }
+]

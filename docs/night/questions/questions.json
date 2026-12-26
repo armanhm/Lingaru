@@ -1,0 +1,110 @@
+[
+  {
+    "type": "fill_blank",
+    "prompt": "_____ il y a un parking près d'ici ? (question neutre, réponse par oui ou non)",
+    "correct_answer": "Est-ce qu'",
+    "explanation": "L'ordre « il y a » ne change pas : tu commences par « est-ce que », qui devient « est-ce qu' » devant une voyelle.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Où _____ vous travaillez ? (question neutre)",
+    "correct_answer": "est-ce que",
+    "explanation": "Après « où », l'ordre sujet + verbe ne change pas (« vous travaillez ») : tu ajoutes « est-ce que ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "_____-tu (avoir, au présent) déjà visité Bruxelles ?",
+    "correct_answer": "As",
+    "explanation": "Au passé composé, c'est l'auxiliaire qui passe devant le sujet : « tu as visité » donne « as-tu visité ».",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Quelle question est la plus familière ?",
+    "options": [
+      "Sors-tu ce soir ?",
+      "Tu sors ce soir ?",
+      "Est-ce que tu sors ce soir ?",
+      "Vas-tu sortir ce soir ?"
+    ],
+    "correct_answer": "Tu sors ce soir ?",
+    "explanation": "« Tu sors ce soir ? » garde l'ordre de la phrase : seule la voix monte, c'est l'intonation. « Est-ce que » est neutre et l'inversion est soutenue.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Reste-_____-il du pain pour ce soir ? (une lettre)",
+    "correct_answer": "t",
+    "explanation": "« Reste » finit par une voyelle : tu ajoutes un -t- entre le verbe et « il ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Pourquoi _____-ils (partir, au présent) si tôt ?",
+    "correct_answer": "partent",
+    "explanation": "Le trait d'union devant « ils » montre une inversion : le verbe passe devant « ils ». « Ils partent » donne « partent-ils ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Quelle question est correcte ?",
+    "options": [
+      "Comment est-ce que vas-tu au travail ?",
+      "Est-ce que comment tu vas au travail ?",
+      "Comment tu est-ce que vas au travail ?",
+      "Comment est-ce que tu vas au travail ?"
+    ],
+    "correct_answer": "Comment est-ce que tu vas au travail ?",
+    "explanation": "Tu mets « comment » avant « est-ce que », puis le sujet et le verbe. Le piège est « est-ce que vas-tu » : on n'ajoute pas l'inversion à « est-ce que ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Pose la question avec l'inversion : « Elles ont signé. »",
+    "options": [
+      "Ont-elles signé ?",
+      "Ont signé-elles ?",
+      "Ont-t-elles signé ?",
+      "A-t-elles signé ?"
+    ],
+    "correct_answer": "Ont-elles signé ?",
+    "explanation": "Tu mets l'auxiliaire devant le sujet, avec un trait d'union. « Ont » finit déjà par un t : « ont-t-elles » est le piège.",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis le début de la question : « _____ tu es en retard ? » « Parce que le métro est en panne. »",
+    "options": [
+      "Est-ce que",
+      "Comment est-ce que",
+      "Pourquoi est-ce que",
+      "Pourquoi est-ce"
+    ],
+    "correct_answer": "Pourquoi est-ce que",
+    "explanation": "La réponse commence par « parce que » : tu demandes « pourquoi ». Devant « tu es », il faut « est-ce que » en entier, pas « est-ce » seul.",
+    "difficulty": 2
+  },
+  {
+    "type": "transform",
+    "prompt": "Pose la question avec « pourquoi » et l'inversion : « Tu apprends le français. »",
+    "correct_answer": "Pourquoi apprends-tu le français ?",
+    "explanation": "Tu commences par « pourquoi », puis tu mets le verbe devant le sujet, avec un trait d'union : « apprends-tu ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "À quelle heure _____ ce soir ? (finir, au présent, inversion avec « elle »)",
+    "correct_answer": "finit-elle",
+    "explanation": "Le verbe passe devant « elle ». « Finit » se termine déjà par un t : tu n'ajoutes pas de -t-.",
+    "difficulty": 3
+  },
+  {
+    "type": "transform",
+    "prompt": "Pose la question avec l'inversion : « On commence à huit heures. »",
+    "correct_answer": "Commence-t-on à huit heures ?",
+    "explanation": "« Commence » finit par une voyelle : devant « on », tu ajoutes un -t- entre deux traits d'union.",
+    "difficulty": 3
+  }
+]

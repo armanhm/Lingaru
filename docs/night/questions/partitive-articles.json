@@ -1,0 +1,110 @@
+[
+  {
+    "type": "fill_blank",
+    "prompt": "Pour parler en public, il faut _____ courage. (article partitif)",
+    "correct_answer": "du",
+    "explanation": "« Courage » est une notion abstraite, qu'on ne compte pas. Le nom est masculin : tu mets « du ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Le soir, nous mangeons souvent _____ soupe. (article partitif)",
+    "correct_answer": "de la",
+    "explanation": "La quantité n'est pas précisée et « soupe » est féminin : tu mets « de la ».",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis : « Pour cette recette, il me faut un litre _____. »",
+    "options": [
+      "du lait",
+      "lait",
+      "de lait",
+      "le lait"
+    ],
+    "correct_answer": "de lait",
+    "explanation": "« Un litre » est une expression de quantité : tu mets « de » tout seul. « Du lait » est le piège : l'article disparaît après une quantité.",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis : « Tu as _____ chance : il reste une place dans le train ! »",
+    "options": [
+      "de la",
+      "du",
+      "de",
+      "la"
+    ],
+    "correct_answer": "de la",
+    "explanation": "« Chance » est une notion abstraite, au féminin : tu dis « avoir de la chance ». Il n'y a pas de négation, donc « de » tout seul ne va pas.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Le jeudi, Inès fait _____ escalade avec ses collègues. (article partitif)",
+    "correct_answer": "de l'",
+    "explanation": "Avec « faire » et une activité, tu mets le partitif. « Escalade » commence par une voyelle : « de l' ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Ajoute un peu _____ huile dans la poêle.",
+    "correct_answer": "d'",
+    "explanation": "Après « un peu », tu mets « de » sans article. Devant le h muet de « huile », tu écris « d' ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Je suis végétarien : je n'achète jamais _____ viande.",
+    "correct_answer": "de",
+    "explanation": "« Ne... jamais » est une négation : « de la » devient « de ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis : « Cette candidate a _____ expérience dans la vente. »",
+    "options": [
+      "de la",
+      "d'",
+      "du",
+      "de l'"
+    ],
+    "correct_answer": "de l'",
+    "explanation": "« Expérience » commence par une voyelle : tu mets « de l' ». « De la » est le piège : le nom est féminin, mais il faut l'élision.",
+    "difficulty": 2
+  },
+  {
+    "type": "transform",
+    "prompt": "Mets à la forme négative, avec « ne... pas » : « Elle fait du vélo. »",
+    "correct_answer": "Elle ne fait pas de vélo.",
+    "explanation": "Après la négation, « du » devient « de », aussi avec « faire » et une activité.",
+    "difficulty": 2
+  },
+  {
+    "type": "error_detect",
+    "prompt": "Trouve l'erreur : « Au marché, j'achète de légumes et du fromage. »",
+    "correct_answer": "de",
+    "explanation": "« Légumes » est au pluriel, sans négation ni quantité : tu mets « des », « j'achète des légumes ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Goûte ce dessert : ce n'est pas _____ crème, c'est du yaourt. (article partitif)",
+    "correct_answer": "de la",
+    "explanation": "Avec le verbe être, l'article ne change pas après la négation. « Crème » est féminin : tu gardes « de la ».",
+    "difficulty": 3
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis : « Est-ce que vous avez assez _____ pour payer le loyer ? »",
+    "options": [
+      "de l'argent",
+      "d'argent",
+      "de argent",
+      "l'argent"
+    ],
+    "correct_answer": "d'argent",
+    "explanation": "« Assez » exprime une quantité : tu mets « de », et « d' » devant une voyelle. Le piège est « de l'argent », juste seulement sans « assez ».",
+    "difficulty": 3
+  }
+]

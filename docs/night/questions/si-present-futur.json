@@ -1,0 +1,130 @@
+[
+  {
+    "type": "fill_blank",
+    "prompt": "Si vous _____ (prendre) le métro demain matin, vous arriverez plus vite.",
+    "correct_answer": "prenez",
+    "explanation": "Après « si », tu mets le présent, même avec « demain matin ». Le futur est dans l'autre partie : « arriverez ».",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis : « _____ reste des places, nous irons au concert. »",
+    "options": [
+      "Si il",
+      "S'ils",
+      "S'il",
+      "Si"
+    ],
+    "correct_answer": "S'il",
+    "explanation": "« Si » devient « s' » devant « il » : tu écris « s'il ». Tu ne dis jamais « si il », mais tu gardes « si elle ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Si tu rates ton train, je _____ (venir, au futur simple) te chercher en voiture.",
+    "correct_answer": "viendrai",
+    "explanation": "La condition est au présent, « rates » : tu mets la conséquence au futur, « viendrai ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Si les magasins _____ (être) fermés demain, nous commanderons en ligne.",
+    "correct_answer": "sont",
+    "explanation": "Le mot « demain » te fait penser au futur, mais après « si » de condition, tu mets le présent : « sont ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Dans « Si j'ai une augmentation, je changerai de voiture », que présente « si j'ai une augmentation » ?",
+    "options": [
+      "Une condition possible",
+      "Un fait déjà réalisé",
+      "Une situation impossible",
+      "Un regret sur le passé"
+    ],
+    "correct_answer": "Une condition possible",
+    "explanation": "Avec « si » + présent, tu parles d'une condition possible, pas encore réalisée. Pour un fait sûr, tu dis plutôt « quand j'aurai ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Nous _____ (déménager, au futur simple) cet été si nous trouvons un appartement plus grand.",
+    "correct_answer": "déménagerons",
+    "explanation": "Ici, « si » est en deuxième position, mais la règle ne change pas : tu mets la conséquence au futur, la condition au présent.",
+    "difficulty": 2
+  },
+  {
+    "type": "error_detect",
+    "prompt": "Trouve l'erreur : « S'il fera froid ce soir, nous dînerons à l'intérieur. »",
+    "correct_answer": "fera",
+    "explanation": "Tu ne mets jamais le futur après « si » de condition : tu dis « s'il fait froid ce soir ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Je te raconterai tout ce soir si tu _____ (vouloir).",
+    "correct_answer": "veux",
+    "explanation": "Après « si », tu mets le présent, même quand la phrase commence par le futur « raconterai ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis : « Si elle _____ son permis en juin, elle achètera une voiture. »",
+    "options": [
+      "obtiendra",
+      "obtiendrait",
+      "obtenait",
+      "obtient"
+    ],
+    "correct_answer": "obtient",
+    "explanation": "La conséquence est au futur, « achètera » : après « si », tu mets le présent. « Obtiendra » est le piège, à cause de « en juin ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Si votre train est en retard, monsieur, _____ (demander, à l'impératif) un remboursement.",
+    "correct_answer": "demandez",
+    "explanation": "Dans la principale, tu peux mettre l'impératif à la place du futur. Tu dis « vous » à ce monsieur : « demandez ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Ton amie arrive demain, c'est certain. Que lui dis-tu ?",
+    "options": [
+      "Si tu arriveras, je serai sur le quai.",
+      "Quand tu arriveras, je serai sur le quai.",
+      "Si tu arrives, je serai sur le quai.",
+      "Quand tu arrives, je serai sur le quai."
+    ],
+    "correct_answer": "Quand tu arriveras, je serai sur le quai.",
+    "explanation": "L'arrivée est certaine : tu prends « quand » + futur. « Si tu arrives » est bien formé, mais il présente l'arrivée comme incertaine.",
+    "difficulty": 3
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Si on continue comme ça, on _____ (rater, au futur proche) l'avion.",
+    "correct_answer": "va rater",
+    "explanation": "À l'oral, tu remplaces souvent le futur simple par le futur proche : aller au présent + infinitif, « va rater ».",
+    "difficulty": 2
+  },
+  {
+    "type": "transform",
+    "prompt": "Mets la condition à la fin de la phrase : « Si le ciel est clair, on verra les étoiles. »",
+    "correct_answer": "On verra les étoiles si le ciel est clair.",
+    "explanation": "Tu peux inverser les deux parties sans changer les temps. Quand « si » est au milieu, tu ne mets pas de virgule.",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Dans quelle phrase le futur après « si » est-il correct ?",
+    "options": [
+      "Je serai ravi si elle acceptera.",
+      "Si elle acceptera, je serai ravi.",
+      "Je me demande si elle acceptera.",
+      "Si elle acceptera, appelle-moi."
+    ],
+    "correct_answer": "Je me demande si elle acceptera.",
+    "explanation": "Après « je me demande », « si » introduit une question indirecte : le futur est possible. Dans les autres phrases, « si » exprime une condition : tu mets le présent.",
+    "difficulty": 3
+  }
+]

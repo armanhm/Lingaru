@@ -1,0 +1,130 @@
+[
+  {
+    "type": "fill_blank",
+    "prompt": "Léo, _____ (finir, à l'impératif) ton assiette, s'il te plaît !",
+    "correct_answer": "finis",
+    "explanation": "Tu tutoies Léo. Finir n'est pas un verbe en -er : il garde le -s de « tu finis ».",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis : « Il est tard, Thomas, _____ te coucher ! »",
+    "options": [
+      "vas",
+      "aller",
+      "va",
+      "ailles"
+    ],
+    "correct_answer": "va",
+    "explanation": "À l'impératif, aller perd le -s de « tu vas » : tu écris « va ». Le -s revient seulement devant « y » : « vas-y ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Lucas, _____ (être, à l'impératif) prudent sur la route, il y a du verglas.",
+    "correct_answer": "sois",
+    "explanation": "Être est irrégulier à l'impératif : sois, soyons, soyez. Tu tutoies Lucas, donc « sois ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "N'_____ (avoir, à l'impératif) pas peur, madame, mon chien est gentil.",
+    "correct_answer": "ayez",
+    "explanation": "Avoir est irrégulier à l'impératif : aie, ayons, ayez. Le mot « madame » montre que tu dis « vous ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Un ami n'ose pas sauter dans la piscine. Tu veux l'encourager. Que lui dis-tu ?",
+    "options": [
+      "Vas-y !",
+      "Va-y !",
+      "Y va !",
+      "Y vas !"
+    ],
+    "correct_answer": "Vas-y !",
+    "explanation": "Devant « y », tu ajoutes un -s à « va » pour la prononciation : « vas-y ». « Va-y », sans ce -s, est le piège : « va » s'écrit seul quand il n'y a pas de « y ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Votre voisine est seule ce soir : _____-la (inviter, à l'impératif) à dîner !",
+    "correct_answer": "invitez",
+    "explanation": "« Votre voisine » montre que l'on dit « vous » : tu prends la forme « invitez », sans le pronom sujet.",
+    "difficulty": 1
+  },
+  {
+    "type": "error_detect",
+    "prompt": "Trouve l'erreur : « Écoutes bien ton professeur, Adam ! »",
+    "correct_answer": "Écoutes",
+    "explanation": "Écouter est un verbe en -er : à l'impératif, tu enlèves le -s de « tu écoutes » et tu écris « écoute ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Chers voisins, _____ (savoir, à l'impératif) que l'eau sera coupée jeudi matin.",
+    "correct_answer": "sachez",
+    "explanation": "Savoir est irrégulier à l'impératif : sache, sachons, sachez. Tu parles à plusieurs personnes : « sachez ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "À l'impératif, comment proposes-tu à tes amis de faire une pause avec toi ?",
+    "options": [
+      "Faites une pause !",
+      "Nous faisons une pause !",
+      "Fais une pause !",
+      "Faisons une pause !"
+    ],
+    "correct_answer": "Faisons une pause !",
+    "explanation": "Tu participes à l'action : tu prends la forme de « nous », sans le pronom sujet. Avec « Faites une pause ! », tu ne fais pas la pause avec tes amis.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Madame, _____ (vouloir, à l'impératif) patienter quelques instants.",
+    "correct_answer": "veuillez",
+    "explanation": "Vouloir est irrégulier à l'impératif. « Veuillez » + infinitif est une formule polie que tu emploies avec « vous ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Remplace « la facture » par un pronom : « Envoie-moi la facture ! »",
+    "options": [
+      "Envoie-moi-la !",
+      "Envoie-la-moi !",
+      "Envoie-me-la !",
+      "Envoies-la-moi !"
+    ],
+    "correct_answer": "Envoie-la-moi !",
+    "explanation": "À l'affirmatif, tu mets le COD « la » avant « moi », avec deux traits d'union. Tu entends parfois « envoie-moi-la », mais cet ordre est incorrect.",
+    "difficulty": 3
+  },
+  {
+    "type": "transform",
+    "prompt": "Mets à la forme affirmative : « Ne vous asseyez pas ici ! »",
+    "correct_answer": "Asseyez-vous ici !",
+    "explanation": "À l'affirmatif, tu enlèves « ne... pas » et le pronom passe après le verbe, avec un trait d'union : « asseyez-vous ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Les légumes, c'est bon pour toi : _____-en (manger, à l'impératif) plus souvent !",
+    "correct_answer": "manges",
+    "explanation": "À l'impératif, tu écris « mange » sans -s. Mais devant « en », tu ajoutes un -s pour la prononciation : « manges-en ».",
+    "difficulty": 3
+  },
+  {
+    "type": "mcq",
+    "prompt": "Mets à la forme négative : « Prête-le-moi ! »",
+    "options": [
+      "Ne le me prête pas !",
+      "Ne prête-le-moi pas !",
+      "Ne me le prête pas !",
+      "Ne moi le prête pas !"
+    ],
+    "correct_answer": "Ne me le prête pas !",
+    "explanation": "Au négatif, les pronoms repassent avant le verbe et « moi » redevient « me » : « me » vient avant « le ». « Ne le me prête pas » garde à tort l'ordre de l'affirmatif.",
+    "difficulty": 3
+  }
+]

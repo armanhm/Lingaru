@@ -1,0 +1,74 @@
+[
+ {
+  "type": "fill_blank",
+  "prompt": "_____ il y a un parking près d'ici ? (question neutre, réponse par oui ou non)"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Où _____ vous travaillez ? (question neutre)"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "_____-tu (avoir, au présent) déjà visité Bruxelles ?"
+ },
+ {
+  "type": "mcq",
+  "prompt": "Quelle question est la plus familière ?",
+  "options": [
+   "Sors-tu ce soir ?",
+   "Tu sors ce soir ?",
+   "Est-ce que tu sors ce soir ?",
+   "Vas-tu sortir ce soir ?"
+  ]
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Reste-_____-il du pain pour ce soir ? (une lettre)"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Pourquoi _____-ils (partir, au présent) si tôt ?"
+ },
+ {
+  "type": "mcq",
+  "prompt": "Quelle question est correcte ?",
+  "options": [
+   "Comment est-ce que vas-tu au travail ?",
+   "Est-ce que comment tu vas au travail ?",
+   "Comment tu est-ce que vas au travail ?",
+   "Comment est-ce que tu vas au travail ?"
+  ]
+ },
+ {
+  "type": "mcq",
+  "prompt": "Pose la question avec l'inversion : « Elles ont signé. »",
+  "options": [
+   "Ont-elles signé ?",
+   "Ont signé-elles ?",
+   "Ont-t-elles signé ?",
+   "A-t-elles signé ?"
+  ]
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis le début de la question : « _____ tu es en retard ? » « Parce que le métro est en panne. »",
+  "options": [
+   "Est-ce que",
+   "Comment est-ce que",
+   "Pourquoi est-ce que",
+   "Pourquoi est-ce"
+  ]
+ },
+ {
+  "type": "transform",
+  "prompt": "Pose la question avec « pourquoi » et l'inversion : « Tu apprends le français. »"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "À quelle heure _____ ce soir ? (finir, au présent, inversion avec « elle »)"
+ },
+ {
+  "type": "transform",
+  "prompt": "Pose la question avec l'inversion : « On commence à huit heures. »"
+ }
+]

@@ -1,0 +1,110 @@
+[
+  {
+    "type": "fill_blank",
+    "prompt": "Le lundi, le musée est fermé : il _____ ouvre pas.",
+    "correct_answer": "n'",
+    "explanation": "« Ouvre » commence par une voyelle : « ne » devient « n' », et tu écris « il n'ouvre pas ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Aujourd'hui, Karim ne travaille _____ : c'est son jour de repos. (négation simple)",
+    "correct_answer": "pas",
+    "explanation": "« Ne » est déjà devant le verbe : pour la négation simple, tu ajoutes « pas » juste après « travaille ».",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Un ami t'écrit : « Elle vient pas ce soir. » Comment l'écris-tu dans un courriel au travail ?",
+    "options": [
+      "Elle vient ne pas ce soir.",
+      "Elle ne vient ce soir.",
+      "Elle ne vient pas ce soir.",
+      "Elle pas vient ce soir."
+    ],
+    "correct_answer": "Elle ne vient pas ce soir.",
+    "explanation": "À l'oral, on laisse souvent tomber le « ne ». À l'écrit, tu gardes les deux mots, « ne » avant « vient » et « pas » après.",
+    "difficulty": 1
+  },
+  {
+    "type": "error_detect",
+    "prompt": "Trouve l'erreur : « Nous ne avons pas le temps aujourd'hui. »",
+    "correct_answer": "ne",
+    "explanation": "« Avons » commence par une voyelle : tu écris « n' », « Nous n'avons pas le temps aujourd'hui. »",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Hier, tu _____ à mon message. (répondre, au passé composé, avec ne... pas)",
+    "correct_answer": "n'as pas répondu",
+    "explanation": "Au passé composé, tu encadres l'auxiliaire « as » ; le participe « répondu » vient après « pas ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Le bébé dort : merci de _____ faire de bruit. (ne... pas, à la bonne place)",
+    "correct_answer": "ne pas",
+    "explanation": "« Faire » est à l'infinitif : tu mets « ne pas » en bloc, devant lui.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Nous _____ en centre-ville, mais en banlieue. (habiter, au présent, avec ne... pas)",
+    "correct_answer": "n'habitons pas",
+    "explanation": "« Habiter » commence par un h muet : « ne » devient « n' », comme devant une voyelle.",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "À l'écrit, complète : « Elle prend un taxi pour _____ son train. »",
+    "options": [
+      "ne manquer pas",
+      "ne pas manquer",
+      "pas manquer",
+      "ne manquer"
+    ],
+    "correct_answer": "ne pas manquer",
+    "explanation": "Après « pour », le verbe est à l'infinitif : tu mets « ne pas » en bloc devant lui. Le piège est « ne manquer pas » : le plus souvent, « ne » et « pas » encadrent seulement un verbe conjugué.",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Mets à la forme négative : « Ils ont signé le contrat. »",
+    "options": [
+      "Ils n'ont signé pas le contrat.",
+      "Ils ont ne pas signé le contrat.",
+      "Ils ne pas ont signé le contrat.",
+      "Ils n'ont pas signé le contrat."
+    ],
+    "correct_answer": "Ils n'ont pas signé le contrat.",
+    "explanation": "Au passé composé, « ne » et « pas » encadrent l'auxiliaire « ont ». Le piège est de mettre « pas » après le participe « signé ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Mets à la forme négative : « Je la connais. »",
+    "options": [
+      "Je ne la connais pas.",
+      "Je la ne connais pas.",
+      "Je ne connais la pas.",
+      "Je ne connais pas la."
+    ],
+    "correct_answer": "Je ne la connais pas.",
+    "explanation": "Le pronom « la » reste collé devant le verbe : tu mets « ne » avant le pronom, et non entre « la » et « connais ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Où sont mes clés ? Je _____ sur la table. (les voir, au présent, avec ne... pas)",
+    "correct_answer": "ne les vois pas",
+    "explanation": "Le pronom « les » reste devant le verbe, à l'intérieur de la négation : « ne » + « les vois » + « pas ».",
+    "difficulty": 3
+  },
+  {
+    "type": "transform",
+    "prompt": "Mets à la forme négative, avec « ne... pas » : « Ils ont loué un appartement. »",
+    "correct_answer": "Ils n'ont pas loué d'appartement.",
+    "explanation": "Tu encadres l'auxiliaire « ont ». Après la négation, « un » devient « de », et « d' » devant la voyelle de « appartement ».",
+    "difficulty": 3
+  }
+]

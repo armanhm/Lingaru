@@ -1,0 +1,88 @@
+[
+ {
+  "type": "fill_blank",
+  "prompt": "Si vous _____ (prendre) le métro demain matin, vous arriverez plus vite."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis : « _____ reste des places, nous irons au concert. »",
+  "options": [
+   "Si il",
+   "S'ils",
+   "S'il",
+   "Si"
+  ]
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Si tu rates ton train, je _____ (venir, au futur simple) te chercher en voiture."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Si les magasins _____ (être) fermés demain, nous commanderons en ligne."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Dans « Si j'ai une augmentation, je changerai de voiture », que présente « si j'ai une augmentation » ?",
+  "options": [
+   "Une condition possible",
+   "Un fait déjà réalisé",
+   "Une situation impossible",
+   "Un regret sur le passé"
+  ]
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Nous _____ (déménager, au futur simple) cet été si nous trouvons un appartement plus grand."
+ },
+ {
+  "type": "error_detect",
+  "prompt": "Trouve l'erreur : « S'il fera froid ce soir, nous dînerons à l'intérieur. »"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Je te raconterai tout ce soir si tu _____ (vouloir)."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis : « Si elle _____ son permis en juin, elle achètera une voiture. »",
+  "options": [
+   "obtiendra",
+   "obtiendrait",
+   "obtenait",
+   "obtient"
+  ]
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Si votre train est en retard, monsieur, _____ (demander, à l'impératif) un remboursement."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Ton amie arrive demain, c'est certain. Que lui dis-tu ?",
+  "options": [
+   "Si tu arriveras, je serai sur le quai.",
+   "Quand tu arriveras, je serai sur le quai.",
+   "Si tu arrives, je serai sur le quai.",
+   "Quand tu arrives, je serai sur le quai."
+  ]
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Si on continue comme ça, on _____ (rater, au futur proche) l'avion."
+ },
+ {
+  "type": "transform",
+  "prompt": "Mets la condition à la fin de la phrase : « Si le ciel est clair, on verra les étoiles. »"
+ },
+ {
+  "type": "mcq",
+  "prompt": "Dans quelle phrase le futur après « si » est-il correct ?",
+  "options": [
+   "Je serai ravi si elle acceptera.",
+   "Si elle acceptera, je serai ravi.",
+   "Je me demande si elle acceptera.",
+   "Si elle acceptera, appelle-moi."
+  ]
+ }
+]

@@ -1,0 +1,88 @@
+[
+ {
+  "type": "fill_blank",
+  "prompt": "Vous partez en voiture ? Est-ce que je peux venir avec _____ ?"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Je vais prendre un café. Et _____, tu prends un dessert ? (pour insister)"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "S'il te plaît, attends-_____ : j'arrive dans deux minutes ! (la personne qui parle)"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Personne ne nous a aidés : nous avons repeint l'appartement _____-mêmes."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Une amie te dit : « J'adore ce quartier. » Tu l'adores comme elle. Que réponds-tu ?",
+  "options": [
+   "Je aussi.",
+   "Me aussi.",
+   "Moi aussi.",
+   "Moi non plus."
+  ]
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Julie et Léa étaient à l'heure, mais nous sommes arrivés après _____. (Julie et Léa)"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Théo et _____, nous cherchons un studio à louer. (la personne qui parle)"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Tes parents ont beaucoup travaillé : tu peux être fier d'_____."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis le pronom : « Karim gagne plus que Sophie, mais il travaille moins qu'_____. »",
+  "options": [
+   "la",
+   "elle",
+   "sa",
+   "il"
+  ]
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis le pronom : « Après la fête, chacun est rentré chez _____. »",
+  "options": [
+   "se",
+   "leur",
+   "son",
+   "soi"
+  ]
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis le pronom : « Où sont les clients ? J'ai un message pour _____. »",
+  "options": [
+   "eux",
+   "leur",
+   "ils",
+   "les"
+  ]
+ },
+ {
+  "type": "error_detect",
+  "prompt": "Trouve l'erreur : « Mon mari et je partons en Italie demain. »"
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis : « Nos nouveaux collègues parlent beaucoup, mais je m'habitue _____. »",
+  "options": [
+   "leur",
+   "à leur",
+   "à ils",
+   "à eux"
+  ]
+ },
+ {
+  "type": "transform",
+  "prompt": "Remplace « son fils » par un pronom : « Elle fait attention à son fils. »"
+ }
+]

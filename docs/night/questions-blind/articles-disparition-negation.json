@@ -1,0 +1,74 @@
+[
+ {
+  "type": "fill_blank",
+  "prompt": "Dans mon immeuble, il n'y a pas _____ ascenseur."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis l'article : « Il y a _____ monsieur à la porte. Je ne le connais pas. »",
+  "options": [
+   "le",
+   "du",
+   "un",
+   "de"
+  ]
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis : « Vous prenez une tasse _____ avec nous ? »",
+  "options": [
+   "de thé",
+   "du thé",
+   "le thé",
+   "thé"
+  ]
+ },
+ {
+  "type": "transform",
+  "prompt": "Mets à la forme négative, avec « ne... pas » : « Il y a une pharmacie ici. »"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Le dimanche, il n'y a jamais _____ courrier."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Cette semaine, j'ai moins _____ travail que la semaine dernière."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Je ne déteste pas _____ hiver, mais je préfère l'été. (l'hiver en général)"
+ },
+ {
+  "type": "mcq",
+  "prompt": "Complète les deux blancs : « Elle n'aime pas _____ viande et elle ne mange pas _____ poisson. »",
+  "options": [
+   "de, de",
+   "la, du",
+   "de la, de",
+   "la, de"
+  ]
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis : « J'ai _____ à Montréal. »",
+  "options": [
+   "plusieurs d'amis",
+   "plusieurs amis",
+   "plusieurs des amis",
+   "beaucoup des amis"
+  ]
+ },
+ {
+  "type": "error_detect",
+  "prompt": "Trouve l'erreur : « Nous avons autant des vacances que vous. »"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Ce n'est pas _____ erreur, c'est un choix. (article indéfini)"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Complète en registre soutenu : « Nous avons passé _____ excellentes vacances. »"
+ }
+]

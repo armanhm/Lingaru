@@ -1,0 +1,88 @@
+[
+ {
+  "type": "fill_blank",
+  "prompt": "Léo, _____ (finir, à l'impératif) ton assiette, s'il te plaît !"
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis : « Il est tard, Thomas, _____ te coucher ! »",
+  "options": [
+   "vas",
+   "aller",
+   "va",
+   "ailles"
+  ]
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Lucas, _____ (être, à l'impératif) prudent sur la route, il y a du verglas."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "N'_____ (avoir, à l'impératif) pas peur, madame, mon chien est gentil."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Un ami n'ose pas sauter dans la piscine. Tu veux l'encourager. Que lui dis-tu ?",
+  "options": [
+   "Vas-y !",
+   "Va-y !",
+   "Y va !",
+   "Y vas !"
+  ]
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Votre voisine est seule ce soir : _____-la (inviter, à l'impératif) à dîner !"
+ },
+ {
+  "type": "error_detect",
+  "prompt": "Trouve l'erreur : « Écoutes bien ton professeur, Adam ! »"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Chers voisins, _____ (savoir, à l'impératif) que l'eau sera coupée jeudi matin."
+ },
+ {
+  "type": "mcq",
+  "prompt": "À l'impératif, comment proposes-tu à tes amis de faire une pause avec toi ?",
+  "options": [
+   "Faites une pause !",
+   "Nous faisons une pause !",
+   "Fais une pause !",
+   "Faisons une pause !"
+  ]
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Madame, _____ (vouloir, à l'impératif) patienter quelques instants."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Remplace « la facture » par un pronom : « Envoie-moi la facture ! »",
+  "options": [
+   "Envoie-moi-la !",
+   "Envoie-la-moi !",
+   "Envoie-me-la !",
+   "Envoies-la-moi !"
+  ]
+ },
+ {
+  "type": "transform",
+  "prompt": "Mets à la forme affirmative : « Ne vous asseyez pas ici ! »"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Les légumes, c'est bon pour toi : _____-en (manger, à l'impératif) plus souvent !"
+ },
+ {
+  "type": "mcq",
+  "prompt": "Mets à la forme négative : « Prête-le-moi ! »",
+  "options": [
+   "Ne le me prête pas !",
+   "Ne prête-le-moi pas !",
+   "Ne me le prête pas !",
+   "Ne moi le prête pas !"
+  ]
+ }
+]

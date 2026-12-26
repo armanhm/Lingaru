@@ -1,0 +1,74 @@
+[
+ {
+  "type": "fill_blank",
+  "prompt": "Ma grand-mère _____ (naître, au passé composé) en 1948 à Lille."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis : « Mes voisins _____ au Portugal l'année dernière. »",
+  "options": [
+   "ont retourné",
+   "sont retournés",
+   "ont retournés",
+   "sont retourner"
+  ]
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Ce peintre _____ (mourir, au passé composé) à Marseille en 1952."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Ma mère et ma sœur _____ (descendre, au passé composé) à la station suivante."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Lequel de ces verbes de mouvement ne prend pas être au passé composé ?",
+  "options": [
+   "tomber",
+   "venir",
+   "courir",
+   "retourner"
+  ]
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Madame Petit, vous _____ (tomber, au passé composé) dans l'escalier hier ?"
+ },
+ {
+  "type": "error_detect",
+  "prompt": "Trouve l'erreur : « Mon collègue a resté au bureau jusqu'à vingt heures. »"
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis : « Après ses études, Julie _____ infirmière. »",
+  "options": [
+   "est devenue",
+   "a devenu",
+   "est devenu",
+   "a devenue"
+  ]
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Le livreur _____ (monter, au passé composé) les cartons au troisième étage."
+ },
+ {
+  "type": "transform",
+  "prompt": "Mets au passé composé : « Elles sortent à midi. »"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Ce matin, Chloé _____ (se réveiller, au passé composé) à cinq heures."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Quelle phrase est correcte ?",
+  "options": [
+   "Nous sommes passés une semaine à la mer.",
+   "Nous avons passés une semaine à la mer.",
+   "Nous sommes passé une semaine à la mer.",
+   "Nous avons passé une semaine à la mer."
+  ]
+ }
+]

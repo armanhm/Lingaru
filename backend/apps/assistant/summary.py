@@ -27,7 +27,7 @@ from django.utils import timezone
 
 from services.llm.factory import create_llm_router
 
-from .history import CHARS_PER_TOKEN, ChatHistory, approx_tokens, build_history
+from .history import CHARS_PER_TOKEN, ChatHistory, approx_tokens, build_history, sent_rows
 from .models import Conversation, Message
 
 logger = logging.getLogger(__name__)
@@ -148,9 +148,7 @@ def refresh_summary(conversation_id: int) -> str:
     budget = settings.CHAT_SUMMARY_INPUT_MAX_TOKENS
     picked: list[tuple[int, str, str]] = []
     used = 0
-    newest_first = list(reversed(ahead)) + list(
-        older.order_by("-pk").values_list("pk", "role", "content")
-    )
+    newest_first = list(reversed(ahead)) + sent_rows(older.order_by("-pk"))
     for pk, role, content in newest_first:
         room = budget - used
         if room <= 0:
@@ -196,10 +194,9 @@ def _ahead_of_window(conversation, first_id: int) -> list[tuple[int, str, str]]:
     the rest within CHAT_HISTORY_MAX_TOKENS - CHAT_SUMMARY_MAX_TOKENS -
     CHAT_SUMMARY_TRIGGER_TOKENS, starting on a learner message. Never the newest learner
     message or anything after it."""
-    rows = list(
-        Message.objects.filter(conversation=conversation, pk__gte=first_id)
-        .order_by("pk")
-        .values_list("pk", "role", "content")
+    # Counted as the history sends them, cards named: else what is left would be over.
+    rows = sent_rows(
+        Message.objects.filter(conversation=conversation, pk__gte=first_id).order_by("pk")
     )
     learner = [i for i, (_, role, _) in enumerate(rows) if role == "user"]
     if not learner:

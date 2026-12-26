@@ -25,6 +25,16 @@ def add_turns(conversation, count, size=400):
     Message.objects.bulk_create(rows)
 
 
+VOCAB = {"type": "vocab_card", "french": "le march\u00e9", "english": "the market"}
+
+
+def add_reply(conversation, content, blocks):
+    Message.objects.create(conversation=conversation, role="user", content="Montre.")
+    Message.objects.create(
+        conversation=conversation, role="assistant", content=content, blocks=blocks
+    )
+
+
 def history_tokens(history):
     return sum(approx_tokens(m["content"]) for m in history.messages)
 
@@ -164,3 +174,45 @@ class TestBuildHistory:
 
         assert history.truncated is True
         assert history.messages == [{"role": "user", "content": "newest"}]
+
+    def test_a_reply_names_its_cards(self, conversation):
+        add_reply(conversation, "Voici un mot.", [VOCAB])
+
+        history = build_history(conversation)
+
+        sent = "Voici un mot.\n[vocab card: le march\u00e9 (the market)]"
+        assert history.messages[-1] == {"role": "assistant", "content": sent}
+        assert history.tokens == approx_tokens("Montre.") + approx_tokens(sent)
+
+    def test_a_reply_of_cards_only_is_sent_as_its_lines(self, conversation):
+        add_reply(conversation, "", [VOCAB])
+
+        history = build_history(conversation)
+
+        assert history.messages[-1]["content"] == "[vocab card: le march\u00e9 (the market)]"
+
+    def test_a_learner_message_never_names_cards(self, conversation):
+        Message.objects.create(
+            conversation=conversation, role="user", content="Bonjour", blocks=[VOCAB]
+        )
+
+        assert build_history(conversation).messages == [{"role": "user", "content": "Bonjour"}]
+
+    def test_card_lines_count_toward_the_budget(self, conversation, settings):
+        settings.CHAT_HISTORY_MAX_TOKENS = 30
+        add_reply(conversation, "ok", [{"type": "audio", "text": "a" * 200}])
+        Message.objects.create(conversation=conversation, role="user", content="newest")
+
+        history = build_history(conversation)
+
+        assert history.truncated is True
+        assert history.messages == [{"role": "user", "content": "newest"}]
+
+    def test_replies_with_cards_cost_no_more_queries(self, conversation):
+        for _ in range(3):
+            add_reply(conversation, "Voici.", [VOCAB])
+
+        with CaptureQueriesContext(connection) as queries:
+            build_history(conversation)
+
+        assert len(queries) == 1

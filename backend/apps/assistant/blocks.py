@@ -436,6 +436,97 @@ BLOCK_VALIDATORS = {
 }
 
 
+# --- the cards a reply had, as lines of text ------------------------------------
+
+# How each block is named in its line, "[<head>: <what it holds>]"; a quiz's head also says
+# how many questions it has, and a type not named here is a "card". `cards_note` writes these
+# forms and `drop_card_notes` reads them, so both are built from the names below.
+_CARD_HEADS = {
+    "audio": "audio",
+    "vocab_card": "vocab card",
+    "expression": "expression card",
+    "conjugation_table": "conjugation table",
+}
+_OTHER_HEAD = "card"
+_QUIZ_HEAD = "quiz, {count} question{plural}"
+_NOTE_LINE = re.compile(
+    r"\[(?:(?:"
+    + "|".join(map(re.escape, (*_CARD_HEADS.values(), _OTHER_HEAD)))
+    + r")|"
+    + _QUIZ_HEAD.format(count=r"\d+", plural="s?")
+    + r"): .*\]"
+)
+MAX_NOTE_LINES = 6
+MAX_NOTE_LINE_CHARS = 160
+
+
+def _one_line(value) -> str:
+    """A stored value on one line; "" when it is not text."""
+    return " ".join(value.split()) if isinstance(value, str) else ""
+
+
+def _note_parts(block: dict, kind: str) -> tuple[str, str] | None:
+    """The head and body of a block's line; None when a field it needs is missing."""
+    if kind == "quiz":
+        questions = block.get("questions")
+        if not isinstance(questions, list):
+            return None
+        prompts = [_one_line(q.get("prompt")) for q in questions if isinstance(q, dict)]
+        prompts = [prompt for prompt in prompts if prompt]
+        if not prompts:
+            return None
+        head = _QUIZ_HEAD.format(count=len(prompts), plural="" if len(prompts) == 1 else "s")
+        return head, " / ".join(prompts)
+    fields = {
+        "audio": ("text",),
+        "vocab_card": ("french", "english"),
+        "expression": ("fr", "en"),
+        "conjugation_table": ("verb", "tense"),
+    }.get(kind)
+    if fields is None:
+        return None
+    values = [_one_line(block.get(name)) for name in fields]
+    if not all(values):
+        return None
+    if kind == "audio":
+        body = values[0]
+    elif kind == "conjugation_table":
+        body = ", ".join(values)
+    else:
+        body = f"{values[0]} ({values[1]})"
+    return _CARD_HEADS[kind], body
+
+
+def cards_note(blocks: list[dict]) -> str:
+    """One line for each card and quiz of a stored reply, "" when it had none.
+
+    The history sent to the AI carries these lines, so the model knows what it gave: the
+    cards themselves are not part of the reply's text. A stored block may be older or odd:
+    one with a missing field is named by its type, and what is no block is left out.
+    """
+    lines = []
+    for block in blocks if isinstance(blocks, list) else []:
+        kind = _one_line(block.get("type")) if isinstance(block, dict) else ""
+        if not kind:
+            continue
+        head, body = _note_parts(block, kind) or (_OTHER_HEAD, kind)
+        lines.append(f"[{head}: {body}"[: MAX_NOTE_LINE_CHARS - 1] + "]")
+    return "\n".join(lines[:MAX_NOTE_LINES])
+
+
+def drop_card_notes(prose: str) -> str:
+    """``prose`` without whole lines in the forms of `cards_note`.
+
+    The model reads those lines in the history and may copy them into a reply, where the
+    learner would see them as text.
+    """
+    lines = prose.split("\n")
+    kept = [line for line in lines if not _NOTE_LINE.fullmatch(line.strip())]
+    if len(kept) == len(lines):
+        return prose
+    return "\n".join(kept).strip()
+
+
 def _candidates_from_payload(data) -> list | None:
     """Coerce a parsed JSON value into a list of block-candidate dicts.
 

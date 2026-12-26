@@ -3,7 +3,10 @@
 Web chat, voice chat and the Telegram bot all build it here. The model gets
 the newest messages that fit ``CHAT_HISTORY_MAX_TOKENS`` (approximate tokens,
 characters / 4), oldest first, and the conversation's rolling summary when it
-has one; the summary counts toward the budget. Messages the summary covers
+has one; the summary counts toward the budget. A tutor's reply is sent with one
+line for each card or quiz it had (``blocks.cards_note``), which counts too, so
+the model knows what it gave; ``blocks.drop_card_notes`` takes such lines out of
+a reply that copies them. Messages the summary covers
 are never sent again. The newest learner message is always sent, even when it
 alone is over the budget.
 
@@ -21,6 +24,7 @@ from dataclasses import dataclass, field
 
 from django.conf import settings
 
+from .blocks import cards_note
 from .models import Message
 
 CHARS_PER_TOKEN = 4
@@ -33,6 +37,19 @@ PAGE_ROWS = 200
 def approx_tokens(text: str | None) -> int:
     """About how many tokens ``text`` is: its length / 4, rounded up."""
     return -(-len(text or "") // CHARS_PER_TOKEN)
+
+
+def sent_rows(rows) -> list[tuple[int, str, str]]:
+    """(pk, role, text as the model is sent it) for each message of the ``rows`` queryset,
+    in its order, in one query."""
+    return [
+        (pk, role, _with_cards(content, blocks) if role == "assistant" else content)
+        for pk, role, content, blocks in rows.values_list("pk", "role", "content", "blocks")
+    ]
+
+
+def _with_cards(content: str, blocks) -> str:
+    return "\n".join(part for part in (content, cards_note(blocks)) if part)
 
 
 @dataclass(frozen=True)
@@ -69,7 +86,7 @@ def build_history(
     )
     if through is not None:
         rows = rows.filter(pk__gt=through)
-    rows = rows.order_by("-pk").values_list("pk", "role", "content")
+    rows = rows.order_by("-pk")
 
     picked: list[tuple[int | None, str, str]] = []  # newest first
     used = 0
@@ -81,7 +98,7 @@ def build_history(
     truncated = False
     before = None
     while not truncated:
-        page = list((rows.filter(pk__lt=before) if before else rows)[:PAGE_ROWS])
+        page = sent_rows((rows.filter(pk__lt=before) if before else rows)[:PAGE_ROWS])
         for pk, role, content in page:
             cost = approx_tokens(content)
             if kept_learner and used + cost > budget:

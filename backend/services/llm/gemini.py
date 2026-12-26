@@ -43,12 +43,7 @@ class GeminiProvider(BaseProvider):
         timeout: float | None = None,
         json: bool = False,
     ) -> LLMResponse:
-        # Convert messages to Gemini's content format
-        contents = []
-        for msg in messages:
-            role = "user" if msg["role"] == "user" else "model"
-            contents.append(types.Content(role=role, parts=[types.Part(text=msg["content"])]))
-
+        contents = _text_contents(messages)
         json_mode = json and not self.model.startswith(GEMMA_PREFIX)
         response = self._send(contents, system_prompt, timeout, json_mode=json_mode)
         return self._reply(response, "Gemini response")
@@ -65,9 +60,10 @@ class GeminiProvider(BaseProvider):
         """Generate a response from Gemini given an image and optional text.
 
         Uses Gemini's native multimodal input: sends the image as an inline
-        blob alongside any user text.
+        blob. The last message is the one the picture belongs to, and its text
+        may be empty; the ones before it go along as text.
         """
-        # Build content parts: image first, then the latest user text
+        # The last content: image first, then the latest user text
         image_part = types.Part(inline_data=types.Blob(mime_type=image_mime_type, data=image_data))
 
         user_text = messages[-1].get("content", "") if messages else ""
@@ -75,7 +71,9 @@ class GeminiProvider(BaseProvider):
         if user_text:
             parts.append(types.Part(text=user_text))
 
-        response = self._send([types.Content(role="user", parts=parts)], system_prompt, timeout)
+        contents = _text_contents(messages[:-1])
+        contents.append(types.Content(role="user", parts=parts))
+        response = self._send(contents, system_prompt, timeout)
         return self._reply(response, "Gemini vision response")
 
     def generate_with_tools(
@@ -211,6 +209,17 @@ def _reply_parts(response) -> list:
     candidates = getattr(response, "candidates", None) or []
     content = candidates[0].content if candidates else None
     return list(getattr(content, "parts", None) or [])
+
+
+def _text_contents(messages: list[dict]) -> list[types.Content]:
+    """Plain {role, content} messages as Gemini contents."""
+    return [
+        types.Content(
+            role="user" if message["role"] == "user" else "model",
+            parts=[types.Part(text=message["content"])],
+        )
+        for message in messages
+    ]
 
 
 def _tool_call(part, index: int) -> ToolCall:

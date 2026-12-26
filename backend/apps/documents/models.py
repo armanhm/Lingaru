@@ -13,6 +13,10 @@ class Document(models.Model):
         on_delete=models.CASCADE,
         related_name="documents",
     )
+    # What processing_error says when the file itself is the reason.
+    NO_TEXT = "No text could be extracted from the file."
+    NO_CHUNKS = "Text extraction produced no usable chunks."
+
     title = models.CharField(max_length=300)
     file = models.FileField(upload_to="documents/")
     file_type = models.CharField(max_length=10, choices=FILE_TYPE_CHOICES)

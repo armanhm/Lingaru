@@ -52,7 +52,7 @@ flowchart LR
 | Embed | `GeminiEmbedder.embed_batch` in batches of 100 texts. |
 | Store | `DocumentChunk.objects.bulk_create(...)` with `chunk_index`. `page_number` is left null. |
 | Success | `processed=True`, `processing_error=None`. |
-| Failure | `processed=False`, `processing_error=str(exc)`, and the exception is re-raised (the Celery task fails). |
+| Failure | `processed=False`, `processing_error=str(exc)` (the API sends "The document could not be read." instead), and the exception is re-raised (the Celery task fails). |
 
 ### Retrieval in chat
 
@@ -117,7 +117,6 @@ Both are registered in admin.
 - Chunking ignores the `RAG_CHUNK_*` settings, splits mid-word or mid-sentence, does not record page numbers, and does not guard against `overlap >= chunk_size`.
 - Re-running `process_document` duplicates chunks.
 - TXT files that are not UTF-8 fail to process.
-- `processing_error` stores the raw exception text instead of a user-friendly message.
 - Deleting a document does not delete the stored file.
 - PyPDF2 is deprecated in favour of `pypdf`.
 - If embedding fails, retrieval silently returns no context.

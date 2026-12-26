@@ -51,7 +51,7 @@ def process_document(document_id: int) -> None:
             _store(
                 document_id,
                 page_count=document.page_count,
-                processing_error="No text could be extracted from the file.",
+                processing_error=Document.NO_TEXT,
                 processed=True,
             )
             return
@@ -63,7 +63,7 @@ def process_document(document_id: int) -> None:
             _store(
                 document_id,
                 page_count=document.page_count,
-                processing_error="Text extraction produced no usable chunks.",
+                processing_error=Document.NO_CHUNKS,
                 processed=True,
             )
             return

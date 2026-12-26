@@ -518,9 +518,9 @@
     "false": "Faux",
     "check": "Vérifier",
     "correct": "Correct",
-    "yourAnswer": "Votre réponse : ",
+    "yourAnswer": "Ta réponse : ",
     "rightAnswer": "Bonne réponse : ",
-    "answerError": "Impossible d'enregistrer cette réponse. Réessayez.",
+    "answerError": "Impossible d'enregistrer cette réponse. Réessaie.",
     "weatherLine": "{{city}} : {{condition}}, de {{low}} à {{high}} °C",
     "weatherLineOne": "{{city}} : {{condition}}, {{temp}} °C",
     "conditions": {
@@ -534,8 +534,8 @@
     },
     "minutes_one": "{{count}} minute",
     "minutes_other": "{{count}} minutes",
-    "comeBack_one": "{{count}} de vos erreurs revient",
-    "comeBack_other": "{{count}} de vos erreurs reviennent",
+    "comeBack_one": "{{count}} de tes erreurs revient",
+    "comeBack_other": "{{count}} de tes erreurs reviennent",
     "answeredOf_one": "{{answered}} sur {{total}} répondue",
     "answeredOf_other": "{{answered}} sur {{total}} répondues",
     "scoreLine_one": "{{answered}} sur {{total}} répondues, {{count}} juste",
@@ -631,7 +631,7 @@
       "date": "le {{date}}"
     },
     "nothingNow": "Rien à revoir pour le moment.",
-    "startError": "Impossible de commencer la révision. Réessayez.",
+    "startError": "Impossible de commencer la révision. Réessaie.",
     "again": "Réviser encore",
     "stillDue_one": "encore {{count}} à revoir",
     "stillDue_other": "encore {{count}} à revoir",
@@ -1575,7 +1575,7 @@
     "error": "Impossible de charger les sujets de grammaire.",
     "dueCaption": "À réviser",
     "recommended": {
-      "new": "Recommandé pour vous",
+      "new": "Recommandé pour toi",
       "continue": "Continuer avec",
       "refresh": "À revoir aujourd'hui"
     },
@@ -1588,7 +1588,7 @@
     "categoryMastered_other": "{{name}}, {{count}} sur {{total}} maîtrisés",
     "topicsLabel": "Sujets de grammaire",
     "browseCategory": "Parcours {{name}} dans la bibliothèque",
-    "noCategories": "Pas encore de contenu de grammaire. Revenez bientôt.",
+    "noCategories": "Pas encore de contenu de grammaire. Reviens bientôt.",
     "browseAll": "Voir tous les sujets",
     "back": "Booster de grammaire",
     "library": {

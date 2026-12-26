@@ -433,6 +433,7 @@ class TestChosenLevel:
                 transcription="Bonjour", provider="groq_whisper", language="fr"
             )
             voice.return_value = SimpleNamespace(audio_file=SimpleNamespace(url="/media/x.mp3"))
+            router.voice = voice
             yield router
 
     @pytest.fixture
@@ -459,6 +460,27 @@ class TestChosenLevel:
         prompt = job.call_args.kwargs["system_prompt"]
         _, found, rest = prompt.partition("The learner's level is ")
         return rest[:2] if found else None
+
+    def test_the_voice_leaves_out_the_english_in_brackets(self, send, tutor, learner):
+        text = "La boulangerie (bakery) est là."
+        tutor.generate.return_value.content = text
+        chat = send("voice", level="A1").data
+        assert chat["ai_response_text"] == text
+        assert tutor.voice.call_args.kwargs["text"] == "La boulangerie est là."
+        # The next one keeps the chat's level; a chat without a choice has the automatic one.
+        send("voice", conversation_id=chat["conversation_id"])
+        assert tutor.voice.call_args.kwargs["text"] == "La boulangerie est là."
+        send("voice")
+        assert tutor.voice.call_args.kwargs["text"] == text
+        learner.proficiency_level = "A2"
+        learner.save(update_fields=["proficiency_level"])
+        send("voice")
+        assert tutor.voice.call_args.kwargs["text"] == "La boulangerie est là."
+        # A learner of English hears all of it.
+        learner.target_language = "en"
+        learner.save(update_fields=["target_language"])
+        send("voice")
+        assert tutor.voice.call_args.kwargs["text"] == text
 
     @pytest.mark.parametrize("path", PATHS)
     def test_a_chat_keeps_it_until_the_learner_goes_back(self, send, tutor, path):

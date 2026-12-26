@@ -13,6 +13,7 @@ from telegram.ext import (
 )
 
 from apps.assistant.engine import Picture, Turn, prepare, send, store
+from apps.assistant.level import read_aloud
 from apps.assistant.models import Conversation
 from apps.assistant.pictures import keeping_picture
 from apps.bot.handlers.common import reply_long
@@ -161,15 +162,19 @@ async def _take_turn(update, turn: Turn, *, unavailable: str, spoken: bool = Fal
         return ConversationHandler.END
 
     if spoken:
-        await _speak(update, reply.prose, turn.user.target_language)
+        await _speak(update, reply.prose, turn.user)
     await reply_long(update.message, reply.prose)
     return CHATTING
 
 
-async def _speak(update, text: str, language: str) -> None:
+async def _speak(update, text: str, user) -> None:
     """Send the reply as a voice message. Never raises: the text is sent after it."""
     try:
-        clip = await db_sync_to_async(get_or_create_audio)(text=speakable(text), language=language)
+        # The level as in the prompt: Telegram has no choice of its own.
+        heard = await db_sync_to_async(read_aloud)(user, text)
+        clip = await db_sync_to_async(get_or_create_audio)(
+            text=speakable(heard), language=user.target_language
+        )
         with open(clip.audio_file.path, "rb") as audio_file:
             await update.message.reply_voice(voice=audio_file)
     except Exception as exc:

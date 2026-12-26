@@ -6,14 +6,16 @@ from datetime import timedelta
 from unittest.mock import MagicMock, patch
 
 import pytest
+from django.db import connection
 from django.utils import timezone
 
 from apps.agents.models import Agent
 from apps.assistant.engine import Picture, Reply, Turn, prepare, store
 from apps.assistant.level import (
+    GIVE_TRANSLATION,
     KEEP_EXAM_LEVEL,
     KEEP_OWN_TEXT,
-    KEEP_TRANSLATION,
+    KEEP_TASK,
     automatic_level,
     corrections_section,
     extra_rules,
@@ -21,6 +23,7 @@ from apps.assistant.level import (
     points_section,
     talks,
     turn_level,
+    without_glosses,
 )
 from apps.assistant.mentions import MENTION_MODES, mention_section
 from apps.assistant.models import Conversation
@@ -52,12 +55,14 @@ C = (
     "Write natural French, with nuance and the right register. Explain a word only when the "
     "learner asks."
 )
-TRANSLATION = "Keep a translation the task asks for."
+TRANSLATION = "Keep every translation and every tense the task asks for."
+ASKED = "Give a translation when the learner asks for one or a card has a field for it."
 OWN_TEXT = (
     "The text the learner gives you keeps its own level: only your explanations follow this one."
 )
 EXAM = (
-    "Exam questions and marks keep the level of the exam: only your explanations follow this one."
+    "Exam questions, marks and the text the learner gives you keep their own level: only your "
+    "explanations follow this one."
 )
 SHOWN_UNDER = (
     "The app checks the learner's message and shows the corrections under it. Do not repeat "
@@ -89,12 +94,13 @@ SCENES = [mode for mode in SYSTEM_PROMPTS["fr"] if mode.startswith("roleplay_")]
 def test_what_each_level_means(level, text):
     first = FIRST.format(level=level)
     assert level_section(level) == f"{first} {text}"
-    extra = (KEEP_TRANSLATION, KEEP_OWN_TEXT)
+    extra = (KEEP_TASK, KEEP_OWN_TEXT)
     assert level_section(level, extra) == f"{first} {text} {TRANSLATION} {OWN_TEXT}"
 
 
 def test_the_sentences_a_tool_adds_to_the_level():
-    assert (KEEP_TRANSLATION, KEEP_OWN_TEXT, KEEP_EXAM_LEVEL) == (TRANSLATION, OWN_TEXT, EXAM)
+    assert (KEEP_TASK, KEEP_OWN_TEXT, KEEP_EXAM_LEVEL) == (TRANSLATION, OWN_TEXT, EXAM)
+    assert GIVE_TRANSLATION == ASKED
 
 
 def test_the_points_are_named():
@@ -111,6 +117,22 @@ def test_who_corrects():
     assert corrections_section(shown_under=True, points=False) == SHOWN_UNDER_NO_POINTS
     for points in (True, False):
         assert corrections_section(shown_under=False, points=points) == NOTHING_UNDER
+
+
+@pytest.mark.parametrize(
+    ("level", "text", "heard"),
+    [
+        ("A1", "La boulangerie (bakery) est là.", "La boulangerie est là."),
+        ("A2", "Un pain (bread), un café (coffee).", "Un pain, un café."),
+        # Not a gloss: an ending, and a link.
+        ("A1", "Tu es fatigué(e) ? [Lis](/news).", "Tu es fatigué(e) ? [Lis](/news)."),
+        ("A1", "(Bonjour)", "(Bonjour)"),
+        # Nothing asks for English at these levels: the brackets are French.
+        ("B1", "Le TGV (un train rapide) part.", "Le TGV (un train rapide) part."),
+    ],
+)
+def test_the_french_voice_does_not_read_the_english_of_a_hard_word(level, text, heard):
+    assert without_glosses(text, level) == heard
 
 
 # --- the level -------------------------------------------------------------------
@@ -238,19 +260,18 @@ class TestWhoGetsWhat:
     def test_a_checked_message_has_its_corrections_under_it(self, learner, mode):
         asked = turn(learner, mode=mode, checked=True)
         assert talks(asked)
-        assert parts_of(prepare(asked).system_prompt) == ("", True, "shown under")
+        assert parts_of(prepare(asked).system_prompt) == (ASKED, True, "shown under")
 
     def test_no_points_are_named_to_a_learner_who_missed_none(self, learner):
         LearnerPointState.objects.all().delete()
         prompt = prepare(turn(learner, checked=True)).system_prompt
-        assert parts_of(prompt) == ("", False, "shown under, no points")
+        assert parts_of(prompt) == (ASKED, False, "shown under, no points")
 
     @pytest.mark.parametrize("given", TALK.values(), ids=TALK)
     def test_nothing_shows_under_any_other_talk(self, learner, given):
         asked = turn(learner, **given)
         assert talks(asked)
-        assert extra_rules(asked) == ()
-        assert parts_of(prepare(asked).system_prompt) == ("", True, "nothing under")
+        assert parts_of(prepare(asked).system_prompt) == (ASKED, True, "nothing under")
 
     @pytest.mark.parametrize("given", LEVEL_ONLY.values(), ids=LEVEL_ONLY)
     def test_a_tool_has_the_level_alone(self, learner, given):
@@ -275,7 +296,7 @@ class TestWhoGetsWhat:
     def test_a_group_does_not_read_what_the_learner_missed(self, learner):
         with patch("apps.assistant.engine.missed_points") as read:
             prompt = prepare(turn(learner, cards=False, knows_learner=False)).system_prompt
-        assert parts_of(prompt) == ("", False, "nothing under")
+        assert parts_of(prompt) == (ASKED, False, "nothing under")
         read.assert_not_called()
 
     def test_points_need_no_memory(self, learner, settings):
@@ -332,7 +353,7 @@ class TestWhatCannotBeRead:
     def test_the_points(self, learner, caplog):
         with patch("apps.assistant.engine.missed_points", side_effect=RuntimeError("secret")):
             prompt = prepare(turn(learner)).system_prompt
-        assert parts_of(prompt) == ("", False, "nothing under")
+        assert parts_of(prompt) == (ASKED, False, "nothing under")
         assert "RuntimeError" in caplog.text
         assert "secret" not in caplog.text
 
@@ -488,3 +509,19 @@ def test_the_french_grammar_mention_names_no_level_and_no_language():
     section = mention_section("fr", "grammar")
     assert not re.search(r"[ABC][12]", section)
     assert "Explique le point de grammaire demandé, avec des exemples concrets." in section
+
+
+# --- the deploy --------------------------------------------------------------------
+
+
+@pytest.mark.django_db
+def test_code_without_the_level_can_still_start_a_chat(user):
+    """While a deploy migrates, and after one is rolled back, the code from before writes to the
+    new table (CONTRIBUTING.md): the database fills in the level it does not know."""
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "INSERT INTO assistant_conversations (user_id, title, created_at, summary) "
+            "VALUES (%s, 'Bonjour', %s, '')",
+            [user.pk, timezone.now()],
+        )
+    assert Conversation.objects.get(user=user).level == ""

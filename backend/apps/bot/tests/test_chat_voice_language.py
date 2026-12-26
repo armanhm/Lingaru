@@ -82,3 +82,32 @@ def test_a_telegram_voice_note_is_sent_as_ogg(groq, settings):
     _transcribe(b"sound", "fr")
 
     assert create.call_args.kwargs["file"] == ("audio.ogg", b"sound", "audio/ogg")
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.asyncio
+@patch("apps.bot.handlers.chat.get_or_create_audio")
+@patch("apps.assistant.engine.create_llm_router")
+@patch("apps.bot.handlers.chat.GroqWhisperProvider")
+async def test_the_english_in_brackets_is_written_and_not_spoken(
+    mock_stt_cls, mock_router, mock_tts
+):
+    """#127: at A1 the tutor puts the English of a hard word in brackets."""
+    user, conversation = await sync_to_async(_learner_and_conversation)("fr")
+    user.proficiency_level = "A1"
+    await sync_to_async(user.save)(update_fields=["proficiency_level"])
+    mock_stt_cls.return_value.transcribe.return_value = STTResult(
+        transcription="Bonjour", provider="groq_whisper", language="fr"
+    )
+    mock_router.return_value.generate.return_value = LLMResponse(
+        content="La boulangerie (bakery) est là.", provider="test", tokens_used=1
+    )
+    mock_tts.return_value.audio_file.path = "/tmp/reply.mp3"
+    update, context = _voice_update(), make_context()
+    open_chat(context, conversation.id, user.id, chat_id=6161)
+
+    with patch("builtins.open", MagicMock()):
+        assert await chat_voice(update, context) == CHATTING
+
+    mock_tts.assert_called_once_with(text="La boulangerie est là.", language="fr")
+    assert sent_texts(update)[-1] == "La boulangerie (bakery) est là."

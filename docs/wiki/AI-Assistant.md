@@ -151,7 +151,7 @@ For learners of French the tutor speaks at one level (#127, `apps/assistant/leve
 | B2 | all the usual tenses, the subjunctive, some idioms | rare words only |
 | C1, C2 | natural French, nuance, register | only when asked |
 
-The part says that it goes before any other level the instructions name, as an agent's stored persona may name one.
+The part says that it goes before any other level the instructions name, as an agent's stored persona may name one. It ends with what the level does not change: in a talk, a translation the learner asks for or a card needs; in a tool, every translation and tense of its task.
 
 **Who gets which part:**
 
@@ -161,13 +161,13 @@ The part says that it goes before any other level the instructions name, as an a
 | the same by voice, in Telegram, unchecked, or a picture in a role play | yes | yes | nothing shows, so the reply may name one mistake |
 | a picture in a plain conversation, `grammar_explanation`, most @-mentions, most agents | yes | no | no |
 | `grammar_correction`, `@correct`, `@translate`, an agent of that mode, `translation-lab` | yes, but the learner's own text keeps its level | no | no |
-| `@exam`, `exam-coach` | yes, but questions and marks keep the exam's level | no | no |
+| `@exam`, `exam-coach` | yes, but questions, marks and the learner's own text keep their level | no | no |
 
 The points are up to three words, grammar points or traps the learner missed lately (`missed_points`, `apps/core/learner/ranking.py`). They work with the notes switched off too. A Telegram group gets none, as others read the answer there.
 
 **The learner's choice.** In the bar of `/assistant` a button names the level ("Level B1", on a phone "B1"; `pages/assistant/LevelButton.jsx`), in place of a scene's fixed level. Its panel has Simpler and Harder, one level a press from A1 to C2, and "Back to automatic" once a level is chosen. The choice counts from the next message and belongs to the chat (`Conversation.level`, empty when automatic); a new chat starts automatic. There is no button in an agent's chat, or when the automatic level cannot be read.
 
-`useChatLevel.js` keeps the choice until the server has it. It goes as `level` with the next message, recording or picture: a level, or `""` for back to automatic. Without news the field is left out, in form data above all, where a null would become the text "null". Every answer tells the chat's `level`, and only an answer with the level that was chosen settles the choice. A send that fails keeps it, also when the learner left the chat meanwhile and is back in it; so does the same send repeated with its `send_key`, which gives the old turn and does not store a new level. A choice not sent yet goes when the learner opens another chat or leaves the page.
+`useChatLevel.js` keeps the choice until the server has it. It goes as `level` with the next message, recording or picture: a level, or `""` for back to automatic. Without news the field is left out, in form data above all, where a null would become the text "null". Every answer tells the chat's `level`, and only an answer with the level that was chosen settles the choice. A send that fails keeps it, also when the learner left the chat meanwhile and is back in it; so does the same send repeated with its `send_key`, which gives the old turn and does not store a new level. A choice not sent yet waits in its chat while the learner looks at another one, and goes when they leave the page. The words of a failed send are kept on the device with the level chosen for them, so both come back when the page opens again. What the learner presses while the page still opens its first chat counts as steps from that chat's level.
 
 `GET /api/assistant/level/` gives `{"automatic": "B1"}`. The page does not ask for it for learners of English.
 
@@ -176,7 +176,7 @@ The points are up to three words, grammar points or traps the learner missed lat
 1. Transcribe the uploaded audio with Groq Whisper (`services/stt/groq_whisper.py`), in the learner's `target_language`. An STT failure returns **503** and a recording without words **422**; the page keeps the recording in its chat, with "Send again" and "Discard the recording", until one of them is pressed or the page is left.
 2. Find the conversation, or prepare a new one (title `Voice: <first 40 chars>`, or `Voix : ...` when `ui_language` is `fr`).
 3. `run_turn` with the transcription and the `mode` the page sent, so a role play stays one. A reply that fails returns **503** with the `transcription`, which the page puts in the field; nothing is stored.
-4. Synthesise the text of the stored reply with `get_or_create_audio`, in the learner's `target_language`. A TTS failure gives `ai_response_audio_url: null`.
+4. Synthesise the text of the stored reply with `get_or_create_audio`, in the learner's `target_language`. At A1 and A2 the English that the tutor puts in brackets stays on the screen and is not read by the French voice (`read_aloud`, `level.py`; the Telegram bot does the same). A TTS failure gives `ai_response_audio_url: null`.
 
 Response: `{transcription, ai_response_text, blocks, ai_response_audio_url, conversation_id, provider, tokens_used, level}`.
 

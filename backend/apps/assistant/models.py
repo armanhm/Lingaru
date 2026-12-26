@@ -13,7 +13,10 @@ class Conversation(models.Model):
     title = models.CharField(max_length=300)
     context = models.CharField(max_length=200, null=True, blank=True)
     # The level the learner chose for this chat (#127). Empty: the automatic one.
-    level = models.CharField(max_length=2, blank=True, default="", choices=LEVEL_CHOICES)
+    # The database default lets code without this field start a chat.
+    level = models.CharField(
+        max_length=2, blank=True, default="", db_default="", choices=LEVEL_CHOICES
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     # The rolling summary of the part of a long conversation the model is no
     # longer sent (#79): a short recap, refreshed in the background, and the

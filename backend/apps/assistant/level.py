@@ -3,8 +3,8 @@
 Three parts of the system prompt come from here, for learners of French only:
 
 - the level: on every turn, with the rule of that level. It goes before a level that an agent's
-  stored persona may name. A tool adds what the level must not change (``extra_rules``): a
-  translation it is asked for, the learner's own text, an exam's questions.
+  stored persona may name. After it stands what the level must not change (``extra_rules``): a
+  translation or a tense that is asked for, the learner's own text, an exam's questions.
 - the points: what the learner missed lately, by name.
 - the corrections: whether the app shows them under the message, so that the reply does not
   repeat them, or nothing does.
@@ -17,6 +17,7 @@ finds the level and the points and puts the parts together (``engine.py``); the 
 from __future__ import annotations
 
 import logging
+import re
 from typing import TYPE_CHECKING
 
 from apps.core.learner.difficulty import effective_level
@@ -59,13 +60,22 @@ LEVEL_RULES = {
     "C2": _NATURAL,
 }
 
-# What the level does not change in a tool, said after the level's own rule.
-KEEP_TRANSLATION = "Keep a translation the task asks for."
+# The levels whose rule asks for the English of a hard word in brackets, and that English with
+# the space before it: "fatigué(e)" and a link have none.
+GLOSSED_LEVELS = ("A1", "A2")
+_GLOSS = re.compile(r"[ \u00a0]\([^()\n]*\)")
+
+# What the level does not change, said after its own rule. In a talk: a learner may ask what a
+# word means, and a word card without its English is not shown.
+GIVE_TRANSLATION = "Give a translation when the learner asks for one or a card has a field for it."
+# In a tool: a rule about the subjunctive, or a table of tenses, holds them at A1 too.
+KEEP_TASK = "Keep every translation and every tense the task asks for."
 KEEP_OWN_TEXT = (
     "The text the learner gives you keeps its own level: only your explanations follow this one."
 )
 KEEP_EXAM_LEVEL = (
-    "Exam questions and marks keep the level of the exam: only your explanations follow this one."
+    "Exam questions, marks and the text the learner gives you keep their own level: only your "
+    "explanations follow this one."
 )
 # Which tools have one of the last two.
 MENTION_RULES = {
@@ -111,6 +121,21 @@ def turn_level(turn: Turn) -> str:
     return choice or automatic_level(turn.user)
 
 
+def without_glosses(text: str, level: str) -> str:
+    """``text`` as the French voice reads it: without the English words in brackets that the
+    tutor adds at the first levels. They stay in the text on the screen."""
+    if level not in GLOSSED_LEVELS:
+        return text
+    return _GLOSS.sub("", text).strip() or text
+
+
+def read_aloud(user: User, text: str, chosen: str = "") -> str:
+    """The reply as it is spoken to this learner. ``chosen``: the choice of the chat."""
+    if prompt_language(user) != "fr":
+        return text
+    return without_glosses(text, chosen or automatic_level(user))
+
+
 # --- what kind of turn it is ---------------------------------------------------------
 
 
@@ -125,17 +150,17 @@ def talks(turn: Turn) -> bool:
 
 
 def extra_rules(turn: Turn) -> tuple[str, ...]:
-    """The sentences the level part of this turn ends with: none in a talk. A mention counts
+    """The sentences the level part of this turn ends with. A mention counts
     before the agent, and the agent before the mode, as in the instructions."""
     if talks(turn):
-        return ()
+        return (GIVE_TRANSLATION,)
     if turn.mention:
         rule = MENTION_RULES.get(turn.mention)
     elif turn.agent is not None:
         rule = AGENT_RULES.get(turn.agent.slug) or MODE_RULES.get(turn.agent.mode)
     else:
         rule = MODE_RULES.get(turn.mode)
-    return (KEEP_TRANSLATION, rule) if rule else (KEEP_TRANSLATION,)
+    return (KEEP_TASK, rule) if rule else (KEEP_TASK,)
 
 
 # --- the texts -------------------------------------------------------------------

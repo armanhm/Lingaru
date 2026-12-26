@@ -40,7 +40,7 @@ The agents app owns the **catalogue** (the `Agent` table) and the **run index** 
 |---|---|---|
 | `GET /api/agents/` | `AgentListView` | Active agents ordered by `order, name`. Lean shape: slug, name, emoji, tint, tagline, best_for, mode, output_shape, order. |
 | `GET /api/agents/<slug>/` | `AgentDetailView` | Full display shape. 404 if the agent is missing or inactive. |
-| `POST /api/agents/<slug>/start/` | `AgentStartRunView` | Creates a `Conversation` (title `"<name>, nouvelle session"`, `context="agent:<slug>"`) and an `AgentRun`. Returns 201 `{agent, conversation_id, run_id}`. |
+| `POST /api/agents/<slug>/start/` | `AgentStartRunView` | Creates a `Conversation` (title `"<name>, new session"`, or `"<name>, nouvelle session"` when `ui_language` is `fr`, `context="agent:<slug>"`) and an `AgentRun`. Returns 201 `{agent, conversation_id, run_id}`. |
 | `GET /api/agents/<slug>/runs/` | `AgentRunsView` | The user's last 20 runs for this agent, with an annotated message count (one query, no N+1). |
 
 System prompts are never serialized to clients.
@@ -114,7 +114,6 @@ Agent prompt selection in chat is covered by `apps/assistant/tests/test_chat_lan
 - `pages/AgentRun.jsx` does not render `Message.blocks` (see [Agentic Blocks](Agentic-Blocks.md)).
 - Some FR prompts (grammar-coach, exam-coach) describe both the legacy ` ```quiz ` fence and `quiz` blocks.
 - `Conversation.context` (`agent:<slug>`) is read only to keep agent runs out of the chat corrections. The agent is chosen per request from `agent_slug`, not from the conversation.
-- The run conversation title is always French ("nouvelle session").
 - There are no view tests for list, detail and start (only perf and serializer tests).
 - The `seed_agents` docstring and help text say "8 starter agents". The seed has 9.
 - The blocks instruction is stored inside DB prompts rather than composed at request time, so changing its wording needs a data migration.

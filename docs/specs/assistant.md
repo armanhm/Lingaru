@@ -233,10 +233,10 @@ Widget config keys honoured by the frontend: `news.topic`, `grammar_topic.slug`.
 
 ### 5.3 Other rules
 - XP: 15 XP once per conversation, when the user-message count is exactly 5 (text and voice).
-- Titles:
+- Titles (voice and image in the learner's `ui_language`, English when it is null; `apps/assistant/titles.py`):
   - Text: first 50 chars + `...`.
-  - Voice: `Voice: <first 40 chars>` (+`...` if longer).
-  - Image: `Image: <question[:40]>` or `Image query`.
+  - Voice: `Voice: <first 40 chars>` (+`...` if longer); French `Voix : ...`.
+  - Image: `Image: <question[:40]>` or `Image query`; French `Image : ...` or `Question sur une image`.
 
 ## 6. Background jobs
 

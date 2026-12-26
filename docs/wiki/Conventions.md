@@ -46,7 +46,7 @@
 
 - One file per route in `src/pages/`, registered in `App.jsx`.
 - All HTTP goes through the Axios client in `src/api/` (it attaches the JWT and handles refresh). No raw `fetch`.
-- UI chrome strings go in `src/locales/{en,fr}.json` and are read with `useTranslation()`. Learning content is never translated by i18n.
+- UI chrome strings go in `src/locales/{en,fr}.json` and are read with `useTranslation()`. Learning content is never translated by i18n. `npm run test:unit` fails on a text written in the code (see [Internationalization](Internationalization.md)).
 - Use the design tokens (CSS variables / Tailwind theme) rather than hard-coded colours or pixel font sizes. See [Frontend Design System](Frontend-Design-System.md).
 - ESLint must pass with no new warnings.
 

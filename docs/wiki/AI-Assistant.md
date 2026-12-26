@@ -102,7 +102,7 @@ Error handling:
 ### Voice chat (`VoiceChatView.post`)
 
 1. Transcribe the uploaded audio with Groq Whisper (`services/stt/groq_whisper.py`), language `fr`. An STT failure returns **503** and a recording without words **422**; the page keeps the recording in its chat, with "Send again" and "Discard the recording", until one of them is pressed or the page is left.
-2. Find the conversation, or prepare a new one (title `Voice: <first 40 chars>`).
+2. Find the conversation, or prepare a new one (title `Voice: <first 40 chars>`, or `Voix : ...` when `ui_language` is `fr`).
 3. System prompt = `compose_system_prompt(user, mode=mode)`: the mode prompt, plus the block instruction and the agentic footer for agentic users. **No agent, RAG or memory.**
 4. LLM call, then `extract_blocks`. A failure returns **503** with the `transcription`, which the page puts in the field; nothing is stored.
 5. Store the conversation, the transcription and the reply in one transaction.
@@ -113,7 +113,7 @@ Response: `{transcription, ai_response_text, blocks, ai_response_audio_url, conv
 
 ### Image query (`ImageQueryView.post`)
 
-1. Find the conversation, or prepare a new one (title `Image: <question[:40]>` or `Image query`).
+1. Find the conversation, or prepare a new one (title `Image: <question[:40]>` or `Image query`; `Image : ...` or `Question sur une image` when `ui_language` is `fr`).
 2. Read the image bytes and call `router.generate_with_image(...)` with the `image_query` prompt. Vision job, Gemini models only. No conversation history, agent, memory or footer.
 3. In one transaction, once the model has answered (a 503 stores nothing), save the new conversation, an `ImageQuery` row (file under `image_queries/`) and two messages: `[Image uploaded] <question>` (or `[Image uploaded for analysis]`) and the raw reply.
 4. Return `{image_query_id, ai_response, conversation_id, provider, tokens_used}`.

@@ -258,7 +258,6 @@ None in the client. Client-side polling:
 - **Recording on Safari.** Resolved (#109): `useVoiceRecorder` picks a format the browser records and stops the microphone on unmount. A check on a real Safari is still to be done.
 - **Return URL lost.** `ProtectedRoute` does not preserve the requested URL, so users always land on `/` after login.
 - **Full reloads.** "Play again" in games and the memory popover's "Manage" link (`<a href>`) trigger full page reloads.
-- **i18n.** 30 of 44 pages have no i18n (see [Internationalization](../wiki/Internationalization.md)).
 - **No `api/users.js`.** User endpoints are called from five modules directly.
 - **`ui_language` and `target_language`.** Resolved (#104): independent once the learner has chosen an interface language (FR-23).
 - **Open question:** target bundle and performance budgets for authenticated pages. Lighthouse only measures public pages.

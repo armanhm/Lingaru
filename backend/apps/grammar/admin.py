@@ -13,14 +13,15 @@ from .models import (
 
 @admin.register(GrammarCategory)
 class GrammarCategoryAdmin(admin.ModelAdmin):
-    list_display = ("name", "slug", "icon", "order")
+    list_display = ("name", "slug", "language", "icon", "order")
+    list_filter = ("language",)
     prepopulated_fields = {"slug": ("name",)}
 
 
 @admin.register(GrammarTopic)
 class GrammarTopicAdmin(admin.ModelAdmin):
-    list_display = ("title", "category", "cefr_level", "is_active", "order")
-    list_filter = ("category", "cefr_level", "is_active")
+    list_display = ("title", "category", "language", "cefr_level", "is_active", "order")
+    list_filter = ("language", "category", "cefr_level", "is_active")
     search_fields = ("title", "summary")
     prepopulated_fields = {"slug": ("title",)}
 
@@ -42,8 +43,8 @@ class TopicVideoAdmin(admin.ModelAdmin):
 
 @admin.register(GrammarDrillItem)
 class GrammarDrillItemAdmin(admin.ModelAdmin):
-    list_display = ("topic", "type", "prompt", "difficulty")
-    list_filter = ("type", "topic__category")
+    list_display = ("topic", "language", "type", "prompt", "difficulty")
+    list_filter = ("language", "type", "topic__category")
     search_fields = ("prompt", "correct_answer")
 
 

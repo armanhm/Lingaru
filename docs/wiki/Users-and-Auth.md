@@ -77,6 +77,7 @@ The whole table: [the design](../superpowers/specs/2026-12-25-account-data-desig
 
 `UserAdmin` extends Django's `UserAdmin`:
 - Lists inactive (pending) accounts first, then newest.
+- The form shows the time zone and the TCF goal, read-only: the settings of the learner check them.
 - Bulk actions **Approve selected accounts** (`is_active=True`) and **Suspend selected accounts** (`is_active=False`, never the acting admin).
 - Filters on `is_active`, `is_staff`, `target_language`, `target_level`.
 

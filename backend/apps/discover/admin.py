@@ -5,8 +5,8 @@ from .models import DiscoverCard, TriviaTemplate, UserDiscoverHistory
 
 @admin.register(DiscoverCard)
 class DiscoverCardAdmin(admin.ModelAdmin):
-    list_display = ("id", "type", "title", "generated_at", "expires_at")
-    list_filter = ("type",)
+    list_display = ("id", "type", "language", "title", "generated_at", "expires_at")
+    list_filter = ("language", "type")
     search_fields = ("title", "summary")
 
 

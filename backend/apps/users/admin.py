@@ -67,6 +67,8 @@ class UserAdmin(BaseUserAdmin):
     ordering = ("is_active", "-date_joined")
     list_per_page = 50
     actions = (approve_users, suspend_users)
+    # To look at: the learner's settings check them.
+    readonly_fields = ("timezone", "tcf_target_nclc", "tcf_exam_date")
 
     fieldsets = BaseUserAdmin.fieldsets + (
         (
@@ -82,6 +84,9 @@ class UserAdmin(BaseUserAdmin):
                     "mode",
                     "daily_goal_minutes",
                     "preferences",
+                    "timezone",
+                    "tcf_target_nclc",
+                    "tcf_exam_date",
                 )
             },
         ),

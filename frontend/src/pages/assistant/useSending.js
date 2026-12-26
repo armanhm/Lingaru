@@ -1,0 +1,266 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { sendChatMessage, sendImageQuery, sendVoiceChat } from "../../api/assistant";
+import useUnsentChat from "../../hooks/useUnsentChat";
+import { parseMentions } from "./content";
+import { sendErrorLine } from "./sendErrors";
+
+// The chat Ask opens by itself: one with messages, and not an agent's (their
+// `context` is "agent:<slug>"), which would go on without its agent here.
+const canResume = (c) => c.message_count > 0 && !(c.context || "").startsWith("agent:");
+
+// A message made here has no id yet: it gets a key of its own, which it keeps
+// once the server has named it, and wherever it moves in the thread.
+let made = 0;
+const withKey = (message) => {
+  made += 1;
+  return { key: `n${made}`, ...message };
+};
+
+/*
+ * What the learner sends in the open chat (`chat`, from useConversation.js):
+ * a text, a picture or a recording, the prompt of a link, and what comes of
+ * each when it fails. It also opens the chat the page starts with, since
+ * words left unsent before have the first say in that.
+ */
+export default function useSending({ chat, arrival, composerRef, mode, scenario, refreshMemoryCount }) {
+  const { t } = useTranslation();
+  const {
+    setMessages,
+    loading, setLoading,
+    conversationId, setConversationId,
+    conversations,
+    setError,
+    setTurns,
+    threadRef, openingRef, resumedRef,
+    watchCorrections,
+    fetchConversation,
+  } = chat;
+  // Recordings that were not answered: { id, blob, chat }, each offered in the
+  // chat it was for until it is sent or discarded, or the page is left.
+  const [recordings, setRecordings] = useState([]);
+  const recordingIdRef = useRef(0);
+
+  // Words left unsent when the page was last open come back first, in the chat
+  // they were for (a new one when they were to start it).
+  const { settled, restored, begin, answered, failed, typed } = useUnsentChat("ask", arrival.prompt, {
+    enabled: !arrival.prompt,
+    onBack: (entry, atOnce) => {
+      composerRef.current?.giveBack(entry.text);
+      if (!atOnce || resumedRef.current) return;
+      resumedRef.current = true;
+      if (entry.chat) fetchConversation(entry.chat);
+    },
+    onStored: (id) => {
+      setTurns((n) => n + 1);
+      if (id && id === conversationId && !loading) fetchConversation(id);
+    },
+  });
+  // Then the newest chat that fits, once (resumedRef, useConversation.js).
+  useEffect(() => {
+    if (!settled || resumedRef.current || conversationId) return;
+    if (!conversations.length) return;
+    resumedRef.current = true;
+    // The newest activity first (ConversationListView); none that fits: a new chat.
+    const latest = conversations.find(canResume);
+    if (latest) fetchConversation(latest.id); // no earlier page is loading yet
+  }, [settled, conversations, conversationId, fetchConversation, resumedRef]);
+
+  // A send that failed left nothing on the server: its bubble goes and its
+  // words are back in the field, even when the learner has opened another chat
+  // meanwhile. `sent` is what begin() answered; false when someone else is
+  // signed in by now, who gets nothing of it.
+  const takeBack = useCallback((bubble, text, sent, err, heard) => {
+    setMessages((prev) => prev.filter((m) => m !== bubble));
+    if (!failed(sent, err, { here: true, heard })) return false;
+    composerRef.current?.giveBack(text);
+    if (text || bubble.picture) composerRef.current?.focusBack();
+    return true;
+  }, [failed, setMessages, composerRef]);
+
+  // The chat a turn was answered in. One that began it takes along the
+  // recordings that were waiting in it before it had an id.
+  const landIn = useCallback((from, id) => {
+    setConversationId(id);
+    if (from == null) setRecordings((prev) => prev.map((r) => (r.chat == null ? { ...r, chat: id } : r)));
+  }, [setConversationId]);
+
+  // Send
+  const handleSend = useCallback(async (trimmed, imageFile) => {
+    if (loading) return;
+    if (openingRef.current === threadRef.current) return;
+    if (!trimmed && !imageFile) return;
+    setError(null);
+    setLoading(true);
+    // From here on the page stays in the chat this goes to.
+    resumedRef.current = true;
+    const thread = threadRef.current;
+    const sent = begin(trimmed, conversationId);
+
+    if (imageFile) {
+      const userMessage = withKey({
+        role: "user",
+        content: trimmed || t("assistant.placeholderBubble.image"),
+        picture: imageFile,
+      });
+      setMessages((prev) => [...prev, userMessage]);
+      composerRef.current?.setInput("");
+      composerRef.current?.removeImage();
+      try {
+        const res = await sendImageQuery(imageFile, trimmed, conversationId);
+        answered(sent);
+        setTurns((n) => n + 1);
+        if (thread !== threadRef.current) return;
+        const assistantMessage = withKey({
+          role: "assistant",
+          content: res.data.ai_response,
+          provider: res.data.provider,
+        });
+        setMessages((prev) => [...prev, assistantMessage]);
+        landIn(conversationId, res.data.conversation_id);
+      } catch (err) {
+        if (!takeBack(userMessage, trimmed, sent, err)) return;
+        // The picture is attached again in the chat it was for, never in another.
+        const same = thread === threadRef.current;
+        if (same) composerRef.current?.setImageFile(imageFile);
+        setError(sendErrorLine(t, err, t("assistant.errors.imageAnalysis"), {
+          textBack: Boolean(trimmed),
+          pictureGone: !same,
+        }));
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
+
+    const userMessage = withKey({ role: "user", content: trimmed });
+    setMessages((prev) => [...prev, userMessage]);
+    composerRef.current?.setInput("");
+
+    // Of several @agents, the last one counts. The message goes as it was
+    // written, and the server gives the turn the agent's mode and instruction,
+    // so the chat's own mode or scene is not sent.
+    const agent = parseMentions(trimmed).at(-1)?.key;
+
+    try {
+      const res = agent
+        ? await sendChatMessage(trimmed, "conversation", conversationId, null, { mention: agent })
+        : await sendChatMessage(trimmed, mode === "roleplay" ? scenario : mode, conversationId);
+      answered(sent);
+      setTurns((n) => n + 1);
+      // The learner opened another chat meanwhile: this reply belongs to the
+      // one they left, so it neither lands here nor points back there.
+      if (thread !== threadRef.current) return;
+      const messageId = res.data.user_message_id;
+      if (messageId != null) {
+        setMessages((prev) => prev.map((m) => (m === userMessage ? { ...m, id: messageId } : m)));
+        if (res.data.corrections_pending) watchCorrections(messageId);
+      }
+      const assistantMessage = withKey({
+        role: "assistant",
+        content: res.data.reply,
+        blocks: Array.isArray(res.data.blocks) ? res.data.blocks : [],
+        provider: res.data.provider,
+        ragUsed: res.data.rag_used || false,
+        memory_saved: res.data.memory_saved || null,
+      });
+      setMessages((prev) => [...prev, assistantMessage]);
+      landIn(conversationId, res.data.conversation_id);
+      if (res.data.memory_saved) {
+        refreshMemoryCount();
+      }
+    } catch (err) {
+      if (!takeBack(userMessage, trimmed, sent, err)) return;
+      setError(sendErrorLine(t, err, t("assistant.errors.sendFailed"), { textBack: true }));
+    } finally {
+      setLoading(false);
+    }
+  }, [
+    loading, mode, scenario, conversationId, t, watchCorrections, refreshMemoryCount, begin, answered, takeBack, landIn,
+    // These stay the same.
+    composerRef, threadRef, openingRef, resumedRef, setMessages, setLoading, setError, setTurns,
+  ]);
+
+  // The prompt of one of the app's links, sent once: the ref outlives strict
+  // mode's second run of the effect.
+  const sentArrivalRef = useRef(false);
+  useEffect(() => {
+    if (!arrival.send || sentArrivalRef.current) return;
+    sentArrivalRef.current = true;
+    handleSend(arrival.prompt.trim(), null);
+  }, [arrival, handleSend]);
+
+  // Voice. A recording whose words are known comes back as text when its reply
+  // fails; one that was not understood is kept, to be sent again.
+  const keepRecording = useCallback((blob, chat) => {
+    recordingIdRef.current += 1;
+    const id = recordingIdRef.current;
+    setRecordings((prev) => [...prev, { id, blob, chat }]);
+  }, []);
+  const dropRecording = useCallback((kept) => {
+    setRecordings((prev) => prev.filter((r) => r.id !== kept.id));
+  }, []);
+
+  const sendRecording = useCallback(async (blob) => {
+    // Stopped while a message was on its way: it waits for its turn.
+    if (loading) {
+      keepRecording(blob, conversationId);
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    resumedRef.current = true;
+    const userMessage = withKey({ role: "user", content: t("assistant.placeholderBubble.voice") });
+    setMessages((prev) => [...prev, userMessage]);
+    const thread = threadRef.current;
+    const sent = begin("", conversationId);
+    try {
+      const res = await sendVoiceChat(blob, conversationId);
+      setTurns((n) => n + 1);
+      if (thread !== threadRef.current) return;
+      const assistantMessage = withKey({
+        role: "assistant",
+        content: res.data.ai_response_text,
+        blocks: Array.isArray(res.data.blocks) ? res.data.blocks : [],
+        provider: res.data.provider,
+        audioUrl: res.data.ai_response_audio_url,
+      });
+      setMessages((prev) => [
+        ...prev.map((m) => (m === userMessage ? { ...m, content: res.data.transcription } : m)),
+        assistantMessage,
+      ]);
+      landIn(conversationId, res.data.conversation_id);
+    } catch (err) {
+      const heard = err.response?.data?.transcription || "";
+      if (!takeBack(userMessage, heard, sent, err, heard)) {
+        setRecordings([]); // of the learner before
+        return;
+      }
+      if (!heard) keepRecording(blob, conversationId);
+      const same = thread === threadRef.current;
+      setError(sendErrorLine(t, err, t("assistant.errors.voiceFailed"), {
+        textBack: Boolean(heard),
+        recordingKept: !heard && same,
+        recordingElsewhere: !heard && !same,
+      }));
+    } finally {
+      setLoading(false);
+    }
+  }, [
+    loading, conversationId, t, begin, takeBack, landIn, keepRecording,
+    // These stay the same.
+    threadRef, resumedRef, setMessages, setLoading, setError, setTurns,
+  ]);
+
+  // Its buttons go with it: the field takes the focus after.
+  const sendAgain = (kept) => {
+    dropRecording(kept);
+    sendRecording(kept.blob).finally(() => composerRef.current?.focusBack());
+  };
+  const discardRecording = (kept) => {
+    dropRecording(kept);
+    composerRef.current?.focusBack();
+  };
+
+  return { restored, typed, handleSend, sendRecording, recordings, sendAgain, discardRecording };
+}

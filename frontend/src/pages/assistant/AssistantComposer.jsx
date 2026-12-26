@@ -18,7 +18,7 @@ import useMentions from "./useMentions";
  *
  * `onSend(text, picture)` and `onRecording(blob)` hand over what is to be
  * sent; the draft and the picture go only when the page takes them, through
- * the `ref`, by which it also gives them back (Assistant.jsx's sends).
+ * the `ref`, by which it also gives them back (useSending.js).
  * `onTyped(text)` hears every change of the draft, whoever made it.
  */
 export function AssistantComposer({ ref, start, loading, placeholder, onSend, onRecording, onMicDenied, onTyped }) {

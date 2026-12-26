@@ -1,4 +1,4 @@
-from unittest.mock import MagicMock, patch
+from unittest.mock import ANY, MagicMock, patch
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -137,7 +137,7 @@ class TestVoiceChatAPI(TestCase):
         audio = SimpleUploadedFile("voice.webm", b"fake-audio", content_type="audio/webm")
         self.client.post(self.url, {"audio": audio}, format="multipart")
 
-        mock_create_router.assert_called_once_with("chat", "live")
+        mock_create_router.assert_called_once_with("chat", "live", check=ANY)
 
     def test_voice_chat_no_audio_returns_400(self):
         """Request without audio file returns 400."""

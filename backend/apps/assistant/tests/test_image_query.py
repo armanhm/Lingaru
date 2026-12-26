@@ -1,5 +1,5 @@
 import io
-from unittest.mock import MagicMock, patch
+from unittest.mock import ANY, MagicMock, patch
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
@@ -175,7 +175,7 @@ class TestImageQueryAPI(TestCase):
 
         self.client.post(self.url, {"image": _make_image_file("a.jpg")}, format="multipart")
 
-        mock_create_router.assert_called_once_with("vision", "live")
+        mock_create_router.assert_called_once_with("vision", "live", check=ANY)
 
     @patch("apps.assistant.engine.create_llm_router")
     def test_image_query_llm_failure_returns_503(self, mock_create_router):

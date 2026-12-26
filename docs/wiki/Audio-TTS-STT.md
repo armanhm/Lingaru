@@ -38,7 +38,7 @@ flowchart LR
 | Term | Meaning |
 |---|---|
 | `AudioClip` | Cached TTS output. Unique on `cache_key`, a sha256 of the normalised markdown-stripped text, the language and the voice (`services/tts/keys.py`). |
-| Disk cache | Both providers name files with an MD5 of the inputs (Gemini: `gemini-tts:<lang>:<voice>:<text>` to `.mp3`, or `.wav` for a clip made before MP3 or one that could not be encoded; gTTS: `<lang>:<text>` to `.mp3`) under `MEDIA_ROOT/audio/`. They skip synthesis if the file already exists. |
+| Disk cache | Both providers name files with an MD5 of the inputs (Gemini: `gemini-tts:<lang>:<voice>:<text>` to `.mp3`, or `.wav` for a clip made before MP3 or one that could not be encoded; gTTS: `<lang>:<text>` to `.mp3`) under `MEDIA_ROOT/audio/`. They skip synthesis if the file already exists and is not empty. |
 | Accuracy | Word-level in-order match ratio between the expected text and the transcription (0.0 to 1.0, two decimals). |
 
 ## How it works
@@ -56,7 +56,7 @@ flowchart LR
    - Clips stored as WAV before that keep playing. `manage.py compress_tts_clips` counts them with their sizes (dry run by default). `--apply` writes the MP3 beside each WAV, points every row that uses the WAV at it and then deletes the WAV; the cache keys stay, the sound's URL changes. A missing or unreadable file is counted and skipped. While the WAV is there, an MP3 already beside it is written again from it, as it may be empty or damaged; if that fails, the WAV stays and its rows point at it. It can be stopped and run again, and then also finishes a WAV that a stopped run left. Run it with the app stopped, or run it twice: a request may save a row for a WAV at the moment it is deleted, and the second run puts that right. Back up the database and the media folder first. A page that was open during the run may still ask for an old URL; reloading it helps.
    - The client times out after 20 s (`TIMEOUT_MS` in `services/tts/gemini_provider.py`).
    - Any exception falls back to `GTTSProvider`. A provider-side failure (quota or rate limit (429, `RESOURCE_EXHAUSTED`), a 5xx, a timeout, a connection error, an API contract 400 or a 404 for the model; `is_provider_outage` in `services/tts/gemini_provider.py`) also starts a Gemini cooldown of `TTS_GEMINI_COOLDOWN_SECONDS` (3600). Any other error, such as a 4xx (a safety block, an invalid request) or a reply with no audio (`GeminiTTSNoAudio`), falls back for that request only: the cooldown is shared by every learner. During it the service skips Gemini entirely: the DB lookup takes both keys and serves the Gemini clip if there is one, else the gTTS clip; only a phrase with neither is made, with gTTS. A cache error means no cooldown (Gemini first, as before).
-5. With no Gemini key, use `GTTSProvider` (Google Translate TTS, `lang=language`, MP3) directly. Both providers write through a temporary file and a rename, with the content on the disk before the rename (`services/tts/files.py`); every user may read the file, as nginx needs. An empty Gemini file on disk does not count as a clip.
+5. With no Gemini key, use `GTTSProvider` (Google Translate TTS, `lang=language`, MP3) directly. It gives up when Google is silent for 8 s (`TIMEOUT_SECONDS` in `services/tts/gtts_provider.py`). That is the limit of each network step, and gTTS sends one request for about every 100 characters, so it is not the limit of the whole call. Both providers write through a temporary file and a rename, with the content on the disk before the rename (`services/tts/files.py`); every user may read the file, as nginx needs. An empty file on disk does not count as a clip and is made again; an answer without sound is an error and leaves no file.
 6. `get_or_create` the `AudioClip` on the key of the voice that spoke. Two requests racing on the same text end on one row: the loser reads the winner's.
 
 Voice chat (web and Telegram) passes `speakable(reply)`: the reply if it fits `TTS_MAX_CHARS`, else its first sentences that fit. Unused clips are deleted after `RETENTION_TTS_UNUSED_DAYS` (90) by the nightly `media.prune_tts_cache` (see [Retention](Deployment-and-Operations.md#retention)).
@@ -135,7 +135,7 @@ Request `{text (≤ `TTS_MAX_CHARS`, default 1000, non-blank after strip), langu
   - `services/tts/tests/test_take.py`: cutting one recording into the lines of a script.
   - `services/stt/tests/`: Whisper provider, scoring.
   - `apps/media/tests/`: models, serializers, views.
-- `services/` tests are outside `pytest.ini`'s `testpaths`, so run `python -m pytest services/tts services/stt` explicitly.
+- `pytest` alone runs these too (`testpaths = apps services tests` in `pytest.ini`); `python -m pytest services/tts services/stt` runs only the providers' tests.
 - **Mocking:** patch `services.tts.service.GeminiTTSProvider` / `GTTSProvider` and `apps.media.views.GroqWhisperProvider`.
 - **Change voice or model:** the voice is part of the Gemini file hash and of `cache_key` (`GEMINI_VOICE` in `services/tts/keys.py`), so a new voice makes new clips and the old ones age out through the prune. The model name is not in the key: cached clips keep playing after a model change. Changing the key rules needs a migration that recomputes every key (see `apps/media/migrations/0003`).
 - **The voice of our lesson videos** is separate: `manage.py voice_video <slug>` (`services/tts/video_voice.py`) makes all lines in one Gemini request, cuts them with Whisper's word times (`services/tts/take.py`) and writes WAV files into `video/voice/`. It never touches `AudioClip`, `MEDIA_ROOT` or gTTS. See [`video/README.md`](../../video/README.md).
@@ -143,6 +143,5 @@ Request `{text (≤ `TTS_MAX_CHARS`, default 1000, non-blank after strip), langu
 
 ## Known gaps
 
-- `AudioClip.PROVIDER_CHOICES` does not list `gemini_tts`.
-- The Gemini TTS model is a preview model.
-- gTTS calls have no explicit timeout, and TTS and STT run synchronously in the request.
+- TTS and STT run synchronously in the request.
+- A phrase that has an `AudioClip` row is served without a look at its file: a file that is empty or gone behind a row is not made again.

@@ -12,7 +12,7 @@ from apps.core.sampling import random_row
 from apps.core.skills import quiz_skill
 from apps.core.tagging import points_for_question
 from apps.gamification.constants import XPActivity
-from apps.gamification.services import Award, record_activity, safe_check_streak
+from apps.gamification.services import Award, check_badges, record_activity, safe_check_streak
 from apps.notes.constants import course_only, french_note_id
 
 from .models import QuizAnswer, QuizSession
@@ -187,6 +187,9 @@ class QuizCompleteView(APIView):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
             recorded = record_activity(request.user, *awards)
+            if not correct_count:
+                # No XP, so record_activity looked for no badge of a finished quiz.
+                check_badges(request.user, criteria_types=("quizzes_completed",))
         session.score = correct_count
         session.completed_at = completed_at
 

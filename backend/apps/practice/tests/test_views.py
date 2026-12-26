@@ -5,7 +5,7 @@ from django.contrib.auth import get_user_model
 from rest_framework.test import APIClient
 
 from apps.content.models import Lesson, Question, Topic
-from apps.gamification.models import UserStats, XPTransaction
+from apps.gamification.models import Badge, UserStats, XPTransaction
 from apps.practice.models import QuizAnswer, QuizSession
 
 User = get_user_model()
@@ -369,6 +369,26 @@ class TestQuizCompleteView:
         assert QuizSession.objects.get(pk=session_id).completed_at == first_completed_at
         assert XPTransaction.objects.filter(user=user).count() == 2
         assert UserStats.objects.get(user=user).total_xp == 3 * 5 + 25
+
+    def test_a_first_quiz_without_a_right_answer_brings_its_badge(
+        self, authenticated_client, user, sample_lesson, sample_questions
+    ):
+        for name, criteria_type in [
+            ("First Quiz", "quizzes_completed"),
+            ("Perfect Score", "perfect_quizzes"),
+        ]:
+            Badge.objects.create(name=name, criteria_type=criteria_type, criteria_value=1)
+        session_id = authenticated_client.post(
+            "/api/practice/quiz/start/", {"lesson_id": sample_lesson.id}, format="json"
+        ).data["session_id"]
+
+        response = authenticated_client.post(
+            f"/api/practice/quiz/{session_id}/complete/", format="json"
+        )
+
+        assert (response.data["score"], response.data["xp_earned"]) == (0, 0)
+        earned = user.earned_badges.values_list("badge__name", flat=True)
+        assert list(earned) == ["First Quiz"]
 
 
 @pytest.mark.django_db

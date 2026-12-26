@@ -1,4 +1,4 @@
-from unittest.mock import MagicMock, patch
+from unittest.mock import ANY, MagicMock, patch
 
 import pytest
 from django.contrib.auth import get_user_model
@@ -374,7 +374,7 @@ class TestChatPool:
             format="json",
         )
 
-        mock_factory.assert_called_once_with("chat", "live")
+        mock_factory.assert_called_once_with("chat", "live", check=ANY)
 
     @patch("apps.assistant.engine.create_llm_router")
     def test_chat_reply_when_pool_is_exhausted(self, mock_factory, authenticated_client):

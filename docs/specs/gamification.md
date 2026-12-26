@@ -14,7 +14,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 |----|-------------|
 | FR-1 | Every XP award is recorded as an `XPTransaction` with an activity type, amount and optional source reference. |
 | FR-2 | `UserStats.total_xp` equals the sum of the user's transactions, and `level` is the highest `LEVEL_THRESHOLDS` index whose minimum XP is reached. |
-| FR-3 | After an activity that gives XP, once its day is marked, every not-yet-earned badge is evaluated and newly met badges are granted once per user. |
+| FR-3 | After an activity that gives XP, once its day is marked, every not-yet-earned badge is evaluated and newly met badges are granted once per user. A web quiz finished with no right answer gives no XP; its view evaluates the `quizzes_completed` badges itself. |
 | FR-4 | The streak increases by 1 on the first practice of a day that directly follows the last active day, resets to 1 after a gap (once the rows of section 5 are counted again: a learner who moved east, or whose day was not marked, keeps the run), and is unchanged for more practice on the same day or on an earlier one. A day is the learner's session day, 03:00 to 02:59 in their time zone (section 5, "A day of practice"). `longest_streak` never decreases. Everything that shows the current streak shows 0 once the last active day is before yesterday. |
 | FR-5 | The stats endpoint returns the user's stats with `level_name` and `rank` (1 + number of users with strictly more XP), creating an empty stats row on first access. |
 | FR-6 | The badges endpoint returns the user's earned badges (newest first) and all remaining badges. |

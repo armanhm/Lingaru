@@ -511,6 +511,10 @@ describe("Progress: how well you know your words", () => {
     expect(screen.queryByRole("heading", { name: WORDS_TITLE })).toBeNull();
     expect(screen.queryByRole("heading", { name: "Badges" })).toBeNull();
     expect(screen.getByRole("status")).toBeInTheDocument();
+    // Not read yet is not "none".
+    const box = within(screen.getByTestId("progress-recent"));
+    expect(box.getByText("Loading…")).toBeInTheDocument();
+    expect(box.queryByText("No recent activity")).toBeNull();
 
     await act(async () => trend.resolve({ data: { week: { total_xp: 35 }, streak: 4 } }));
     expect(screen.getByText("4-day streak")).toBeInTheDocument();
@@ -775,16 +779,18 @@ describe("Progress: secondary requests fail quietly", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("the trend fails: the page renders without 'this week'", async () => {
+  it("the trend fails: the page renders without 'this week', and Recent activity says so", async () => {
     setup({ trend: Promise.reject(new Error("down")) });
     renderPage();
     const box = within(await label());
     expect(box.getByText("120 XP")).toBeInTheDocument();
     await waitFor(() => expect(api.getTrendReport).toHaveBeenCalled());
     expect(screen.queryByText(/this week/)).toBeNull();
-    // Not known is not "none": no Recent activity rather than an empty one.
     await screen.findByRole("heading", { name: "Badges" });
-    expect(screen.queryByTestId("progress-recent")).toBeNull();
+    // Not known is not "none".
+    const recent = within(screen.getByTestId("progress-recent"));
+    expect(recent.getByRole("alert")).toHaveTextContent("Your recent activity could not be loaded.");
+    expect(recent.queryByText("No recent activity")).toBeNull();
   });
 
   it("the open mistakes count fails: no journal line, no error", async () => {

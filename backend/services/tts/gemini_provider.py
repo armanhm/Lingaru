@@ -8,7 +8,7 @@ from google import genai
 from google.genai import errors, types
 
 from .base import BaseTTSProvider, TTSResult
-from .files import write_atomically
+from .files import has_content, write_atomically
 from .keys import GEMINI_VOICE
 from .mp3 import wav_to_mp3
 from .wav import gemini_audio_to_wav
@@ -80,13 +80,6 @@ def _smallest(wav: bytes) -> tuple[bytes, str]:
         return wav, ".wav"
 
 
-def _has_content(path: Path) -> bool:
-    try:
-        return path.stat().st_size > 0
-    except FileNotFoundError:
-        return False
-
-
 class GeminiTTSProvider(BaseTTSProvider):
     """Text-to-speech using Google Gemini TTS (v1beta API)."""
 
@@ -106,7 +99,7 @@ class GeminiTTSProvider(BaseTTSProvider):
         # Return cached file if it already exists and holds something. A WAV was made
         # before clips were stored as MP3, or could not be encoded.
         for suffix in (".mp3", ".wav"):
-            if _has_content(folder / f"{text_hash}{suffix}"):
+            if has_content(folder / f"{text_hash}{suffix}"):
                 relative_path = f"audio/{text_hash}{suffix}"
                 logger.debug("Gemini TTS cache hit (disk): %s", relative_path)
                 return TTSResult(audio_path=relative_path, provider="gemini_tts")

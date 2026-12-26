@@ -1,5 +1,6 @@
 import logging
 import random
+import unicodedata
 
 from django.db.models import Count, Q
 from django.utils import timezone
@@ -14,7 +15,7 @@ from telegram.ext import (
 
 from apps.bot.handlers.start import get_or_create_telegram_user
 from apps.bot.threads import db_sync_to_async
-from apps.content.models import Lesson, Question
+from apps.content.models import Lesson, Question, Topic
 from apps.core.grading import Strictness, answers_match
 from apps.core.sampling import random_row
 from apps.notes.constants import course_only
@@ -24,6 +25,10 @@ logger = logging.getLogger(__name__)
 
 # Conversation states
 ANSWERING = 0
+
+
+def _plain(name: str) -> str:
+    return unicodedata.normalize("NFC", name).casefold()
 
 
 def pick_quiz_lesson(topic_name: str | None, language: str) -> Lesson | None:
@@ -45,8 +50,11 @@ def pick_quiz_lesson(topic_name: str | None, language: str) -> Lesson | None:
     )
 
     if topic_name:
+        # Compared here: SQLite's icontains knows no capital of an accented letter.
+        asked = _plain(topic_name)
+        topics = Topic.objects.filter(language=language).values_list("pk", "name_en", "name_fr")
         lessons = lessons.filter(
-            Q(topic__name_en__icontains=topic_name) | Q(topic__name_fr__icontains=topic_name)
+            topic__in=[pk for pk, *names in topics if any(asked in _plain(name) for name in names)]
         )
 
     lesson = random_row(lessons)

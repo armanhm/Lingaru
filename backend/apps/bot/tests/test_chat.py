@@ -1,4 +1,4 @@
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import ANY, AsyncMock, MagicMock, patch
 
 import pytest
 from telegram import Chat, Update
@@ -134,7 +134,7 @@ class TestChatPool:
 
         await chat_message(make_update("Bonjour"), context)
 
-        mock_factory.assert_called_once_with("chat", "live")
+        mock_factory.assert_called_once_with("chat", "live", check=ANY)
 
     @pytest.mark.asyncio
     @patch("apps.assistant.engine.create_llm_router")
@@ -152,4 +152,4 @@ class TestChatPool:
 
         await chat_photo(update, context)
 
-        mock_factory.assert_called_once_with("vision", "live")
+        mock_factory.assert_called_once_with("vision", "live", check=ANY)

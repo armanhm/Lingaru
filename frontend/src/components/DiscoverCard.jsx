@@ -133,11 +133,12 @@ function TriviaBack({ card, lang }) {
 /**
  * One feed card as a postcard. The first time it is turned over, the
  * interaction is reported once (the XP call); `onInteracted` follows when it
- * lands.
+ * lands. A report that failed is made again the next time the card is turned.
  */
 export default function DiscoverPostcard({ card, learnedLanguage = "fr", onInteracted }) {
   const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
+  // True from the moment a report is sent, so that no second one goes beside it.
   const reported = useRef(Boolean(card.interacted));
   const lang = card.language || learnedLanguage;
   const c = card.content_json || {};
@@ -146,9 +147,12 @@ export default function DiscoverPostcard({ card, learnedLanguage = "fr", onInter
     setExpanded((open) => !open);
     if (!reported.current) {
       reported.current = true;
-      interactWithCard(card.id)
-        .then(() => onInteracted?.(card.id))
-        .catch(() => {});
+      interactWithCard(card.id).then(
+        () => onInteracted?.(card.id),
+        () => {
+          reported.current = false;
+        },
+      );
     }
   };
 

@@ -80,7 +80,7 @@ Runs in one database transaction, with the learner's stats row locked:
 | Apprenti | `level` | 500 | `total_xp` >= value |
 | Expert | `level` | 10000 | same |
 
-Unknown `criteria_type` values never match. Badges are evaluated at the end of `record_activity` and `award_xp`, and the streak ones in `check_streak` too.
+Unknown `criteria_type` values never match. Badges are evaluated at the end of `record_activity` and `award_xp` when they give XP, and the streak ones in `check_streak` too. A finished quiz with no right answer gives none, so the web's view checks the badges for finished quizzes itself; one finished in the Telegram bot gives no XP, and its badge comes with the next points.
 
 ### How the learner hears of a badge
 

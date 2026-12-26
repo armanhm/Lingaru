@@ -4,7 +4,7 @@ We mock the LLM call so the agent flow is verified end-to-end without
 hitting an external API.
 """
 
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import ANY, AsyncMock, MagicMock, patch
 
 import pytest
 from telegram.ext import ConversationHandler
@@ -199,7 +199,7 @@ class TestRunAgentSync:
 
         _run_agent_sync(sample_agents[0], "input text", user=learner)
 
-        mock_create_router.assert_called_once_with("chat", "live")
+        mock_create_router.assert_called_once_with("chat", "live", check=ANY)
 
     @patch("apps.assistant.engine.create_llm_router")
     def test_it_reads_no_rows(

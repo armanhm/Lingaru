@@ -14,6 +14,7 @@ import ProfileSection from "./settings/ProfileSection";
 import SecuritySection from "./settings/SecuritySection";
 import { useInterfaceLanguage } from "./settings/useInterfaceLanguage";
 import { useLanguageSwitch } from "./settings/useLanguageSwitch";
+import { useMemoryForm } from "./settings/useMemoryForm";
 import { useMenuPlace } from "./settings/useMenuPlace";
 import { useModeForm } from "./settings/useModeForm";
 import { usePasswordForm } from "./settings/usePasswordForm";
@@ -55,6 +56,7 @@ export default function Settings() {
   const menu = useMenuPlace();
   const prefs = usePrefsForm(account);
   const password = usePasswordForm();
+  const memory = useMemoryForm();
   const mode = useModeForm(account);
   // The learner's data as a file: one download for its group and the delete dialog.
   const download = useDataDownload();
@@ -78,7 +80,7 @@ export default function Settings() {
       case "security":
         return <SecuritySection form={password} download={download} />;
       case "memory":
-        return <MemorySection />;
+        return <MemorySection form={memory} />;
       case "mode":
         return <ModeSection form={mode} />;
       default:

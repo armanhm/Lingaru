@@ -11,7 +11,8 @@ import i18n from "../../i18n";
 // key sent as null is removed (backend/apps/users/serializers.py).
 const server = vi.hoisted(() => ({ user: null, get: vi.fn(), patch: vi.fn(), put: vi.fn() }));
 vi.mock("../../api/client", () => ({ default: { get: server.get, patch: server.patch, put: server.put } }));
-vi.mock("../../api/memory", () => ({ listMemoryNotes: () => Promise.resolve({ data: [] }) }));
+const memory = vi.hoisted(() => ({ listMemoryNotes: vi.fn(), createMemoryNote: vi.fn(), updateMemoryNote: vi.fn() }));
+vi.mock("../../api/memory", () => memory);
 vi.mock("../../api/core", () => ({
   getInterests: () => Promise.resolve({ data: { set: true, topics: [] } }),
   toggleInterest: vi.fn(),
@@ -125,6 +126,7 @@ beforeEach(async () => {
   server.user = structuredClone(USER);
   server.get.mockImplementation(async () => ({ data: structuredClone(server.user) }));
   server.patch.mockImplementation(async (_, body) => save(body));
+  memory.listMemoryNotes.mockResolvedValue({ data: [] });
 });
 afterEach(async () => {
   await i18n.changeLanguage("en");
@@ -293,6 +295,67 @@ describe("Settings: leaving a section and coming back", () => {
     expect(screen.getByRole("radio", { name: S.menu.position.top })).toBeChecked();
     await act(async () => refuse());
     expect(screen.getByRole("radio", { name: S.menu.position.bottom })).toBeChecked();
+  });
+
+  const M = S.memory;
+  const aNote = (id, content) => ({ id, content, category: "goal", is_active: true, source: "user", updated_at: "2026-12-01T10:00:00Z" });
+
+  it("a new note that is being written stays, with its category, until it is saved or given up", async () => {
+    memory.createMemoryNote.mockResolvedValue({});
+    const user = await renderAt("/settings/memory");
+    await press(user, M.addNote);
+    await user.selectOptions(screen.getByLabelText(M.categoryLabel), "goal");
+    await user.type(screen.getByLabelText(M.contentLabel), "Pass the TCF");
+    await open(user, "games");
+    await open(user, "memory");
+    expect(screen.getByLabelText(M.contentLabel)).toHaveValue("Pass the TCF");
+    expect(screen.getByLabelText(M.categoryLabel)).toHaveValue("goal");
+
+    await press(user, M.save);
+    expect(memory.createMemoryNote).toHaveBeenCalledWith({ content: "Pass the TCF", category: "goal" });
+    await open(user, "games");
+    await open(user, "memory");
+    expect(screen.queryByLabelText(M.contentLabel)).toBeNull();
+
+    await press(user, M.addNote);
+    expect(screen.getByLabelText(M.contentLabel)).toHaveValue("");
+    await user.type(screen.getByLabelText(M.contentLabel), "Never mind");
+    await press(user, M.cancel);
+    await open(user, "games");
+    await open(user, "memory");
+    expect(screen.queryByLabelText(M.contentLabel)).toBeNull();
+  });
+
+  it("a stored note that is being changed stays open too", async () => {
+    // A removed one: it is in the list only while the filter is on.
+    memory.listMemoryNotes.mockImplementation(async ({ includeInactive }) => ({
+      data: includeInactive ? [{ ...aNote(7, "Likes films"), is_active: false }] : [],
+    }));
+    const user = await renderAt("/settings/memory");
+    await user.click(screen.getByRole("checkbox", { name: M.showInactive }));
+    await user.click(await screen.findByRole("button", { name: M.edit }));
+    await user.type(screen.getByLabelText(M.contentLabel), " and books");
+    await open(user, "games");
+    await open(user, "memory");
+    expect(await screen.findByLabelText(M.contentLabel)).toHaveValue("Likes films and books");
+  });
+
+  it("a note whose save still runs cannot be saved twice, and is in the list once it is stored", async () => {
+    let answer;
+    memory.createMemoryNote.mockImplementationOnce(() => new Promise((ok) => (answer = ok)));
+    const user = await renderAt("/settings/memory");
+    await press(user, M.addNote);
+    await user.type(screen.getByLabelText(M.contentLabel), "Pass the TCF");
+    await press(user, M.save);
+    await open(user, "games");
+    await open(user, "memory");
+    expect(screen.getByRole("button", { name: M.saving })).toBeDisabled();
+
+    memory.listMemoryNotes.mockResolvedValue({ data: [aNote(7, "Pass the TCF")] });
+    await act(async () => answer({}));
+    expect(await screen.findByText("Pass the TCF", { selector: "p" })).toBeInTheDocument();
+    expect(screen.queryByLabelText(M.contentLabel)).toBeNull();
+    expect(memory.createMemoryNote).toHaveBeenCalledTimes(1);
   });
 
   it("a download of the learner's data still shows that it runs", async () => {

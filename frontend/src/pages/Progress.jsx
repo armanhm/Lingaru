@@ -48,7 +48,7 @@ function Overview({ user, stats, trend }) {
       <HybridHeader user={user} stats={stats} />
       <div className="mt-6 flex min-w-0 flex-col gap-6">
         <ExamCountdown examDate={user?.tcf_exam_date} />
-        {trend !== null && <RecentActivity trend={trend} />}
+        <RecentActivity trend={trend} />
       </div>
     </div>
   );
@@ -322,7 +322,8 @@ export default function Progress() {
       .catch(() => {
         if (live) setPrimary({ status: "error" });
       });
-    // Secondary: each fails quietly and its line is simply absent. The two with a time
+    // Secondary: each fails quietly and its line is simply absent, but Recent activity,
+    // which always has its place, says that it could not be loaded. The two with a time
     // limit go first, as the browser sends only a few requests at once.
     getKnownWords()
       .then((r) => live && setWords(r.data ?? null))

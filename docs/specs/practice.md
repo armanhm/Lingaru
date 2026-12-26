@@ -133,7 +133,7 @@ LENIENT: both strings are normalised (trim, lowercase, remove at most one leadin
 | `quiz_correct` XP | `5 x score`, only when `score > 0`. `source_id = "quiz_session_<id>"`. |
 | `quiz_perfect` XP | `25` when `score == total_questions` and `total_questions > 0`. Same `source_id`. |
 | Streak | Marked on every completion, by the same `record_activity` call. |
-| Badges | Evaluated inside `record_activity`; `quizzes_completed` and `perfect_quizzes` badges count completed sessions. |
+| Badges | Evaluated inside `record_activity` when the quiz gives XP; after a quiz with no right answer the view checks the `quizzes_completed` ones itself. `quizzes_completed` and `perfect_quizzes` badges count completed sessions. |
 
 ### Invariants expected
 

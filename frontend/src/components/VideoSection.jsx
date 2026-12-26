@@ -6,7 +6,7 @@ import { useToast } from "../contexts/ToastContext";
 import AudioPlayButton from "./AudioPlayButton";
 import { ErrorIcon, InfoIcon, SpinnerIcon, VideoIcon, WarningIcon } from "./icons";
 import { Button, Example, MarginNote, SHEET_FOCUS, SheetGap, SheetHeading, cx } from "./ui";
-import { serverText } from "../lib/serverText";
+import { errorText } from "../lib/serverText";
 
 /*
  * The video part of a lesson, set on the sheet: the player, then the
@@ -212,7 +212,7 @@ function VideoUrlForm({ lessonId, onSubmitted }) {
       onSubmitted(res.data);
     } catch (err) {
       const status = err.response?.status;
-      let msg = serverText(err.response?.data?.detail) || t("lesson.video.submitFailed");
+      let msg = errorText(err) || t("lesson.video.submitFailed");
       if (status === 401) msg = t("lesson.video.expired");
       if (status === 403) msg = t("lesson.video.staffOnly");
       showToast(msg, "error");

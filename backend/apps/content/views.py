@@ -3,7 +3,7 @@ from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.core.params import count_param
+from apps.core.params import count_param, text_field
 from apps.core.sampling import random_rows
 from apps.notes.constants import course_only
 
@@ -41,7 +41,7 @@ class TopicListView(generics.ListAPIView):
                     distinct=True,
                 ),
             )
-            .order_by("order")
+            .order_by("order", "id")
         )
 
 
@@ -56,6 +56,9 @@ class TopicDetailView(generics.RetrieveAPIView):
 
 
 class RandomVocabularyView(APIView):
+    """GET ?count=1&single_word=true&gendered=true, random words: always a list, one word too,
+    and an empty one when there is none."""
+
     permission_classes = (permissions.IsAuthenticated,)
 
     def get(self, request):
@@ -67,13 +70,7 @@ class RandomVocabularyView(APIView):
             qs = qs.exclude(french__contains=" ").filter(french__regex=r"^.{3,}$")
         if gendered:
             qs = qs.filter(gender__in=["m", "f"])
-        vocab = random_rows(qs, count)
-        if count == 1:
-            v = vocab[0] if vocab else None
-            if not v:
-                return Response({"detail": "No vocabulary available."}, status=404)
-            return Response(VocabularySerializer(v).data)
-        return Response(VocabularySerializer(vocab, many=True).data)
+        return Response(VocabularySerializer(random_rows(qs, count), many=True).data)
 
 
 class LessonDetailView(generics.RetrieveAPIView):
@@ -127,10 +124,14 @@ class LessonVideoView(APIView):
                 status=status.HTTP_403_FORBIDDEN,
             )
 
-        youtube_url = request.data.get("youtube_url", "").strip()
+        youtube_url = text_field(request, "youtube_url")
         if not youtube_url:
             return Response(
                 {"detail": "youtube_url is required."}, status=status.HTTP_400_BAD_REQUEST
+            )
+        if len(youtube_url) > VideoLesson._meta.get_field("youtube_url").max_length:
+            return Response(
+                {"detail": "youtube_url is too long."}, status=status.HTTP_400_BAD_REQUEST
             )
 
         # Not scoped to the staff member's own target_language: staff manage the

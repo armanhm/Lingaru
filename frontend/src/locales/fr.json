@@ -2288,6 +2288,7 @@
       "micError": "Impossible d'utiliser le micro.",
       "checkError": "Impossible de vérifier ton enregistrement.",
       "loadError": "Impossible de charger un mot.",
+      "noWords": "Pas encore de vocabulaire.",
       "openAssistant": "Ouvrir l'assistant"
     },
     "conjugation": {
@@ -2691,6 +2692,7 @@
     "blank": "Ce champ ne peut pas être vide.",
     "tooShort": "Il faut au moins {{count}} caractères.",
     "tooLong": "Il faut au plus {{count}} caractères.",
+    "cannotBeSaved": "Le texte contient un caractère qui ne peut pas être enregistré.",
     "wrongPassword": "Mot de passe incorrect.",
     "passwordShort": "Le mot de passe doit avoir au moins {{count}} caractères.",
     "lessonNotFound": "Leçon introuvable.",
@@ -2698,7 +2700,6 @@
     "quizCompleted": "Ce quiz est déjà terminé.",
     "questionAnswered": "Tu as déjà répondu à cette question.",
     "noSentences": "Pas encore de phrase pour la dictée.",
-    "noVocabulary": "Pas encore de vocabulaire.",
     "speechFailed": "La reconnaissance vocale a échoué. Réessaie.",
     "answerTooLong": "Une réponse ne peut pas dépasser {{count}} caractères.",
     "wordTooLong": "Ce mot est trop long.",

@@ -9,7 +9,7 @@ import { MemoryRouter } from "react-router-dom";
  */
 
 const api = vi.hoisted(() => ({
-  getRandomVocabulary: vi.fn(),
+  getRandomWords: vi.fn(),
   generateTTS: vi.fn(),
   startDictation: vi.fn(),
   checkDictation: vi.fn(),
@@ -26,7 +26,7 @@ const auth = vi.hoisted(() => ({ language: "fr" }));
 
 vi.mock("../../../../api/content", async (importActual) => ({
   ...(await importActual()),
-  getRandomVocabulary: api.getRandomVocabulary,
+  getRandomWords: api.getRandomWords,
 }));
 vi.mock("../../../../api/media", () => ({
   generateTTS: api.generateTTS,
@@ -104,7 +104,7 @@ async function nextRound({ answer, fetch, data, clean }) {
 
 describe("chat widgets: the names of their fields", () => {
   it("missing letter and listening: what to type", async () => {
-    api.getRandomVocabulary.mockResolvedValue({ data: [WORDS[1]] });
+    api.getRandomWords.mockResolvedValue([WORDS[1]]);
     const { unmount } = draw(<MissingLetterInline />);
     expect(await screen.findByRole("textbox", { name: "The missing letter" })).toBeTruthy();
     unmount();
@@ -113,7 +113,7 @@ describe("chat widgets: the names of their fields", () => {
   });
 
   it("word scramble: an empty place says so", async () => {
-    api.getRandomVocabulary.mockResolvedValue({ data: [{ ...WORDS[0], french: "ab" }] });
+    api.getRandomWords.mockResolvedValue([{ ...WORDS[0], french: "ab" }]);
     const user = userEvent.setup();
     draw(<WordScrambleInline />);
     expect(await screen.findByRole("button", { name: "Letter 1 of 2, empty" })).toBeTruthy();
@@ -137,8 +137,8 @@ describe("chat widgets: the names of their fields", () => {
 
 describe("chat widgets: the next round", () => {
   it("word scramble: empty slots, unused letters", async () => {
-    const data = { data: [{ ...WORDS[0], french: "gare" }] };
-    api.getRandomVocabulary.mockResolvedValue(data);
+    const data = [{ ...WORDS[0], french: "gare" }];
+    api.getRandomWords.mockResolvedValue(data);
     draw(<WordScrambleInline />);
     await screen.findByText("station");
     await nextRound({
@@ -148,7 +148,7 @@ describe("chat widgets: the next round", () => {
         }
         await screen.findByText(/Well done/);
       },
-      fetch: api.getRandomVocabulary,
+      fetch: api.getRandomWords,
       data,
       clean: () => {
         expect(screen.queryByText(/Well done/)).toBeNull();
@@ -158,7 +158,7 @@ describe("chat widgets: the next round", () => {
   });
 
   it("word scramble: a wrong order says so", async () => {
-    api.getRandomVocabulary.mockResolvedValue({ data: [{ ...WORDS[0], french: "ab" }] });
+    api.getRandomWords.mockResolvedValue([{ ...WORDS[0], french: "ab" }]);
     const user = userEvent.setup();
     draw(<WordScrambleInline />);
     await screen.findByText("station");
@@ -168,8 +168,8 @@ describe("chat widgets: the next round", () => {
   });
 
   it("missing letter: an empty field", async () => {
-    const data = { data: [WORDS[1]] };
-    api.getRandomVocabulary.mockResolvedValue(data);
+    const data = [WORDS[1]];
+    api.getRandomWords.mockResolvedValue(data);
     draw(<MissingLetterInline />);
     await screen.findByRole("textbox");
     await nextRound({
@@ -177,15 +177,15 @@ describe("chat widgets: the next round", () => {
         await user.type(screen.getByRole("textbox"), "t");
         await user.click(screen.getByRole("button", { name: "Check" }));
       },
-      fetch: api.getRandomVocabulary,
+      fetch: api.getRandomWords,
       data,
       clean: () => expect(screen.getByRole("textbox").value).toBe(""),
     });
   });
 
   it("match pairs: every card open again", async () => {
-    const data = { data: WORDS };
-    api.getRandomVocabulary.mockResolvedValue(data);
+    const data = WORDS;
+    api.getRandomWords.mockResolvedValue(data);
     draw(<MatchPairsInline />);
     await screen.findByRole("button", { name: "la gare" });
     await nextRound({
@@ -195,7 +195,7 @@ describe("chat widgets: the next round", () => {
           await user.click(screen.getByRole("button", { name: w.english }));
         }
       },
-      fetch: api.getRandomVocabulary,
+      fetch: api.getRandomWords,
       data,
       clean: () => {
         expect(screen.getByText("0/4 pairs")).toBeTruthy();
@@ -205,21 +205,21 @@ describe("chat widgets: the next round", () => {
   });
 
   it("speed round: nothing picked", async () => {
-    const data = { data: WORDS };
-    api.getRandomVocabulary.mockResolvedValue(data);
+    const data = WORDS;
+    api.getRandomWords.mockResolvedValue(data);
     draw(<SpeedRoundInline />);
     await screen.findByText("Is this the right translation?");
     await nextRound({
       answer: (user) => user.click(screen.getByRole("button", { name: "True" })),
-      fetch: api.getRandomVocabulary,
+      fetch: api.getRandomWords,
       data,
       clean: () => expect(screen.queryByText("Right answer!")).toBeNull(),
     });
   });
 
   it("listening: an empty field and a new sound", async () => {
-    const data = { data: [WORDS[0]] };
-    api.getRandomVocabulary.mockResolvedValue(data);
+    const data = [WORDS[0]];
+    api.getRandomWords.mockResolvedValue(data);
     draw(<ListeningChallengeInline />);
     await screen.findByPlaceholderText(/Type the word/);
     await nextRound({
@@ -227,7 +227,7 @@ describe("chat widgets: the next round", () => {
         await user.type(screen.getByPlaceholderText(/Type the word/), "gare");
         await user.click(screen.getByRole("button", { name: "Check" }));
       },
-      fetch: api.getRandomVocabulary,
+      fetch: api.getRandomWords,
       data,
       clean: async () => {
         expect(screen.getByPlaceholderText(/Type the word/).value).toBe("");
@@ -238,13 +238,13 @@ describe("chat widgets: the next round", () => {
   });
 
   it("gender snap: nothing picked", async () => {
-    const data = { data: [WORDS[0]] };
-    api.getRandomVocabulary.mockResolvedValue(data);
+    const data = [WORDS[0]];
+    api.getRandomWords.mockResolvedValue(data);
     draw(<GenderSnapInline />);
     await screen.findByText("gare");
     await nextRound({
       answer: (user) => user.click(screen.getByRole("button", { name: "la" })),
-      fetch: api.getRandomVocabulary,
+      fetch: api.getRandomWords,
       data,
       clean: () => expect(screen.getByRole("button", { name: "la" }).disabled).toBe(false),
     });
@@ -451,12 +451,12 @@ describe("chat widgets: the next round", () => {
     const block = (topic) => <MemoryRouter><FeatureWidgetBlock block={{ widget: "news", config: { topic } }} /></MemoryRouter>;
     const { rerender } = render(block("sports"));
     expect(screen.getByText("Loading…")).toBeTruthy();
-    release({ data: { results: { articles: [{ id: 1, title: "Du sport" }] } } });
+    release({ data: { results: [{ id: 1, title: "Du sport" }] } });
     expect(await screen.findByText("Du sport")).toBeTruthy();
     const next = held(api.get);
     rerender(block("culture"));
     expect(screen.getByText("Loading…")).toBeTruthy();
-    next({ data: { results: { articles: [{ id: 2, title: "Au musée" }] } } });
+    next({ data: { results: [{ id: 2, title: "Au musée" }] } });
     expect(await screen.findByText("Au musée")).toBeTruthy();
   });
 
@@ -466,9 +466,9 @@ describe("chat widgets: the next round", () => {
     const block = (topic) => <MemoryRouter><FeatureWidgetBlock block={{ widget: "news", config: { topic } }} /></MemoryRouter>;
     const { rerender } = render(block("sports"));
     rerender(block("culture"));
-    next({ data: { results: { articles: [{ id: 2, title: "Au musée" }] } } });
+    next({ data: { results: [{ id: 2, title: "Au musée" }] } });
     expect(await screen.findByText("Au musée")).toBeTruthy();
-    old({ data: { results: { articles: [{ id: 1, title: "Du sport" }] } } });
+    old({ data: { results: [{ id: 1, title: "Du sport" }] } });
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(screen.queryByText("Loading…")).toBeNull();
     expect(screen.getByText("Au musée")).toBeTruthy();
@@ -478,7 +478,7 @@ describe("chat widgets: the next round", () => {
   it("news widget: a magazine article is not called today's news and says that an AI wrote it", async () => {
     const release = held(api.get);
     render(<MemoryRouter><FeatureWidgetBlock block={{ widget: "news", title: "Les actus du jour" }} /></MemoryRouter>);
-    release({ data: { results: { articles: [{ id: 3, title: "Le mètre", topic: "science", is_magazine: true }] } } });
+    release({ data: { results: [{ id: 3, title: "Le mètre", topic: "science", is_magazine: true }] } });
     expect(await screen.findByText("Le mètre")).toBeTruthy();
     expect(screen.getByText("Background")).toBeTruthy();
     expect(screen.getByText(/Written by an AI/)).toBeTruthy();

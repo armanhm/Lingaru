@@ -101,7 +101,7 @@ JSON bank (`data/grammar_booster_fr.json`): `{_meta, categories: [{slug, name, i
 
 ## 4. API contract
 
-Base path `/api/grammar/`. Every endpoint requires `IsAuthenticated`. None are paginated.
+Base path `/api/grammar/`. Every endpoint requires `IsAuthenticated`. None are paginated: the lists are complete. An unknown `category` or `level` matches nothing.
 
 | Method | Path | Request | Response |
 |---|---|---|---|

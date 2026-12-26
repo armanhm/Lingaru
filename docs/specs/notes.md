@@ -31,7 +31,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 | ID | Requirement |
 |---|---|
 | FR-M1 | All CRUD operations are restricted to the requesting user's notes. Other users' notes return 404. |
-| FR-M2 | The list supports the filters `q` (case-insensitive `icontains` on title, body or tags), `kind`, `tag` (lowercased `icontains` on tags), `favorite` (`1` or `true`) and `language` (ignored when empty or `all`). It is ordered `-updated_at` and not paginated. |
+| FR-M2 | The list supports the filters `q` (case-insensitive `icontains` on title, body or tags), `kind`, `tag` (lowercased `icontains` on tags), `favorite` (`1` or `true`) and `language` (ignored when empty or `all`). An unknown `kind` or `language` is a 400. It is ordered `-updated_at` and not paginated. |
 | FR-M3 | On create, `language` defaults to the user's `target_language` when it is omitted. `user` is always the requester. |
 | FR-M4 | `title` is required, non-blank, trimmed and at most 200 characters. `tags` must be a list of strings. Tags are trimmed, lowercased and de-duplicated; empty strings are dropped; there can be at most 20, each at most 40 characters (400 otherwise). |
 | FR-M5 | `GET public/<pk>/` returns any note with `is_public=True` to any authenticated user. |
@@ -156,7 +156,7 @@ There are no Celery tasks.
 | D-3 | Resolved (#86): `_parse_quiz_json` reads the reply with `services.llm.json_reply.parse_json_reply(expect=list)` and keeps only objects with a non-empty string `prompt` and `correct_answer`; `explanation` and `wrong_answers` are made safe before saving. Any unusable reply returns 502 with the documented error body. |
 | D-4 | add-to-srs sets `Vocabulary.french = word` for English words, a workaround for the FR-centric `Vocabulary` model. French notes do not use it. |
 | D-5 | `Note.language` and `MyNote.language` use `max_length=2`; other content tables use 8. |
-| D-6 | Both lists are unpaginated even though the project default is `PageNumberPagination` with 20 per page. |
+| D-6 | On purpose: both lists are complete, not paged, as their pages show and search all of them. |
 | D-7 | `import_notes` hard-codes `language="en"`, and its `--force` flag does nothing. The French notes have their own command, because the shape and the matching of words differ. |
 | D-8 | Neither app is documented in the root README. The three "notes" features are easy to confuse; see the wiki disambiguation table. |
 | D-9 | A card made from a French note is a copy: a later correction of the note's text does not reach the cards already made. |

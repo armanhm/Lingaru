@@ -8,6 +8,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.core.models import DailySession
+from apps.core.params import text_param
 from apps.core.sessions.builder import session_date
 from apps.core.sessions.selection import learner_level
 from apps.gamification.constants import XPActivity
@@ -61,7 +62,7 @@ class FeedView(APIView):
         qs = _annotate_user_history(qs, request.user)
 
         # Order: unseen first, then by generated_at descending
-        qs = qs.order_by("seen", "-generated_at")
+        qs = qs.order_by("seen", "-generated_at", "-id")
 
         paginator = FeedPagination()
         page = paginator.paginate_queryset(qs, request)
@@ -157,7 +158,10 @@ def _todays_article_id(user):
 
 
 class NewsListView(APIView):
-    """List news articles in the order of order_news. Optional ?topic=politics filter."""
+    """List news articles in the order of order_news. Optional ?topic=politics filter.
+
+    The usual page, {count, next, previous, results}, with "topics" beside it: the number of
+    live articles of every topic, whatever the filter."""
 
     permission_classes = (permissions.IsAuthenticated,)
 
@@ -169,7 +173,7 @@ class NewsListView(APIView):
         ).filter(models.Q(expires_at__isnull=True) | models.Q(expires_at__gt=now))
         qs = live
 
-        topic = request.query_params.get("topic")
+        topic = text_param(request, "topic")
         if topic:
             qs = qs.filter(topic=topic)
 
@@ -182,15 +186,12 @@ class NewsListView(APIView):
 
         # Topics + counts for the filter chips: the same live articles as the list.
         topic_counts = list(
-            live.values("topic").annotate(count=models.Count("id")).order_by("-count")
+            live.values("topic").annotate(count=models.Count("id")).order_by("-count", "topic")
         )
 
-        return paginator.get_paginated_response(
-            {
-                "articles": serializer.data,
-                "topics": topic_counts,
-            }
-        )
+        response = paginator.get_paginated_response(serializer.data)
+        response.data["topics"] = topic_counts
+        return response
 
 
 class NewsDetailView(APIView):

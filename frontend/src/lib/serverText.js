@@ -6,7 +6,7 @@ import i18n from "../i18n";
  * one shows the translation of a sentence it knows, and "" for one it does
  * not, so that the page's own line takes its place:
  *
- *   serverText(err.response?.data?.detail) || t("practice.quiz.startError")
+ *   errorText(err) || t("practice.quiz.startError")
  *
  * The sentences are `serverErrors` in the locales: in en.json as the server
  * (or Django REST framework) writes them, with {{name}} for what changes.
@@ -34,4 +34,11 @@ export function serverText(said) {
     return i18n.t(`serverErrors.${key}`, values);
   }
   return "";
+}
+
+// What the server says of a failed request: the first of these fields it has
+// something to say of, else its `detail`; "" when there is nothing to show.
+export function errorText(err, ...fields) {
+  const said = err?.response?.data;
+  return [...fields, "detail"].map((name) => serverText(said?.[name])).find(Boolean) || "";
 }

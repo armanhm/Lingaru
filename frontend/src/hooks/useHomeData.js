@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "../contexts/AuthContext";
 import { getStats } from "../api/gamification";
 import { getFlashcardPlan } from "../api/progress";
-import { getRandomVocabulary, normalizeVocabResponse } from "../api/content";
+import { getRandomWords } from "../api/content";
 
 function localDate() {
   const d = new Date();
@@ -67,9 +67,8 @@ export function useHomeData() {
   useEffect(() => {
     if (readWord(key)) return undefined;
     let live = true;
-    getRandomVocabulary(1)
-      .then((res) => {
-        const [entry] = normalizeVocabResponse(res.data);
+    getRandomWords(1)
+      .then(([entry]) => {
         if (!entry?.french && !entry?.english) return;
         keepWord(key, entry);
         if (live) setFetched({ key, word: entry });

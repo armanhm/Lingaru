@@ -7,7 +7,7 @@ import { Button, GLASS_FOCUS, Input, cx } from "../components/ui";
 import { PageState } from "../components/patterns";
 import { LIBRARY_PAGE, LibraryHeader } from "../components/patterns/library";
 import { SETTINGS_FIELD, SettingsGroup, SettingsRow } from "../components/patterns/settings";
-import { serverText } from "../lib/serverText";
+import { errorText, serverText } from "../lib/serverText";
 
 // The file field's own button, drawn as a glass control.
 const FILE_INPUT = cx(
@@ -129,7 +129,7 @@ export default function Documents() {
       if (fileInputRef.current) fileInputRef.current.value = "";
       showToast(t("documents.uploaded"), "success");
     } catch (err) {
-      setError(serverText(err.response?.data?.file) || serverText(err.response?.data?.detail) || t("documents.uploadFailed"));
+      setError(errorText(err, "file") || t("documents.uploadFailed"));
     } finally {
       setUploading(false);
     }

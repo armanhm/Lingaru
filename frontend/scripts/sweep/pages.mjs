@@ -33,20 +33,19 @@ export const PUBLIC_ROUTES = new Set(["login"]);
 // GET against the API with the sweep user's token; resolvers never write and
 // never call a language-model, speech or other external service. Later
 // stages add grammar-topic, dictionary-entry and news-article.
-const asList = (data) => (Array.isArray(data) ? data : (data?.results ?? []));
 
 export const DETAIL_ROUTES = [
   {
     name: "topic",
     async resolve(api) {
-      const topic = asList(await api.get("/content/topics/"))[0];
+      const [topic] = await api.get("/content/topics/");
       return topic ? `topics/${topic.id}` : null;
     },
   },
   {
     name: "lesson",
     async resolve(api) {
-      for (const summary of asList(await api.get("/content/topics/"))) {
+      for (const summary of await api.get("/content/topics/")) {
         const topic = await api.get(`/content/topics/${summary.id}/`);
         const lesson = topic?.lessons?.[0];
         if (lesson) return `lesson/${lesson.id}`;
@@ -57,8 +56,7 @@ export const DETAIL_ROUTES = [
   {
     name: "grammar-topic",
     async resolve(api) {
-      const data = await api.get("/grammar/topics/");
-      const topic = asList(data)[0];
+      const [topic] = await api.get("/grammar/topics/");
       return topic?.slug ? `grammar/topics/${topic.slug}` : null;
     },
   },
@@ -73,8 +71,7 @@ export const DETAIL_ROUTES = [
   {
     name: "news-article",
     async resolve(api) {
-      const data = await api.get("/news/");
-      const article = (data?.results?.articles ?? data?.articles ?? [])[0];
+      const { results: [article] } = await api.get("/news/");
       return article?.id ? `news/${article.id}` : null;
     },
   },

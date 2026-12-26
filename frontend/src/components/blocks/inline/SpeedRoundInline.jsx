@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { getRandomVocabulary } from "../../../api/content";
+import { getRandomWords } from "../../../api/content";
 import InlineRoundWidget from "../InlineRoundWidget";
 import { buildSpeedQuestions } from "../../../lib/games";
 
@@ -20,9 +20,8 @@ export default function SpeedRoundInline() {
   const [picked, setPicked] = useState(null);       // 'yes' | 'no' | null
   const [loading, setLoading] = useState(true);
 
-  const fetchRound = useCallback(() => getRandomVocabulary(4, { singleWord: true })
-    .then(({ data }) => {
-      const list = Array.isArray(data) ? data : data?.results || [];
+  const fetchRound = useCallback(() => getRandomWords(4, { singleWord: true })
+    .then((list) => {
       if (list.length < 2) {
         setQuestion(null);
         return;

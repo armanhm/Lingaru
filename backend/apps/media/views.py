@@ -85,6 +85,9 @@ class PronunciationCheckView(APIView):
                 .first()
             )
             language = word_language or language
+            if word_language is None:
+                # The word is gone since the page showed it: the attempt is kept without it.
+                vocabulary_id = None
 
         # Transcribe, GroqWhisperProvider reads the file internally
         try:

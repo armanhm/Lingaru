@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import * as RadixDialog from "@radix-ui/react-dialog";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../contexts/AuthContext";
-import client from "../api/client";
+import { updateMe } from "../api/users";
 import { cx } from "./ui";
 import { ignoreToastInteraction } from "./ui/overlay";
-import { serverText } from "../lib/serverText";
+import { errorText } from "../lib/serverText";
 
 /**
  * First-time onboarding picker: choose a mode + proficiency level.
@@ -98,7 +98,7 @@ export default function OnboardingModal() {
     setSubmitting(true);
     setError(null);
     try {
-      await client.patch("/users/me/", {
+      await updateMe({
         target_language: targetLanguage,
         mode,
         proficiency_level: level,
@@ -106,7 +106,7 @@ export default function OnboardingModal() {
       await refreshUser();
       // Modal disappears on its own once user.mode is set.
     } catch (err) {
-      setError(serverText(err.response?.data?.detail) || t("onboarding.saveError"));
+      setError(errorText(err) || t("onboarding.saveError"));
       setSubmitting(false);
     }
   };

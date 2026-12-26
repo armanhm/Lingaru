@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { getRandomVocabulary, normalizeVocabResponse } from "../../../api/content";
+import { getRandomWords } from "../../../api/content";
 import InlineRoundWidget from "../InlineRoundWidget";
 import { shuffle } from "../../../lib/text";
 import { sameWord } from "../../../lib/games";
@@ -24,9 +24,8 @@ export default function WordScrambleInline() {
   const [phase, setPhase] = useState("loading");   // loading | playing | correct | wrong
   const [loading, setLoading] = useState(true);
 
-  const fetchRound = useCallback(() => getRandomVocabulary(1, { singleWord: true })
-    .then(({ data }) => {
-      const vocab = normalizeVocabResponse(data)[0] || null;
+  const fetchRound = useCallback(() => getRandomWords(1, { singleWord: true })
+    .then(([vocab]) => {
       if (!vocab || !vocab.french) {
         setWord(null);
       } else {

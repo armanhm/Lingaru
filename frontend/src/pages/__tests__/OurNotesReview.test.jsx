@@ -74,7 +74,7 @@ beforeEach(async () => {
   await i18n.changeLanguage("en");
   vi.clearAllMocks();
   h.user = { username: "camille", target_language: "en" };
-  h.listNotes.mockResolvedValue({ data: { results: NOTES.map((n) => ({ ...n })) } });
+  h.listNotes.mockResolvedValue({ data: NOTES.map((n) => ({ ...n })) });
   h.getNote.mockImplementation((id) => Promise.resolve({ data: { id: Number(id), words: wordsOf(Number(id)) } }));
   // jsdom has no pointer capture.
   Element.prototype.setPointerCapture = vi.fn();

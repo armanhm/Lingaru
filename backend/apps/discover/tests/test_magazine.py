@@ -58,7 +58,7 @@ def _get(user, **params):
 
 
 def _articles(user, **params):
-    return _get(user, **params)["results"]["articles"]
+    return _get(user, **params)["results"]
 
 
 # The loader
@@ -213,7 +213,7 @@ def test_two_pages_hold_every_article_once():
     news = [_news(f"N{i}").pk for i in range(3)]
     user = UserFactory()
     pages = [_get(user, page=page) for page in (1, 2)]
-    ids = [a["id"] for page in pages for a in page["results"]["articles"]]
+    ids = [a["id"] for page in pages for a in page["results"]]
     assert [page["count"] for page in pages] == [39, 39]
     assert len(ids) == len(set(ids)) == 39
     assert set(ids[:3]) == set(news)
@@ -226,11 +226,11 @@ def test_a_topic_shows_its_news_then_its_magazine_articles():
     news = _news("Culture", topic="culture")
     _news("Sports", topic="sports")
     data = _get(UserFactory(), topic="culture")
-    articles = data["results"]["articles"]
+    articles = data["results"]
     assert data["count"] == 5
     assert articles[0]["id"] == news.pk
     assert {a["topic"] for a in articles} == {"culture"}
-    counts = {row["topic"]: row["count"] for row in data["results"]["topics"]}
+    counts = {row["topic"]: row["count"] for row in data["topics"]}
     assert (counts["culture"], counts["sports"], counts["science"]) == (5, 5, 4)
 
 
@@ -251,7 +251,7 @@ def test_learners_of_english_see_nothing_new():
     _seed()
     user = UserFactory(target_language="en")
     data = _get(user)
-    assert (data["count"], data["results"]["topics"]) == (0, [])
+    assert (data["count"], data["topics"]) == (0, [])
     client = APIClient()
     client.force_authenticate(user=user)
     assert client.get(f"{URL}{_card(ENTRIES[0]['slug']).pk}/").status_code == 404

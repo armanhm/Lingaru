@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from "vitest";
 import i18n from "../i18n";
 import en from "../locales/en.json";
-import { serverText } from "./serverText";
+import { errorText, serverText } from "./serverText";
 
 afterEach(() => i18n.changeLanguage("en"));
 
@@ -43,5 +43,25 @@ describe("serverText", () => {
       expect(serverText(said), key).not.toBe("");
       expect(serverText(said), key).not.toBe(said);
     }
+  });
+});
+
+describe("errorText", () => {
+  const failed = (data) => ({ response: { data } });
+
+  it("says what is wrong with the first field that has something, then the detail", () => {
+    const said = failed({ detail: "Slow down.", email: ["Enter a valid email address."] });
+    expect(errorText(said, "username", "email")).toBe("Enter a valid email address.");
+    expect(errorText(said, "username")).toBe("Slow down.");
+    expect(errorText(said)).toBe("Slow down.");
+  });
+
+  it("passes over a sentence it cannot translate", async () => {
+    await i18n.changeLanguage("fr");
+    expect(errorText(failed({ email: ["Odd."], detail: "Wrong password." }), "email")).toBe("Mot de passe incorrect.");
+  });
+
+  it("has nothing to say without an answer, or for a page that is no JSON", () => {
+    for (const err of [undefined, new Error("offline"), failed(undefined), failed("<html>")]) expect(errorText(err)).toBe("");
   });
 });

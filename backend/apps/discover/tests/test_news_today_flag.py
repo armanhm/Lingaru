@@ -39,7 +39,7 @@ def _cards(n=3):
 def _flags(user):
     response = _client(user).get(URL)
     assert response.status_code == 200
-    return {a["title"]: a["in_today_session"] for a in response.data["results"]["articles"]}
+    return {a["title"]: a["in_today_session"] for a in response.data["results"]}
 
 
 @pytest.mark.django_db

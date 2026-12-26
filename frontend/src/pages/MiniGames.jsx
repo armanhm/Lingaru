@@ -71,8 +71,8 @@ function useOnce(load, pick, fallback) {
   return value;
 }
 
-const pickAgents = (res) => (Array.isArray(res?.data) ? res.data : []);
-const pickResults = (res) => res?.data?.results ?? {};
+const pickAgents = (res) => res.data;
+const pickResults = (res) => res.data.results;
 
 /*
  * The mini-games, a library on the sky: one glass card each, hosted by one

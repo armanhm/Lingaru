@@ -126,7 +126,7 @@ class TestChangePasswordView:
         }
         response = api_client.put(url, data, format="json")
         assert response.status_code == 400
-        assert "old_password" in response.data
+        assert response.data == {"old_password": ["Wrong password."]}
 
     def test_change_password_too_short(self, api_client, registered_user):
         api_client.force_authenticate(user=registered_user)
@@ -137,7 +137,7 @@ class TestChangePasswordView:
         }
         response = api_client.put(url, data, format="json")
         assert response.status_code == 400
-        assert "new_password" in response.data
+        assert response.data == {"new_password": ["Password must be at least 8 characters."]}
 
     def test_change_password_unauthenticated(self, api_client):
         url = reverse("users:change_password")

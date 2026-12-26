@@ -134,7 +134,7 @@ Inline widgets do not submit scores or award XP.
 
 | Concern | Shared? | Where |
 |---|---|---|
-| Vocab fetch | Yes | The pages call `getRandomWords` (`api/content.js`), which unwraps the response with `normalizeVocabResponse`, as the inline widgets do. |
+| Vocab fetch | Yes | The pages call `getRandomWords` (`api/content.js`), which gives the list of words, as the inline widgets do. |
 | Phase machine, the move to the next item, score, XP submit | Yes | `useMiniGame` (`components/games/`): one answer per item however fast keys come, the score sent once, late answers after leaving dropped |
 | The bar, loading and error states, the end, "Again" | Yes | `GameShell` and `GameResults` on the Exercise pattern. Again starts a new round in place. |
 | `shuffle()`, `stripAccents()` and the game rules | Yes | `lib/text.js` (`shuffle`, `stripAccents`, `stripArticle`) and `lib/games.js` (`sameWord`, `pickBlanks`, `buildSpeedQuestions`, `buildPairCards`, `pairScore`, ...), used by the pages and the widgets |

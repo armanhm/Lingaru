@@ -10,7 +10,7 @@ vi.mock("../../../api/gamification", () => ({ getStats: vi.fn() }));
 vi.mock("../../../api/progress", () => ({ getFlashcardPlan: vi.fn() }));
 vi.mock("../../../api/content", async (importOriginal) => ({
   ...(await importOriginal()),
-  getRandomVocabulary: vi.fn(),
+  getRandomWords: vi.fn(),
 }));
 vi.mock("../../../api/core", () => ({ startReview: vi.fn() }));
 vi.mock("../../AudioPlayButton", () => ({ default: () => null }));
@@ -22,7 +22,7 @@ import { FocusPanel } from "../FocusPanel";
 import { StreakPanel, WordPanel } from "../HomePanels";
 import { getStats } from "../../../api/gamification";
 import { getFlashcardPlan } from "../../../api/progress";
-import { getRandomVocabulary } from "../../../api/content";
+import { getRandomWords } from "../../../api/content";
 
 const ARTICLE = { id: 1, title: "Le marché du matin" };
 const TARGETS = [
@@ -49,10 +49,10 @@ beforeEach(async () => {
   getStats.mockResolvedValue({ data: { current_streak: 5 } });
   getFlashcardPlan.mockReset();
   getFlashcardPlan.mockResolvedValue({ data: { plan: { reviews: 12, new: 0, done: 0, finished: false } } });
-  getRandomVocabulary.mockReset();
-  getRandomVocabulary.mockResolvedValue({
-    data: { french: "flâner", english: "to stroll", pronunciation: "flɑ.ne", example: "J'aime flâner le soir." },
-  });
+  getRandomWords.mockReset();
+  getRandomWords.mockResolvedValue([
+    { french: "flâner", english: "to stroll", pronunciation: "flɑ.ne", example: "J'aime flâner le soir." },
+  ]);
   await i18n.changeLanguage("en");
 });
 

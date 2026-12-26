@@ -112,7 +112,7 @@ The client persists no domain data. Server data is fetched per page.
 | Auth | Request interceptor adds the Bearer header (FR-11). |
 | 401 handling | Response interceptor: one refresh, one retry (FR-12). A request is never retried twice (`_retry` flag). |
 | Module layout | One module per backend app in `src/api/`. Each export is a thin function returning the Axios promise. Pages read `res.data`. |
-| Pagination | DRF `PageNumberPagination`, default `PAGE_SIZE=20`: `{count, next, previous, results[]}`. Some endpoints return bare arrays or objects, and callers handle both (`res.data.results \|\| res.data`). `normalizeVocabResponse()` normalises `/content/vocabulary/random/`. |
+| Pagination | DRF `PageNumberPagination`, default `PAGE_SIZE=20`: `{count, next, previous, results[]}`. A small complete list (topics, badges, agents, notes, memory) is a bare array or an object of its own, on purpose. Each endpoint has one shape, and its page reads only that one. |
 | Media URLs | `audio_url` values may be relative (`/media/...`). Callers prefix the origin derived from the API base. |
 
 ### 4.2 Error contract
@@ -120,7 +120,7 @@ The client persists no domain data. Server data is fetched per page.
 | Server shape | Client behaviour |
 |---|---|
 | `{detail: "..."}` | Shown as-is (inline error or toast) |
-| `{field: ["msg", ...]}` (DRF validation) | First message of the relevant field is shown (Settings, MyNotesEdit) |
+| `{field: ["msg", ...]}` (DRF validation) | First message of the relevant field, else `detail`: `errorText(err, ...fields)` in `lib/serverText.js` (Settings, Documents); MyNotesEdit reads its own fields with `serverText` |
 | Network error or no response | Generic localised or literal fallback message |
 | 401 | Refresh and retry (§4.1), otherwise redirect to `/login` |
 

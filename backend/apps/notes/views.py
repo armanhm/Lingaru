@@ -11,6 +11,7 @@ from rest_framework.views import APIView
 
 from apps.content.models import Lesson, Question, Topic, Vocabulary
 from apps.core.grading import normalize
+from apps.core.params import text_field
 from apps.progress.models import SRSCard
 from apps.progress.services import SavedWord, save_words
 from services.llm.factory import create_llm_router
@@ -144,7 +145,7 @@ class NoteAskView(APIView):
             language=request.user.target_language,
             is_active=True,
         )
-        question = (request.data.get("question") or "").strip()
+        question = text_field(request, "question")
         if not question:
             return Response(
                 {"detail": "question is required."},

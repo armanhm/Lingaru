@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import client from "../../../api/client";
+import { updateMe } from "../../../api/users";
 import { useAuth } from "../../../contexts/AuthContext";
 import { ChevronDownIcon } from "../../icons";
 import { Button, Checkbox, Drawer, GLASS_FOCUS } from "../../ui";
@@ -103,7 +103,7 @@ function CustomizeForm({ user, onClose }) {
     try {
       // The server merges preferences key by key: send only today_widgets so a
       // newer menu_position saved elsewhere is never overwritten from here.
-      await client.patch("/users/me/", { preferences: { today_widgets: todayWidgetsValue } });
+      await updateMe({ preferences: { today_widgets: todayWidgetsValue } });
     } catch {
       setError(true);
       setSaving(false);

@@ -214,6 +214,8 @@ class QuizHistoryView(generics.ListAPIView):
     permission_classes = (permissions.IsAuthenticated,)
 
     def get_queryset(self):
-        return QuizSession.objects.filter(
-            user=self.request.user,
-        ).select_related("lesson")
+        return (
+            QuizSession.objects.filter(user=self.request.user)
+            .select_related("lesson")
+            .order_by("-started_at", "-id")
+        )

@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { useAuth } from "../../../contexts/AuthContext";
-import { getRandomVocabulary, normalizeVocabResponse } from "../../../api/content";
+import { getRandomWords } from "../../../api/content";
 import InlineRoundWidget from "../InlineRoundWidget";
 import { stripArticle } from "../../../lib/text";
 
@@ -19,9 +19,8 @@ export default function GenderSnapInline() {
   const [picked, setPicked] = useState(null);     // 'm' | 'f' | null
   const correct = picked && word ? picked === word.gender : null;
 
-  const fetchRound = useCallback(() => getRandomVocabulary(1, { singleWord: true, gendered: true })
-    .then(({ data }) => {
-      const vocab = normalizeVocabResponse(data)[0] || null;
+  const fetchRound = useCallback(() => getRandomWords(1, { singleWord: true, gendered: true })
+    .then(([vocab]) => {
       if (!vocab || !vocab.french || !vocab.gender) {
         setWord(null);
       } else {

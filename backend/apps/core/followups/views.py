@@ -25,7 +25,7 @@ def _bad(detail):
 
 def _session_ref(kind, raw_id):
     """The session model and a valid id, or NotFound when the id cannot be a session."""
-    model = SESSION_MODELS.get(kind)
+    model = SESSION_MODELS.get(kind) if isinstance(kind, str) else None
     if model is None:
         return None, None
     if not isinstance(raw_id, int) or isinstance(raw_id, bool) or not 1 <= raw_id <= MAX_ID:
@@ -41,7 +41,7 @@ class FollowUpsView(FrenchLearnerView):
     """POST /api/core/followups/ starts a follow-up; GET ?session_kind=&session_id= lists them."""
 
     def post(self, request):
-        data = request.data if isinstance(request.data, dict) else {}
+        data = request.data
         kind = data.get("kind")
         session_kind = data.get("session_kind")
         item_id = data.get("item_id")
@@ -146,7 +146,7 @@ class FollowUpAnswerView(FrenchLearnerView):
     """POST /api/core/followups/<id>/answer/ {"number", "answer"}, one practice question."""
 
     def post(self, request, followup_id):
-        data = request.data if isinstance(request.data, dict) else {}
+        data = request.data
         number, given = data.get("number"), data.get("answer")
         if not isinstance(number, str) or not isinstance(given, str) or not given.strip():
             return _bad("number and answer are required.")

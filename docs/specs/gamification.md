@@ -277,6 +277,6 @@ No Celery tasks or beat entries. Management commands:
 | D-10 | Resolved (#91): the labels are in `XPActivity`; a test holds every one to a name in both locales. |
 | D-11 | The `level` badge criteria read the same number as `total_xp`. Two default badges use it, and the page draws them by it, so it stays. |
 | D-12 | Resolved (#91): these answers say what was given as `xp_earned`, 0 for a repeat: games, lessons, quizzes, dictation, grammar, exams (their pages show it) and Discover cards (their page ignores it). New badges are not in the answers; the header and `badges/new/` tell them (section 5). |
-| D-13 | `LeaderboardPagination.max_page_size` has no effect because `page_size_query_param` is not set. |
+| D-13 | Resolved (#116): `LeaderboardPagination.max_page_size`, which had no effect, is removed. |
 | D-14 | Resolved: `stats_xp_user_idx` and `xp_user_created_idx`. |
 | D-15 | README endpoint table omits `trend/` and `mini-game/score/`. |

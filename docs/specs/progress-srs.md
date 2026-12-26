@@ -207,7 +207,7 @@ How well the learner knows the words they started (`KnownWordsView`, name `srs-w
 
 ### GET `/api/progress/mistakes/?type=<mistake_type>&reviewed=true|false`
 
-DRF-paginated (`{count, next, previous, results}`, 20 per page). Items: `{id, question_prompt (null if question deleted), user_answer, correct_answer, mistake_type, created_at, reviewed}`. Not language-scoped.
+DRF-paginated (`{count, next, previous, results}`, 20 per page). Items: `{id, question_prompt (null if question deleted), user_answer, correct_answer, mistake_type, created_at, reviewed}`. An unknown `type` is a 400. Not language-scoped.
 
 ### POST `/api/progress/mistakes/reviewed/`
 
@@ -236,7 +236,7 @@ DRF-paginated (`{count, next, previous, results}`, 20 per page). Items: `{id, qu
 
 | | |
 |---|---|
-| Request | `{score: int, total_questions: int}` (both optional, default 0) |
+| Request | `{score: int, total_questions: int}` (both optional, default 0; from 0, else 400) |
 | 200 | `{completed: true, first_time: bool, xp_earned: 50 or 0, next_lesson: {id, title, type} or null}` |
 | 404 | `{"detail": "Lesson not found."}` |
 

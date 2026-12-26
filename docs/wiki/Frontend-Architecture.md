@@ -65,7 +65,7 @@ Every authenticated route is nested under `/` → `<ProtectedRoute><Layout/></Pr
 | `/login` | `Login` | `POST /users/login/`, `GET /users/me/` (via `AuthContext`) |
 | `/register` | `Register` | `POST /users/register/` (via `AuthContext`) |
 | `/` (index) | `ModeLanding` | Redirects to `/today` (general and exam) or `/assistant` (agentic) |
-| `/today` | `Today` | `getToday`, `answerToday`, `listFollowUps` (core), plus the home panels: `getStats` (gamification), `getFlashcardPlan` (progress), `getRandomVocabulary` (content) |
+| `/today` | `Today` | `getToday`, `answerToday`, `listFollowUps` (core), plus the home panels: `getStats` (gamification), `getFlashcardPlan` (progress), `getRandomWords` (content) |
 | `/practice`, `/read`, `/ask`, `/you` | hub pages (`pages/hubs/`) | none; tiles built from `components/shell/places.js` |
 | `/dashboard` | redirect | to `/today` (the Dashboard is retired; its stats are in Progress) |
 | `/topics` | `Topics` | `getTopics` |
@@ -176,12 +176,13 @@ Client-side storage keys, excluding session credentials:
 ### API layer
 
 - `api/client.js` holds one Axios instance with `baseURL = import.meta.env.VITE_API_URL || "/api"`, a request interceptor (auth header) and a response interceptor (refresh and retry on 401).
-- There is one module per backend app: `agents`, `assistant`, `content`, `dictionary`, `discover`, `documents`, `examPrep`, `gamification`, `grammar`, `media`, `memory`, `myNotes`, `news`, `notes`, `practice`, `progress`.
+- There is one module per backend app: `agents`, `assistant`, `content`, `dictionary`, `discover`, `documents`, `examPrep`, `gamification`, `grammar`, `media`, `memory`, `myNotes`, `news`, `notes`, `practice`, `progress`, `users`.
 - Each function is a thin wrapper that returns the Axios promise. Pages read `res.data`.
 - The helpers in `api/` are:
-  - `normalizeVocabResponse()` (`content.js`): turns a bare object, an array or a paginated payload into an array.
+  - `getRandomWords()` (`content.js`): gives the list of words itself, not the response.
   - `pollExamGrading()` (`examPrep.js`): polls async EE/EO grading with a backoff from 500 ms to 1500 ms, a 60 s timeout, and typed errors (`timeout`, `not_found`, `server`, `network`).
-- `/users/*` calls are made directly with `client` from `AuthContext`, `Settings`, `OnboardingModal`, `RandomQuiz` and `Pronunciation`. There is no `api/users.js` yet.
+- The account calls are in `api/users.js` (`getMe`, `updateMe`, `changePassword`, `logIn`, `createAccount`); the export and the deletion of an account are in `api/account.js`.
+- A page reads the one shape its endpoint has (see the spec of the app) and never tries several. What the server says of a failed request is read with `errorText(err, ...fields)` (`lib/serverText.js`).
 
 ### Agentic chat rendering
 

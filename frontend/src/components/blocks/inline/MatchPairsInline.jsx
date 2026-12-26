@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { getRandomVocabulary } from "../../../api/content";
+import { getRandomWords } from "../../../api/content";
 import InlineRoundWidget from "../InlineRoundWidget";
 import { buildPairCards } from "../../../lib/games";
 
@@ -23,9 +23,8 @@ export default function MatchPairsInline() {
   const pairsFound = cards.filter((c) => c.matched && c.lang === "fr").length;
   const done = cards.length > 0 && pairsFound === cards.length / 2;
 
-  const fetchRound = useCallback(() => getRandomVocabulary(PAIR_COUNT, { singleWord: true })
-    .then(({ data }) => {
-      const list = Array.isArray(data) ? data : data?.results || [];
+  const fetchRound = useCallback(() => getRandomWords(PAIR_COUNT, { singleWord: true })
+    .then((list) => {
       if (list.length < PAIR_COUNT) {
         setCards([]);
         return;

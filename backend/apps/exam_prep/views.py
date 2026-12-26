@@ -12,6 +12,7 @@ from rest_framework.views import APIView
 
 from apps.core.attempts import safe_record_attempt
 from apps.core.grading import Strictness, answers_match
+from apps.core.params import choice_param, text_param
 from apps.core.skills import exam_skill
 from apps.gamification.services import safe_check_streak
 from services.tts.service import find_cached_audios
@@ -35,7 +36,7 @@ from .exam_mode import (
     unpause_session,
 )
 from .levels import attempt_weight, practice_level
-from .models import ExamExercise, ExamProgress, ExamResponse, ExamSession
+from .models import SECTION_CHOICES, ExamExercise, ExamProgress, ExamResponse, ExamSession
 from .practice import (
     CHOICE_SECTIONS,
     drawn_questions,
@@ -207,8 +208,9 @@ class ExerciseListView(APIView):
     permission_classes = (permissions.IsAuthenticated,)
 
     def get(self, request):
-        section = request.query_params.get("section", "")
-        level = request.query_params.get("level", "")
+        # The page takes both from its address: an unknown one matches nothing.
+        section = text_param(request, "section")
+        level = text_param(request, "level")
         qs = ExamExercise.objects.filter(
             is_active=True, language=request.user.target_language, bank_id__isnull=True
         )
@@ -1090,10 +1092,11 @@ class SessionHistoryView(APIView):
     permission_classes = (permissions.IsAuthenticated,)
 
     def get(self, request):
-        section = request.query_params.get("section", "")
+        section = choice_param(request, "section", SECTION_CHOICES)
         qs = ExamSession.objects.filter(
             user=request.user, completed_at__isnull=False, language=request.user.target_language
         ).exclude(kind=ExamSession.TRAINING)
         if section:
             qs = qs.filter(section=section)
-        return Response(SessionHistorySerializer(qs[:20], many=True).data)
+        qs = qs.order_by("-started_at", "-id")[:20]
+        return Response(SessionHistorySerializer(qs, many=True).data)

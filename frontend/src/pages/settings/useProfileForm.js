@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import client from "../../api/client";
+import { updateMe } from "../../api/users";
 import { useAuth } from "../../contexts/AuthContext";
 import { useToast } from "../../contexts/ToastContext";
-import { serverText } from "../../lib/serverText";
+import { errorText } from "../../lib/serverText";
 
 /** The account form of Profile. */
 export function useProfileForm({ form, saved, edit, markSaved }, targetLanguage) {
@@ -26,7 +26,7 @@ export function useProfileForm({ form, saved, edit, markSaved }, targetLanguage)
         body.tcf_target_nclc = tcfTarget === "" ? null : Number(tcfTarget);
         body.tcf_exam_date = tcfDate || null;
       }
-      const res = await client.patch("/users/me/", body);
+      const res = await updateMe(body);
       // The server may correct the name ("lyon" becomes "Lyon, ...").
       const savedCity = typeof res?.data?.city === "string" ? res.data.city : city.trim();
       const sent = { username, email, dailyGoal, targetLevel, city, timezone };
@@ -39,12 +39,7 @@ export function useProfileForm({ form, saved, edit, markSaved }, targetLanguage)
         setCityError(t("settings.profile.cityNotFound"));
         return;
       }
-      const detail =
-        serverText(err.response?.data?.username) ||
-        serverText(err.response?.data?.email) ||
-        serverText(err.response?.data?.detail) ||
-        t("settings.profile.errorFallback");
-      showToast(detail, "error");
+      showToast(errorText(err, "username", "email") || t("settings.profile.errorFallback"), "error");
     } finally {
       setProfileSaving(false);
     }

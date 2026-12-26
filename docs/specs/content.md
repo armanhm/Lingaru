@@ -166,7 +166,7 @@ Only lessons in the learner's `target_language`; a lesson in the other language 
 | Request | `{youtube_url}` |
 | 201 / 200 | Video object (created / replaced). All derived fields reset, `status: "pending"`, `language` set to the lesson's. Task queued. |
 | Language | Any lesson, whatever the staff member's own `target_language` (staff manage both languages, see D-1). |
-| 400 | `{"detail": "youtube_url is required."}` |
+| 400 | `{"detail": "youtube_url is required."}` or, over 500 characters, `{"detail": "youtube_url is too long."}` |
 | 403 | `{"detail": "Only staff can attach videos to lessons."}` |
 | 404 | `{"detail": "Lesson not found."}` |
 
@@ -180,10 +180,8 @@ Only lessons in the learner's `target_language`; a lesson in the other language 
 
 | Status | Body |
 |--------|------|
-| 200, `count=1` | Single vocabulary object |
-| 200, `count>1` | List of vocabulary objects (possibly empty) |
+| 200 | List of vocabulary objects: one for `count=1`, an empty list when there is none |
 | 400, bad `count` | `{"count": ["Send a whole number from 1."]}` |
-| 404, `count=1` | `{"detail": "No vocabulary available."}` |
 
 Language-scoped.
 

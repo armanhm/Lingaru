@@ -10,6 +10,7 @@ from rest_framework.views import APIView
 
 from apps.core.attempts import safe_record_attempt
 from apps.core.grading import check_choice, check_typed_grammar
+from apps.core.params import text_param
 from apps.core.sampling import random_rows
 from apps.core.spotting import spots_drill
 from apps.core.tagging import points_for_drill_item
@@ -201,11 +202,11 @@ class TopicListView(APIView):
     def get(self, request):
         qs = _topics_qs_with_prefetches(request.user)
 
-        category_slug = request.query_params.get("category")
+        category_slug = text_param(request, "category")
         if category_slug:
             qs = qs.filter(category__slug=category_slug)
 
-        level = request.query_params.get("level")
+        level = text_param(request, "level")
         if level:
             qs = qs.filter(cefr_level=level)
 

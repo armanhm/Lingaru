@@ -1,23 +1,22 @@
 import { describe, it, expect, vi } from "vitest";
-import { normalizeVocabResponse } from "../content";
+import client from "../client";
+import { getRandomWords } from "../content";
 
-vi.mock("../client", () => ({ default: {} }));
+vi.mock("../client", () => ({ default: { get: vi.fn() } }));
 
 const WORD = { french: "le pain", english: "bread" };
 
-describe("normalizeVocabResponse", () => {
-  it("wraps a single word", () => {
-    expect(normalizeVocabResponse(WORD)).toEqual([WORD]);
+describe("getRandomWords", () => {
+  it("gives the words themselves", async () => {
+    client.get.mockResolvedValue({ data: [WORD] });
+    await expect(getRandomWords(1)).resolves.toEqual([WORD]);
   });
 
-  it("passes a list through and unwraps a paginated answer", () => {
-    expect(normalizeVocabResponse([WORD])).toEqual([WORD]);
-    expect(normalizeVocabResponse({ results: [WORD] })).toEqual([WORD]);
-  });
-
-  it("gives an empty list for anything else", () => {
-    for (const data of [undefined, null, "", "text", 0, {}, { results: "x" }]) {
-      expect(normalizeVocabResponse(data)).toEqual([]);
-    }
+  it("asks for the words of a game", async () => {
+    client.get.mockResolvedValue({ data: [] });
+    await getRandomWords(5, { singleWord: true, gendered: true });
+    expect(client.get).toHaveBeenLastCalledWith("/content/vocabulary/random/", {
+      params: { count: 5, single_word: true, gendered: true },
+    });
   });
 });

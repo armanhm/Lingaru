@@ -32,10 +32,7 @@ export default function News() {
     return getNews({ topic: key })
       .then((res) => {
         if (id !== latest.current) return;
-        // /api/news/ wraps the page in { articles, topics }
-        const payload = res.data?.results ?? res.data ?? {};
-        const list = payload.articles ?? payload.results ?? [];
-        setArticles(Array.isArray(list) ? list : []);
+        setArticles(res.data.results);
       })
       .catch(() => {
         if (id === latest.current) setFailed(true);

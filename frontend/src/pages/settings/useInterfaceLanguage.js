@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import client from "../../api/client";
+import { updateMe } from "../../api/users";
 import { useAuth } from "../../contexts/AuthContext";
 import { useToast } from "../../contexts/ToastContext";
 
@@ -31,7 +31,7 @@ export function useInterfaceLanguage() {
     try {
       // A choice of the learner's own: from now on it no longer goes with the
       // language they learn (useLanguageSwitch).
-      await client.patch("/users/me/", {
+      await updateMe({
         ui_language: next,
         preferences: { ui_language_follows_target: null },
       });

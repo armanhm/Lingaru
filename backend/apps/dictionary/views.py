@@ -4,6 +4,7 @@ from rest_framework import permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.core.params import text_field
 from apps.dictionary.cache import CacheMissResult, WordNotFound
 from apps.dictionary.lookup import VERB_MAX, WORD_MAX, conjugate_verb, lookup_word
 
@@ -20,7 +21,7 @@ class DictionaryLookupView(APIView):
     permission_classes = (permissions.IsAuthenticated,)
 
     def post(self, request):
-        word = (request.data.get("word") or "").strip().lower()
+        word = text_field(request, "word").lower()
         if not word:
             return Response({"detail": "word is required."}, status=status.HTTP_400_BAD_REQUEST)
         if len(word) > WORD_MAX:
@@ -62,7 +63,7 @@ class VerbConjugatorView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        verb = (request.data.get("verb") or "").strip().lower()
+        verb = text_field(request, "verb").lower()
         if not verb:
             return Response({"detail": "verb is required."}, status=status.HTTP_400_BAD_REQUEST)
         if len(verb) > VERB_MAX:

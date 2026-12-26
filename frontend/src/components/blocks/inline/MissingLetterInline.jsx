@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { getRandomVocabulary, normalizeVocabResponse } from "../../../api/content";
+import { getRandomWords } from "../../../api/content";
 import InlineRoundWidget from "../InlineRoundWidget";
 import { stripArticle } from "../../../lib/text";
 import { sameWord } from "../../../lib/games";
@@ -27,9 +27,8 @@ export default function MissingLetterInline() {
   const [loading, setLoading] = useState(true);
   const inputRef = useRef(null);
 
-  const fetchRound = useCallback(() => getRandomVocabulary(1, { singleWord: true })
-    .then(({ data }) => {
-      const vocab = normalizeVocabResponse(data)[0] || null;
+  const fetchRound = useCallback(() => getRandomWords(1, { singleWord: true })
+    .then(([vocab]) => {
       if (!vocab || !vocab.french) {
         setWord(null);
       } else {

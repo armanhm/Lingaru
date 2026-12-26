@@ -39,18 +39,8 @@ def test_news_list_filtered_by_language():
     response = client.get("/api/news/")
     assert response.status_code == 200
     body = response.json()
-    # News payload is paginated: {count, results: {articles: [...], topics: [...]}}
-    if isinstance(body, dict):
-        results = body.get("results", body)
-        if isinstance(results, dict):
-            articles = results.get("articles", [])
-        else:
-            articles = results
-    else:
-        articles = body
-    titles = [a["title"] for a in articles] if isinstance(articles, list) else []
-    assert "EN News" in titles
-    assert "FR News" not in titles
+    assert set(body) == {"count", "next", "previous", "results", "topics"}
+    assert [a["title"] for a in body["results"]] == ["EN News"]
 
 
 @pytest.mark.django_db

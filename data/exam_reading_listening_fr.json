@@ -1,0 +1,1728 @@
+{
+  "_meta": {
+    "language": "fr",
+    "title": "Lingaru reading and listening exercises: French",
+    "description": "Practice exercises for the reading (CE) and listening (CO) sections of exam prep, in the spirit of the TCF and the TEF. Original texts, made-up names. A listening passage is read by one voice. Loaded by load_exam_reading_listening; slug is the key, never rename one."
+  },
+  "exercises": [
+    {
+      "slug": "ce-a1-laverie",
+      "section": "CE",
+      "cefr_level": "A1",
+      "title": "La laverie du quartier",
+      "text_fr": "Laverie des Lilas\n\nLa laverie est ouverte tous les jours, de 7 heures à 21 heures.\nUne petite machine coûte 4 euros. Une grande machine coûte 7 euros. Vous payez avec des pièces ou par carte.\nIl y a des chaises et des magazines pour attendre.\nNe laissez pas votre linge dans les machines le soir : la porte ferme à 21 heures.\nVous avez un problème ? Demandez à Rosa, au café à côté.",
+      "text_en": "Les Lilas Launderette\n\nThe launderette is open every day, from 7 am to 9 pm.\nA small machine costs 4 euros. A large machine costs 7 euros. You pay with coins or by card.\nThere are chairs and magazines for you while you wait.\nDo not leave your laundry in the machines in the evening: the door closes at 9 pm.\nDo you have a problem? Ask Rosa, at the café next door.",
+      "questions": [
+        {
+          "prompt": "Quand peut-on aller à la laverie ?",
+          "options": [
+            "Le lundi à 6 heures",
+            "Le dimanche à 18 heures",
+            "Le mardi à 22 heures",
+            "Le samedi soir à minuit"
+          ],
+          "correct_answer": "Le dimanche à 18 heures",
+          "explanation": "La laverie est ouverte « tous les jours, de 7 heures à 21 heures ». Le dimanche à 18 heures, elle est donc ouverte."
+        },
+        {
+          "prompt": "Combien coûte une grande machine ?",
+          "options": [
+            "4 euros",
+            "7 euros",
+            "14 euros",
+            "21 euros"
+          ],
+          "correct_answer": "7 euros",
+          "explanation": "Le texte dit : « Une grande machine coûte 7 euros. » Le prix de 4 euros, c'est pour une petite machine."
+        },
+        {
+          "prompt": "Qu'est-ce qu'il y a pour les clients qui attendent ?",
+          "options": [
+            "De la lecture",
+            "Un café gratuit",
+            "Une télévision",
+            "Des jeux"
+          ],
+          "correct_answer": "De la lecture",
+          "explanation": "Le texte dit : « Il y a des chaises et des magazines pour attendre. » On peut donc lire."
+        },
+        {
+          "prompt": "La machine ne marche pas. Où allez-vous ?",
+          "options": [
+            "À la banque",
+            "Chez un voisin",
+            "Dans un magasin",
+            "Au café d'à côté"
+          ],
+          "correct_answer": "Au café d'à côté",
+          "explanation": "Pour un problème, le texte dit : « Demandez à Rosa, au café à côté. »"
+        }
+      ]
+    },
+    {
+      "slug": "ce-a1-mot-sur-le-frigo",
+      "section": "CE",
+      "cefr_level": "A1",
+      "title": "Un mot sur le frigo",
+      "text_fr": "Salut Inès,\n\nJe suis au travail jusqu'à 20 heures. Ce soir, ma sœur Clara dîne avec nous. Elle ne mange pas de viande. Il y a des tomates, des œufs et du fromage dans le frigo, mais nous n'avons plus de pain. Tu peux acheter une baguette, s'il te plaît ? La boulangerie ferme à 19 heures. Moi, j'achète le dessert : une tarte aux pommes !\n\nÀ ce soir,\nManon",
+      "text_en": "Hi Inès,\n\nI am at work until 8 pm. This evening, my sister Clara is having dinner with us. She does not eat meat. There are tomatoes, eggs and cheese in the fridge, but we have no bread left. Can you buy a baguette, please? The bakery closes at 7 pm. I am buying the dessert: an apple tart!\n\nSee you this evening,\nManon",
+      "questions": [
+        {
+          "prompt": "Qui vient dîner ce soir ?",
+          "options": [
+            "La sœur de Manon",
+            "La mère de Manon",
+            "La sœur d'Inès",
+            "Une amie d'Inès"
+          ],
+          "correct_answer": "La sœur de Manon",
+          "explanation": "Manon écrit : « ma sœur Clara dîne avec nous ». Clara est donc la sœur de Manon."
+        },
+        {
+          "prompt": "Que doit acheter Inès ?",
+          "options": [
+            "Du fromage",
+            "Des tomates",
+            "Un dessert",
+            "Du pain"
+          ],
+          "correct_answer": "Du pain",
+          "explanation": "Manon demande : « Tu peux acheter une baguette, s'il te plaît ? » Une baguette, c'est du pain. Le dessert, c'est Manon qui l'achète."
+        },
+        {
+          "prompt": "Qu'est-ce que Clara ne mange pas ?",
+          "options": [
+            "Le fromage",
+            "Le poulet",
+            "Les œufs",
+            "Les pommes"
+          ],
+          "correct_answer": "Le poulet",
+          "explanation": "Le texte dit : « Elle ne mange pas de viande. » Le poulet, c'est de la viande."
+        },
+        {
+          "prompt": "À quelle heure Inès peut-elle aller à la boulangerie ?",
+          "options": [
+            "À 18 heures",
+            "À 20 heures",
+            "À 21 heures",
+            "À 22 heures"
+          ],
+          "correct_answer": "À 18 heures",
+          "explanation": "Le texte dit : « La boulangerie ferme à 19 heures. » Inès doit donc y aller avant."
+        }
+      ]
+    },
+    {
+      "slug": "ce-a1-table-a-vendre",
+      "section": "CE",
+      "cefr_level": "A1",
+      "title": "Une table à vendre",
+      "text_fr": "À vendre : grande table en bois et quatre chaises blanches.\n\nLa table a dix ans, mais elle est en bon état. Une chaise est cassée. Prix : 60 euros pour la table et les chaises. Je déménage le 30 juin et mon nouvel appartement est trop petit.\n\nJ'habite au troisième étage, sans ascenseur : venez à deux ! Je suis à la maison le soir après 18 heures et le samedi matin.\n\nEnvoyez un message à Julien.",
+      "text_en": "For sale: large wooden table and four white chairs.\n\nThe table is ten years old, but it is in good condition. One chair is broken. Price: 60 euros for the table and the chairs. I am moving on 30 June and my new flat is too small.\n\nI live on the third floor, with no lift: come with someone! I am at home in the evening after 6 pm and on Saturday morning.\n\nSend a message to Julien.",
+      "questions": [
+        {
+          "prompt": "Qu'est-ce que Julien vend ?",
+          "options": [
+            "Des meubles",
+            "Un appartement",
+            "Une voiture",
+            "Des vêtements"
+          ],
+          "correct_answer": "Des meubles",
+          "explanation": "Julien vend une « grande table en bois et quatre chaises blanches ». Ce sont des meubles."
+        },
+        {
+          "prompt": "Quel objet a un problème ?",
+          "options": [
+            "La table",
+            "La porte",
+            "Une chaise",
+            "Le fauteuil"
+          ],
+          "correct_answer": "Une chaise",
+          "explanation": "Le texte dit : « Une chaise est cassée. » La table, elle, « est en bon état »."
+        },
+        {
+          "prompt": "Pourquoi Julien vend-il ces objets ?",
+          "options": [
+            "Il a une table neuve",
+            "Il part en vacances",
+            "Il n'aime pas le bois",
+            "Il change de logement"
+          ],
+          "correct_answer": "Il change de logement",
+          "explanation": "Julien écrit : « Je déménage le 30 juin et mon nouvel appartement est trop petit. »"
+        },
+        {
+          "prompt": "Quand peut-on aller chez Julien ?",
+          "options": [
+            "Le mardi à 19 heures",
+            "Le lundi à 10 heures",
+            "Le mercredi à midi",
+            "Le samedi à 17 heures"
+          ],
+          "correct_answer": "Le mardi à 19 heures",
+          "explanation": "Julien est à la maison « le soir après 18 heures et le samedi matin ». Le mardi à 19 heures, il est chez lui."
+        }
+      ]
+    },
+    {
+      "slug": "ce-a2-cremaillere",
+      "section": "CE",
+      "cefr_level": "A2",
+      "title": "Une fête pour le nouvel appartement",
+      "text_fr": "Bonjour à tous,\n\nÇa y est, Yanis et moi, nous avons enfin déménagé ! Pour fêter ça, nous vous invitons samedi 14 octobre, à partir de 19 heures.\n\nL'appartement est plus petit que l'ancien, mais il y a une grande terrasse. S'il fait beau, nous mangerons dehors. Prenez quand même un pull, parce que les soirées sont fraîches.\n\nNous préparons un couscous pour tout le monde. Vous pouvez apporter une boisson ou un dessert. Pas de cadeau, s'il vous plaît : nous avons déjà trop de cartons !\n\nAttention, il est très difficile de se garer dans notre rue. Venez plutôt en tram : l'arrêt Jardin botanique est à deux minutes.\n\nRépondez-moi avant mercredi pour me dire combien vous serez.\n\nBises,\nÉlodie",
+      "text_en": "Hello everyone,\n\nThat's it, Yanis and I have finally moved! To celebrate, we are inviting you on Saturday 14 October, from 7 pm.\n\nThe flat is smaller than the old one, but there is a large terrace. If the weather is nice, we will eat outside. Bring a jumper all the same, because the evenings are cool.\n\nWe are making a couscous for everyone. You can bring a drink or a dessert. No presents, please: we already have too many boxes!\n\nBe careful, it is very hard to park in our street. Come by tram instead: the Jardin botanique stop is two minutes away.\n\nReply before Wednesday to tell me how many of you will come.\n\nLove,\nÉlodie",
+      "questions": [
+        {
+          "prompt": "Pourquoi Élodie écrit-elle ce message ?",
+          "options": [
+            "Pour demander de l'aide",
+            "Pour trouver un nouvel appartement",
+            "Pour inviter ses amis chez elle",
+            "Pour vendre ses vieux meubles"
+          ],
+          "correct_answer": "Pour inviter ses amis chez elle",
+          "explanation": "Élodie et Yanis ont déménagé et elle écrit : « Pour fêter ça, nous vous invitons samedi 14 octobre »."
+        },
+        {
+          "prompt": "Comment est le nouvel appartement ?",
+          "options": [
+            "Il est plus grand que l'ancien",
+            "Il est au bord de la mer",
+            "Il est loin des transports",
+            "Il a un grand espace à l'extérieur"
+          ],
+          "correct_answer": "Il a un grand espace à l'extérieur",
+          "explanation": "Le texte dit : « il y a une grande terrasse ». L'appartement est plus petit que l'ancien et le tram est à deux minutes."
+        },
+        {
+          "prompt": "Que peuvent apporter les invités ?",
+          "options": [
+            "Un plat chaud pour le dîner",
+            "Un petit cadeau pour la maison",
+            "Des chaises pour la terrasse",
+            "Un gâteau ou un jus de fruits"
+          ],
+          "correct_answer": "Un gâteau ou un jus de fruits",
+          "explanation": "Élodie écrit : « Vous pouvez apporter une boisson ou un dessert. » Elle prépare le plat et elle ne veut pas de cadeau."
+        },
+        {
+          "prompt": "Que conseille Élodie à ses amis ?",
+          "options": [
+            "De garer leur voiture devant chez elle",
+            "De venir en transports en commun",
+            "D'arriver un peu avant 19 heures",
+            "De lui téléphoner le mercredi soir"
+          ],
+          "correct_answer": "De venir en transports en commun",
+          "explanation": "Il est difficile de se garer, alors Élodie conseille : « Venez plutôt en tram »."
+        }
+      ]
+    },
+    {
+      "slug": "ce-a2-sortie-scolaire",
+      "section": "CE",
+      "cefr_level": "A2",
+      "title": "Une sortie au bord de la mer",
+      "text_fr": "École des Marronniers\nInformation aux parents de la classe de Madame Bakari\n\nJeudi 5 juin, les élèves passeront la journée à la mer, à Saint-Vaubert. Le matin, ils visiteront le petit aquarium, puis ils ramasseront des coquillages sur la plage. L'après-midi, un marin leur montrera son bateau.\n\nLe car partira de l'école à 8 h 15. Merci d'arriver dix minutes avant. Le retour est prévu vers 17 h 30.\n\nChaque enfant doit apporter un pique-nique, une bouteille d'eau, une casquette et des chaussures qui peuvent aller dans l'eau. Les enfants ne se baigneront pas : l'eau est encore trop froide. Les téléphones et les jeux restent à la maison.\n\nLa sortie est payée par l'école. Nous cherchons encore deux parents pour accompagner le groupe. Si vous êtes libre ce jour-là, écrivez un mot dans le cahier de votre enfant avant lundi.",
+      "text_en": "Les Marronniers School\nInformation for the parents of Madame Bakari's class\n\nOn Thursday 5 June, the pupils will spend the day at the seaside, in Saint-Vaubert. In the morning, they will visit the small aquarium, then they will collect shells on the beach. In the afternoon, a sailor will show them his boat.\n\nThe coach will leave the school at 8.15 am. Please arrive ten minutes before. They should be back at about 5.30 pm.\n\nEach child must bring a picnic, a bottle of water, a cap and shoes that can go in the water. The children will not swim: the water is still too cold. Phones and games stay at home.\n\nThe outing is paid for by the school. We are still looking for two parents to go with the group. If you are free on that day, write a note in your child's notebook before Monday.",
+      "questions": [
+        {
+          "prompt": "Que feront les enfants le matin ?",
+          "options": [
+            "Ils monteront sur un bateau",
+            "Ils nageront dans la mer",
+            "Ils joueront au ballon",
+            "Ils verront des poissons"
+          ],
+          "correct_answer": "Ils verront des poissons",
+          "explanation": "Le texte dit : « Le matin, ils visiteront le petit aquarium ». Le bateau, c'est l'après-midi, et les enfants ne se baigneront pas."
+        },
+        {
+          "prompt": "À quelle heure les enfants doivent-ils être à l'école ?",
+          "options": [
+            "À 8 h 05",
+            "À 8 h 15",
+            "À 8 h 25",
+            "À 8 h 45"
+          ],
+          "correct_answer": "À 8 h 05",
+          "explanation": "Le car part à 8 h 15 et l'école demande : « Merci d'arriver dix minutes avant. » Il faut donc être là à 8 h 05."
+        },
+        {
+          "prompt": "Que doit-on mettre dans le sac de l'enfant ?",
+          "options": [
+            "Un maillot de bain",
+            "De quoi manger à midi",
+            "Un jeu pour le voyage",
+            "De l'argent pour la visite"
+          ],
+          "correct_answer": "De quoi manger à midi",
+          "explanation": "Le texte dit : « Chaque enfant doit apporter un pique-nique ». Les jeux restent à la maison et l'école paie la sortie."
+        },
+        {
+          "prompt": "Que demande l'école aux parents ?",
+          "options": [
+            "De payer le trajet en car",
+            "De cuisiner pour la classe",
+            "De venir à la plage le soir",
+            "D'aider pendant la journée"
+          ],
+          "correct_answer": "D'aider pendant la journée",
+          "explanation": "L'école écrit : « Nous cherchons encore deux parents pour accompagner le groupe. »"
+        }
+      ]
+    },
+    {
+      "slug": "ce-a2-sans-telephone",
+      "section": "CE",
+      "cefr_level": "A2",
+      "title": "Une semaine sans téléphone",
+      "text_fr": "La semaine dernière, mon téléphone est tombé dans l'eau. Le réparateur m'a dit : « Revenez dans sept jours. » Sept jours ! J'ai eu un peu peur.\n\nLe lundi, j'ai raté mon bus, parce que je regarde toujours les horaires sur mon téléphone. Le mardi, j'ai demandé mon chemin à une dame dans la rue. Nous avons parlé pendant vingt minutes, c'était très sympathique !\n\nLe soir, je n'avais rien à regarder. Alors, j'ai lu deux livres et j'ai mieux dormi que d'habitude. Par contre, ma mère était inquiète : elle n'avait pas de nouvelles de moi. Heureusement, ma voisine m'a prêté son téléphone pour l'appeler.\n\nMaintenant, mon téléphone est réparé. Je suis contente, bien sûr. Mais le soir, après 21 heures, je l'éteins et je le laisse dans la cuisine.\n\nSarah",
+      "text_en": "Last week, my phone fell into some water. The repairman told me: \"Come back in seven days.\" Seven days! I was a little scared.\n\nOn Monday, I missed my bus, because I always look up the times on my phone. On Tuesday, I asked a lady in the street for directions. We talked for twenty minutes, it was very nice!\n\nIn the evening, I had nothing to watch. So I read two books and I slept better than usual. On the other hand, my mother was worried: she had no news from me. Luckily, my neighbour lent me her phone to call her.\n\nNow my phone is repaired. I am happy, of course. But in the evening, after 9 pm, I switch it off and leave it in the kitchen.\n\nSarah",
+      "questions": [
+        {
+          "prompt": "Pourquoi Sarah n'avait-elle plus son téléphone ?",
+          "options": [
+            "Elle l'avait perdu",
+            "Il ne marchait plus",
+            "Elle l'avait vendu",
+            "Quelqu'un l'avait volé"
+          ],
+          "correct_answer": "Il ne marchait plus",
+          "explanation": "Sarah écrit : « mon téléphone est tombé dans l'eau ». Elle l'a donné à un réparateur."
+        },
+        {
+          "prompt": "Quel problème Sarah a-t-elle eu le lundi ?",
+          "options": [
+            "Elle est tombée dans la rue",
+            "Elle a mal dormi la nuit",
+            "Elle s'est perdue en ville",
+            "Elle n'a pas pu prendre son bus"
+          ],
+          "correct_answer": "Elle n'a pas pu prendre son bus",
+          "explanation": "Le texte dit : « Le lundi, j'ai raté mon bus ». Elle a demandé son chemin un autre jour, le mardi."
+        },
+        {
+          "prompt": "Pourquoi sa mère était-elle inquiète ?",
+          "options": [
+            "Sa fille ne l'appelait pas",
+            "Sa fille avait eu un accident",
+            "Sa voisine était absente",
+            "Sa fille voyageait seule"
+          ],
+          "correct_answer": "Sa fille ne l'appelait pas",
+          "explanation": "Le texte dit de sa mère : « elle n'avait pas de nouvelles de moi ». Sarah n'avait plus de téléphone pour l'appeler."
+        },
+        {
+          "prompt": "Qu'est-ce que Sarah fait maintenant ?",
+          "options": [
+            "Elle cherche un nouveau téléphone",
+            "Elle appelle sa mère chaque soir",
+            "Elle arrête son téléphone le soir",
+            "Elle sort sans son téléphone"
+          ],
+          "correct_answer": "Elle arrête son téléphone le soir",
+          "explanation": "Sarah écrit que le soir, après 21 heures, « je l'éteins et je le laisse dans la cuisine »."
+        }
+      ]
+    },
+    {
+      "slug": "ce-b1-cafe-reparation",
+      "section": "CE",
+      "cefr_level": "B1",
+      "title": "Un café pour réparer",
+      "text_fr": "Un samedi par mois, la salle des fêtes de Mervaux ressemble à un atelier. Sur les tables, on trouve des grille-pain, des lampes, une poussette et même un vieux tourne-disque. Autour, une dizaine de bénévoles essaient de leur donner une deuxième vie.\n\nL'idée est venue de Gisèle Amrani, une électricienne à la retraite. « Je voyais chaque semaine des appareils presque neufs devant les poubelles. Cela me rendait malade », raconte-t-elle. Elle a donc ouvert ce café où l'on répare gratuitement, mais avec une règle : le propriétaire de l'objet doit rester à côté du bénévole et participer. « Nous ne sommes pas un magasin. Si vous repartez sans avoir rien appris, nous avons mal fait notre travail. »\n\nTout n'est pas réparable. Environ un objet sur trois repart dans le même état, souvent parce qu'une pièce n'existe plus. Les visiteurs ne semblent pas déçus pour autant. « Mon aspirateur est mort, mais j'ai bu un bon café et j'ai rencontré deux voisins », dit Paolo en riant.\n\nAu printemps, l'équipe veut proposer un nouvel atelier, consacré aux vêtements. Les machines sont déjà là. Il manque seulement quelqu'un qui sache s'en servir.",
+      "text_en": "One Saturday a month, the village hall in Mervaux looks like a workshop. On the tables there are toasters, lamps, a pushchair and even an old record player. Around them, about ten volunteers try to give them a second life.\n\nThe idea came from Gisèle Amrani, a retired electrician. \"Every week I saw almost new appliances out by the bins. It made me sick,\" she says. So she opened this café where repairs are free, but with one rule: the owner of the object must stay beside the volunteer and take part. \"We are not a shop. If you leave without having learnt anything, we have not done our job well.\"\n\nNot everything can be repaired. About one object in three leaves in the same state, often because a part no longer exists. The visitors do not seem disappointed, though. \"My vacuum cleaner is dead, but I had a good coffee and met two neighbours,\" says Paolo with a laugh.\n\nIn the spring, the team wants to offer a new workshop, about clothes. The machines are already there. The only thing missing is someone who knows how to use them.",
+      "questions": [
+        {
+          "prompt": "Pourquoi Gisèle a-t-elle ouvert ce café ?",
+          "options": [
+            "Elle s'ennuyait beaucoup depuis sa retraite",
+            "Elle trouvait qu'on jetait trop vite",
+            "Elle voulait vendre de vieux objets",
+            "Elle avait besoin d'un atelier"
+          ],
+          "correct_answer": "Elle trouvait qu'on jetait trop vite",
+          "explanation": "Gisèle explique : « Je voyais chaque semaine des appareils presque neufs devant les poubelles. Cela me rendait malade »."
+        },
+        {
+          "prompt": "Que doit faire une personne qui apporte un objet ?",
+          "options": [
+            "Payer les pièces à changer",
+            "Revenir chercher l'objet plus tard",
+            "Offrir un café au bénévole",
+            "Prendre part à la réparation"
+          ],
+          "correct_answer": "Prendre part à la réparation",
+          "explanation": "La règle du café est claire : « le propriétaire de l'objet doit rester à côté du bénévole et participer »."
+        },
+        {
+          "prompt": "Que montre l'exemple de Paolo ?",
+          "options": [
+            "On peut même réparer un appareil très ancien",
+            "On doit parfois revenir plusieurs fois",
+            "On peut être content même après un échec",
+            "On attend longtemps avant son tour"
+          ],
+          "correct_answer": "On peut être content même après un échec",
+          "explanation": "La réparation n'a pas marché, mais Paolo dit en riant : « j'ai bu un bon café et j'ai rencontré deux voisins »."
+        },
+        {
+          "prompt": "De quoi l'équipe a-t-elle besoin pour son nouvel atelier ?",
+          "options": [
+            "D'une salle plus grande",
+            "D'une personne qui sait coudre",
+            "De machines en bon état",
+            "De vêtements à vendre"
+          ],
+          "correct_answer": "D'une personne qui sait coudre",
+          "explanation": "Pour l'atelier de vêtements, « Il manque seulement quelqu'un qui sache s'en servir », c'est-à-dire se servir des machines, qui sont déjà là."
+        }
+      ]
+    },
+    {
+      "slug": "ce-b1-echange-de-maisons",
+      "section": "CE",
+      "cefr_level": "B1",
+      "title": "Un échange de maisons",
+      "text_fr": "Bonjour Delphine,\n\nMerci pour votre réponse et pour les photos : votre maison de Namur nous plaît beaucoup, surtout le jardin et la petite chambre sous le toit.\n\nVous nous proposez deux semaines en août. Malheureusement, mon mari travaille à cette période et nous ne pouvons pas partir. Est-ce que vous seriez d'accord pour échanger nos logements du 10 au 24 juillet ?\n\nJe voudrais aussi être honnête sur notre appartement. Il est clair et à cinq minutes de la plage, mais il donne sur une rue animée et, en été, il y a du bruit jusqu'à minuit. Si vos enfants se couchent tôt, ils dormiront mieux dans la chambre du fond, qui est très calme.\n\nDernière question : nous avons un vieux chat, Gaspard. Il ne supporte pas les voyages et nous aimerions le laisser à la maison. Il faudrait seulement lui donner à manger matin et soir. Si cela vous pose un problème, dites-le-moi sans hésiter : ma sœur, qui habite tout près, peut le prendre chez elle.\n\nNous pourrions en parler dimanche par téléphone, si vous êtes disponible.\n\nBien à vous,\nNora Lamrani",
+      "text_en": "Hello Delphine,\n\nThank you for your reply and for the photos: we like your house in Namur very much, especially the garden and the little bedroom under the roof.\n\nYou suggest two weeks in August. Unfortunately, my husband is working at that time and we cannot go away. Would you agree to swap our homes from 10 to 24 July?\n\nI would also like to be honest about our flat. It is bright and five minutes from the beach, but it looks onto a busy street and, in summer, there is noise until midnight. If your children go to bed early, they will sleep better in the bedroom at the back, which is very quiet.\n\nOne last question: we have an old cat, Gaspard. He cannot bear travelling and we would like to leave him at home. You would only need to feed him morning and evening. If this is a problem for you, please do not hesitate to tell me: my sister, who lives very near, can take him to her place.\n\nWe could talk about it on the phone on Sunday, if you are available.\n\nBest wishes,\nNora Lamrani",
+      "questions": [
+        {
+          "prompt": "Qu'est-ce que Nora voudrait changer dans la proposition de Delphine ?",
+          "options": [
+            "La durée du séjour",
+            "Le nombre de personnes",
+            "Les dates de l'échange",
+            "Le choix de la maison"
+          ],
+          "correct_answer": "Les dates de l'échange",
+          "explanation": "Delphine propose août, mais Nora demande un échange « du 10 au 24 juillet ». La durée reste la même : deux semaines."
+        },
+        {
+          "prompt": "Quel défaut de son appartement Nora signale-t-elle ?",
+          "options": [
+            "Il manque de lumière",
+            "On y entend la rue le soir",
+            "Il est loin de la mer",
+            "Les chambres sont petites"
+          ],
+          "correct_answer": "On y entend la rue le soir",
+          "explanation": "L'appartement donne sur une rue animée et « en été, il y a du bruit jusqu'à minuit »."
+        },
+        {
+          "prompt": "Que demande Nora au sujet de son chat ?",
+          "options": [
+            "De l'emmener à Namur",
+            "De le conduire chez sa sœur",
+            "De le nourrir pendant le séjour",
+            "De le garder dans une seule chambre"
+          ],
+          "correct_answer": "De le nourrir pendant le séjour",
+          "explanation": "Nora voudrait laisser le chat à la maison : « Il faudrait seulement lui donner à manger matin et soir. »"
+        },
+        {
+          "prompt": "Que se passera-t-il si Delphine ne veut pas du chat ?",
+          "options": [
+            "Quelqu'un de la famille s'en occupera",
+            "L'échange ne pourra pas avoir lieu",
+            "Nora l'emmènera en vacances",
+            "Un voisin viendra le voir chaque jour"
+          ],
+          "correct_answer": "Quelqu'un de la famille s'en occupera",
+          "explanation": "Nora a une solution : « ma sœur, qui habite tout près, peut le prendre chez elle »."
+        }
+      ]
+    },
+    {
+      "slug": "ce-b1-musique-magasins",
+      "section": "CE",
+      "cefr_level": "B1",
+      "title": "Contre la musique dans les magasins",
+      "text_fr": "Samedi dernier, je voulais acheter un pantalon. Je suis ressorti au bout de cinq minutes, sans rien, avec mal à la tête. La musique était si forte que la vendeuse devait crier pour me répondre.\n\nJe n'ai rien contre la musique, au contraire : je chante dans une chorale depuis douze ans. Mais justement, quand on aime la musique, on choisit le moment de l'écouter. Dans les magasins, les restaurants et même chez mon dentiste, on choisit à ma place.\n\nLes commerçants répondent que le silence met les clients mal à l'aise. C'est peut-être vrai pour certains. Pourtant, le supermarché de mon quartier a essayé autre chose : tous les mardis, entre 14 heures et 16 heures, il coupe la musique et baisse les lumières. Au début, c'était pour les personnes qui supportent mal le bruit. Aujourd'hui, selon le directeur, ce sont les deux heures les plus fréquentées de la semaine après celles du samedi.\n\nJe ne demande donc pas d'interdire la musique partout. Je propose seulement que chaque magasin offre quelques heures de calme. Et les vendeurs, qui entendent les mêmes chansons toute la journée, seraient sans doute les premiers à dire merci.\n\nBastien Roche",
+      "text_en": "Last Saturday, I wanted to buy a pair of trousers. I came out again after five minutes, with nothing, and with a headache. The music was so loud that the shop assistant had to shout to answer me.\n\nI have nothing against music, quite the opposite: I have been singing in a choir for twelve years. But that is just it, when you love music, you choose when to listen to it. In shops, in restaurants and even at my dentist's, someone chooses for me.\n\nShopkeepers answer that silence makes customers uncomfortable. That may be true for some. Yet the supermarket in my neighbourhood has tried something else: every Tuesday, between 2 and 4 pm, it turns off the music and dims the lights. At first, it was for people who find noise hard to bear. Today, according to the manager, those are the two busiest hours of the week after the ones on Saturday.\n\nSo I am not asking for music to be banned everywhere. I only suggest that each shop should offer a few hours of calm. And the assistants, who hear the same songs all day long, would probably be the first to say thank you.\n\nBastien Roche",
+      "questions": [
+        {
+          "prompt": "Pourquoi Bastien est-il parti sans pantalon ?",
+          "options": [
+            "Il ne trouvait pas sa taille",
+            "Le volume sonore le gênait trop",
+            "La vendeuse refusait de l'aider",
+            "Les prix lui semblaient trop élevés"
+          ],
+          "correct_answer": "Le volume sonore le gênait trop",
+          "explanation": "Il est ressorti avec un mal de tête, car « La musique était si forte que la vendeuse devait crier pour me répondre »."
+        },
+        {
+          "prompt": "Pourquoi Bastien parle-t-il de sa chorale ?",
+          "options": [
+            "Pour inviter les lecteurs à chanter",
+            "Pour expliquer son mal de tête",
+            "Pour critiquer les chansons modernes",
+            "Pour montrer qu'il aime la musique"
+          ],
+          "correct_answer": "Pour montrer qu'il aime la musique",
+          "explanation": "Il veut éviter un malentendu : « Je n'ai rien contre la musique, au contraire : je chante dans une chorale depuis douze ans »."
+        },
+        {
+          "prompt": "Quel est le résultat de l'essai du supermarché ?",
+          "options": [
+            "Beaucoup de clients viennent à ce moment-là",
+            "Les vendeurs demandent le retour de la musique",
+            "Seules les personnes fragiles en profitent",
+            "Le directeur a décidé d'arrêter l'expérience"
+          ],
+          "correct_answer": "Beaucoup de clients viennent à ce moment-là",
+          "explanation": "Selon le directeur, « ce sont les deux heures les plus fréquentées de la semaine après celles du samedi »."
+        },
+        {
+          "prompt": "Que souhaite Bastien ?",
+          "options": [
+            "Des moments sans musique dans les magasins",
+            "La fin de la musique dans tous les commerces",
+            "Des chansons choisies par les clients",
+            "De meilleurs salaires pour les vendeurs"
+          ],
+          "correct_answer": "Des moments sans musique dans les magasins",
+          "explanation": "Il ne veut pas tout interdire : « Je propose seulement que chaque magasin offre quelques heures de calme. »"
+        }
+      ]
+    },
+    {
+      "slug": "ce-b2-menuiserie-sur-ecran",
+      "section": "CE",
+      "cefr_level": "B2",
+      "title": "La menuiserie sur écran",
+      "text_fr": "Peut-on apprendre à raboter une planche devant un ordinateur ? La question aurait fait sourire il y a quelques années. Le centre de formation de Valbrune, spécialisé dans les métiers du bois, l'a pourtant posée très sérieusement, en remplaçant la moitié des cours en atelier par des vidéos que les élèves suivent chez eux.\n\nLe projet répondait d'abord à une contrainte : l'atelier ne compte que douze établis, alors que les demandes d'inscription ont doublé. Les formateurs, eux, redoutaient un apprentissage au rabais. « On me demandait d'enseigner un geste à des gens dont je ne voyais pas les mains », résume l'un d'eux, Youssef Kermadec.\n\nAprès deux ans, le bilan surprend tout le monde, y compris les partisans du projet. Aux épreuves pratiques, les élèves de la formule mixte obtiennent des résultats comparables à ceux de leurs prédécesseurs. Mieux : ils gaspillent moins de bois, sans doute parce qu'ils ont revu dix fois la même séquence avant de toucher un outil. En revanche, les abandons ont nettement augmenté durant le premier trimestre. Ceux qui partent n'invoquent presque jamais la difficulté ; ils disent s'être sentis seuls.\n\nLe centre en a tiré une leçon inattendue. Il n'a ni renoncé aux vidéos ni ajouté d'heures d'atelier : il a déplacé celles qui existaient. Désormais, les élèves passent leurs trois premières semaines ensemble, sur place, et ne travaillent à distance qu'ensuite. Longtemps sceptique, Youssef Kermadec reconnaît que la vidéo fait bien une partie de son métier. « Elle montre le geste mieux que moi, et elle ne se fatigue jamais. Mais elle n'a jamais remarqué qu'un élève avait envie de tout arrêter. »",
+      "questions": [
+        {
+          "prompt": "Pourquoi le centre a-t-il introduit des vidéos ?",
+          "options": [
+            "Il manquait de place pour les candidats",
+            "Il voulait réduire le nombre de formateurs",
+            "Il jugeait les cours en atelier dangereux",
+            "Il cherchait à attirer des élèves plus jeunes"
+          ],
+          "correct_answer": "Il manquait de place pour les candidats",
+          "explanation": "Le projet répondait à une contrainte : « l'atelier ne compte que douze établis, alors que les demandes d'inscription ont doublé »."
+        },
+        {
+          "prompt": "Que craignaient les formateurs au départ ?",
+          "options": [
+            "Que les élèves n'abîment le matériel",
+            "Que leur poste ne soit supprimé",
+            "Que l'enseignement ne perde en qualité",
+            "Que les vidéos ne coûtent trop cher"
+          ],
+          "correct_answer": "Que l'enseignement ne perde en qualité",
+          "explanation": "Le texte dit qu'ils « redoutaient un apprentissage au rabais », c'est-à-dire de moins bonne qualité."
+        },
+        {
+          "prompt": "Qu'a-t-on constaté chez les élèves de la formule mixte ?",
+          "options": [
+            "Ils échouent davantage aux épreuves pratiques",
+            "Ils jugent la formation trop difficile",
+            "Ils se lassent de revoir les mêmes vidéos",
+            "Ils utilisent le bois avec plus d'économie"
+          ],
+          "correct_answer": "Ils utilisent le bois avec plus d'économie",
+          "explanation": "Leurs résultats sont comparables à ceux des autres, mais « ils gaspillent moins de bois »."
+        },
+        {
+          "prompt": "Comment le centre a-t-il réagi aux abandons ?",
+          "options": [
+            "En regroupant des heures d'atelier au début",
+            "En offrant davantage d'heures d'atelier",
+            "En supprimant une partie des vidéos",
+            "En sélectionnant mieux les candidats"
+          ],
+          "correct_answer": "En regroupant des heures d'atelier au début",
+          "explanation": "Le nombre d'heures n'a pas changé, mais « les élèves passent leurs trois premières semaines ensemble, sur place »."
+        }
+      ]
+    },
+    {
+      "slug": "ce-b2-tutoyer-son-patron",
+      "section": "CE",
+      "cefr_level": "B2",
+      "title": "Tutoyer son patron",
+      "text_fr": "À mon arrivée dans l'entreprise, on m'a remis un badge, un ordinateur et une consigne : « Ici, tout le monde se tutoie. » J'avais quarante-neuf ans, le directeur en avait trente et un, et nous nous sommes donc tutoyés dès la première minute, avec le naturel de deux acteurs qui découvrent leur texte.\n\nJe comprends l'intention. Le « vous » peut servir à tenir les gens à distance, et je n'ai aucune nostalgie des bureaux où l'on n'osait pas adresser la parole au chef. Mais une politesse ne devient pas plus chaleureuse parce qu'elle est obligatoire. Le tutoiement a de la valeur quand il se gagne : un jour, après un dossier difficile ou un fou rire, quelqu'un propose « on se dit tu ? », et quelque chose change vraiment. En l'imposant le premier jour, on supprime cette étape.\n\nIl y a plus gênant. Derrière ce « tu » général, la hiérarchie n'a pas bougé d'un centimètre. Simplement, elle ne se voit plus. Il est bien plus délicat de refuser une réunion à 19 heures à quelqu'un qui vous appelle par votre prénom et vous demande des nouvelles de vos enfants. Une collègue me disait récemment qu'elle avait mis six mois à réclamer le paiement de ses heures supplémentaires : elle avait l'impression de présenter une facture à un ami.\n\nJe ne réclame pas le retour des « Monsieur le directeur ». Je voudrais seulement qu'on laisse chacun décider, au cas par cas, comme les adultes le font partout ailleurs. Depuis un an, d'ailleurs, je vouvoie de nouveau mon directeur. Il a d'abord cru que j'étais fâché. Nous n'avons jamais aussi bien travaillé ensemble.",
+      "questions": [
+        {
+          "prompt": "Que suggère la comparaison avec « deux acteurs » ?",
+          "options": [
+            "Ils se connaissaient déjà depuis longtemps",
+            "Ils avaient répété cette scène avant leur rencontre",
+            "Leur familiarité avait quelque chose d'artificiel",
+            "Ils prenaient plaisir à se moquer des autres"
+          ],
+          "correct_answer": "Leur familiarité avait quelque chose d'artificiel",
+          "explanation": "Des acteurs « qui découvrent leur texte » ne sont pas encore naturels : l'auteur parle avec ironie de ce « tu » obligatoire."
+        },
+        {
+          "prompt": "Selon l'auteur, quel tutoiement a de la valeur ?",
+          "options": [
+            "Celui que propose la personne la plus âgée",
+            "Celui qui marque une étape dans une relation",
+            "Celui qui s'applique à tous de la même façon",
+            "Celui qui fait disparaître la hiérarchie"
+          ],
+          "correct_answer": "Celui qui marque une étape dans une relation",
+          "explanation": "Pour l'auteur, « Le tutoiement a de la valeur quand il se gagne », après une expérience partagée."
+        },
+        {
+          "prompt": "Que montre l'exemple de la collègue ?",
+          "options": [
+            "Les heures supplémentaires sont souvent payées avec retard",
+            "Les femmes sont moins écoutées que les hommes",
+            "La familiarité rend certaines demandes plus difficiles",
+            "Les chefs trop proches oublient leurs promesses"
+          ],
+          "correct_answer": "La familiarité rend certaines demandes plus difficiles",
+          "explanation": "Elle a attendu six mois, car « elle avait l'impression de présenter une facture à un ami »."
+        },
+        {
+          "prompt": "Que souhaite l'auteur ?",
+          "options": [
+            "Que le vouvoiement redevienne la règle",
+            "Que l'on renonce aux prénoms",
+            "Que les chefs gardent leurs distances",
+            "Que chacun soit libre de choisir"
+          ],
+          "correct_answer": "Que chacun soit libre de choisir",
+          "explanation": "Il ne veut pas revenir en arrière : « Je voudrais seulement qu'on laisse chacun décider, au cas par cas »."
+        }
+      ]
+    },
+    {
+      "slug": "ce-b2-proposition-a-la-direction",
+      "section": "CE",
+      "cefr_level": "B2",
+      "title": "Une proposition à la direction",
+      "text_fr": "Madame Vasseur,\n\nJe vous remercie de m'avoir proposé la responsabilité de l'agence de Colmar. J'y ai longuement réfléchi, et la confiance que cette offre représente m'a touchée.\n\nJe ne crois pourtant pas être la bonne personne. Ce n'est ni une question de salaire ni un problème de déménagement, que ma famille aurait accepté. Depuis trois ans, je forme les nouveaux conseillers, et c'est dans cette partie de mon travail que je suis la plus utile. À Colmar, je passerais l'essentiel de mes journées à contrôler des budgets. Je saurais le faire ; je le ferais sans élan, et l'équipe s'en apercevrait vite.\n\nPermettez-moi donc de vous soumettre une autre idée. Aujourd'hui, chaque agence forme ses recrues comme elle le peut. Résultat : un conseiller sur quatre nous quitte avant la fin de sa première année, et il faut tout recommencer. Je pourrais consacrer deux jours par semaine à construire un parcours commun aux cinq agences, et garder mes clients le reste du temps. Aucune embauche ne serait nécessaire : mon collègue Bilal Sow est prêt à reprendre une partie de mes dossiers, ce qu'il souhaite d'ailleurs depuis longtemps.\n\nJe vous propose un essai d'un an, au terme duquel nous comparerions le nombre de départs avec celui de l'année précédente. Si les chiffres ne s'améliorent pas, je reprendrai simplement mes fonctions actuelles.\n\nPour Colmar, avez-vous pensé à Agathe Morin ? Elle connaît la région et, contrairement à moi, elle aime les tableaux de chiffres.\n\nJe reste à votre disposition pour en parler de vive voix.\n\nCordialement,\nLucile Tran",
+      "questions": [
+        {
+          "prompt": "Pourquoi Lucile refuse-t-elle le poste de Colmar ?",
+          "options": [
+            "Sa famille refuse de quitter la région",
+            "Le salaire proposé lui paraît insuffisant",
+            "Les tâches principales ne l'attirent pas",
+            "Elle se sent incapable de gérer un budget"
+          ],
+          "correct_answer": "Les tâches principales ne l'attirent pas",
+          "explanation": "Elle devrait surtout contrôler des budgets : « Je saurais le faire ; je le ferais sans élan ». Le salaire et la famille ne sont pas en cause."
+        },
+        {
+          "prompt": "Quel problème de l'entreprise Lucile signale-t-elle ?",
+          "options": [
+            "Beaucoup de nouveaux employés partent trop tôt",
+            "Les agences perdent leurs clients les plus fidèles",
+            "Les conseillers refusent de suivre une formation",
+            "Les agences de la région se font concurrence"
+          ],
+          "correct_answer": "Beaucoup de nouveaux employés partent trop tôt",
+          "explanation": "Elle écrit : « un conseiller sur quatre nous quitte avant la fin de sa première année »."
+        },
+        {
+          "prompt": "Que propose Lucile ?",
+          "options": [
+            "D'organiser une même formation pour toutes les agences",
+            "D'embaucher un formateur dans chacune des agences",
+            "De confier l'ensemble de ses clients à un collègue",
+            "De travailler deux jours par semaine à Colmar"
+          ],
+          "correct_answer": "D'organiser une même formation pour toutes les agences",
+          "explanation": "Elle voudrait « construire un parcours commun aux cinq agences », deux jours par semaine et sans embauche."
+        },
+        {
+          "prompt": "Comment saura-t-on si l'essai a réussi ?",
+          "options": [
+            "En interrogeant les clients des cinq agences",
+            "En demandant leur avis aux collègues de Lucile",
+            "En comparant les ventes des deux années",
+            "En vérifiant combien de personnes sont parties"
+          ],
+          "correct_answer": "En vérifiant combien de personnes sont parties",
+          "explanation": "Au bout d'un an, « nous comparerions le nombre de départs avec celui de l'année précédente »."
+        }
+      ]
+    },
+    {
+      "slug": "ce-c1-conserver-une-odeur",
+      "section": "CE",
+      "cefr_level": "C1",
+      "title": "Conserver une odeur",
+      "text_fr": "Comment expose-t-on ce qui ne se voit pas, ne se touche pas et s'évapore en quelques minutes ? C'est à cette difficulté que s'est heurté le musée des Arts ménagers de Lorvaux lorsqu'il a entrepris, il y a quatre ans, de constituer une collection d'odeurs : l'encre violette des salles de classe, l'intérieur d'une malle de voyage, une cuisine chauffée au charbon un matin d'hiver.\n\nLa démarche technique est désormais bien rodée. On recueille l'air qui entoure l'objet, on en analyse les composés, puis un parfumeur tente d'en recomposer l'effet. C'est là que les choses se compliquent, car une odeur chimiquement exacte n'est pas toujours reconnue. La première version de la cuisine au charbon, fidèle aux mesures, laissait les visiteurs perplexes ; la seconde, à laquelle on avait ajouté une note de café que rien, dans les relevés, ne justifiait, a tiré des larmes à des octogénaires.\n\nFallait-il la garder ? L'équipe s'est divisée. Pour la conservatrice, Hélène Dacosta, présenter comme authentique une odeur arrangée revient à repeindre un tableau pour le rendre plus ressemblant. Son collègue historien objecte que nul n'a jamais senti le charbon seul : on le respirait mêlé au café, à la laine humide, à la soupe. À trop isoler l'objet, on aurait perdu précisément ce que l'on cherchait à sauver.\n\nLe musée a fini par exposer les deux flacons côte à côte, accompagnés d'une notice qui explique leur différence. La solution pourrait passer pour une dérobade. Elle a pourtant un mérite que les débats d'experts n'avaient pas prévu : les visiteurs, sommés de choisir, se mettent à discuter entre eux, se contredisent, convoquent une grand-mère ou un couloir d'école. On venait respirer le passé ; on découvre que chacun en détient une version, et qu'elles ne concordent pas.",
+      "questions": [
+        {
+          "prompt": "Qu'a révélé la première version de la cuisine au charbon ?",
+          "options": [
+            "Les appareils de mesure manquaient encore de fiabilité",
+            "L'exactitude scientifique ne garantit pas l'effet recherché",
+            "Les visiteurs âgés avaient oublié les odeurs de leur enfance",
+            "Le parfumeur avait mal interprété les résultats de l'analyse"
+          ],
+          "correct_answer": "L'exactitude scientifique ne garantit pas l'effet recherché",
+          "explanation": "Cette version était fidèle aux mesures, mais « une odeur chimiquement exacte n'est pas toujours reconnue » : elle « laissait les visiteurs perplexes »."
+        },
+        {
+          "prompt": "Que reproche la conservatrice à la seconde version ?",
+          "options": [
+            "De provoquer une émotion trop vive chez les visiteurs",
+            "De coûter plus cher que la version d'origine",
+            "De tromper le public sur ce qu'on lui présente",
+            "De rappeler un tableau plutôt qu'une cuisine"
+          ],
+          "correct_answer": "De tromper le public sur ce qu'on lui présente",
+          "explanation": "Ce qui la gêne, c'est de « présenter comme authentique une odeur arrangée » : la comparaison avec le tableau repeint désigne une falsification."
+        },
+        {
+          "prompt": "Quel est l'argument de l'historien ?",
+          "options": [
+            "Le café était alors plus répandu que le charbon",
+            "Un musée doit d'abord plaire à ses visiteurs",
+            "Une odeur était toujours mêlée à son environnement",
+            "Les relevés ont été faits dans de mauvaises conditions"
+          ],
+          "correct_answer": "Une odeur était toujours mêlée à son environnement",
+          "explanation": "Il rappelle que « nul n'a jamais senti le charbon seul » : l'odeur du café faisait partie de la scène."
+        },
+        {
+          "prompt": "Quel effet imprévu la solution retenue a-t-elle eu ?",
+          "options": [
+            "Elle amène le public à confronter ses souvenirs",
+            "Elle a mis fin au désaccord entre les deux collègues",
+            "Elle conduit les visiteurs à préférer le flacon exact",
+            "Elle a convaincu d'autres musées d'en faire autant"
+          ],
+          "correct_answer": "Elle amène le public à confronter ses souvenirs",
+          "explanation": "Les visiteurs « se mettent à discuter entre eux, se contredisent, convoquent une grand-mère ou un couloir d'école »."
+        }
+      ]
+    },
+    {
+      "slug": "ce-c1-note-de-bas-de-page",
+      "section": "CE",
+      "cefr_level": "C1",
+      "title": "Défense de la note de bas de page",
+      "text_fr": "On annonce régulièrement la mort de la note de bas de page. Les éditeurs la relèguent en fin de volume, où personne n'ira la chercher ; les lecteurs l'accusent de rompre le fil ; les auteurs eux-mêmes s'en excusent, comme d'une manie. Je voudrais prendre sa défense, sans nier qu'elle ait parfois mérité sa réputation.\n\nCar il existe, c'est entendu, des notes détestables : celles qui étalent, en petits caractères, tout ce que l'auteur a lu et dont il n'a su que faire. Elles ne s'adressent pas au lecteur, mais aux collègues, à qui elles rappellent discrètement que l'on connaît aussi l'article de 1974. Qu'elles disparaissent, je n'y verrai aucun inconvénient.\n\nLa vraie note fait tout autre chose : elle donne au lecteur les moyens de ne pas croire l'auteur sur parole. Voici où j'ai trouvé ce chiffre ; allez-y voir. Une page sans notes exige la confiance, une page annotée s'expose à la vérification. Il y a dans ce petit numéro suspendu une forme de courtoisie, et même de courage, dont bien des textes péremptoires gagneraient à s'inspirer.\n\nOn m'objectera que les liens hypertextes ont rendu la chose inutile. Il me semble au contraire qu'ils l'ont trahie. Le lien m'emporte ailleurs, vers une page qui en propose vingt autres, et dont je reviens rarement ; parfois, trois ans plus tard, il ne mène plus nulle part. La note, elle, me laisse où je suis. D'un coup d'œil, je descends, je juge, je remonte.\n\nReste le reproche de l'interruption. Je l'accepte volontiers. Un ami qui, au milieu d'une histoire, baisse la voix pour préciser « enfin, c'est ce qu'on m'a raconté » nous interrompt lui aussi. Nous ne l'en écoutons que mieux.",
+      "questions": [
+        {
+          "prompt": "Que reproche l'auteur à certaines notes ?",
+          "options": [
+            "De servir surtout à faire étalage de lectures",
+            "De contredire ce qu'affirme le texte principal",
+            "De donner des chiffres que nul ne peut vérifier",
+            "De reprendre des articles devenus introuvables"
+          ],
+          "correct_answer": "De servir surtout à faire étalage de lectures",
+          "explanation": "Les notes détestables sont « celles qui étalent, en petits caractères, tout ce que l'auteur a lu » : elles visent les collègues, pas le lecteur."
+        },
+        {
+          "prompt": "Pourquoi la note est-elle, selon lui, une marque de courage ?",
+          "options": [
+            "Elle oblige à défendre des idées impopulaires",
+            "Elle permet de prendre l'auteur en défaut",
+            "Elle résiste aux modes imposées par les éditeurs",
+            "Elle demande un long travail que nul ne remarque"
+          ],
+          "correct_answer": "Elle permet de prendre l'auteur en défaut",
+          "explanation": "La note permet « de ne pas croire l'auteur sur parole » : celui qui l'écrit « s'expose à la vérification »."
+        },
+        {
+          "prompt": "Quel défaut l'auteur trouve-t-il aux liens hypertextes ?",
+          "options": [
+            "Ils renvoient à des sources moins sérieuses",
+            "Ils sont plus difficiles à repérer qu'un numéro",
+            "Ils éloignent le lecteur de ce qu'il lisait",
+            "Ils donnent trop de pouvoir aux éditeurs"
+          ],
+          "correct_answer": "Ils éloignent le lecteur de ce qu'il lisait",
+          "explanation": "L'auteur écrit : « Le lien m'emporte ailleurs », alors que la note « me laisse où je suis »."
+        },
+        {
+          "prompt": "Quel rôle joue l'exemple de l'ami dans la conclusion ?",
+          "options": [
+            "Il prouve qu'une histoire racontée est rarement exacte",
+            "Il rappelle qu'il est impoli de couper la parole",
+            "Il illustre la supériorité de l'oral sur l'écrit",
+            "Il montre qu'une interruption peut renforcer l'attention"
+          ],
+          "correct_answer": "Il montre qu'une interruption peut renforcer l'attention",
+          "explanation": "L'ami interrompt son histoire pour la nuancer, et pourtant « Nous ne l'en écoutons que mieux. »"
+        }
+      ]
+    },
+    {
+      "slug": "ce-c1-expert-qui-doute",
+      "section": "CE",
+      "cefr_level": "C1",
+      "title": "L'expert qui doute",
+      "text_fr": "« Nous ne le savons pas encore. » La phrase est banale dans un laboratoire ; prononcée devant une caméra, elle passe pour un aveu de faiblesse. Les spécialistes que l'on invite à commenter une crue, une épidémie ou une panne géante l'ont compris : beaucoup préfèrent taire leurs doutes plutôt que de paraître incompétents.\n\nUne équipe de l'université de Sarmont a voulu vérifier si cette prudence était fondée. Elle a fait lire à deux mille personnes des versions différentes d'un même article sur la qualité de l'eau. Dans la première, l'experte livrait une estimation unique ; dans la deuxième, elle donnait une fourchette et expliquait d'où venait l'incertitude ; dans la troisième, elle se contentait d'indiquer que « les résultats restaient à confirmer ».\n\nLes conclusions bousculent quelques habitudes. La confiance accordée à l'experte était presque identique dans les deux premiers cas. Elle ne chutait que dans le troisième. Autrement dit, ce n'est pas le doute qui inquiète le public, mais le doute dont on ne dit rien. Un chiffre imprécis, pourvu qu'on en montre les raisons, reste une information ; une réserve vague ressemble à une manière de se couvrir.\n\nLes auteurs se gardent toutefois d'en tirer une recette. Leur expérience portait sur un sujet peu conflictuel, et les participants lisaient au calme, ce qui n'est guère la situation de celui qui cherche à savoir, au milieu de la nuit, s'il doit évacuer sa maison. Dans l'urgence, admettent-ils, une consigne simple vaut mieux qu'une explication complète, à condition de revenir ensuite sur ce que l'on ignorait.\n\nC'est peut-être cette seconde étape qui fait le plus défaut. On voit rarement un expert revenir, la crise passée, raconter ce qu'il avait mal évalué. Le public, lui, s'en souvient. Et la fois suivante, il écoute moins.",
+      "questions": [
+        {
+          "prompt": "Que font souvent les spécialistes invités dans les médias ?",
+          "options": [
+            "Ils se montrent plus sûrs d'eux qu'ils ne le sont",
+            "Ils refusent de répondre aux questions délicates",
+            "Ils reprochent aux journalistes leur manque de rigueur",
+            "Ils emploient un vocabulaire réservé aux laboratoires"
+          ],
+          "correct_answer": "Ils se montrent plus sûrs d'eux qu'ils ne le sont",
+          "explanation": "Le texte dit que « beaucoup préfèrent taire leurs doutes plutôt que de paraître incompétents »."
+        },
+        {
+          "prompt": "Dans quel cas les lecteurs faisaient-ils moins confiance à l'experte ?",
+          "options": [
+            "Quand elle donnait une fourchette de valeurs",
+            "Quand elle proposait un seul chiffre précis",
+            "Quand elle évoquait un doute sans l'expliquer",
+            "Quand elle détaillait les causes de l'incertitude"
+          ],
+          "correct_answer": "Quand elle évoquait un doute sans l'expliquer",
+          "explanation": "La confiance « ne chutait que dans le troisième » cas, où l'experte disait seulement que « les résultats restaient à confirmer »."
+        },
+        {
+          "prompt": "Pourquoi les auteurs de l'étude restent-ils prudents ?",
+          "options": [
+            "Les participants à l'enquête étaient trop peu nombreux",
+            "L'expérience ne ressemblait pas à une situation de crise",
+            "Les résultats contredisaient des travaux antérieurs",
+            "Les lecteurs connaissaient mal la question de l'eau"
+          ],
+          "correct_answer": "L'expérience ne ressemblait pas à une situation de crise",
+          "explanation": "Le sujet était peu conflictuel et « les participants lisaient au calme », ce qui n'est pas le cas dans l'urgence."
+        },
+        {
+          "prompt": "Que regrette l'auteur à la fin du texte ?",
+          "options": [
+            "Le public oublie trop vite les crises passées",
+            "Les consignes d'urgence sont beaucoup trop compliquées",
+            "Les experts reviennent trop peu sur leurs erreurs",
+            "Les médias invitent toujours les mêmes personnes"
+          ],
+          "correct_answer": "Les experts reviennent trop peu sur leurs erreurs",
+          "explanation": "L'auteur constate : « On voit rarement un expert revenir, la crise passée, raconter ce qu'il avait mal évalué. »"
+        }
+      ]
+    },
+    {
+      "slug": "ce-c2-politesse-des-ascenseurs",
+      "section": "CE",
+      "cefr_level": "C2",
+      "title": "La politesse des ascenseurs",
+      "text_fr": "Il n'est pas de lieu où l'on soit plus près d'autrui et où l'on s'en défende avec autant d'application que l'ascenseur. Quatre inconnus s'y trouvent serrés comme ils ne le seraient pas à un bal, et chacun, aussitôt, se découvre une passion pour les chiffres lumineux qui défilent au-dessus de la porte. On dirait des joueurs guettant un tirage dont dépendrait leur fortune.\n\nJ'ai longtemps pris cette comédie pour de la froideur. J'y vois aujourd'hui une forme achevée de tact. Regarder quelqu'un à quarante centimètres, c'est déjà l'interroger ; lui parler, c'est le sommer de répondre, sans issue de secours avant le quatrième étage. En feignant de ne pas nous voir, nous nous rendons mutuellement le seul service que l'exiguïté autorise : un peu de place.\n\nIl faut, pour en mesurer le raffinement, avoir croisé celui qui l'ignore. J'ai connu un voisin, homme excellent au demeurant, qui tenait le silence pour une impolitesse et s'était donné mission de le combler. Entre le rez-de-chaussée et le quatrième, il passait en revue la météo, votre santé et vos enfants, puis vous rendait au palier, essoré, vaguement coupable d'avoir répondu par monosyllabes. Nous l'aimions beaucoup. Nous avions tous découvert les vertus cardiaques de l'escalier.\n\nPuis il est parti, et l'immeuble a retrouvé son mutisme de bon aloi. C'est à ce moment que la chose s'est gâtée. On s'est mis à trouver longs les quatre étages. La dame du troisième, qui montait à pied depuis des années, a repris l'ascenseur ; un soir, les yeux rivés sur les chiffres, elle a déclaré à la cantonade qu'il ferait sans doute humide le lendemain. Personne n'a relevé. Mais nul ne regardait plus les chiffres.\n\nJe maintiens ma théorie, par fidélité. Je constate seulement qu'une règle n'est jamais si bien observée que lorsqu'il se trouve quelqu'un pour l'enfreindre.",
+      "questions": [
+        {
+          "prompt": "Comment l'auteur interprète-t-il désormais le silence des passagers ?",
+          "options": [
+            "Comme un signe d'indifférence à autrui",
+            "Comme une peur de rester enfermé",
+            "Comme un jeu dont chacun connaît l'issue",
+            "Comme une manière de ménager les autres"
+          ],
+          "correct_answer": "Comme une manière de ménager les autres",
+          "explanation": "Il y voit « une forme achevée de tact » : en feignant de ne pas se voir, les passagers se laissent « un peu de place »."
+        },
+        {
+          "prompt": "Que laisse entendre l'allusion aux « vertus cardiaques de l'escalier » ?",
+          "options": [
+            "Les habitants s'inquiétaient de la santé du voisin",
+            "L'ascenseur était souvent en panne à cette époque",
+            "Le voisin préférait lui-même monter à pied",
+            "Les habitants évitaient la compagnie de ce voisin"
+          ],
+          "correct_answer": "Les habitants évitaient la compagnie de ce voisin",
+          "explanation": "Épuisés par ses questions, les habitants prenaient l'escalier : « Nous avions tous découvert les vertus cardiaques de l'escalier » est une façon ironique de le dire."
+        },
+        {
+          "prompt": "Que révèle l'attitude des habitants après le départ du voisin ?",
+          "options": [
+            "Un soulagement qui s'installe peu à peu",
+            "Un regret qu'ils n'osent pas exprimer",
+            "Une méfiance envers la dame du troisième",
+            "Une volonté d'accueillir un autre voisin"
+          ],
+          "correct_answer": "Un regret qu'ils n'osent pas exprimer",
+          "explanation": "« On s'est mis à trouver longs les quatre étages » et la dame du troisième parle de la météo, comme lui : il leur manque, mais « Personne n'a relevé »."
+        },
+        {
+          "prompt": "Quelle est finalement la position de l'auteur sur sa théorie ?",
+          "options": [
+            "Il l'abandonne au profit de celle du voisin",
+            "Il la juge confirmée par le retour du silence",
+            "Il la conserve tout en la sachant ébranlée",
+            "Il en fait une règle pour tout l'immeuble"
+          ],
+          "correct_answer": "Il la conserve tout en la sachant ébranlée",
+          "explanation": "Il écrit : « Je maintiens ma théorie, par fidélité. » C'est l'attachement, et non les faits, qui la lui fait garder."
+        }
+      ]
+    },
+    {
+      "slug": "ce-c2-lignes-de-desir",
+      "section": "CE",
+      "cefr_level": "C2",
+      "title": "Les lignes de désir",
+      "text_fr": "Les urbanistes ont un nom ravissant pour ces sentiers que les piétons tracent, à force de passages, au travers des pelouses où l'on n'avait pas prévu qu'ils marcheraient : ils les appellent des lignes de désir. L'expression a le mérite de l'exactitude. Un plan dit ce que l'on attend de nous ; l'herbe foulée dit ce que nous voulons, et c'est presque toujours arriver plus vite.\n\nDeux écoles s'affrontent devant ce genre de cicatrice. La première replante, clôture, menace ; elle considère que l'usager a tort et qu'il finira par l'admettre. La seconde attend que le sentier soit bien marqué, puis le pave, en se félicitant de son humilité. On devine à laquelle vont les faveurs de l'époque, et l'on cite volontiers, dans les colloques, le campus exemplaire dont les allées n'auraient été dessinées qu'après un hiver, d'après les traces laissées dans la neige.\n\nJ'avoue que tant de sagesse me laisse un léger malaise. Non que je regrette les clôtures. Mais une trace n'est pas un vote. Elle enregistre les pas de ceux qui passent, jamais l'absence de ceux qui ont renoncé : la dame au déambulateur que la boue arrête, l'étudiante qui, le soir, préfère le détour éclairé. Le désir qu'on lit au sol est celui des gens pressés, valides et nombreux. Paver leur raccourci, c'est donner à l'habitude la dignité d'un choix collectif.\n\nEt puis il y a ce que le pavage fait au sentier lui-même. Tant qu'il n'était qu'une entorse au règlement, il avait l'attrait des choses que l'on invente. Officialisé, il devient une allée comme une autre, pourvue de poubelles et d'un banc, dont on s'écartera bientôt pour couper plus court. J'en connais une, près de chez moi, que longe déjà, à deux mètres, une fine ligne de terre nue.\n\nQu'on ne se méprenne pas : j'y marche comme tout le monde.",
+      "questions": [
+        {
+          "prompt": "Que reproche l'auteur à ceux qui pavent les sentiers ?",
+          "options": [
+            "De dépenser plus que pour des clôtures",
+            "D'oublier ceux qui n'y passent pas",
+            "De trop écouter l'avis des experts",
+            "De faire disparaître les pelouses"
+          ],
+          "correct_answer": "D'oublier ceux qui n'y passent pas",
+          "explanation": "Une trace ne montre « jamais l'absence de ceux qui ont renoncé », comme la dame au déambulateur ou l'étudiante."
+        },
+        {
+          "prompt": "Que signifie ici la formule « une trace n'est pas un vote » ?",
+          "options": [
+            "Les habitants devraient tous être consultés par écrit",
+            "Un usage visible n'exprime pas la volonté de tous",
+            "Un sentier s'efface aussi vite qu'il est apparu",
+            "Les piétons marchent sans savoir où ils vont"
+          ],
+          "correct_answer": "Un usage visible n'exprime pas la volonté de tous",
+          "explanation": "Le sentier ne reflète que « celui des gens pressés, valides et nombreux » ; le paver donne à une habitude « la dignité d'un choix collectif »."
+        },
+        {
+          "prompt": "Quel ton l'auteur adopte-t-il pour évoquer le « campus exemplaire » ?",
+          "options": [
+            "Une admiration sincère",
+            "Une franche indignation",
+            "Une ironie discrète",
+            "Une nostalgie assumée"
+          ],
+          "correct_answer": "Une ironie discrète",
+          "explanation": "Le conditionnel « n'auraient été dessinées » met l'histoire à distance, et l'auteur ajoute que « tant de sagesse me laisse un léger malaise »."
+        },
+        {
+          "prompt": "Que suggère la « fine ligne de terre nue » près de chez l'auteur ?",
+          "options": [
+            "Les travaux de l'allée ne sont pas encore terminés",
+            "Les habitants réclament une allée plus large",
+            "La nature reprend ses droits sur le pavage",
+            "Un raccourci officiel en fait naître un autre"
+          ],
+          "correct_answer": "Un raccourci officiel en fait naître un autre",
+          "explanation": "L'auteur annonce qu'on quittera l'allée pavée « pour couper plus court » : la ligne de terre est déjà ce nouveau sentier."
+        }
+      ]
+    },
+    {
+      "slug": "ce-c2-piano-du-troisieme",
+      "section": "CE",
+      "cefr_level": "C2",
+      "title": "Le piano du troisième",
+      "text_fr": "Pendant onze ans, quelqu'un, au troisième, a travaillé la même sonate. Je dis quelqu'un, car je n'ai jamais su qui. Le nom sur la boîte aux lettres, effacé par le soleil, se réduisait à un B et à une hésitation. Je ne connaissais de cette personne que l'endroit précis où elle échouait : une descente rapide, vers la fin du premier mouvement, sur laquelle la main gauche arrivait en retard, comme un enfant qu'on traîne.\n\nElle s'arrêtait là. Un silence, puis elle reprenait huit mesures plus haut, sans impatience, et retombait au même endroit. J'ai corrigé des copies, élevé une fille, enterré mon père avec, au-dessus de la tête, cette phrase inachevée. J'avais fini par la fredonner en laissant moi aussi la place de la chute. Un soir, à un concert où ma fille m'avait entraîné, j'ai entendu la sonate dans une exécution irréprochable. Au passage fatal, la pianiste a filé sans un accroc, et j'ai éprouvé ce que l'on éprouve devant une photographie retouchée : c'était bien elle, et il manquait quelqu'un.\n\nEn mars dernier, un mardi, la main gauche est arrivée à l'heure. J'étais dans la cuisine ; j'ai posé le couteau. La phrase a continué, elle a passé le seuil où je l'attendais depuis onze ans, elle s'est engagée dans des mesures que je n'avais jamais entendues par le plafond, et elle est allée jusqu'au bout. J'aurais dû me réjouir. J'ai d'ailleurs applaudi, sottement, avec un torchon sur l'épaule, et je crois bien qu'on ne m'a pas entendu.\n\nLe lendemain, rien. Ni le jour suivant. En juin, des déménageurs ont descendu le piano, qui a gémi à chaque palier. J'ai tenu la porte. J'aurais pu demander un nom ; j'ai demandé s'ils voulaient de l'eau.\n\nL'appartement est habité maintenant par un couple charmant et parfaitement silencieux. Il m'arrive, le soir, de reprendre huit mesures plus haut.",
+      "questions": [
+        {
+          "prompt": "Que sait le narrateur de la personne du troisième ?",
+          "options": [
+            "Le nom de famille qu'elle a fait effacer",
+            "La profession qu'elle a longtemps exercée",
+            "La raison qui l'a poussée vers le piano",
+            "Le passage sur lequel elle bute toujours"
+          ],
+          "correct_answer": "Le passage sur lequel elle bute toujours",
+          "explanation": "Le narrateur précise : « Je ne connaissais de cette personne que l'endroit précis où elle échouait »."
+        },
+        {
+          "prompt": "Qu'éprouve le narrateur pendant le concert ?",
+          "options": [
+            "La pianiste lui semble inférieure à sa réputation",
+            "La sonate lui rappelle douloureusement son père",
+            "La perfection lui paraît effacer une présence",
+            "Le plaisir de sa fille le console de sa fatigue"
+          ],
+          "correct_answer": "La perfection lui paraît effacer une présence",
+          "explanation": "L'exécution est irréprochable, mais comme une photographie retouchée : « c'était bien elle, et il manquait quelqu'un »."
+        },
+        {
+          "prompt": "Pourquoi la réussite de mars ne réjouit-elle pas le narrateur ?",
+          "options": [
+            "Il doute que le passage soit vraiment réussi",
+            "Elle met fin à ce qui l'accompagnait",
+            "Il est vexé qu'on ne l'entende pas applaudir",
+            "Il sait déjà que le piano va être vendu"
+          ],
+          "correct_answer": "Elle met fin à ce qui l'accompagnait",
+          "explanation": "Pendant onze ans, il a vécu « avec, au-dessus de la tête, cette phrase inachevée ». Une fois la phrase achevée, « Le lendemain, rien. »"
+        },
+        {
+          "prompt": "Que suggère la dernière phrase du texte ?",
+          "options": [
+            "Il fait revivre lui-même la musique disparue",
+            "Il a décidé d'apprendre le piano à son âge",
+            "Il entend de nouveau jouer dans l'appartement",
+            "Il regrette d'avoir dérangé l'ancien locataire"
+          ],
+          "correct_answer": "Il fait revivre lui-même la musique disparue",
+          "explanation": "Il avait pris l'habitude de fredonner la phrase. Dans l'immeuble silencieux, il lui arrive « de reprendre huit mesures plus haut », comme le faisait la personne du troisième."
+        }
+      ]
+    },
+    {
+      "slug": "co-a1-devant-le-stade",
+      "section": "CO",
+      "cefr_level": "A1",
+      "title": "Devant le stade",
+      "passage_fr": "Salut Amadou, c'est Hugo ! Ce soir, le match commence à 20 heures. On se retrouve à 19 heures 30 devant le stade, à côté de l'arrêt de bus. J'ai les deux billets. Il fait froid, prends ton manteau ! Après le match, on mange une pizza chez moi. À ce soir !",
+      "questions": [
+        {
+          "prompt": "À quelle heure est le rendez-vous ?",
+          "options": [
+            "À 19 heures",
+            "À 19 heures 30",
+            "À 20 heures",
+            "À 20 heures 30"
+          ],
+          "correct_answer": "À 19 heures 30",
+          "explanation": "Hugo dit : « On se retrouve à 19 heures 30 devant le stade ». À 20 heures, c'est le début du match."
+        },
+        {
+          "prompt": "Que doit prendre Amadou ?",
+          "options": [
+            "Un vêtement chaud",
+            "Les deux billets",
+            "Un sac de sport",
+            "Une bouteille d'eau"
+          ],
+          "correct_answer": "Un vêtement chaud",
+          "explanation": "Hugo dit : « Il fait froid, prends ton manteau ! » Les billets, c'est Hugo qui les a."
+        },
+        {
+          "prompt": "Où vont-ils après le match ?",
+          "options": [
+            "Dans une pizzeria du centre",
+            "À l'arrêt de bus",
+            "À la maison de Hugo",
+            "Chez Amadou"
+          ],
+          "correct_answer": "À la maison de Hugo",
+          "explanation": "Hugo dit : « Après le match, on mange une pizza chez moi. » Ils vont donc chez Hugo."
+        }
+      ]
+    },
+    {
+      "slug": "co-a1-bienvenue-a-bord",
+      "section": "CO",
+      "cefr_level": "A1",
+      "title": "Bienvenue à bord",
+      "passage_fr": "Bonjour et bienvenue à bord. Nous allons à Genève. Le vol dure une heure et dix minutes. Aujourd'hui, à Genève, il pleut et il fait 12 degrés. Pendant le voyage, nous vous offrons une boisson et un petit gâteau. Les toilettes sont à l'arrière de l'avion. Merci et bon voyage !",
+      "questions": [
+        {
+          "prompt": "Où est-on quand on entend cette annonce ?",
+          "options": [
+            "Dans un avion",
+            "Dans un train",
+            "Dans un bateau",
+            "Dans un autocar"
+          ],
+          "correct_answer": "Dans un avion",
+          "explanation": "On entend : « Le vol dure une heure et dix minutes » et « à l'arrière de l'avion »."
+        },
+        {
+          "prompt": "Quel temps fait-il à Genève ?",
+          "options": [
+            "Il y a du soleil",
+            "Il y a de la pluie",
+            "Il y a de la neige",
+            "Il y a de l'orage"
+          ],
+          "correct_answer": "Il y a de la pluie",
+          "explanation": "L'annonce dit : « à Genève, il pleut et il fait 12 degrés »."
+        },
+        {
+          "prompt": "Que reçoivent les voyageurs ?",
+          "options": [
+            "Un repas complet",
+            "Un journal gratuit",
+            "Quelque chose à boire",
+            "Une carte de Genève"
+          ],
+          "correct_answer": "Quelque chose à boire",
+          "explanation": "L'annonce dit : « nous vous offrons une boisson et un petit gâteau »."
+        }
+      ]
+    },
+    {
+      "slug": "co-a1-mon-frere-adam",
+      "section": "CO",
+      "cefr_level": "A1",
+      "title": "Mon frère Adam",
+      "passage_fr": "Je vous présente mon frère Adam. Il a 28 ans et il habite à Liège, en Belgique. Il est pâtissier. Il se lève tôt, à 4 heures, et il commence à 6 heures. Il finit à midi. L'après-midi, il dort un peu, puis il joue de la guitare. Il parle français et italien, parce que notre mère vient de Rome. Le dimanche, il nous prépare un gâteau au chocolat.",
+      "questions": [
+        {
+          "prompt": "Quel est le travail d'Adam ?",
+          "options": [
+            "Il fait des gâteaux",
+            "Il joue de la musique",
+            "Il donne des cours",
+            "Il vend des guitares"
+          ],
+          "correct_answer": "Il fait des gâteaux",
+          "explanation": "On entend : « Il est pâtissier. » Un pâtissier fait des gâteaux. La guitare, c'est l'après-midi, après le travail."
+        },
+        {
+          "prompt": "Quand est-ce qu'Adam travaille ?",
+          "options": [
+            "L'après-midi",
+            "Le matin",
+            "Le soir",
+            "La nuit"
+          ],
+          "correct_answer": "Le matin",
+          "explanation": "On entend : « il commence à 6 heures » et « Il finit à midi ». L'après-midi, il ne travaille pas."
+        },
+        {
+          "prompt": "Pourquoi Adam parle-t-il italien ?",
+          "options": [
+            "Il habite en Italie",
+            "Sa femme est italienne",
+            "Il étudie à Rome",
+            "Sa mère est italienne"
+          ],
+          "correct_answer": "Sa mère est italienne",
+          "explanation": "On entend : « notre mère vient de Rome ». Adam habite en Belgique."
+        }
+      ]
+    },
+    {
+      "slug": "co-a2-repondeur-veterinaire",
+      "section": "CO",
+      "cefr_level": "A2",
+      "title": "Le répondeur du vétérinaire",
+      "passage_fr": "Bonjour, vous êtes bien au cabinet vétérinaire du docteur Lambert. Nous sommes fermés pour le moment. Le cabinet est ouvert du lundi au vendredi, de 9 heures à 19 heures, et le samedi jusqu'à midi. Pour prendre rendez-vous, laissez votre nom, votre numéro et le nom de votre animal après le bip. Nous vous rappellerons dans la journée. Si c'est urgent, n'attendez pas : allez directement à la clinique des Acacias, rue Pasteur. Elle est ouverte jour et nuit. Merci et à bientôt.",
+      "questions": [
+        {
+          "prompt": "Que doit-on faire pour avoir un rendez-vous ?",
+          "options": [
+            "Laisser un message",
+            "Rappeler demain",
+            "Écrire un courriel",
+            "Passer au cabinet"
+          ],
+          "correct_answer": "Laisser un message",
+          "explanation": "Le répondeur demande : « laissez votre nom, votre numéro et le nom de votre animal après le bip »."
+        },
+        {
+          "prompt": "Quand peut-on venir au cabinet ?",
+          "options": [
+            "Le lundi à 8 heures",
+            "Le mercredi à 20 heures",
+            "Le dimanche à 11 heures",
+            "Le samedi à 10 heures"
+          ],
+          "correct_answer": "Le samedi à 10 heures",
+          "explanation": "Le cabinet est ouvert de 9 heures à 19 heures en semaine « et le samedi jusqu'à midi »."
+        },
+        {
+          "prompt": "Que faire si un animal est très malade la nuit ?",
+          "options": [
+            "Attendre l'ouverture du cabinet",
+            "Téléphoner chez le docteur",
+            "L'emmener à la clinique",
+            "Demander à une pharmacie"
+          ],
+          "correct_answer": "L'emmener à la clinique",
+          "explanation": "Pour une urgence, on entend : « allez directement à la clinique des Acacias ». Elle est « ouverte jour et nuit »."
+        }
+      ]
+    },
+    {
+      "slug": "co-a2-promenade-en-bateau",
+      "section": "CO",
+      "cefr_level": "A2",
+      "title": "Une promenade en bateau",
+      "passage_fr": "Mesdames et messieurs, bonjour ! Je m'appelle Nadège et je suis votre guide. Notre promenade sur la rivière dure une heure et demie. Nous allons d'abord passer sous le vieux pont, puis nous verrons le château et ses jardins. À mi-chemin, nous nous arrêterons vingt minutes sur l'île aux Oiseaux : vous pourrez descendre et prendre des photos, mais ne donnez rien à manger aux animaux. Pendant que le bateau avance, restez assis, s'il vous plaît. Les enfants doivent porter un gilet de sauvetage. Bonne promenade !",
+      "questions": [
+        {
+          "prompt": "Que peuvent faire les passagers sur l'île ?",
+          "options": [
+            "Visiter les salles d'un château",
+            "Nourrir les oiseaux",
+            "Manger au restaurant",
+            "Marcher et faire des photos"
+          ],
+          "correct_answer": "Marcher et faire des photos",
+          "explanation": "La guide dit : « vous pourrez descendre et prendre des photos, mais ne donnez rien à manger aux animaux »."
+        },
+        {
+          "prompt": "Que doit-on faire quand le bateau avance ?",
+          "options": [
+            "Garder sa place",
+            "Parler moins fort",
+            "Écouter la guide",
+            "Fermer les fenêtres"
+          ],
+          "correct_answer": "Garder sa place",
+          "explanation": "La guide demande : « Pendant que le bateau avance, restez assis, s'il vous plaît. »"
+        },
+        {
+          "prompt": "Combien de temps dure l'arrêt sur l'île ?",
+          "options": [
+            "Dix minutes",
+            "Vingt minutes",
+            "Une heure",
+            "Une heure et demie"
+          ],
+          "correct_answer": "Vingt minutes",
+          "explanation": "La guide dit : « nous nous arrêterons vingt minutes sur l'île ». Une heure et demie, c'est toute la promenade."
+        }
+      ]
+    },
+    {
+      "slug": "co-a2-un-pain-tous-les-dimanches",
+      "section": "CO",
+      "cefr_level": "A2",
+      "title": "Un pain tous les dimanches",
+      "passage_fr": "Tous les dimanches, je fais mon pain. J'ai commencé il y a deux ans, parce que la boulangerie de mon village a fermé. Au début, c'était une catastrophe : mon premier pain était dur comme une pierre ! Ma voisine m'a expliqué mon erreur. J'étais trop pressée : il faut laisser la pâte se reposer pendant trois heures. Maintenant, toute la famille adore mon pain, surtout mon fils, qui le mange encore chaud avec du beurre. Et le lundi, j'en apporte à mes collègues. Ils attendent ce moment toute la semaine !",
+      "questions": [
+        {
+          "prompt": "Pourquoi cette femme a-t-elle commencé à faire du pain ?",
+          "options": [
+            "Le pain du supermarché coûtait trop cher",
+            "Son fils voulait apprendre à cuisiner avec elle",
+            "Ses collègues lui ont demandé d'essayer une recette",
+            "Il n'y avait plus de boulanger près de chez elle"
+          ],
+          "correct_answer": "Il n'y avait plus de boulanger près de chez elle",
+          "explanation": "Elle explique : « la boulangerie de mon village a fermé »."
+        },
+        {
+          "prompt": "Quelle était son erreur au début ?",
+          "options": [
+            "Elle n'attendait pas assez longtemps",
+            "Elle mettait trop de beurre",
+            "Elle oubliait toujours le pain dans le four",
+            "Elle utilisait de l'eau froide"
+          ],
+          "correct_answer": "Elle n'attendait pas assez longtemps",
+          "explanation": "Elle dit : « J'étais trop pressée : il faut laisser la pâte se reposer pendant trois heures. »"
+        },
+        {
+          "prompt": "Que fait-elle le lundi ?",
+          "options": [
+            "Elle prépare un nouveau pain",
+            "Elle vend son pain au village",
+            "Elle partage son pain au travail",
+            "Elle cuisine avec sa voisine"
+          ],
+          "correct_answer": "Elle partage son pain au travail",
+          "explanation": "Elle raconte : « le lundi, j'en apporte à mes collègues »."
+        }
+      ]
+    },
+    {
+      "slug": "co-b1-cinema-dans-un-bus",
+      "section": "CO",
+      "cefr_level": "B1",
+      "title": "Un cinéma dans un bus",
+      "passage_fr": "Et maintenant, une bonne nouvelle pour les villages qui n'ont pas de cinéma. Depuis le mois de septembre, un ancien bus parcourt les routes de notre région avec vingt-quatre fauteuils, un écran et une vraie machine à pop-corn. Son conducteur, Loïc, était professeur de sport. Il a mis un an à transformer le véhicule avec son beau-père. Le bus reste deux jours dans chaque village. Le premier soir, c'est Loïc qui choisit le film. Le second, ce sont les habitants qui votent. Le billet coûte trois euros, et c'est gratuit pour les moins de douze ans. Seul problème : en hiver, il fait froid à l'intérieur. Loïc prête donc des couvertures, en attendant d'acheter un chauffage. Prochain arrêt : Saint-Cernay, jeudi et vendredi.",
+      "questions": [
+        {
+          "prompt": "Que faisait Loïc avant ce projet ?",
+          "options": [
+            "Il travaillait avec des élèves",
+            "Il conduisait un bus scolaire",
+            "Il vendait des billets de cinéma",
+            "Il réparait de vieux véhicules"
+          ],
+          "correct_answer": "Il travaillait avec des élèves",
+          "explanation": "On entend : « Son conducteur, Loïc, était professeur de sport. »"
+        },
+        {
+          "prompt": "Comment choisit-on le film du deuxième soir ?",
+          "options": [
+            "Loïc propose son film préféré",
+            "Les enfants le tirent au sort",
+            "Les gens du village décident ensemble",
+            "Le maire propose une liste de plusieurs titres"
+          ],
+          "correct_answer": "Les gens du village décident ensemble",
+          "explanation": "Loïc choisit le premier film, mais pour le second, « ce sont les habitants qui votent »."
+        },
+        {
+          "prompt": "Que manque-t-il encore dans le bus ?",
+          "options": [
+            "Des fauteuils confortables",
+            "Un écran plus grand",
+            "Des couvertures pour tous",
+            "Un appareil contre le froid"
+          ],
+          "correct_answer": "Un appareil contre le froid",
+          "explanation": "En hiver, il fait froid et Loïc prête des couvertures « en attendant d'acheter un chauffage »."
+        }
+      ]
+    },
+    {
+      "slug": "co-b1-fuite-dans-la-cuisine",
+      "section": "CO",
+      "cefr_level": "B1",
+      "title": "Une fuite dans la cuisine",
+      "passage_fr": "Bonjour Monsieur Delcourt, c'est Mélanie Roussel, la locataire du deuxième étage. Je vous appelle parce qu'il y a une fuite sous l'évier de la cuisine. J'ai mis un seau et j'ai fermé l'arrivée d'eau, donc il n'y a pas de danger pour les voisins, mais je ne peux plus faire la vaisselle. J'ai trouvé un plombier qui peut passer demain matin. Avant de lui dire oui, je voudrais votre accord, parce que la réparation coûte environ cent quarante euros et que, d'après mon contrat, c'est à vous de la payer. Je suis en réunion toute la journée et je ne peux pas répondre au téléphone. Le plus simple, c'est de m'envoyer un message écrit avant ce soir. Merci d'avance, et bonne journée.",
+      "questions": [
+        {
+          "prompt": "Pourquoi Mélanie appelle-t-elle Monsieur Delcourt ?",
+          "options": [
+            "Pour se plaindre d'un voisin",
+            "Pour connaître l'adresse d'un plombier",
+            "Pour lui demander son autorisation",
+            "Pour annoncer son départ"
+          ],
+          "correct_answer": "Pour lui demander son autorisation",
+          "explanation": "Elle a déjà trouvé un plombier, mais elle dit : « Avant de lui dire oui, je voudrais votre accord »."
+        },
+        {
+          "prompt": "Quelle est la situation dans la cuisine ?",
+          "options": [
+            "Le sol est inondé",
+            "L'eau ne coule plus",
+            "L'évier a été changé",
+            "Le seau est percé"
+          ],
+          "correct_answer": "L'eau ne coule plus",
+          "explanation": "Mélanie a réagi : « j'ai fermé l'arrivée d'eau ». C'est pourquoi elle ne peut plus faire la vaisselle."
+        },
+        {
+          "prompt": "Que doit faire Monsieur Delcourt ?",
+          "options": [
+            "Rappeler Mélanie à midi",
+            "Venir voir la fuite demain matin",
+            "Téléphoner tout de suite au plombier",
+            "Répondre par écrit dans la journée"
+          ],
+          "correct_answer": "Répondre par écrit dans la journée",
+          "explanation": "Mélanie ne peut pas répondre au téléphone : « Le plus simple, c'est de m'envoyer un message écrit avant ce soir. »"
+        }
+      ]
+    },
+    {
+      "slug": "co-b1-conseils-guide-montagne",
+      "section": "CO",
+      "cefr_level": "B1",
+      "title": "Les conseils d'une guide de montagne",
+      "passage_fr": "Bonjour à tous, je suis Maïa, votre guide pour les trois jours. Avant de partir, on va regarder vos sacs, parce que l'erreur classique, c'est d'en mettre trop. Un bon sac ne dépasse pas huit kilos. Vous n'avez pas besoin de trois pantalons ni de votre ordinateur, je vous assure ! Par contre, même s'il fait trente degrés ici, gardez une veste chaude et un bonnet : là-haut, le temps change en une demi-heure. Mettez ce qui est lourd près du dos, et l'eau sur le côté, pour boire sans vous arrêter. Dernière chose, vos chaussures. Si elles sont neuves, dites-le-moi maintenant. J'ai des pansements, mais je préfère vous prêter une vieille paire. Allez, on ouvre les sacs !",
+      "questions": [
+        {
+          "prompt": "Selon Maïa, quelle erreur fait-on souvent ?",
+          "options": [
+            "On oublie de boire en marchant",
+            "On part sans regarder la météo",
+            "On choisit un sac trop petit",
+            "On emporte trop de choses"
+          ],
+          "correct_answer": "On emporte trop de choses",
+          "explanation": "En parlant des sacs, Maïa dit : « l'erreur classique, c'est d'en mettre trop »."
+        },
+        {
+          "prompt": "Pourquoi faut-il prendre des vêtements chauds ?",
+          "options": [
+            "Les nuits se passent sous la tente",
+            "Il fait déjà froid au départ",
+            "La météo varie vite en altitude",
+            "Le groupe marchera dans la neige"
+          ],
+          "correct_answer": "La météo varie vite en altitude",
+          "explanation": "Il fait trente degrés au départ, mais Maïa prévient : « là-haut, le temps change en une demi-heure »."
+        },
+        {
+          "prompt": "Que propose Maïa à ceux qui ont des chaussures neuves ?",
+          "options": [
+            "D'en porter d'autres pour marcher",
+            "De marcher plus lentement",
+            "D'acheter des chaussettes épaisses",
+            "De rester au point de départ"
+          ],
+          "correct_answer": "D'en porter d'autres pour marcher",
+          "explanation": "Maïa a des pansements, mais elle dit : « je préfère vous prêter une vieille paire »."
+        }
+      ]
+    },
+    {
+      "slug": "co-b2-riviere-sous-ecoute",
+      "section": "CO",
+      "cefr_level": "B2",
+      "title": "Une rivière sous écoute",
+      "passage_fr": "Approchez l'oreille : ce que vous entendriez sous la surface de la Vernoise, c'est un vacarme. Des insectes qui grincent, des poissons qui grognent, des plantes qui laissent échapper des bulles. Depuis deux ans, l'équipe de la biologiste Maud Estrella y plonge des micros étanches. L'intérêt ? Jusqu'ici, pour savoir si un cours d'eau se portait bien, il fallait capturer des animaux, les compter, les relâcher. Le son, lui, ne dérange personne et s'enregistre jour et nuit. Mais attention, prévient la chercheuse : un micro ne dit pas qui parle. Près de la moitié des bruits enregistrés n'ont pas encore de propriétaire connu. L'équipe a donc mis ses enregistrements en ligne et demande aux pêcheurs de l'aider à les identifier. Certains ont reconnu en dix secondes un son qui intriguait les scientifiques depuis des mois.",
+      "questions": [
+        {
+          "prompt": "Quel avantage les micros offrent-ils ?",
+          "options": [
+            "Ils comptent les poissons avec une grande précision",
+            "Ils coûtent moins cher que les anciennes méthodes",
+            "Ils attirent des espèces devenues très rares",
+            "Ils permettent d'observer sans perturber la faune"
+          ],
+          "correct_answer": "Ils permettent d'observer sans perturber la faune",
+          "explanation": "Avant, il fallait capturer les animaux. Avec les micros, « Le son, lui, ne dérange personne »."
+        },
+        {
+          "prompt": "Quelle est la limite de cette méthode ?",
+          "options": [
+            "On ignore souvent l'origine des sons",
+            "Le matériel résiste mal à l'eau",
+            "Les bruits de la ville couvrent tout",
+            "Les données manquent pendant la nuit"
+          ],
+          "correct_answer": "On ignore souvent l'origine des sons",
+          "explanation": "La chercheuse prévient : « un micro ne dit pas qui parle ». Près de la moitié des bruits restent sans explication."
+        },
+        {
+          "prompt": "Comment les pêcheurs participent-ils au projet ?",
+          "options": [
+            "En installant des micros",
+            "En reconnaissant certains bruits",
+            "En relâchant leurs poissons",
+            "En signalant la pollution"
+          ],
+          "correct_answer": "En reconnaissant certains bruits",
+          "explanation": "L'équipe « demande aux pêcheurs de l'aider à les identifier » grâce aux enregistrements mis en ligne."
+        }
+      ]
+    },
+    {
+      "slug": "co-b2-restaurant-ferme-le-soir",
+      "section": "CO",
+      "cefr_level": "B2",
+      "title": "Un restaurant fermé le soir",
+      "passage_fr": "Quand j'ai annoncé que je fermais mon restaurant le soir, mon comptable a cru que je plaisantais. Le dîner, c'était soixante pour cent de mes recettes. Seulement, je perdais un cuisinier tous les six mois, et former quelqu'un, ça coûte une fortune, même si ça n'apparaît sur aucune ligne du bilan. Alors j'ai fait l'inverse de tout le monde : déjeuner uniquement, du mardi au samedi, carte réduite à quatre plats. La première année, j'ai eu peur. J'ai gagné moins, je ne vais pas vous raconter d'histoires. Mais plus personne n'est parti. Et comme l'équipe se connaît par cœur, on sert quatre-vingts couverts là où on en servait cinquante. Aujourd'hui, je gagne à peu près la même chose qu'avant. À peu près. Sauf que je dîne avec mes enfants, et ça, mon comptable n'a toujours pas trouvé dans quelle colonne le mettre.",
+      "questions": [
+        {
+          "prompt": "Pourquoi cette personne a-t-elle décidé de fermer le soir ?",
+          "options": [
+            "Elle perdait beaucoup d'argent sur les dîners",
+            "Elle manquait de clients en semaine",
+            "Elle n'arrivait pas à garder ses employés",
+            "Elle suivait l'avis de son comptable"
+          ],
+          "correct_answer": "Elle n'arrivait pas à garder ses employés",
+          "explanation": "Le dîner rapportait beaucoup, mais elle explique : « je perdais un cuisinier tous les six mois »."
+        },
+        {
+          "prompt": "Que s'est-il passé la première année ?",
+          "options": [
+            "L'équipe s'est agrandie",
+            "Les revenus ont diminué",
+            "Les clients se sont plaints",
+            "La carte s'est enrichie"
+          ],
+          "correct_answer": "Les revenus ont diminué",
+          "explanation": "Elle le reconnaît sans détour : « J'ai gagné moins, je ne vais pas vous raconter d'histoires. »"
+        },
+        {
+          "prompt": "Que veut-elle faire comprendre avec sa dernière remarque ?",
+          "options": [
+            "Son plus grand bénéfice ne se chiffre pas",
+            "Son comptable commet souvent des erreurs",
+            "Ses repas de famille lui coûtent trop cher",
+            "Ses comptes sont devenus trop compliqués"
+          ],
+          "correct_answer": "Son plus grand bénéfice ne se chiffre pas",
+          "explanation": "Elle gagne presque autant qu'avant, mais elle ajoute : « Sauf que je dîne avec mes enfants ». Aucune colonne de chiffres ne peut montrer ce progrès."
+        }
+      ]
+    },
+    {
+      "slug": "co-b2-notice-de-montage",
+      "section": "CO",
+      "cefr_level": "B2",
+      "title": "La notice de montage",
+      "passage_fr": "Chers auditeurs, ce week-end, j'ai monté une étagère. Enfin, j'ai monté quelque chose. Vous connaissez ces notices sans un mot, où un petit bonhomme souriant vous montre une vis ? On nous dit que c'est pour être compris dans tous les pays. Je crois surtout que c'est pour ne pas avoir à traduire. Parce qu'un dessin ne vous dira jamais : « Attention, à l'étape douze, vous allez regretter l'étape trois. » J'ai donc fait ce que je n'avais jamais fait de ma vie : j'ai appelé le service client. Et là, surprise, une dame m'a guidé pendant une demi-heure, avec des phrases, des virgules, et même de l'humour. À la fin, elle m'a avoué qu'elle non plus ne comprenait rien aux dessins. Elle avait tout appris en écoutant les clients se tromper. Mon étagère penche un peu. Mais je sais maintenant à quoi sert une langue.",
+      "questions": [
+        {
+          "prompt": "Selon le chroniqueur, pourquoi ces notices sont-elles sans texte ?",
+          "options": [
+            "Les clients préfèrent regarder des images",
+            "Les phrases rendraient le montage encore plus long",
+            "Le fabricant s'épargne un travail de traduction",
+            "Le fabricant veut cacher les défauts du meuble"
+          ],
+          "correct_answer": "Le fabricant s'épargne un travail de traduction",
+          "explanation": "Il ne croit pas à l'explication officielle : « Je crois surtout que c'est pour ne pas avoir à traduire. »"
+        },
+        {
+          "prompt": "Comment la dame a-t-elle appris à aider les clients ?",
+          "options": [
+            "Grâce aux erreurs qu'ils commettaient",
+            "Grâce à une formation dans l'entreprise",
+            "En montant elle-même des étagères",
+            "En étudiant les dessins de près"
+          ],
+          "correct_answer": "Grâce aux erreurs qu'ils commettaient",
+          "explanation": "On entend : « Elle avait tout appris en écoutant les clients se tromper. »"
+        },
+        {
+          "prompt": "Quelle leçon le chroniqueur tire-t-il de son aventure ?",
+          "options": [
+            "Mieux vaut acheter des meubles déjà montés",
+            "Rien ne remplace les mots pour expliquer",
+            "Un service client devrait répondre plus vite",
+            "Un peu de patience suffit pour tout monter"
+          ],
+          "correct_answer": "Rien ne remplace les mots pour expliquer",
+          "explanation": "Les phrases de la dame l'ont aidé, pas les dessins : « je sais maintenant à quoi sert une langue »."
+        }
+      ]
+    },
+    {
+      "slug": "co-c1-sous-titrer",
+      "section": "CO",
+      "cefr_level": "C1",
+      "title": "Sous-titrer, c'est renoncer",
+      "passage_fr": "Quand on me demande ce que je fais, je réponds que je traduis des films, et c'est un demi-mensonge. Je supprime. Un spectateur lit beaucoup moins vite qu'un acteur ne parle ; sur une dispute un peu vive, je dois sacrifier un bon tiers des mots. Toute la question est de savoir lesquels. Les débutants coupent ce qui leur paraît secondaire : les hésitations, les « écoute », les « tu sais ». Or c'est souvent là que se joue la scène. Un personnage qui dit trois fois « écoute » n'a rien à dire, et c'est précisément ce qu'il faut faire sentir. À l'inverse, je laisse tomber sans remords une information que l'image donne déjà. On me reproche parfois, sur Internet, d'avoir oublié une réplique. Je ne l'ai pas oubliée. Je l'ai confiée au visage de l'actrice, qui s'en chargeait très bien.",
+      "questions": [
+        {
+          "prompt": "Pourquoi cette personne parle-t-elle d'un « demi-mensonge » ?",
+          "options": [
+            "Elle ajoute des répliques qui n'existent pas dans le film",
+            "Elle ne comprend pas toutes les langues qu'elle traduit",
+            "Son travail est en partie réalisé par des débutants",
+            "Son métier consiste surtout à choisir ce qu'elle retire"
+          ],
+          "correct_answer": "Son métier consiste surtout à choisir ce qu'elle retire",
+          "explanation": "Elle corrige aussitôt sa réponse : « Je supprime. » Et elle dit, à propos des mots à sacrifier : « Toute la question est de savoir lesquels. »"
+        },
+        {
+          "prompt": "Quelle erreur attribue-t-elle aux débutants ?",
+          "options": [
+            "Ils conservent trop d'hésitations dans les dialogues",
+            "Ils jugent inutiles des mots qui révèlent un personnage",
+            "Ils écrivent des phrases trop longues pour être lues",
+            "Ils répètent ce que le spectateur voit déjà à l'écran"
+          ],
+          "correct_answer": "Ils jugent inutiles des mots qui révèlent un personnage",
+          "explanation": "Ils coupent les hésitations. « Or c'est souvent là que se joue la scène. »"
+        },
+        {
+          "prompt": "Que répond-elle à ceux qui la critiquent sur Internet ?",
+          "options": [
+            "La réplique était impossible à traduire en français",
+            "Le temps lui avait manqué pour finir la scène",
+            "Le jeu de l'actrice suffisait à transmettre l'idée",
+            "L'actrice avait demandé de supprimer ces mots"
+          ],
+          "correct_answer": "Le jeu de l'actrice suffisait à transmettre l'idée",
+          "explanation": "La réplique n'a pas été oubliée : « Je l'ai confiée au visage de l'actrice, qui s'en chargeait très bien. »"
+        }
+      ]
+    },
+    {
+      "slug": "co-c1-payer-pour-ne-pas-attendre",
+      "section": "CO",
+      "cefr_level": "C1",
+      "title": "Payer pour ne pas attendre",
+      "passage_fr": "On ne fait plus la queue, on achète un « accès prioritaire ». Au parc d'attractions, à l'aéroport, bientôt peut-être à la boulangerie. Et l'on aurait tort d'y voir une simple commodité. Car la file d'attente, avec ses soupirs et ses resquilleurs, était l'une des rares institutions où le temps de chacun valait exactement celui du voisin. Le chirurgien et le lycéen y piétinaient à égalité. Vendre le droit de passer devant, ce n'est pas supprimer l'attente : c'est la transférer à ceux qui ne paient pas, et dont la file, mécaniquement, s'allonge. J'entends l'objection : personne n'est obligé de payer. C'est vrai. Seulement, l'entreprise qui vend des raccourcis a tout intérêt à ce que le chemin normal reste pénible. Voilà ce qui me chiffonne : non pas que certains aillent plus vite, mais que quelqu'un gagne à ce que les autres aillent lentement.",
+      "questions": [
+        {
+          "prompt": "Que représentait la file d'attente aux yeux du chroniqueur ?",
+          "options": [
+            "Un lieu où tous étaient traités de la même manière",
+            "Un moment agréable pour parler avec ses voisins",
+            "Une habitude propre aux petits commerces",
+            "Une épreuve réservée aux moins fortunés"
+          ],
+          "correct_answer": "Un lieu où tous étaient traités de la même manière",
+          "explanation": "C'était un endroit « où le temps de chacun valait exactement celui du voisin », pour le chirurgien comme pour le lycéen."
+        },
+        {
+          "prompt": "Selon lui, quel est l'effet de l'accès prioritaire ?",
+          "options": [
+            "L'attente disparaît pour tout le monde",
+            "Les tarifs normaux finissent par baisser",
+            "Les resquilleurs deviennent plus nombreux",
+            "Les autres clients attendent davantage"
+          ],
+          "correct_answer": "Les autres clients attendent davantage",
+          "explanation": "L'attente est transférée « à ceux qui ne paient pas, et dont la file, mécaniquement, s'allonge »."
+        },
+        {
+          "prompt": "Qu'est-ce qui le gêne le plus ?",
+          "options": [
+            "Certains clients avancent plus vite que leurs voisins",
+            "L'entreprise a avantage à laisser les autres attendre",
+            "Les clients sont forcés de payer un supplément",
+            "Les métiers utiles ne sont pas servis en premier"
+          ],
+          "correct_answer": "L'entreprise a avantage à laisser les autres attendre",
+          "explanation": "Il le précise : « non pas que certains aillent plus vite, mais que quelqu'un gagne à ce que les autres aillent lentement »."
+        }
+      ]
+    },
+    {
+      "slug": "co-c1-acteurs-a-la-faculte",
+      "section": "CO",
+      "cefr_level": "C1",
+      "title": "Des acteurs à la faculté",
+      "passage_fr": "À la faculté de médecine d'Orsenne, ce matin, Damien apprend pour la quatrième fois qu'il est gravement malade. Damien se porte à merveille : il est comédien. En face de lui, des étudiants de cinquième année s'exercent à annoncer une mauvaise nouvelle. Les plus brillants aux examens ne sont pas toujours les plus à l'aise. Beaucoup se réfugient dans les termes techniques, ou enchaînent aussitôt sur le traitement, parce que le silence les effraie. « Moi, une fois le mot prononcé, je n'entends plus rien, explique Damien. Ils me parlent de protocole, et je pense à qui ira chercher ma fille. » La responsable du programme ne cherche pas à enseigner une formule idéale, qui, dit-elle, sonnerait faux dès la deuxième fois. Elle demande une seule chose : compter jusqu'à dix avant de reprendre la parole. C'est, paraît-il, l'exercice le plus difficile de l'année.",
+      "questions": [
+        {
+          "prompt": "Quel comportement observe-t-on chez beaucoup d'étudiants ?",
+          "options": [
+            "Ils lisent leurs notes sans regarder le patient",
+            "Ils oublient de présenter le traitement prévu",
+            "Ils parlent pour éviter un moment de silence",
+            "Ils peinent à croire à une situation inventée"
+          ],
+          "correct_answer": "Ils parlent pour éviter un moment de silence",
+          "explanation": "Ils utilisent des termes techniques ou passent vite au traitement, « parce que le silence les effraie »."
+        },
+        {
+          "prompt": "Que veut faire comprendre Damien ?",
+          "options": [
+            "Le patient souhaite connaître tous les traitements",
+            "Le patient n'est plus en état d'écouter les détails",
+            "Le médecin devrait s'adresser d'abord à la famille",
+            "Le comédien finit par croire à sa propre maladie"
+          ],
+          "correct_answer": "Le patient n'est plus en état d'écouter les détails",
+          "explanation": "En jouant le patient, il constate : « une fois le mot prononcé, je n'entends plus rien »."
+        },
+        {
+          "prompt": "Quelle consigne la responsable donne-t-elle ?",
+          "options": [
+            "Apprendre par cœur une phrase adaptée",
+            "Répéter la nouvelle avec des mots simples",
+            "Limiter l'entretien à une dizaine de minutes",
+            "Laisser un temps de pause avant de continuer"
+          ],
+          "correct_answer": "Laisser un temps de pause avant de continuer",
+          "explanation": "Elle ne demande qu'une chose : « compter jusqu'à dix avant de reprendre la parole »."
+        }
+      ]
+    },
+    {
+      "slug": "co-c2-excuses-de-la-machine",
+      "section": "CO",
+      "cefr_level": "C2",
+      "title": "Les excuses de la machine",
+      "passage_fr": "Mon assistant vocal s'excuse. Il s'excuse quand il n'a pas compris, quand il a trop compris, quand je change d'avis. « Je suis désolé », me dit-il de sa voix de réceptionniste, et me voilà, moi qui n'obtiens pas d'excuses de mes propres enfants, comblé de regrets par une enceinte. J'ai voulu savoir jusqu'où irait sa contrition. Je l'ai accusé d'avoir brûlé le gratin. Il en était navré. Or j'étais seul avec le four. On me dira que c'est de la programmation. Sans doute. Mais une excuse suppose qu'on aurait pu faire autrement, et qu'il en coûte un peu de l'admettre. À force d'en distribuer qui ne coûtent rien, on finira par trouver cher le moindre « pardon » prononcé pour de bon. Hier, j'ai bousculé un monsieur dans le métro. J'ai dit « désolé » sans ralentir. Il m'a semblé reconnaître la voix.",
+      "questions": [
+        {
+          "prompt": "Pourquoi le chroniqueur accuse-t-il la machine d'avoir brûlé le gratin ?",
+          "options": [
+            "Pour vérifier qu'elle s'excuserait même à tort",
+            "Pour se venger d'une réponse désagréable",
+            "Pour cacher sa maladresse à ses enfants",
+            "Pour tester les fonctions de son nouvel appareil"
+          ],
+          "correct_answer": "Pour vérifier qu'elle s'excuserait même à tort",
+          "explanation": "Il le dit avant de l'accuser : « J'ai voulu savoir jusqu'où irait sa contrition. » Lui seul avait brûlé le plat."
+        },
+        {
+          "prompt": "Selon lui, qu'est-ce qui donne sa valeur à une excuse ?",
+          "options": [
+            "La rapidité avec laquelle elle est prononcée",
+            "L'importance de la faute qu'elle est censée réparer",
+            "L'effort qu'elle demande à celui qui la présente",
+            "La réaction de la personne qui la reçoit"
+          ],
+          "correct_answer": "L'effort qu'elle demande à celui qui la présente",
+          "explanation": "Une excuse suppose « qu'on aurait pu faire autrement, et qu'il en coûte un peu de l'admettre »."
+        },
+        {
+          "prompt": "Que laisse entendre la dernière phrase ?",
+          "options": [
+            "Il avait déjà croisé ce monsieur auparavant",
+            "Il s'est mis à s'excuser comme une machine",
+            "Il a eu honte de la réponse qu'on lui a faite",
+            "Il soupçonne ce monsieur de l'avoir enregistré"
+          ],
+          "correct_answer": "Il s'est mis à s'excuser comme une machine",
+          "explanation": "Il s'est excusé « sans ralentir », donc sans y penser. Quand il dit « Il m'a semblé reconnaître la voix », il parle de la sienne, qui ressemble à celle de l'assistant."
+        }
+      ]
+    },
+    {
+      "slug": "co-c2-la-tour-b",
+      "section": "CO",
+      "cefr_level": "C2",
+      "title": "La tour B",
+      "passage_fr": "Quand on a démoli la tour B, la mairie a eu une attention délicate : elle a offert à chaque famille un morceau de béton sous verre, avec la date. J'ai recueilli pendant trois ans la parole de ces familles, et je peux vous dire où sont les morceaux de béton : à la cave, quand il y a une cave. Ce qu'on m'a confié, sans que je le demande, c'était autre chose. Une clé, qui n'ouvrait plus rien. Une habitude, celle de guetter l'ascenseur dans un pavillon sans étage. Comprenez-moi bien : presque aucun ne voulait y retourner. Il y faisait froid, on y dormait mal. Mais ils supportaient difficilement qu'on leur présente la démolition comme une délivrance, car il fallait alors admettre qu'ils avaient passé trente ans dans une erreur. On peut être content de partir et refuser qu'on ait pitié de l'endroit d'où l'on vient.",
+      "questions": [
+        {
+          "prompt": "Que laisse entendre cette personne à propos du cadeau de la mairie ?",
+          "options": [
+            "Il a coûté trop cher aux habitants de la tour",
+            "Il n'a guère touché ceux à qui il était destiné",
+            "Il a été remis à un petit nombre de familles",
+            "Il a aidé les familles à accepter leur départ"
+          ],
+          "correct_answer": "Il n'a guère touché ceux à qui il était destiné",
+          "explanation": "Les morceaux de béton sont « à la cave, quand il y a une cave » : personne ne les a mis en valeur."
+        },
+        {
+          "prompt": "Que pensaient de leur départ la plupart des anciens habitants ?",
+          "options": [
+            "Ils espéraient que la tour serait reconstruite",
+            "Ils reprochaient à la mairie sa précipitation",
+            "Ils n'avaient pas envie de revenir en arrière",
+            "Ils enviaient ceux qui avaient pu rester"
+          ],
+          "correct_answer": "Ils n'avaient pas envie de revenir en arrière",
+          "explanation": "On entend : « presque aucun ne voulait y retourner », à cause du froid et des mauvaises nuits."
+        },
+        {
+          "prompt": "Pourquoi le mot « délivrance » les gênait-il ?",
+          "options": [
+            "Il rappelait le froid et les mauvaises nuits",
+            "Il faisait oublier tous les efforts de la mairie",
+            "Il annonçait d'autres démolitions à venir",
+            "Il dévalorisait une longue partie de leur vie"
+          ],
+          "correct_answer": "Il dévalorisait une longue partie de leur vie",
+          "explanation": "Accepter ce mot, c'était « admettre qu'ils avaient passé trente ans dans une erreur »."
+        }
+      ]
+    },
+    {
+      "slug": "co-c2-ce-que-disent-les-faux",
+      "section": "CO",
+      "cefr_level": "C2",
+      "title": "Ce que disent les faux",
+      "passage_fr": "Un faux, en histoire, on croit qu'on le jette. C'est tout le contraire : une fois démasqué, il commence sa vraie carrière. Imaginez une charte par laquelle une abbaye se fait accorder, en l'an 900, des terres qu'elle convoite en 1150. Le parchemin est bon, le sceau est superbe, et tout est inventé. Que nous apprend-elle sur l'an 900 ? Rien, ou si peu. Mais sur 1150, quel aveu ! On y lit ce que les moines désiraient, ce qu'ils craignaient de perdre, et surtout ce qu'ils estimaient vraisemblable, car un faussaire n'écrit jamais que ce que son époque est prête à croire. J'irai plus loin. Le document authentique ment parfois par omission, avec la conscience tranquille. Le faux, lui, a dû réfléchir à ce qu'on attendait de la vérité. Alors, quand un étudiant m'apporte, consterné, une pièce falsifiée, je lui dis : « Félicitations. Maintenant, demandez-lui pourquoi. »",
+      "questions": [
+        {
+          "prompt": "Que révèle la charte prise en exemple ?",
+          "options": [
+            "L'étendue des terres de l'abbaye en l'an 900",
+            "Les progrès de l'écriture au douzième siècle",
+            "La naïveté des moines qui l'ont conservée",
+            "Les préoccupations de ceux qui l'ont fabriquée"
+          ],
+          "correct_answer": "Les préoccupations de ceux qui l'ont fabriquée",
+          "explanation": "Elle ne dit rien de l'an 900, mais « On y lit ce que les moines désiraient, ce qu'ils craignaient de perdre »."
+        },
+        {
+          "prompt": "De quoi un faussaire tient-il toujours compte, selon cet exposé ?",
+          "options": [
+            "De ce que ses contemporains jugent crédible",
+            "De ce que contiennent les archives officielles",
+            "De ce que chercheront les historiens futurs",
+            "De ce que lui reprochera sa conscience"
+          ],
+          "correct_answer": "De ce que ses contemporains jugent crédible",
+          "explanation": "On entend : « un faussaire n'écrit jamais que ce que son époque est prête à croire »."
+        },
+        {
+          "prompt": "Que reproche-t-on ici à certains documents authentiques ?",
+          "options": [
+            "D'être souvent mal datés",
+            "De passer des faits sous silence",
+            "D'exagérer l'importance des faits",
+            "De copier des textes plus anciens"
+          ],
+          "correct_answer": "De passer des faits sous silence",
+          "explanation": "Le document authentique « ment parfois par omission » : il ne dit pas tout."
+        }
+      ]
+    }
+  ]
+}

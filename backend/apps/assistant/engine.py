@@ -138,24 +138,33 @@ def _notes(turn: Turn) -> str:
         return ""
 
 
+def _read(content: str, *, cards: bool) -> tuple[str, list[dict]]:
+    """The text and the cards of a reply, without card lines it copied from the history. Where
+    cards cannot be shown they are dropped, so that the history never names one the learner did
+    not see."""
+    prose, blocks = extract_blocks(content)
+    prose = drop_card_notes(prose)
+    return (prose if prose.strip() else ""), (blocks if cards else [])
+
+
 def send(prepared: Prepared) -> Reply:
-    """The AI's reply, its cards apart from its text, without card lines it copied from the
-    history. Where cards cannot be shown they are dropped, so that the history never names one
-    the learner did not see. Raises what the AI pool raises, and EmptyReply when no text and no
-    card is left."""
+    """The AI's reply, its cards apart from its text. A model whose reply leaves no text and no
+    card is passed over: the pool asks the next one, as for an empty reply. Raises what the AI
+    pool raises, and EmptyReply when nothing is left all the same."""
     asked = {"messages": prepared.history.messages, "system_prompt": prepared.system_prompt}
-    picture = prepared.turn.picture
+    picture, cards = prepared.turn.picture, prepared.turn.cards
+
+    def usable(content: str) -> bool:
+        return any(_read(content, cards=cards))
+
     if picture is None:
-        response = create_llm_router("chat", "live").generate(**asked)
+        response = create_llm_router("chat", "live", check=usable).generate(**asked)
     else:
-        response = create_llm_router("vision", "live").generate_with_image(
+        response = create_llm_router("vision", "live", check=usable).generate_with_image(
             image_data=picture.data, image_mime_type=picture.mime_type, **asked
         )
-    prose, blocks = extract_blocks(response.content)
-    prose = drop_card_notes(prose)
-    if not prepared.turn.cards:
-        blocks = []
-    if not blocks and not prose.strip():
+    prose, blocks = _read(response.content, cards=cards)
+    if not blocks and not prose:
         raise EmptyReply
     return Reply(
         prose=prose,

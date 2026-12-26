@@ -4,7 +4,7 @@ the learner gets from it through the three views."""
 import io
 import logging
 from types import SimpleNamespace
-from unittest.mock import MagicMock, patch
+from unittest.mock import ANY, MagicMock, patch
 
 import pytest
 from django.core.cache import cache
@@ -13,6 +13,7 @@ from django.db import transaction
 from PIL import Image
 
 from apps.agents.models import Agent, AgentRun
+from apps.aipool.models import AICall
 from apps.assistant.blocks import cards_note
 from apps.assistant.engine import (
     EmptyReply,
@@ -42,6 +43,7 @@ CARD_REPLY = (
     "Voici votre clé.\n\n```blocks\n"
     '[{"type": "vocab_card", "french": "la clé", "english": "the key"}]\n```'
 )
+CARD_ALONE = CARD_REPLY.removeprefix("Voici votre clé.\n\n")
 LOOK = {
     "fr": (
         "The learner sent a picture with this message. Look at it, use what it shows, and stay "
@@ -207,7 +209,7 @@ def prepared_for(**given):
 class TestSend:
     def test_a_message_goes_to_the_chat_job(self, router):
         assert send(prepared_for()) == Reply("D'accord.", [], "gemini", 7)
-        router.made.assert_called_once_with("chat", "live")
+        router.made.assert_called_once_with("chat", "live", check=ANY)
         router.generate.assert_called_once_with(
             messages=[{"role": "user", "content": "Bonjour"}], system_prompt="Tu es là."
         )
@@ -215,7 +217,7 @@ class TestSend:
 
     def test_a_picture_goes_to_the_vision_job(self, router):
         assert send(prepared_for(picture=PICTURE)).prose == "D'accord."
-        router.made.assert_called_once_with("vision", "live")
+        router.made.assert_called_once_with("vision", "live", check=ANY)
         router.generate_with_image.assert_called_once_with(
             messages=[{"role": "user", "content": "Bonjour"}],
             image_data=b"pixels",
@@ -255,10 +257,42 @@ class TestSend:
         with pytest.raises(EmptyReply):
             send(prepared_for(cards=False))
 
+    @pytest.mark.parametrize("picture", [None, PICTURE], ids=["text", "picture"])
+    @pytest.mark.parametrize(
+        ("reply", "cards", "usable"),
+        [
+            ("D'accord.", True, True),
+            (cards_note([CARD]), True, False),
+            (f"{cards_note([CARD])}\n\n{cards_note([CARD])}\n", True, False),
+            (f"{cards_note([CARD])}\nVoici.", True, True),
+            (CARD_ALONE, True, True),
+            (CARD_ALONE, False, False),
+        ],
+        ids=["words", "card line", "card lines", "line and words", "card", "card not shown"],
+    )
+    def test_the_pool_asks_the_next_model_when_nothing_can_be_read(
+        self, router, picture, reply, cards, usable
+    ):
+        send(prepared_for(picture=picture, cards=cards))
+        assert router.made.call_args.kwargs["check"](reply) is usable
+
     def test_the_error_of_the_ai_is_raised_as_it_is(self, router):
         router.generate.side_effect = TimeoutError("too slow")
         with pytest.raises(TimeoutError):
             send(prepared_for())
+
+
+@pytest.mark.django_db
+def test_a_reply_of_card_lines_only_makes_the_pool_ask_the_next_model(settings):
+    """The real pool, its providers stand-ins."""
+    settings.GEMINI_API_KEY = settings.GROQ_API_KEY = "fake"
+    provider = MagicMock()
+    provider.generate.side_effect = [answer(cards_note([CARD])), answer("Voici.")]
+    with patch("services.llm.factory.build_provider", return_value=provider):
+        reply = send(prepared_for())
+    assert reply.prose == "Voici."
+    outcomes = AICall.objects.order_by("pk").values_list("outcome", flat=True)
+    assert list(outcomes) == ["bad_output", "answered"]
 
 
 # --- store -----------------------------------------------------------------------

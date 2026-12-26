@@ -29,7 +29,7 @@
  },
  {
   "type": "fill_blank",
-  "prompt": "_____ (être, au participe présent) absente lundi, Zoé n'a pas reçu la consigne."
+  "prompt": "_____ (être, au participe présent) malade, Zoé reste chez elle aujourd'hui."
  },
  {
   "type": "fill_blank",
@@ -59,7 +59,7 @@
  },
  {
   "type": "fill_blank",
-  "prompt": "J'étais en congé la semaine _____ (précéder, à l'adjectif)."
+  "prompt": "J'ai repris le travail le 12 mai : j'étais en congé la semaine _____ (précéder, à l'adjectif)."
  },
  {
   "type": "mcq",

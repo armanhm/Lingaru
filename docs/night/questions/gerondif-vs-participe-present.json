@@ -41,9 +41,9 @@
   },
   {
     "type": "fill_blank",
-    "prompt": "_____ (être, au participe présent) absente lundi, Zoé n'a pas reçu la consigne.",
+    "prompt": "_____ (être, au participe présent) malade, Zoé reste chez elle aujourd'hui.",
     "correct_answer": "Étant",
-    "explanation": "Être est irrégulier : « étant ». Sans « en », tu exprimes la cause : comme elle était absente.",
+    "explanation": "Être est irrégulier : « étant ». Sans « en », tu exprimes la cause : comme elle est malade.",
     "difficulty": 2
   },
   {
@@ -89,7 +89,7 @@
   },
   {
     "type": "fill_blank",
-    "prompt": "J'étais en congé la semaine _____ (précéder, à l'adjectif).",
+    "prompt": "J'ai repris le travail le 12 mai : j'étais en congé la semaine _____ (précéder, à l'adjectif).",
     "correct_answer": "précédente",
     "explanation": "L'adjectif s'écrit avec -ent, « précédent », et tu l'accordes avec « la semaine ». « Précédant » est le participe présent.",
     "difficulty": 3

@@ -151,7 +151,7 @@ For learners of French the tutor speaks at one level (#127, `apps/assistant/leve
 | B2 | all the usual tenses, the subjunctive, some idioms | rare words only |
 | C1, C2 | natural French, nuance, register | only when asked |
 
-The part says that it goes before any other level the instructions name, as an agent's stored persona may name one.
+The part says that it goes before any other level the instructions name, as an agent's stored persona may name one. It ends with what the level does not change: in a talk, a translation the learner asks for or a card needs; in a tool, every translation and tense of its task.
 
 **Who gets which part:**
 
@@ -161,7 +161,7 @@ The part says that it goes before any other level the instructions name, as an a
 | the same by voice, in Telegram, unchecked, or a picture in a role play | yes | yes | nothing shows, so the reply may name one mistake |
 | a picture in a plain conversation, `grammar_explanation`, most @-mentions, most agents | yes | no | no |
 | `grammar_correction`, `@correct`, `@translate`, an agent of that mode, `translation-lab` | yes, but the learner's own text keeps its level | no | no |
-| `@exam`, `exam-coach` | yes, but questions and marks keep the exam's level | no | no |
+| `@exam`, `exam-coach` | yes, but questions, marks and the learner's own text keep their level | no | no |
 
 The points are up to three words, grammar points or traps the learner missed lately (`missed_points`, `apps/core/learner/ranking.py`). They work with the notes switched off too. A Telegram group gets none, as others read the answer there.
 

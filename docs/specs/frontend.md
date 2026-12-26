@@ -139,7 +139,7 @@ The client persists no domain data. Server data is fetched per page.
 | `/practice/conjugation` | `GET /progress/conjugation/verbs/`, `POST /progress/conjugation/check/` |
 | `/progress` | `GET /gamification/stats/`, `/badges/`, `/leaderboard/`, `/history/`, `/trend/`, `GET /progress/srs/words/`, `GET /progress/mistakes/?reviewed=false` (the count) |
 | `/progress/mistakes` | `GET /progress/mistakes/`, `POST /progress/mistakes/reviewed/` |
-| `/assistant` | `POST /assistant/chat/`, `GET /assistant/conversations/`, `GET /assistant/conversations/:id/`, `POST /assistant/image-query/` (multipart), `POST /assistant/voice-chat/` (multipart), `GET/DELETE /memory/notes/` |
+| `/assistant` | `POST /assistant/chat/`, `GET /assistant/level/` (learners of French), `GET /assistant/conversations/`, `GET /assistant/conversations/:id/`, `POST /assistant/image-query/` (multipart), `POST /assistant/voice-chat/` (multipart), `GET/DELETE /memory/notes/` |
 | `/agents`, `/agents/:slug` | `GET /agents/`, `GET /agents/:slug/`, `POST /agents/:slug/start/`, `GET /agents/:slug/runs/`, `POST /assistant/chat/` with `agent_slug` |
 | `/documents` | `GET /documents/`, `POST /documents/upload/` (multipart), `DELETE /documents/:id/` |
 | `/discover` | `GET /discover/feed/?page=`, `POST /discover/generate-more/`, `POST /discover/cards/:id/interact/` |

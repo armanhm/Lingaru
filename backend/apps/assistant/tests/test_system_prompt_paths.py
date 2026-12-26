@@ -21,6 +21,7 @@ from rest_framework.test import APIClient
 from apps.agents.models import Agent
 from apps.agents.prompts import BLOCK_FENCE_INSTRUCTION_MARK, LEGACY_BLOCK_INSTRUCTION
 from apps.assistant.level import (
+    GIVE_TRANSLATION,
     KEEP_EXAM_LEVEL,
     KEEP_OWN_TEXT,
     corrections_section,
@@ -57,7 +58,7 @@ def _tutor(language, *, shown_under):
     if language != "fr":
         return {}
     return {
-        "level": level_section("B1"),
+        "level": level_section("B1", (GIVE_TRANSLATION,)),
         "corrections": corrections_section(shown_under=shown_under, points=False),
     }
 

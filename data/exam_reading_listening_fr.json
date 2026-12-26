@@ -10,7 +10,7 @@
       "section": "CE",
       "cefr_level": "A1",
       "title": "La laverie du quartier",
-      "text_fr": "Laverie des Lilas\n\nLa laverie est ouverte tous les jours, de 7 heures à 21 heures.\nUne petite machine coûte 4 euros. Une grande machine coûte 7 euros. Vous payez avec des pièces ou par carte.\nIl y a des chaises et des magazines pour attendre.\nNe laissez pas votre linge dans les machines le soir : la porte ferme à 21 heures.\nVous avez un problème ? Demandez à Rosa, au café à côté.",
+      "text_fr": "Laverie des Lilas\n\nLa laverie est ouverte tous les jours, de 7 heures à 21 heures.\nUne petite machine coûte 4 euros. Une grande machine coûte 7 euros. Vous payez avec des pièces ou par carte.\nIl y a des chaises et des magazines pour attendre.\nNe laissez pas votre linge dans les machines le soir : la porte ferme à 21 heures.\nVous avez un problème ? Demandez à Rosa, au café d'à côté.",
       "text_en": "Les Lilas Launderette\n\nThe launderette is open every day, from 7 am to 9 pm.\nA small machine costs 4 euros. A large machine costs 7 euros. You pay with coins or by card.\nThere are chairs and magazines for you while you wait.\nDo not leave your laundry in the machines in the evening: the door closes at 9 pm.\nDo you have a problem? Ask Rosa, at the café next door.",
       "questions": [
         {
@@ -52,10 +52,10 @@
             "À la banque",
             "Chez un voisin",
             "Dans un magasin",
-            "Au café d'à côté"
+            "Dans un café"
           ],
-          "correct_answer": "Au café d'à côté",
-          "explanation": "Pour un problème, le texte dit : « Demandez à Rosa, au café à côté. »"
+          "correct_answer": "Dans un café",
+          "explanation": "Pour un problème, le texte dit : « Demandez à Rosa, au café d'à côté. »"
         }
       ]
     },
@@ -321,10 +321,10 @@
           "options": [
             "Elle cherche un nouveau téléphone",
             "Elle appelle sa mère chaque soir",
-            "Elle arrête son téléphone le soir",
+            "Elle coupe son téléphone le soir",
             "Elle sort sans son téléphone"
           ],
-          "correct_answer": "Elle arrête son téléphone le soir",
+          "correct_answer": "Elle coupe son téléphone le soir",
           "explanation": "Sarah écrit que le soir, après 21 heures, « je l'éteins et je le laisse dans la cuisine »."
         }
       ]
@@ -442,11 +442,11 @@
       "section": "CE",
       "cefr_level": "B1",
       "title": "Contre la musique dans les magasins",
-      "text_fr": "Samedi dernier, je voulais acheter un pantalon. Je suis ressorti au bout de cinq minutes, sans rien, avec mal à la tête. La musique était si forte que la vendeuse devait crier pour me répondre.\n\nJe n'ai rien contre la musique, au contraire : je chante dans une chorale depuis douze ans. Mais justement, quand on aime la musique, on choisit le moment de l'écouter. Dans les magasins, les restaurants et même chez mon dentiste, on choisit à ma place.\n\nLes commerçants répondent que le silence met les clients mal à l'aise. C'est peut-être vrai pour certains. Pourtant, le supermarché de mon quartier a essayé autre chose : tous les mardis, entre 14 heures et 16 heures, il coupe la musique et baisse les lumières. Au début, c'était pour les personnes qui supportent mal le bruit. Aujourd'hui, selon le directeur, ce sont les deux heures les plus fréquentées de la semaine après celles du samedi.\n\nJe ne demande donc pas d'interdire la musique partout. Je propose seulement que chaque magasin offre quelques heures de calme. Et les vendeurs, qui entendent les mêmes chansons toute la journée, seraient sans doute les premiers à dire merci.\n\nBastien Roche",
+      "text_fr": "Samedi dernier, je voulais acheter un pantalon. Je suis ressorti au bout de cinq minutes, sans rien, avec un mal de tête. La musique était si forte que la vendeuse devait crier pour me répondre.\n\nJe n'ai rien contre la musique, au contraire : je chante dans une chorale depuis douze ans. Mais justement, quand on aime la musique, on choisit le moment de l'écouter. Dans les magasins, les restaurants et même chez mon dentiste, on choisit à ma place.\n\nLes commerçants répondent que le silence met les clients mal à l'aise. C'est peut-être vrai pour certains. Pourtant, le supermarché de mon quartier a essayé autre chose : tous les mardis, entre 14 heures et 16 heures, il coupe la musique et baisse les lumières. Au début, c'était pour les personnes qui supportent mal le bruit. Aujourd'hui, selon le directeur, ce sont les deux heures les plus fréquentées de la semaine après celles du samedi.\n\nJe ne demande donc pas d'interdire la musique partout. Je propose seulement que chaque magasin offre quelques heures de calme. Et les vendeurs, qui entendent les mêmes chansons toute la journée, seraient sans doute les premiers à dire merci.\n\nBastien Roche",
       "text_en": "Last Saturday, I wanted to buy a pair of trousers. I came out again after five minutes, with nothing, and with a headache. The music was so loud that the shop assistant had to shout to answer me.\n\nI have nothing against music, quite the opposite: I have been singing in a choir for twelve years. But that is just it, when you love music, you choose when to listen to it. In shops, in restaurants and even at my dentist's, someone chooses for me.\n\nShopkeepers answer that silence makes customers uncomfortable. That may be true for some. Yet the supermarket in my neighbourhood has tried something else: every Tuesday, between 2 and 4 pm, it turns off the music and dims the lights. At first, it was for people who find noise hard to bear. Today, according to the manager, those are the two busiest hours of the week after the ones on Saturday.\n\nSo I am not asking for music to be banned everywhere. I only suggest that each shop should offer a few hours of calm. And the assistants, who hear the same songs all day long, would probably be the first to say thank you.\n\nBastien Roche",
       "questions": [
         {
-          "prompt": "Pourquoi Bastien est-il parti sans pantalon ?",
+          "prompt": "Pourquoi Bastien n'a-t-il pas acheté de pantalon ?",
           "options": [
             "Il ne trouvait pas sa taille",
             "Le volume sonore le gênait trop",
@@ -526,9 +526,9 @@
             "Ils échouent davantage aux épreuves pratiques",
             "Ils jugent la formation trop difficile",
             "Ils se lassent de revoir les mêmes vidéos",
-            "Ils utilisent le bois avec plus d'économie"
+            "Ils font un usage plus économe du bois"
           ],
-          "correct_answer": "Ils utilisent le bois avec plus d'économie",
+          "correct_answer": "Ils font un usage plus économe du bois",
           "explanation": "Leurs résultats sont comparables à ceux des autres, mais « ils gaspillent moins de bois »."
         },
         {
@@ -549,7 +549,7 @@
       "section": "CE",
       "cefr_level": "B2",
       "title": "Tutoyer son patron",
-      "text_fr": "À mon arrivée dans l'entreprise, on m'a remis un badge, un ordinateur et une consigne : « Ici, tout le monde se tutoie. » J'avais quarante-neuf ans, le directeur en avait trente et un, et nous nous sommes donc tutoyés dès la première minute, avec le naturel de deux acteurs qui découvrent leur texte.\n\nJe comprends l'intention. Le « vous » peut servir à tenir les gens à distance, et je n'ai aucune nostalgie des bureaux où l'on n'osait pas adresser la parole au chef. Mais une politesse ne devient pas plus chaleureuse parce qu'elle est obligatoire. Le tutoiement a de la valeur quand il se gagne : un jour, après un dossier difficile ou un fou rire, quelqu'un propose « on se dit tu ? », et quelque chose change vraiment. En l'imposant le premier jour, on supprime cette étape.\n\nIl y a plus gênant. Derrière ce « tu » général, la hiérarchie n'a pas bougé d'un centimètre. Simplement, elle ne se voit plus. Il est bien plus délicat de refuser une réunion à 19 heures à quelqu'un qui vous appelle par votre prénom et vous demande des nouvelles de vos enfants. Une collègue me disait récemment qu'elle avait mis six mois à réclamer le paiement de ses heures supplémentaires : elle avait l'impression de présenter une facture à un ami.\n\nJe ne réclame pas le retour des « Monsieur le directeur ». Je voudrais seulement qu'on laisse chacun décider, au cas par cas, comme les adultes le font partout ailleurs. Depuis un an, d'ailleurs, je vouvoie de nouveau mon directeur. Il a d'abord cru que j'étais fâché. Nous n'avons jamais aussi bien travaillé ensemble.",
+      "text_fr": "À mon arrivée dans l'entreprise, on m'a remis un badge, un ordinateur et une consigne : « Ici, tout le monde se tutoie. » J'avais quarante-neuf ans, le directeur en avait trente et un, et nous nous sommes donc tutoyés dès la première minute, avec le naturel de deux acteurs qui découvrent leur texte.\n\nJe comprends l'intention. Le « vous » peut servir à tenir les gens à distance, et je n'ai aucune nostalgie des bureaux où l'on n'osait pas adresser la parole au chef. Mais une politesse ne devient pas plus chaleureuse parce qu'elle est obligatoire. Le tutoiement a de la valeur quand il se gagne : un jour, après un dossier difficile ou un fou rire, quelqu'un propose « on se dit tu ? », et quelque chose change vraiment. En l'imposant le premier jour, on supprime cette étape.\n\nIl y a plus gênant. Derrière ce « tu » général, la hiérarchie n'a pas bougé d'un centimètre. Simplement, elle ne se voit plus. Il est bien plus délicat de refuser une réunion à 19 heures à quelqu'un qui vous appelle par votre prénom et vous demande des nouvelles de vos enfants. Une collègue me disait récemment qu'elle avait mis six mois à réclamer le paiement de ses heures supplémentaires : elle avait l'impression de présenter une facture à un ami.\n\nJe ne réclame pas le retour des « Monsieur le directeur ». Je voudrais seulement qu'on laisse chacun décider, au cas par cas, comme les adultes le font partout ailleurs. Depuis un an, d'ailleurs, je vouvoie mon directeur. Il a d'abord cru que j'étais fâché. Nous n'avons jamais aussi bien travaillé ensemble.",
       "questions": [
         {
           "prompt": "Que suggère la comparaison avec « deux acteurs » ?",
@@ -684,10 +684,10 @@
           "options": [
             "Le café était alors plus répandu que le charbon",
             "Un musée doit d'abord plaire à ses visiteurs",
-            "Une odeur était toujours mêlée à son environnement",
+            "Cette odeur se respirait toujours mêlée à d'autres",
             "Les relevés ont été faits dans de mauvaises conditions"
           ],
-          "correct_answer": "Une odeur était toujours mêlée à son environnement",
+          "correct_answer": "Cette odeur se respirait toujours mêlée à d'autres",
           "explanation": "Il rappelle que « nul n'a jamais senti le charbon seul » : l'odeur du café faisait partie de la scène."
         },
         {
@@ -814,7 +814,7 @@
       "section": "CE",
       "cefr_level": "C2",
       "title": "La politesse des ascenseurs",
-      "text_fr": "Il n'est pas de lieu où l'on soit plus près d'autrui et où l'on s'en défende avec autant d'application que l'ascenseur. Quatre inconnus s'y trouvent serrés comme ils ne le seraient pas à un bal, et chacun, aussitôt, se découvre une passion pour les chiffres lumineux qui défilent au-dessus de la porte. On dirait des joueurs guettant un tirage dont dépendrait leur fortune.\n\nJ'ai longtemps pris cette comédie pour de la froideur. J'y vois aujourd'hui une forme achevée de tact. Regarder quelqu'un à quarante centimètres, c'est déjà l'interroger ; lui parler, c'est le sommer de répondre, sans issue de secours avant le quatrième étage. En feignant de ne pas nous voir, nous nous rendons mutuellement le seul service que l'exiguïté autorise : un peu de place.\n\nIl faut, pour en mesurer le raffinement, avoir croisé celui qui l'ignore. J'ai connu un voisin, homme excellent au demeurant, qui tenait le silence pour une impolitesse et s'était donné mission de le combler. Entre le rez-de-chaussée et le quatrième, il passait en revue la météo, votre santé et vos enfants, puis vous rendait au palier, essoré, vaguement coupable d'avoir répondu par monosyllabes. Nous l'aimions beaucoup. Nous avions tous découvert les vertus cardiaques de l'escalier.\n\nPuis il est parti, et l'immeuble a retrouvé son mutisme de bon aloi. C'est à ce moment que la chose s'est gâtée. On s'est mis à trouver longs les quatre étages. La dame du troisième, qui montait à pied depuis des années, a repris l'ascenseur ; un soir, les yeux rivés sur les chiffres, elle a déclaré à la cantonade qu'il ferait sans doute humide le lendemain. Personne n'a relevé. Mais nul ne regardait plus les chiffres.\n\nJe maintiens ma théorie, par fidélité. Je constate seulement qu'une règle n'est jamais si bien observée que lorsqu'il se trouve quelqu'un pour l'enfreindre.",
+      "text_fr": "Il n'est pas de lieu où l'on soit plus près d'autrui et où l'on s'en défende avec autant d'application que dans l'ascenseur. Quatre inconnus s'y trouvent serrés comme ils ne le seraient pas à un bal, et chacun, aussitôt, se découvre une passion pour les chiffres lumineux qui défilent au-dessus de la porte. On dirait des joueurs guettant un tirage dont dépendrait leur fortune.\n\nJ'ai longtemps pris cette comédie pour de la froideur. J'y vois aujourd'hui une forme achevée de tact. Regarder quelqu'un à quarante centimètres, c'est déjà l'interroger ; lui parler, c'est le sommer de répondre, sans issue de secours avant le quatrième étage. En feignant de ne pas nous voir, nous nous rendons mutuellement le seul service que l'exiguïté autorise : un peu de place.\n\nIl faut, pour en mesurer le raffinement, avoir croisé celui qui l'ignore. J'ai connu un voisin, homme excellent au demeurant, qui tenait le silence pour une impolitesse et s'était donné mission de le combler. Entre le rez-de-chaussée et le quatrième, il passait en revue la météo, votre santé et vos enfants, puis vous rendait au palier, essoré, vaguement coupable d'avoir répondu par monosyllabes. Nous l'aimions beaucoup. Nous avions tous découvert les vertus cardiaques de l'escalier.\n\nPuis il est parti, et l'immeuble a retrouvé son mutisme de bon aloi. C'est à ce moment que la chose s'est gâtée. On s'est mis à trouver longs les quatre étages. La dame du troisième, qui montait à pied depuis des années, a repris l'ascenseur ; un soir, les yeux rivés sur les chiffres, elle a déclaré à la cantonade qu'il ferait sans doute humide le lendemain. Personne n'a relevé. Mais nul ne regardait plus les chiffres.\n\nJe maintiens ma théorie, par fidélité. Je constate seulement qu'une règle n'est jamais si bien observée que lorsqu'il se trouve quelqu'un pour l'enfreindre.",
       "questions": [
         {
           "prompt": "Comment l'auteur interprète-t-il désormais le silence des passagers ?",
@@ -870,17 +870,6 @@
       "text_fr": "Les urbanistes ont un nom ravissant pour ces sentiers que les piétons tracent, à force de passages, au travers des pelouses où l'on n'avait pas prévu qu'ils marcheraient : ils les appellent des lignes de désir. L'expression a le mérite de l'exactitude. Un plan dit ce que l'on attend de nous ; l'herbe foulée dit ce que nous voulons, et c'est presque toujours arriver plus vite.\n\nDeux écoles s'affrontent devant ce genre de cicatrice. La première replante, clôture, menace ; elle considère que l'usager a tort et qu'il finira par l'admettre. La seconde attend que le sentier soit bien marqué, puis le pave, en se félicitant de son humilité. On devine à laquelle vont les faveurs de l'époque, et l'on cite volontiers, dans les colloques, le campus exemplaire dont les allées n'auraient été dessinées qu'après un hiver, d'après les traces laissées dans la neige.\n\nJ'avoue que tant de sagesse me laisse un léger malaise. Non que je regrette les clôtures. Mais une trace n'est pas un vote. Elle enregistre les pas de ceux qui passent, jamais l'absence de ceux qui ont renoncé : la dame au déambulateur que la boue arrête, l'étudiante qui, le soir, préfère le détour éclairé. Le désir qu'on lit au sol est celui des gens pressés, valides et nombreux. Paver leur raccourci, c'est donner à l'habitude la dignité d'un choix collectif.\n\nEt puis il y a ce que le pavage fait au sentier lui-même. Tant qu'il n'était qu'une entorse au règlement, il avait l'attrait des choses que l'on invente. Officialisé, il devient une allée comme une autre, pourvue de poubelles et d'un banc, dont on s'écartera bientôt pour couper plus court. J'en connais une, près de chez moi, que longe déjà, à deux mètres, une fine ligne de terre nue.\n\nQu'on ne se méprenne pas : j'y marche comme tout le monde.",
       "questions": [
         {
-          "prompt": "Que reproche l'auteur à ceux qui pavent les sentiers ?",
-          "options": [
-            "De dépenser plus que pour des clôtures",
-            "D'oublier ceux qui n'y passent pas",
-            "De trop écouter l'avis des experts",
-            "De faire disparaître les pelouses"
-          ],
-          "correct_answer": "D'oublier ceux qui n'y passent pas",
-          "explanation": "Une trace ne montre « jamais l'absence de ceux qui ont renoncé », comme la dame au déambulateur ou l'étudiante."
-        },
-        {
           "prompt": "Que signifie ici la formule « une trace n'est pas un vote » ?",
           "options": [
             "Les habitants devraient tous être consultés par écrit",
@@ -889,7 +878,7 @@
             "Les piétons marchent sans savoir où ils vont"
           ],
           "correct_answer": "Un usage visible n'exprime pas la volonté de tous",
-          "explanation": "Le sentier ne reflète que « celui des gens pressés, valides et nombreux » ; le paver donne à une habitude « la dignité d'un choix collectif »."
+          "explanation": "Le désir qu'on lit au sol n'est que « celui des gens pressés, valides et nombreux » ; paver leur raccourci, c'est « donner à l'habitude la dignité d'un choix collectif »."
         },
         {
           "prompt": "Quel ton l'auteur adopte-t-il pour évoquer le « campus exemplaire » ?",
@@ -912,6 +901,17 @@
           ],
           "correct_answer": "Un raccourci officiel en fait naître un autre",
           "explanation": "L'auteur annonce qu'on quittera l'allée pavée « pour couper plus court » : la ligne de terre est déjà ce nouveau sentier."
+        },
+        {
+          "prompt": "Que reconnaît l'auteur dans la dernière phrase du texte ?",
+          "options": [
+            "Il préfère finalement les allées bien entretenues",
+            "Il cède comme les autres à l'attrait du raccourci",
+            "Il s'est trompé sur les intentions des urbanistes",
+            "Il regrette de ne pas avoir défendu les clôtures"
+          ],
+          "correct_answer": "Il cède comme les autres à l'attrait du raccourci",
+          "explanation": "Il a critiqué ces raccourcis que l'on pave, mais il admet : « j'y marche comme tout le monde ». Il ne se place donc pas au-dessus des gens pressés dont il parle."
         }
       ]
     },
@@ -934,7 +934,7 @@
           "explanation": "Le narrateur précise : « Je ne connaissais de cette personne que l'endroit précis où elle échouait »."
         },
         {
-          "prompt": "Qu'éprouve le narrateur pendant le concert ?",
+          "prompt": "Quelle impression le concert laisse-t-il au narrateur ?",
           "options": [
             "La pianiste lui semble inférieure à sa réputation",
             "La sonate lui rappelle douloureusement son père",
@@ -949,7 +949,7 @@
           "options": [
             "Il doute que le passage soit vraiment réussi",
             "Elle met fin à ce qui l'accompagnait",
-            "Il est vexé qu'on ne l'entende pas applaudir",
+            "Il trouve décevante la fin de la sonate",
             "Il sait déjà que le piano va être vendu"
           ],
           "correct_answer": "Elle met fin à ce qui l'accompagnait",
@@ -1002,10 +1002,10 @@
           "options": [
             "Dans une pizzeria du centre",
             "À l'arrêt de bus",
-            "À la maison de Hugo",
+            "Chez Hugo",
             "Chez Amadou"
           ],
-          "correct_answer": "À la maison de Hugo",
+          "correct_answer": "Chez Hugo",
           "explanation": "Hugo dit : « Après le match, on mange une pizza chez moi. » Ils vont donc chez Hugo."
         }
       ]
@@ -1157,12 +1157,12 @@
         {
           "prompt": "Que doit-on faire quand le bateau avance ?",
           "options": [
-            "Garder sa place",
+            "Rester à sa place",
             "Parler moins fort",
             "Écouter la guide",
             "Fermer les fenêtres"
           ],
-          "correct_answer": "Garder sa place",
+          "correct_answer": "Rester à sa place",
           "explanation": "La guide demande : « Pendant que le bateau avance, restez assis, s'il vous plaît. »"
         },
         {
@@ -1183,7 +1183,7 @@
       "section": "CO",
       "cefr_level": "A2",
       "title": "Un pain tous les dimanches",
-      "passage_fr": "Tous les dimanches, je fais mon pain. J'ai commencé il y a deux ans, parce que la boulangerie de mon village a fermé. Au début, c'était une catastrophe : mon premier pain était dur comme une pierre ! Ma voisine m'a expliqué mon erreur. J'étais trop pressée : il faut laisser la pâte se reposer pendant trois heures. Maintenant, toute la famille adore mon pain, surtout mon fils, qui le mange encore chaud avec du beurre. Et le lundi, j'en apporte à mes collègues. Ils attendent ce moment toute la semaine !",
+      "passage_fr": "Tous les dimanches, je fais mon pain. J'ai commencé il y a deux ans, parce que la boulangerie de mon village a fermé. Au début, c'était une catastrophe : mon premier pain était dur comme une pierre ! Ma voisine m'a expliqué mon erreur. J'étais trop pressée : il faut laisser reposer la pâte pendant trois heures. Maintenant, toute la famille adore mon pain, surtout mon fils, qui le mange encore chaud avec du beurre. Et le lundi, j'en apporte à mes collègues. Ils attendent ce moment toute la semaine !",
       "questions": [
         {
           "prompt": "Pourquoi cette femme a-t-elle commencé à faire du pain ?",
@@ -1205,7 +1205,7 @@
             "Elle utilisait de l'eau froide"
           ],
           "correct_answer": "Elle n'attendait pas assez longtemps",
-          "explanation": "Elle dit : « J'étais trop pressée : il faut laisser la pâte se reposer pendant trois heures. »"
+          "explanation": "Elle dit : « J'étais trop pressée : il faut laisser reposer la pâte pendant trois heures. »"
         },
         {
           "prompt": "Que fait-elle le lundi ?",
@@ -1255,9 +1255,9 @@
             "Des fauteuils confortables",
             "Un écran plus grand",
             "Des couvertures pour tous",
-            "Un appareil contre le froid"
+            "Un appareil pour chauffer"
           ],
-          "correct_answer": "Un appareil contre le froid",
+          "correct_answer": "Un appareil pour chauffer",
           "explanation": "En hiver, il fait froid et Loïc prête des couvertures « en attendant d'acheter un chauffage »."
         }
       ]
@@ -1309,7 +1309,7 @@
       "section": "CO",
       "cefr_level": "B1",
       "title": "Les conseils d'une guide de montagne",
-      "passage_fr": "Bonjour à tous, je suis Maïa, votre guide pour les trois jours. Avant de partir, on va regarder vos sacs, parce que l'erreur classique, c'est d'en mettre trop. Un bon sac ne dépasse pas huit kilos. Vous n'avez pas besoin de trois pantalons ni de votre ordinateur, je vous assure ! Par contre, même s'il fait trente degrés ici, gardez une veste chaude et un bonnet : là-haut, le temps change en une demi-heure. Mettez ce qui est lourd près du dos, et l'eau sur le côté, pour boire sans vous arrêter. Dernière chose, vos chaussures. Si elles sont neuves, dites-le-moi maintenant. J'ai des pansements, mais je préfère vous prêter une vieille paire. Allez, on ouvre les sacs !",
+      "passage_fr": "Bonjour à tous, je suis Maïa, votre guide pour ces trois jours. Avant de partir, on va regarder vos sacs, parce que l'erreur classique, c'est d'en mettre trop. Un bon sac ne dépasse pas huit kilos. Vous n'avez pas besoin de trois pantalons ni de votre ordinateur, je vous assure ! Par contre, même s'il fait trente degrés ici, gardez une veste chaude et un bonnet : là-haut, le temps change en une demi-heure. Mettez ce qui est lourd près du dos, et l'eau sur le côté, pour boire sans vous arrêter. Dernière chose, vos chaussures. Si elles sont neuves, dites-le-moi maintenant. J'ai des pansements, mais je préfère vous prêter une vieille paire. Allez, on ouvre les sacs !",
       "questions": [
         {
           "prompt": "Selon Maïa, quelle erreur fait-on souvent ?",

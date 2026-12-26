@@ -290,7 +290,7 @@ def test_a_practice_earns_its_xp_once(user, lesson, practice, awards):
     assert UserStats.objects.get(user=user).total_xp == total + again
 
 
-# The answers of the pages that show the XP.
+# The answers that say what was earned. Every page but Discover's shows it.
 SHOWN = (
     _game_score,
     _discover_card,
@@ -313,6 +313,26 @@ def test_a_dictation_done_again_says_nothing_was_earned(user, lesson):
     url, body = _dictation(user, lesson)
     _post(user, url, body)
     assert _post(user, url, body).data["xp_earned"] == 0
+
+
+@pytest.mark.parametrize("practice", [_quiz_end, _lesson_end, _discover_card])
+def test_an_end_that_fails_is_not_done_and_earns_its_xp_on_a_retry(user, lesson, practice):
+    """These earn once, when they are first done: done without the XP would lose it."""
+    url, body = practice(user, lesson)
+    saved = PRACTICE[practice]
+    rows = saved if isinstance(saved, QuerySet) else saved.objects.all()
+    with (
+        patch("apps.gamification.services.check_badges", side_effect=RuntimeError),
+        pytest.raises(RuntimeError),
+    ):
+        _post(user, url, body)
+    assert rows.all().count() == 0
+    assert not XPTransaction.objects.exists()
+
+    response = _post(user, url, body)
+    assert response.status_code == 200, response.content
+    assert response.data["xp_earned"] == AWARDS[practice][0][1]
+    assert UserStats.objects.get(user=user).total_xp == AWARDS[practice][0][1]
 
 
 @pytest.mark.parametrize("practice", AWARDS)

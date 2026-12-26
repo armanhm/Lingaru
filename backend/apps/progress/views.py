@@ -315,21 +315,22 @@ class LessonCompleteView(APIView):
         score = request.data.get("score", 0)
         total_questions = request.data.get("total_questions", 0)
 
-        completion, created = LessonCompletion.objects.get_or_create(
-            user=request.user,
-            lesson=lesson,
-            defaults={"score": score, "total_questions": total_questions},
-        )
+        xp = 0
+        # Completed together with its XP, or not at all: only the first completion earns.
+        with transaction.atomic():
+            completion, created = LessonCompletion.objects.get_or_create(
+                user=request.user,
+                lesson=lesson,
+                defaults={"score": score, "total_questions": total_questions},
+            )
+            if created:
+                award = Award(XPActivity.LESSON_COMPLETE, f"lesson_{lesson_id}")
+                xp = record_activity(request.user, award).xp
 
         if not created and score > completion.score:
             completion.score = score
             completion.total_questions = total_questions
             completion.save(update_fields=["score", "total_questions"])
-
-        xp = 0
-        if created:
-            award = Award(XPActivity.LESSON_COMPLETE, f"lesson_{lesson_id}")
-            xp = record_activity(request.user, award).xp
 
         # Find the next lesson in the same topic
         next_lesson = (

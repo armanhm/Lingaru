@@ -1,3 +1,4 @@
+from django.db import transaction
 from django.db.models import Count, Q
 from django.utils import timezone
 from rest_framework import generics, permissions, status
@@ -169,23 +170,25 @@ class QuizCompleteView(APIView):
 
         correct_count = session.answers.filter(is_correct=True).count()
         completed_at = timezone.now()
-        # Conditional update so only one of two concurrent requests completes the session.
-        claimed = QuizSession.objects.filter(pk=session.pk, completed_at__isnull=True).update(
-            score=correct_count, completed_at=completed_at
-        )
-        if claimed != 1:
-            return Response(
-                {"detail": "This quiz is already completed."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-        session.score = correct_count
-        session.completed_at = completed_at
-
         source = f"quiz_session_{session.id}"
         awards = [Award(XPActivity.QUIZ_CORRECT, source, times=correct_count)]
         if correct_count == session.total_questions and session.total_questions > 0:
             awards.append(Award(XPActivity.QUIZ_PERFECT, source))
-        recorded = record_activity(request.user, *awards)
+
+        # Completed together with its XP, or not at all: it can be completed only once.
+        with transaction.atomic():
+            # Conditional update so only one of two concurrent requests completes the session.
+            claimed = QuizSession.objects.filter(pk=session.pk, completed_at__isnull=True).update(
+                score=correct_count, completed_at=completed_at
+            )
+            if claimed != 1:
+                return Response(
+                    {"detail": "This quiz is already completed."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            recorded = record_activity(request.user, *awards)
+        session.score = correct_count
+        session.completed_at = completed_at
 
         return Response({**QuizCompleteSerializer(session).data, "xp_earned": recorded.xp})
 

@@ -1,4 +1,4 @@
-from django.db import models
+from django.db import models, transaction
 from django.db.models import BooleanField, Case, Exists, OuterRef, Value, When
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -104,6 +104,8 @@ class GenerateMoreView(APIView):
 class InteractView(APIView):
     permission_classes = (permissions.IsAuthenticated,)
 
+    # One transaction: a card is marked as opened together with its XP, or not at all.
+    @transaction.atomic
     def post(self, request, card_id):
         card = get_object_or_404(DiscoverCard, pk=card_id, language=request.user.target_language)
 

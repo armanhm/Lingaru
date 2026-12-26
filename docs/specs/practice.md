@@ -140,9 +140,9 @@ LENIENT: both strings are normalised (trim, lowercase, remove at most one leadin
 | Invariant | Status today |
 |-----------|--------------|
 | One answer per question per session | Enforced by DB constraint and an explicit check. |
-| Answered questions belong to the session's lesson | Not enforced (D-1). |
-| `score <= total_questions` | Not guaranteed (follows from D-1). |
-| XP for a session is awarded once | Relies on the `completed_at` check without a lock (D-3). |
+| Answered questions belong to the session's lesson | Enforced: another question is a 404 (D-1). |
+| `score <= total_questions` | Holds for the questions of the start: each counts once. Questions added to the lesson meanwhile are not in `total_questions`. |
+| XP for a session is awarded once | Holds: only one request can complete it, and the XP is given in the same transaction (D-3). |
 
 ## 6. Background jobs
 
@@ -164,11 +164,11 @@ None.
 |---|------|
 | D-1 | Resolved (#90 follow-up): an answer is checked against the session's questions; a question outside the session's lesson is a 404 `Question not found.` and is not recorded. |
 | D-2 | Resolved (#90): `quiz/start/` and `quiz/random-lesson/` only use lessons in the learner's `target_language`. A lesson in the other language answers like a missing one (400 `{"lesson_id": ["Lesson not found."]}` on start, 404 when no lesson is left to pick). |
-| D-3 | Completion is not atomic: two concurrent completions of one session can both award XP. |
+| D-3 | Resolved (#67, #91): a conditional update lets one of two concurrent completions through, and the XP is unique per session. The completion and its XP are saved together, so an error between them leaves the quiz open for a retry. |
 | D-4 | Two concurrent answers to the same question can surface the unique-constraint violation as a server error instead of `400`. |
 | D-5 | Accent and one-typo tolerance also applies to `conjugation` and gender-sensitive questions, where the accent or ending is the skill being tested. Intent unclear. |
 | D-6 | The shared grader is lenient for answers typed here but exact for conjugation checks, exam questions and the Telegram quiz, which grades the same `Question` rows. |
 | D-7 | Quiz completion does not create a `LessonCompletion`; the client calls the progress endpoint separately with its own score. |
-| D-8 | Completion responses do not report XP earned or new badges. |
+| D-8 | Resolved (#91): the answer has `xp_earned`. New badges are told by the `X-New-Badges` header ([gamification.md](gamification.md), section 5). |
 | D-9 | README endpoint table omits `quiz/random-lesson/`. |
-| D-10 | `QuizStartView` issues three queries for the question set (`exists`, `count`, list). |
+| D-10 | Resolved: `QuizStartView` reads the question set once. |

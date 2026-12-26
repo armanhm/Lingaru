@@ -9,10 +9,15 @@ import { PlusIcon, SearchIcon } from "../../icons";
  * `items` are `{ id, title, note, active }`, newest first; `note` is an
  * optional second line, the open one is marked. `onSelect(id)` opens a chat,
  * `onNew` starts one, named `newLabel` (the New button shows only with both,
- * so it is never a nameless icon). `searchLabel` adds a field that keeps the
- * titles holding what is typed. `emptyLabel` shows when none is there.
+ * so it is never a nameless icon); `newBusy` marks it aria-disabled, so it
+ * keeps the focus while the page's handler ignores the press. `searchLabel`
+ * adds a field that keeps the titles holding what is typed, and `noMatchLabel`
+ * says that none does. `emptyLabel` shows when there are none yet, `footer`
+ * under everything.
  */
-export function ChatSideList({ label, items, onSelect, onNew, newLabel, searchLabel, emptyLabel }) {
+export function ChatSideList({
+  label, items, onSelect, onNew, newLabel, newBusy = false, searchLabel, noMatchLabel, emptyLabel, footer,
+}) {
   const [search, setSearch] = useState("");
   const wanted = search.trim().toLowerCase();
   const shown = wanted ? items.filter((item) => item.title.toLowerCase().includes(wanted)) : items;
@@ -35,7 +40,13 @@ export function ChatSideList({ label, items, onSelect, onNew, newLabel, searchLa
           />
         </div>
       )}
-      {shown.length === 0 && emptyLabel && <p className="px-3 py-2 text-small text-fg-2">{emptyLabel}</p>}
+      {items.length === 0 && emptyLabel && <p className="px-3 py-2 text-small text-fg-2">{emptyLabel}</p>}
+      {/* There before it speaks, so a search that finds nothing is read out. */}
+      {searchLabel && (
+        <div role="status">
+          {items.length > 0 && shown.length === 0 && <p className="px-3 py-2 text-small text-fg-2">{noMatchLabel}</p>}
+        </div>
+      )}
       <ul className="min-h-0 flex-1 space-y-0.5 overflow-y-auto">
         {shown.map((item) => (
           <li key={item.id}>
@@ -66,15 +77,22 @@ export function ChatSideList({ label, items, onSelect, onNew, newLabel, searchLa
         <button
           type="button"
           onClick={onNew}
+          aria-disabled={newBusy || undefined}
           className={cx(
             "mt-1 flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-left text-small font-semibold text-accent",
             "transition-colors duration-150 ease-out motion-reduce:transition-none hover:bg-(--control-hover)",
+            "aria-disabled:cursor-not-allowed aria-disabled:opacity-60",
             GLASS_FOCUS,
           )}
         >
           <PlusIcon mono size={16} />
           {newLabel}
         </button>
+      )}
+      {footer && (
+        <p className="m-0 mt-2 border-t border-line px-3 pt-3 pb-1 text-caption text-fg-2 [overflow-wrap:anywhere]">
+          {footer}
+        </p>
       )}
     </nav>
   );

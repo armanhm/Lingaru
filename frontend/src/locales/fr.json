@@ -1206,6 +1206,7 @@
       "scenariosLabel": "Scénarios",
       "historyLabel": "Historique",
       "noConversations": "Aucune conversation pour l'instant.",
+      "noMatch": "Aucune conversation de ce nom.",
       "untitled": "Sans titre",
       "messagesCount": "{{count}} messages",
       "tuteurTitle": "Tuteur · session",

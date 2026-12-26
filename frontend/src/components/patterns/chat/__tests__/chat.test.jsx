@@ -232,12 +232,12 @@ describe("ChatSideList", () => {
 
   it("finds a chat by its title, and says when none has it", async () => {
     const user = userEvent.setup();
-    render(<ChatSideList label="Recent" items={items} onSelect={vi.fn()} searchLabel="Search" emptyLabel="None" />);
+    render(<ChatSideList label="Recent" items={items} onSelect={vi.fn()} searchLabel="Search" noMatchLabel="None" />);
     await user.type(screen.getByRole("searchbox", { name: "Search" }), " CAFÉ ");
     expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Au café"]);
     await user.type(screen.getByRole("searchbox", { name: "Search" }), "x");
     expect(screen.queryByRole("button")).toBeNull();
-    expect(screen.getByText("None")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("None");
   });
 
   it("shows a second line where a chat has one", () => {

@@ -132,6 +132,7 @@ export default function Assistant() {
           onNew={startNewChat}
           newLabel={t("assistant.newChat")}
           searchLabel={t("assistant.drawer.search")}
+          noMatchLabel={t("assistant.drawer.noMatch")}
           emptyLabel={t("assistant.noSessions")}
         />
 

@@ -41,7 +41,7 @@ The agents app owns the **catalogue** (the `Agent` table) and the **run index** 
 | `GET /api/agents/` | `AgentListView` | Active agents ordered by `order, name`. Lean shape: slug, name, emoji, tint, tagline, best_for, mode, output_shape, order. |
 | `GET /api/agents/<slug>/` | `AgentDetailView` | Full display shape. 404 if the agent is missing or inactive. |
 | `POST /api/agents/<slug>/start/` | `AgentStartRunView` | Creates a `Conversation` (title `"<name>, new session"`, or `"<name>, nouvelle session"` when `ui_language` is `fr`, `context="agent:<slug>"`) and an `AgentRun`. Returns 201 `{agent, conversation_id, run_id}`. |
-| `GET /api/agents/<slug>/runs/` | `AgentRunsView` | The user's last 20 runs for this agent, with an annotated message count (one query, no N+1). |
+| `GET /api/agents/<slug>/runs/` | `AgentRunsView` | The user's last 20 runs for this agent in which something was said, with an annotated message count (one query, no N+1). |
 
 System prompts are never serialized to clients.
 

@@ -163,7 +163,7 @@ describe("AgentRun on the Chat pattern", () => {
     renderPage();
     const h1 = await title();
     expect(h1).toHaveClass("text-fg");
-    expect(screen.getByText("@tuteur")).toBeInTheDocument();
+    expect(screen.getAllByText("@tuteur")[0]).toBeInTheDocument();
     expect(screen.getByRole("link", { name: en.agentRun.back })).toHaveAttribute("href", "/agents");
     // The intro: tagline, description, what it does and what it is for.
     expect(within(log()).getByText(AGENT.tagline)).toBeInTheDocument();
@@ -580,11 +580,25 @@ describe("AgentRun on the Chat pattern", () => {
     await user.type(field, "Un menu ?{Enter}");
     expect(await within(side).findByRole("button", { name: /^Le menu/ })).toHaveAttribute("aria-current", "true");
 
-    // It is there now: the next message does not ask for the list again.
-    const asked = agents.getAgentRuns.mock.calls.length;
+    // Its count follows the next message.
+    agents.getAgentRuns.mockResolvedValue({
+      data: [{ id: 5, conversation_id: 15, title: "Le menu", started_at: "2026-12-17T08:00:00Z", message_count: 4 }],
+    });
     await user.type(field, "Et le prix ?{Enter}");
-    await waitFor(() => expect(assistant.sendChatMessage).toHaveBeenCalledTimes(2));
-    expect(agents.getAgentRuns).toHaveBeenCalledTimes(asked);
+    expect(await within(side).findByRole("button", { name: /4 messages$/ })).toBeInTheDocument();
+  });
+
+  it("on wide screens the list says that New session waits, and how to call the agent in a chat", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await title();
+    const side = screen.getByRole("navigation", { name: en.agentRun.sessionsTitle });
+    const fresh = within(side).getByRole("button", { name: en.agentRun.newSession });
+    expect(fresh).not.toHaveAttribute("aria-disabled");
+    expect(within(side).getByRole("link", { name: "Assistant" })).toHaveAttribute("href", "/assistant");
+    assistant.sendChatMessage.mockReturnValue(new Promise(() => {}));
+    await user.type(screen.getByRole("textbox"), "Bonjour{Enter}");
+    expect(fresh).toHaveAttribute("aria-disabled", "true");
   });
 
   it("names a session of one message in the singular, and one without a title", async () => {

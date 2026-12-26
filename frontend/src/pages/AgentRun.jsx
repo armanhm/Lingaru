@@ -184,7 +184,7 @@ export default function AgentRun() {
     setAttempt((a) => a + 1);
   }, [markRetry]);
 
-  // The sessions again, after one was added. A list that will not load says
+  // The sessions again, after a message was answered. A list that will not load says
   // nothing: the side list keeps the one it had.
   const refreshRuns = useCallback(async (of) => {
     try {
@@ -213,8 +213,8 @@ export default function AgentRun() {
     try {
       const res = await sendChatMessage(trimmed, agent.mode || "conversation", conversationId, agent.slug);
       answered(sent);
-      // A session is listed once something was said in it.
-      if (!runs.some((r) => r.conversation_id === res.data.conversation_id)) refreshRuns(agent.slug);
+      // A session is listed once something was said in it, with its count.
+      refreshRuns(agent.slug);
       // The learner opened another session meanwhile: the reply belongs to
       // the one they left, so it neither lands here nor points back there.
       if (run !== runRef.current) return;
@@ -239,7 +239,7 @@ export default function AgentRun() {
     } finally {
       if (run === runRef.current) setSending(false);
     }
-  }, [agent, conversationId, input, sending, runs, refreshRuns, t, begin, answered, failed, giveBack]);
+  }, [agent, conversationId, input, sending, refreshRuns, t, begin, answered, failed, giveBack]);
 
   // New session waits while a message is on its way or a session starts:
   // its button stays focused (aria-disabled) and a press does nothing.
@@ -301,6 +301,17 @@ export default function AgentRun() {
   const runTitle = (r) => r.title || t("agentRun.untitled");
   // Sessions often share a title: the date tells them apart.
   const runNote = (r) => t("agentRun.sessionMeta", { date: runDate(r.started_at), count: r.message_count || 0 });
+
+  const tip = agent && (
+    <Trans
+      i18nKey="agentRun.tip"
+      values={{ slug: agent.slug }}
+      components={{
+        assistant: <Link to="/assistant" className={TIP_LINK} />,
+        code: <code className="font-mono text-fg" />,
+      }}
+    />
+  );
 
   const bar = (
     <AgentRunBar
@@ -365,7 +376,9 @@ export default function AgentRun() {
           onSelect={resumeById}
           onNew={handleNewSession}
           newLabel={t("agentRun.newSession")}
+          newBusy={starting || sending}
           emptyLabel={t("agentRun.noSessions")}
+          footer={tip}
         />
 
         <ChatThread label={agent.name} composer={composer}>
@@ -423,14 +436,7 @@ export default function AgentRun() {
             </ul>
           )}
           <p className="m-0 mt-auto border-t border-line px-5 py-4 text-caption text-fg-2 [overflow-wrap:anywhere]">
-            <Trans
-              i18nKey="agentRun.tip"
-              values={{ slug: agent.slug }}
-              components={{
-                assistant: <Link to="/assistant" className={TIP_LINK} />,
-                code: <code className="font-mono text-fg" />,
-              }}
-            />
+            {tip}
           </p>
         </div>
       </ChatDrawer>

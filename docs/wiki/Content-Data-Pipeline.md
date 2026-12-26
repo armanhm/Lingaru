@@ -12,6 +12,7 @@ flowchart LR
       T[topics_fr_*.json]
       GB[grammar_booster_fr.json]
       TR[discover_trivia_fr.json]
+      JF[journal_fr.json]
       DC[dictionary_seed_fr.csv]
       CJ[conjugations_fr.json]
       SN[structured_notes.json]
@@ -23,6 +24,7 @@ flowchart LR
     T -- seed_topics_fr --> C[(content: Topic, Lesson, Vocabulary, ReadingText)]
     GB -- seed_grammar_booster_fr --> G[(grammar: Category, Topic, DrillItem)]
     TR -- seed_discover_trivia_fr --> D[(discover: TriviaTemplate)]
+    JF -- seed_journal_fr --> D2[(discover: DiscoverCard, magazine)]
     DC -- seed_dictionary_fr + LLM --> X[(dictionary: DictionaryCache)]
     CJ -- seed_conjugations_fr --> X
     CJ -- seed_conjugations --> C
@@ -58,6 +60,7 @@ The JSON is reviewed in git, re-seeding costs nothing, and no LLM runs at seed t
 | `topics_fr_a1.json` … `topics_fr_c1c2.json` | 58 topics (12/11/13/12/10) | `{_meta{language, cefr_level, ...}, topics[{name_fr, name_en, icon, order, difficulty_level, description, vocabulary[], phrases[], reading{}, cultural_note}]}` | `seed_topics_fr` | `(name_fr, "fr")` | `content` Topic + Lessons (vocab, text, phrases) + Vocabulary + ReadingText |
 | `grammar_booster_fr.json` | 8 categories, 59 topics | `{_meta, categories[{slug, name, icon, order, topics[{title, slug, cefr_level, summary, formula, explanation, examples, exceptions, common_mistakes, order, drills}]}]}` | `seed_grammar_booster_fr` | category slug, topic slug; drill prompt inside its topic | `grammar` Category + Topic, and DrillItem for the 27 topics with `drills` |
 | `discover_trivia_fr.json` | 100 entries | `{_meta, entries[{slug, category, level, title, summary, fact_fr, fact_en, is_active?}]}` | `seed_discover_trivia_fr` | `(slug, "fr")` | `discover.TriviaTemplate` |
+| `journal_fr.json` | 36 articles | `{_meta, entries[{slug, topic, level, title, summary, article_fr, article_en, vocabulary[], expressions[], grammar_points[]}]}` | `seed_journal_fr` | `content_json.magazine_slug` | `discover.DiscoverCard` (magazine articles of the News page) |
 | `conjugations_fr.json` | 36 verbs | `{_meta, verbs[{verb, auxiliary, past_participle, present_participle, tenses{<tense>{<person>: form}}}]}` | `seed_conjugations_fr` (no LLM call) and `seed_conjugations` (the drill) | `("conjugation", "fr", infinitive)`; the drill: lesson and prompt | `dictionary.DictionaryCache`, `content.Question` |
 | `dictionary_seed_fr.csv` | 3000 rows | `rank,lemma,part_of_speech` | `seed_dictionary_fr` (one LLM call per new lemma) | `("lookup", lemma)` | `dictionary.DictionaryCache` |
 | `exam/tcf/<ce\|co>_<level>.json` | 12 files, 234 questions | `{section, cefr_level, items[{bank_id, checked, checked_hash once checked, title, text_fr or passage_fr, questions[{prompt, options, correct_answer, explanation}]}]}` | `load_exam_tcf_bank` (see [The TCF question bank](#the-tcf-question-bank)) | `bank_id` | `exam_prep.ExamExercise` (exam only) |
@@ -103,7 +106,7 @@ Run each command with `python manage.py <cmd>`, or `docker compose exec django p
 | 10 | `seed_grammar_booster_fr` | Grammar lessons and drills, all from the JSON |
 | 11 | `seed_exam_exercises` then `seed_exam_all_levels` | Exam content |
 | 12 | `import_notes` | Our Notes library |
-| 13 | `seed_discover_trivia_fr` | Trivia bank |
+| 13 | `seed_discover_trivia_fr` then `seed_journal_fr` | Trivia bank and the magazine articles of the News page |
 | 14 | `generate_feed` | First Discover cards; needs Vocabulary, GrammarRule and the trivia bank |
 | 15 | `fetch_news --max 10` (or `seed_news`) | First news cards (network + LLM) |
 | 16 | `seed_conjugations_fr` then `seed_dictionary_fr` (optionally with `--limit`) | The conjugation tables need no LLM call; the dictionary makes about 3000 calls and takes about 30 min, so it can run later or in stages |
@@ -120,6 +123,7 @@ After that, Celery beat keeps the Discover feed and news fresh. See [Discover an
 | topics | `content.Topic`, `content.Lesson` (`vocab`, `text`, `grammar` for phrases), `content.Vocabulary`, `content.ReadingText` |
 | grammar booster | `grammar.GrammarCategory`, `grammar.GrammarTopic`, `grammar.GrammarDrillItem` |
 | trivia | `discover.TriviaTemplate` |
+| journal | `discover.DiscoverCard` (magazine articles) |
 | dictionary CSV | `dictionary.DictionaryCache(kind="lookup", source="seed")` |
 | structured notes | `notes.Note`, `notes.NoteWord` |
 
@@ -148,6 +152,7 @@ Edit the bank and re-run its loader:
 | Bank | Re-run |
 |---|---|
 | Trivia | `seed_discover_trivia_fr` (`--force` to update existing slugs) |
+| News magazine | `seed_journal_fr` (updates changed articles by itself) |
 | Grammar | `seed_grammar_booster_fr --force` (drills alone need no `--force`) |
 | Notes | `import_notes` (always replaces words) |
 

@@ -213,10 +213,31 @@ def get_or_create_audio(text: str, language: str) -> AudioClip:
         )
         return clip
 
-    result = _synthesize(clean_text, language, use_gemini)
+    return _store_clip(clean_text, language, _synthesize(clean_text, language, use_gemini))
 
-    # Keyed by the voice that actually spoke: a gTTS fallback is not cached as
-    # a Gemini clip, so the next request tries Gemini again.
+
+def upgrade_audio(text: str, language: str) -> AudioClip:
+    """The Gemini clip of a text that so far has only the free voice.
+
+    Never falls back to gTTS: a Gemini failure is raised, after starting the cooldown
+    when it is on the provider's side. The free clip is left where it is, and every lookup
+    takes the Gemini one first, so the text always has a recording.
+    """
+    clean_text = strip_markdown(text)
+    if len(clean_text) > settings.TTS_MAX_CHARS:
+        raise TTSTextTooLong(len(clean_text), settings.TTS_MAX_CHARS)
+    try:
+        result = GeminiTTSProvider().synthesize(text=clean_text, language=language)
+    except Exception as exc:
+        if is_provider_outage(exc):
+            _start_gemini_cooldown()
+        raise
+    return _store_clip(clean_text, language, result)
+
+
+def _store_clip(clean_text: str, language: str, result) -> AudioClip:
+    """Keyed by the voice that actually spoke: a gTTS fallback is not cached as a Gemini
+    clip, so the next request tries Gemini again."""
     clip, created = AudioClip.objects.get_or_create(
         cache_key=clip_cache_key(clean_text, language, result.provider),
         defaults={

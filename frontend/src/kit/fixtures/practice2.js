@@ -77,18 +77,28 @@ const examHub = () => ({
   ],
 });
 
-// Three made-up reading exercises at the level asked for; the third has a
-// long title, so a row shows how it wraps.
+// Three made-up exercises at the level asked for; the third has a long title,
+// so a row shows how it wraps. A reading or listening session takes them all; a
+// speaking one takes two and a writing one one, here with the first one done.
 function examExercises({ params }) {
   const level = params?.level || "A1";
-  const exercise = (id, title, question_count, time_limit_seconds) => ({
+  const section = params?.section || "CE";
+  const exercise = (id, title, question_count, time_limit_seconds, in_next_session = true) => ({
     id,
     title,
-    section: params?.section || "CE",
+    section,
     cefr_level: level,
     time_limit_seconds,
     question_count,
+    in_next_session,
   });
+  if (section === "EE" || section === "EO") {
+    return [
+      exercise(311, "Un message pour Lucie", 0, 120, false),
+      exercise(312, "Le parapluie perdu", 0, 90),
+      exercise(313, "Une promenade au bord de la rivière avec les voisins du quartier", 0, 120, section === "EO"),
+    ];
+  }
   return [
     exercise(301, "Le samedi de Lucie", 3, 300),
     exercise(302, "Un avis du quartier", 1, 120),

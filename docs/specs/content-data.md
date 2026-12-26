@@ -21,7 +21,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 | FR-2 | Loaders find `data/` relative to the repo root (`BASE_DIR.parent` or `__file__.parents[5]`), which is `/data` in the Docker image. Every bank loader except `import_notes` (which takes only `--path`) also supports `--dry-run`, and all of them accept `--path`. |
 | FR-3 | JSON loaders validate required keys before writing and raise `CommandError` on invalid JSON, a missing file or missing keys. |
 | FR-4 | Loaders are idempotent: re-running with an unchanged bank creates no duplicates. Each upserts on the stable key listed in §3. |
-| FR-5 | By default, loaders skip rows that already exist. `--force` overwrites them. Notes always replace. Dictionary rows are never overwritten. `load_exam_tcf_ee` and `load_exam_tcf_bank` always update existing rows in place, matched by `bank_id`; `load_exam_tcf_bank` leaves `is_active` alone and unchecks the rows whose item is gone from its file. `seed_journal_fr` always updates changed cards in place. |
+| FR-5 | By default, loaders skip rows that already exist. `--force` overwrites them. Notes always replace. Dictionary rows are never overwritten. `load_exam_tcf_ee` and `load_exam_tcf_bank` always update existing rows in place, matched by `bank_id`; `load_exam_tcf_bank` leaves `is_active` alone and unchecks the rows whose item is gone from its file. `seed_journal_fr` and `load_exam_speaking_writing` always update changed rows in place. |
 | FR-6 | `--reset` (topics, grammar booster) deletes only content belonging to the bank's own taxonomy and language, inside a transaction for grammar. |
 | FR-7 | Every row written by a FR bank loader has `language="fr"`, and `import_notes` writes `language="en"` (`load_notes_fr` writes the French notes). |
 | FR-8 | `seed_dictionary_fr` derives `cefr_level` from frequency rank (see [dictionary](dictionary.md)), writes `source="seed"`, and writes failed lemmas to `data/dictionary_seed_failures.log` for `--retry-failed`. |
@@ -144,6 +144,24 @@ No other key is allowed. 40 notes, 590 words. See [notes](notes.md) for how the 
 - No en dash or em dash in any string; `validate_bank` rejects the whole file otherwise.
 - Each task becomes one `ExamExercise` (section `EE`, levels A2, B1, B2 for tasks 1 to 3) with `bank_id = "<set_id>-t<n>"`. Rows with a `bank_id` are exam-only: never listed, started or counted in practice mode.
 
+### `data/exam_speaking_writing_fr.json`
+
+```text
+{
+  _meta: {language, title, description},
+  exercises*: [{
+    slug* (unique, "<section>-<level>-some-words"), section* ("EO" or "EE"), cefr_level*, title* (unique in its level),
+    instructions_fr*, instructions_en*, prompt_fr* (20 to 80 words), prompt_en*,
+    duration_seconds* (EO only) or word_limit* (EE only), time_limit_seconds*,
+    rubric* (English, for the grader, starts with "<level> level: ")
+  }]
+}
+```
+
+- Practice exercises: at each level five for speaking and five for writing. Prompts address the learner with "vous", like the real exams.
+- `validate_bank` in `practice_bank.py` rejects the whole file on one problem: other keys, sizes and times out of the range of the level, French typography, a long dash or an emoji in any text.
+- Each one becomes an `ExamExercise` without a `bank_id`, so practice lists it and exam mode never draws it.
+
 ### `data/exam/tcf/<ce|co>_<level>.json`
 
 ```text
@@ -174,6 +192,7 @@ No other key is allowed. 40 notes, 590 words. See [notes](notes.md) for how the 
 | `seed_dictionary_fr` | `DictionaryCache(kind="lookup", language, key=lemma)` | `fr` |
 | `seed_conjugations_fr` | `DictionaryCache(kind="conjugation", language, key=infinitive)` | `fr` |
 | `import_notes` | `Note(language, note_number)` | `en` |
+| `load_exam_speaking_writing` | `ExamExercise.content.practice_slug` | `fr` |
 | `load_notes_fr` | `Note(language, note_number)`, then the word inside its note | `fr` |
 | `load_exam_tcf_ee` | `ExamExercise.bank_id` (`<set_id>-t<n>`) | `fr` |
 | `load_exam_tcf_bank` | `ExamExercise.bank_id` | `fr` |
@@ -196,7 +215,8 @@ No other key is allowed. 40 notes, 590 words. See [notes](notes.md) for how the 
 | `seed_content_en` | none | EN topics, lessons and vocabulary. No-op if any EN `Topic` exists. |
 | `seed_questions_en` | none | One MCQ per EN vocabulary item, skipping lessons that already have questions |
 | `seed_conjugations` | none | "Conjugaison" topic, lesson and questions, from `data/conjugations_fr.json`. One transaction. Corrects in place: a question that exists keeps its id and takes the answer and explanation of the tables, a missing one is created, others are left alone. The learners' mistakes and attempts follow, for every question of the drill: a corrected answer, and right answers that were marked wrong. |
-| `seed_exam_exercises`, `seed_exam_all_levels` | none | `get_or_create(section, cefr_level, title)`. `seed_exam_all_levels` then runs `load_exam_tcf_ee` and `load_exam_tcf_bank`. |
+| `seed_exam_exercises`, `seed_exam_all_levels` | none | `get_or_create(section, cefr_level, title)`. `seed_exam_all_levels` then runs `load_exam_tcf_ee`, `load_exam_tcf_bank` and `load_exam_speaking_writing`. |
+| `load_exam_speaking_writing` | `--path`, `--dry-run` | Loads `data/exam_speaking_writing_fr.json` only when the whole file passes `validate_bank` (otherwise prints each problem and exits non-zero). One transaction. Creates the new exercises and updates the changed ones in place, `is_active` aside; one that left the file stays and is named. No LLM call. |
 | `load_exam_tcf_ee` | `--path`, `--dry-run` | Loads `data/exam_tcf_ee_fr.json` only when the whole file passes `validate_bank` (otherwise prints each problem and exits non-zero). Updates existing rows in place, one transaction, no LLM call. A missing file loads nothing. |
 | `load_exam_tcf_bank` | `--dir`, `--dry-run`, `--sample N`, `--read`, `--section`, `--level`, `--unchecked` | Loads `data/exam/tcf/*.json` only when every file passes `validate_bank`. Prints the count per section and level and how many full tests they make. `--sample N` prints N random items per file with the right answer marked, `--read` prints them all in order, and `--section`, `--level` and `--unchecked` narrow both; they write nothing. Updates in place, one transaction, no LLM or TTS call. |
 | `check_exam_tcf_bank` | `<bank_id or file>...`, `--uncheck`, `--dir` | Sets `checked` in `data/exam/tcf/*.json` with a hash of the content (`checked_hash`), once a person has read the items. `validate_bank` refuses a checked item whose content no longer matches. Writes nothing to the DB. |

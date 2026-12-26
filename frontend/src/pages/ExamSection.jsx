@@ -15,7 +15,8 @@ const SECTIONS = ["CO", "CE", "EE", "EO"];
  * One exam section, a library on the sky: the section's French name, its
  * line and the six levels as chips (the level lives in the address,
  * `?level=B1`, A1 when there is none), then the level's exercises as glass
- * rows and Start. Start asks for a session once, however fast it is
+ * rows and Start. A writing or speaking session takes only some of them: a line
+ * says how many, and the rows say which are next (`in_next_session`). Start asks for a session once, however fast it is
  * pressed, keeps focus while it starts, stores the session where the
  * exercise page reads it and goes there; a start that settles after the
  * learner left stores nothing and goes nowhere.
@@ -69,6 +70,8 @@ export default function ExamSection({ training = false }) {
   const current = result?.request === request ? result : null;
   const failed = Boolean(current?.failed);
   const exercises = current && !current.failed ? current.exercises : null;
+  const taken = exercises?.filter((ex) => ex.in_next_session !== false).length ?? 0;
+  const choosing = exercises !== null && taken < exercises.length;
 
   // After Retry, focus goes to the title (success) or the message (failure).
   const markRetry = useRetryFocus({ failed, ready: exercises !== null, titleRef, messageRef });
@@ -117,6 +120,9 @@ export default function ExamSection({ training = false }) {
   } else {
     body = (
       <>
+        {choosing && (
+          <p className="m-0 mb-4 text-small text-fg">{t("examPrep.section.perSession", { count: taken })}</p>
+        )}
         <ol aria-label={t("examPrep.section.exercises")} className="m-0 list-none space-y-2 p-0">
           {exercises.map((ex, i) => (
             <li key={ex.id} className="glass flex items-center gap-3 rounded-lg p-4">
@@ -127,7 +133,7 @@ export default function ExamSection({ training = false }) {
                 <span lang="fr" className="block text-body font-semibold text-fg [overflow-wrap:anywhere]">
                   {ex.title}
                 </span>
-                <span className="mt-0.5 block text-small text-fg-2">{metaOf(ex, t)}</span>
+                <span className="mt-0.5 block text-small text-fg-2">{metaOf(ex, t, choosing)}</span>
               </span>
               <span className="shrink-0 text-small font-medium text-fg-2">{ex.cefr_level}</span>
             </li>
@@ -142,7 +148,7 @@ export default function ExamSection({ training = false }) {
           >
             {starting
               ? t("examPrep.section.starting")
-              : t(training ? "examTraining.questions.start" : "examPrep.section.start", { count: exercises.length })}
+              : t(training ? "examTraining.questions.start" : "examPrep.section.start", { count: taken })}
           </Button>
         </div>
       </>
@@ -172,9 +178,16 @@ export default function ExamSection({ training = false }) {
   );
 }
 
-// "3 questions · about 5 min"; with no time limit, the questions alone.
-function metaOf(ex, t) {
-  const questions = t("examPrep.section.questions", { count: ex.question_count ?? 0 });
+// "3 questions · about 5 min"; a part with nothing to say is left out, as the questions
+// of a writing or speaking exercise. While the session takes only some of the exercises
+// (`choosing`), the next ones say so.
+function metaOf(ex, t, choosing) {
   const minutes = Math.ceil((ex.time_limit_seconds || 0) / 60);
-  return minutes > 0 ? t("examPrep.section.meta", { questions, minutes }) : questions;
+  return [
+    ex.question_count > 0 && t("examPrep.section.questions", { count: ex.question_count }),
+    minutes > 0 && t("examPrep.section.minutes", { minutes }),
+    choosing && ex.in_next_session && t("examPrep.section.next"),
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }

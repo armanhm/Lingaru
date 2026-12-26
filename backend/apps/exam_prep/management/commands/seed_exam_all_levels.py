@@ -486,6 +486,8 @@ class Command(BaseCommand):
             else:
                 self.stdout.write(f"  Exists: {data['title']}")
         self.stdout.write(self.style.SUCCESS(f"Done! {count} new exercises created."))
-        # The TCF banks (exam mode only), so a fresh database gets them.
+        # The TCF banks (exam mode only), then more speaking and writing to practise, so a
+        # fresh database gets them.
         call_command("load_exam_tcf_ee", stdout=self.stdout, stderr=self.stderr)
         call_command("load_exam_tcf_bank", stdout=self.stdout, stderr=self.stderr)
+        call_command("load_exam_speaking_writing", stdout=self.stdout, stderr=self.stderr)

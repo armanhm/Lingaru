@@ -6,15 +6,30 @@ from .training import question_tip
 
 
 class ExerciseListSerializer(serializers.ModelSerializer):
+    """An exercise of the section page. The context gives the ids the learner's next
+    session takes (`taken`)."""
+
     question_count = serializers.SerializerMethodField()
+    in_next_session = serializers.SerializerMethodField()
 
     class Meta:
         model = ExamExercise
-        fields = ("id", "title", "section", "cefr_level", "time_limit_seconds", "question_count")
+        fields = (
+            "id",
+            "title",
+            "section",
+            "cefr_level",
+            "time_limit_seconds",
+            "question_count",
+            "in_next_session",
+        )
 
     def get_question_count(self, obj):
         questions = obj.content.get("questions", [])
         return len(questions)
+
+    def get_in_next_session(self, obj):
+        return obj.id in self.context["taken"]
 
 
 class ExerciseDetailSerializer(serializers.ModelSerializer):

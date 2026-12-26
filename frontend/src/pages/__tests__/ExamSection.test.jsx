@@ -146,6 +146,36 @@ describe("ExamSection", () => {
     expect(rows[0]).toHaveClass("glass");
   });
 
+  it("writing and speaking: says how many a session takes, and which are next", async () => {
+    const text = { section: "EO", question_count: 0, time_limit_seconds: 90 };
+    api.getExamExercises.mockResolvedValue({
+      data: [
+        exercise(1, { ...text, in_next_session: false }),
+        exercise(2, { ...text, in_next_session: true }),
+        exercise(3, { ...text, in_next_session: true }),
+      ],
+    });
+    renderPage("/exam-prep/EO?level=B1");
+    // The count of Start is the session's, not the list's.
+    expect(await startButton()).toBeInTheDocument();
+    expect(screen.getByText("2 exercises per session. Those you have not done come first.")).toBeInTheDocument();
+    const rows = within(screen.getByRole("list", { name: en.examPrep.section.exercises })).getAllByRole("listitem");
+    // A text has no questions to count.
+    expect(rows.map((row) => row.querySelector(".text-small").textContent)).toEqual([
+      "about 2 min",
+      "about 2 min · next session",
+      "about 2 min · next session",
+    ]);
+  });
+
+  it("a session that takes every exercise says nothing about which", async () => {
+    api.getExamExercises.mockResolvedValue({ data: EXERCISES.map((ex) => ({ ...ex, in_next_session: true })) });
+    renderPage();
+    expect(await startButton()).toBeInTheDocument();
+    expect(screen.queryByText(/per session/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/next session/)).not.toBeInTheDocument();
+  });
+
   it("Start stores the session and goes to it", async () => {
     renderPage("/exam-prep/CE?level=B1");
     await userEvent.click(await startButton());

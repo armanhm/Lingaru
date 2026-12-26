@@ -65,6 +65,7 @@ The JSON is reviewed in git, re-seeding costs nothing, and no LLM runs at seed t
 | `journal_fr.json` | 36 articles | `{_meta, entries[{slug, topic, level, title, summary, article_fr, article_en, vocabulary[], expressions[], grammar_points[]}]}` | `seed_journal_fr` | `content_json.magazine_slug` | `discover.DiscoverCard` (magazine articles of the News page) |
 | `conjugations_fr.json` | 36 verbs | `{_meta, verbs[{verb, auxiliary, past_participle, present_participle, tenses{<tense>{<person>: form}}}]}` | `seed_conjugations_fr` (no LLM call) and `seed_conjugations` (the drill) | `("conjugation", "fr", infinitive)`; the drill: lesson and prompt | `dictionary.DictionaryCache`, `content.Question` |
 | `dictionary_seed_fr.csv` | 3000 rows | `rank,lemma,part_of_speech` | `seed_dictionary_fr` (one LLM call per new lemma) | `("lookup", lemma)` | `dictionary.DictionaryCache` |
+| `exam_speaking_writing_fr.json` | 60 exercises | `{_meta, exercises[{slug, section, cefr_level, title, instructions_fr, instructions_en, prompt_fr, prompt_en, duration_seconds or word_limit, time_limit_seconds, rubric}]}` | `load_exam_speaking_writing` | `content.practice_slug` | `exam_prep.ExamExercise` (practice) |
 | `exam/tcf/<ce\|co>_<level>.json` | 12 files, 234 questions | `{section, cefr_level, items[{bank_id, checked, checked_hash once checked, title, text_fr or passage_fr, questions[{prompt, options, correct_answer, explanation}]}]}` | `load_exam_tcf_bank` (see [The TCF question bank](#the-tcf-question-bank)) | `bank_id` | `exam_prep.ExamExercise` (exam only) |
 | `structured_notes.json` | 80 notes, 1275 words | `{notes[{note_number, date, title, words[{word, definition, example}]}]}` | `import_notes` | `("en", note_number)` | `notes.Note` + `NoteWord` |
 | `notes_fr.json` | 40 notes, 590 words | `{notes[{note_number, title, words[{word, definition, english, example}]}]}` | `load_notes_fr` | `("fr", note_number)`, then the word | `notes.Note` + `NoteWord` |
@@ -85,7 +86,7 @@ The JSON is reviewed in git, re-seeding costs nothing, and no LLM runs at seed t
 | `seed_content_en` | content | 5 EN topics, 25 lessons | Skips entirely if **any** EN `Topic` exists |
 | `seed_questions_en` | content | One MCQ per EN vocab item | Skips lessons that already have questions |
 | `seed_conjugations` | progress | "Conjugaison" topic plus 1080 conjugation questions, from `data/conjugations_fr.json` | Corrects in place: a question that exists keeps its id and takes the answer and explanation of the tables, a missing one is created, others are left alone. The learners' mistakes and attempts follow, for every question of the drill: a corrected answer, and right answers that were marked wrong |
-| `seed_exam_exercises`, `seed_exam_all_levels` | exam_prep | CE/CO/EE/EO exercises A1-C2; the second one also loads the TCF banks | `get_or_create(section, level, title)`; edits are not applied (the banks update in place) |
+| `seed_exam_exercises`, `seed_exam_all_levels` | exam_prep | CE/CO/EE/EO exercises A1-C2; the second one also loads `exam_speaking_writing_fr.json` and the TCF banks | `get_or_create(section, level, title)`; edits are not applied (the banks update in place) |
 | `seed_agents` (`--clear`), `seed_agents_en` (`--force`) | agents | Agent gallery and its EN fields | `update_or_create` by slug / fills empty `_en` fields |
 | `seed_badges` | gamification | Badge definitions | `get_or_create` |
 | `seed_news [--language fr\|en]` | discover | One news card per topic from that language's RSS sources (RSS only, nothing invented) | adds; a topic with no fresh item is skipped |
@@ -156,6 +157,7 @@ Edit the bank and re-run its loader:
 |---|---|
 | Trivia | `seed_discover_trivia_fr` (`--force` to update existing slugs) |
 | News magazine | `seed_journal_fr` (updates changed articles by itself) |
+| Exam speaking and writing | `load_exam_speaking_writing` (updates changed exercises by itself) |
 | Grammar | `seed_grammar_booster_fr --force` (drills alone need no `--force`) |
 | Notes, English | `import_notes` (always replaces words) |
 | Notes, French | `load_notes_fr` (`--dry-run` first; keeps ids) |

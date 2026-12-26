@@ -45,7 +45,7 @@ const GAME_WORDS = [
 // the first `count` words (only the gendered ones with `gendered`).
 function randomWords({ learner, params }) {
   const count = Number(params?.count);
-  if (!count || count === 1) return WORDS[learner];
+  if (!count || count === 1) return [WORDS[learner]];
   const pool = params?.gendered ? GAME_WORDS.filter((w) => w.gender) : GAME_WORDS;
   return pool.slice(0, count);
 }

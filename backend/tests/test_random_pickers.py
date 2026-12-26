@@ -75,7 +75,7 @@ def test_random_vocabulary_endpoint(client, vocab):
         one = client.get("/api/content/vocabulary/random/?count=1")
         many = client.get("/api/content/vocabulary/random/?count=3")
     assert _no_random_sort(ctx)
-    assert one.status_code == 200 and one.data["id"] in french
+    assert one.status_code == 200 and [row["id"] in french for row in one.data] == [True]
     assert many.status_code == 200
     ids = [row["id"] for row in many.data]
     assert len(ids) == 3 and len(set(ids)) == 3 and set(ids) <= french
@@ -83,10 +83,9 @@ def test_random_vocabulary_endpoint(client, vocab):
 
 @pytest.mark.django_db
 def test_random_vocabulary_endpoint_when_empty(client, db):
-    response = client.get("/api/content/vocabulary/random/?count=1")
-    assert response.status_code == 404
-    response = client.get("/api/content/vocabulary/random/?count=3")
-    assert response.status_code == 200 and response.data == []
+    for count in (1, 3):
+        response = client.get(f"/api/content/vocabulary/random/?count={count}")
+        assert (response.status_code, response.data) == (200, [])
 
 
 @pytest.mark.django_db

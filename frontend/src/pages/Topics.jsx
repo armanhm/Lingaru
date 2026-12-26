@@ -50,7 +50,7 @@ export default function Topics() {
     let live = true;
     getTopics()
       .then((res) => {
-        if (live) setTopics(res.data.results || res.data);
+        if (live) setTopics(res.data);
       })
       .catch(() => {
         if (live) setFailed(true);

@@ -67,8 +67,7 @@ export default function MyNotes() {
     let live = true;
     listMyNotes(params)
       .then((res) => {
-        const notes = Array.isArray(res.data) ? res.data : res.data?.results || [];
-        if (live) setResult({ key: requestKey, status: "ready", notes });
+        if (live) setResult({ key: requestKey, status: "ready", notes: res.data });
       })
       .catch(() => {
         if (live) setResult({ key: requestKey, status: "error", notes: [] });

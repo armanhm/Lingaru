@@ -25,8 +25,7 @@ vi.mock("../../../../api/media", () => ({ transcribeAudio: vi.fn() }));
 vi.mock("../../../../api/gamification", () => ({ getStats: () => new Promise(() => {}) }));
 vi.mock("../../../../api/progress", () => ({ getFlashcardPlan: () => new Promise(() => {}) }));
 vi.mock("../../../../api/content", () => ({
-  getRandomVocabulary: () => new Promise(() => {}),
-  normalizeVocabResponse: () => [],
+  getRandomWords: () => new Promise(() => {}),
 }));
 // A recorder without a microphone: start and stop flip the state, stop gives a
 // blob (null when not recording), and the functions are stable like the real hook's.

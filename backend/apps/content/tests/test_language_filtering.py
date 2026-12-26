@@ -94,5 +94,5 @@ def test_random_vocabulary_respects_target_language():
     client = APIClient()
     client.force_authenticate(en_user)
     response = client.get("/api/content/vocabulary/random/?count=1")
-    # No EN vocab seeded => 404 (RandomVocabularyView returns 404 on empty).
-    assert response.status_code == 404
+    # No EN vocab seeded: an empty list, never the French word.
+    assert (response.status_code, response.data) == (200, [])

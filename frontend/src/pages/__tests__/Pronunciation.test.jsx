@@ -90,7 +90,7 @@ beforeEach(async () => {
   vi.stubGlobal("Audio", FakeAudio);
   vi.stubGlobal("MediaRecorder", FakeRecorder);
   Object.defineProperty(navigator, "mediaDevices", { value: { getUserMedia }, configurable: true });
-  client.get.mockResolvedValue({ data: structuredClone(BONJOUR) });
+  client.get.mockResolvedValue({ data: [structuredClone(BONJOUR)] });
   generateTTS.mockResolvedValue({ data: { audio_url: "/media/tts.mp3" } });
   checkPronunciation.mockResolvedValue({ data: structuredClone(SCORE) });
 });
@@ -115,7 +115,7 @@ describe("Pronunciation", () => {
     expect(card).toHaveTextContent("/bɔ̃.ʒuʁ/");
     expect(screen.getByText("/bɔ̃.ʒuʁ/")).toBeInTheDocument();
     expect(screen.getByText("hello")).toBeInTheDocument();
-    expect(client.get).toHaveBeenCalledWith("/content/vocabulary/random/");
+    expect(client.get).toHaveBeenCalledWith("/content/vocabulary/random/", { params: { count: 1 } });
     await user.click(screen.getByRole("button", { name: en.practice.pronunciation.listen }));
     expect(generateTTS).toHaveBeenCalledWith("bonjour", "fr");
     await waitFor(() => expect(made).toHaveLength(1));
@@ -167,7 +167,7 @@ describe("Pronunciation", () => {
     await waitFor(() => expect(screen.getByRole("region", { name: "bonjour" })).toHaveFocus());
 
     await user.click(await record(user));
-    client.get.mockResolvedValueOnce({ data: structuredClone(MERCI) });
+    client.get.mockResolvedValueOnce({ data: [structuredClone(MERCI)] });
     await user.click(await screen.findByRole("button", { name: en.practice.pronunciation.next }));
     const merci = await screen.findByRole("region", { name: "merci" });
     expect(screen.queryByText("85%")).toBeNull();
@@ -217,6 +217,13 @@ describe("Pronunciation", () => {
     grant({ getTracks: () => [track] });
     await waitFor(() => expect(track.stop).toHaveBeenCalled());
     expect(recorders).toHaveLength(0);
+  });
+
+  it("says so when there is no word", async () => {
+    client.get.mockResolvedValueOnce({ data: [] });
+    open();
+    expect(await screen.findByRole("alert")).toHaveTextContent(en.practice.pronunciation.noWords);
+    expect(screen.getByRole("button", { name: en.common.retry })).toBeInTheDocument();
   });
 
   it("a word that cannot load shows an error with Retry", async () => {

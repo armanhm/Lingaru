@@ -10,7 +10,7 @@ import { MemoryRouter } from "react-router-dom";
 
 const api = vi.hoisted(() => ({
   get: vi.fn(),
-  getRandomVocabulary: vi.fn(),
+  getRandomWords: vi.fn(),
   startDictation: vi.fn(),
   checkDictation: vi.fn(),
   getConjugationVerbs: vi.fn(),
@@ -19,7 +19,7 @@ const api = vi.hoisted(() => ({
 vi.mock("../../../api/client", () => ({ default: { get: api.get } }));
 vi.mock("../../../api/content", async (importActual) => ({
   ...(await importActual()),
-  getRandomVocabulary: api.getRandomVocabulary,
+  getRandomWords: api.getRandomWords,
 }));
 vi.mock("../../../api/media", () => ({
   generateTTS: () => Promise.resolve({ data: { audio_url: "/media/gare.mp3" } }),
@@ -53,7 +53,7 @@ const widget = (name) => draw(<FeatureWidgetBlock block={{ widget: name }} />);
 
 beforeEach(() => {
   for (const fn of Object.values(api)) fn.mockReset();
-  api.getRandomVocabulary.mockResolvedValue({ data: [GARE] });
+  api.getRandomWords.mockResolvedValue([GARE]);
   vi.stubGlobal("Audio", class { play() { return Promise.resolve(); } });
 });
 afterEach(async () => {
@@ -158,12 +158,12 @@ describe("the small cards", () => {
   });
 
   it("the news, there or not", async () => {
-    api.get.mockResolvedValue({ data: { results: { articles: [{ id: 4, title: "Le tram", is_magazine: true, read_minutes: 3 }] } } });
+    api.get.mockResolvedValue({ data: { results: [{ id: 4, title: "Le tram", is_magazine: true, read_minutes: 3 }] } });
     const { textContent } = widget("news");
     expect(textContent).toContain("Loading…");
     expect(await screen.findByText("Written by an AI · 3 min")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "All the news →" })).toBeInTheDocument();
-    api.get.mockResolvedValue({ data: { results: { articles: [] } } });
+    api.get.mockResolvedValue({ data: { results: [] } });
     widget("news");
     expect(await screen.findByText("No news of the day for now.")).toBeInTheDocument();
   });
@@ -182,7 +182,7 @@ describe("the practice cards with nothing to practise", () => {
     grammar_topic: ["Grammar", "Ask a more precise question so that I can find the right topic."],
   };
   beforeEach(() => {
-    api.getRandomVocabulary.mockResolvedValue({ data: [] });
+    api.getRandomWords.mockResolvedValue([]);
     api.getConjugationVerbs.mockResolvedValue({ data: { verbs: [], tenses: [] } });
     api.startDictation.mockRejectedValue(new Error("offline"));
   });

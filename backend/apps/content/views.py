@@ -56,6 +56,9 @@ class TopicDetailView(generics.RetrieveAPIView):
 
 
 class RandomVocabularyView(APIView):
+    """GET ?count=1&single_word=true&gendered=true, random words: always a list, one word too,
+    and an empty one when there is none."""
+
     permission_classes = (permissions.IsAuthenticated,)
 
     def get(self, request):
@@ -67,13 +70,7 @@ class RandomVocabularyView(APIView):
             qs = qs.exclude(french__contains=" ").filter(french__regex=r"^.{3,}$")
         if gendered:
             qs = qs.filter(gender__in=["m", "f"])
-        vocab = random_rows(qs, count)
-        if count == 1:
-            v = vocab[0] if vocab else None
-            if not v:
-                return Response({"detail": "No vocabulary available."}, status=404)
-            return Response(VocabularySerializer(v).data)
-        return Response(VocabularySerializer(vocab, many=True).data)
+        return Response(VocabularySerializer(random_rows(qs, count), many=True).data)
 
 
 class LessonDetailView(generics.RetrieveAPIView):

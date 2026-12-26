@@ -72,7 +72,10 @@ const FRONT_PAGE = [
   story(46, "Le club de Rennes gagne sous la pluie", "sports"),
   story(47, "Une appli aide à trouver un jardin partagé", "tech"),
 ];
-const frontPage = (topic) => ({ articles: topic ? FRONT_PAGE.filter((a) => a.topic === topic) : FRONT_PAGE, topics: [] });
+const frontPage = (topic) => {
+  const results = topic ? FRONT_PAGE.filter((a) => a.topic === topic) : FRONT_PAGE;
+  return { count: results.length, next: null, previous: null, results, topics: [] };
+};
 
 // A made-up topic (/topics/4), the lesson's own: six lessons of every type,
 // two of them done (not the first two in a row), so the continue card leads

@@ -68,6 +68,7 @@ CALLS = [
     ("PATCH", "/my-notes/{note}/", {"body_markdown": "Le subjonctif présent"}, {}),
     ("GET", "/my-notes/{note}/", None, {}),
     ("GET", "/my-notes/", None, {}),
+    ("GET", "/content/vocabulary/random/", None, {}),
     ("GET", "/content/vocabulary/random/?count=3&single_word=true", None, {}),
     ("POST", "/gamification/mini-game/score/", {"game": "nonsense", "score": 2, "total": 3}, {}),
     ("POST", "/gamification/mini-game/score/", {"game": "missing_letter", "score": 2}, {}),

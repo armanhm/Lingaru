@@ -158,7 +158,7 @@ export const learningRoutes = [
   { method: "get", path: "/agents/", reply: () => AGENTS },
   // The journal: Progress reads only the count of open mistakes.
   { method: "get", path: "/progress/mistakes/", reply: () => ({ count: 7, results: [] }) },
-  { method: "get", path: "/content/vocabulary/random/", reply: ({ learner }) => WORDS[learner] },
+  { method: "get", path: "/content/vocabulary/random/", reply: ({ learner }) => [WORDS[learner]] },
   { method: "get", path: /^\/news\/\d+\/$/, reply: () => NEWS_ARTICLE },
   { method: "post", path: /^\/news\/\d+\/interact\/$/, reply: () => ({}) },
   { method: "get", path: "/grammar/hub/", reply: () => GRAMMAR_HUB },

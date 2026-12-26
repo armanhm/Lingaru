@@ -2288,6 +2288,7 @@
       "micError": "Could not use the microphone.",
       "checkError": "Could not check your recording.",
       "loadError": "Could not load a word.",
+      "noWords": "No vocabulary available.",
       "openAssistant": "Open assistant"
     },
     "conjugation": {
@@ -2691,6 +2692,7 @@
     "blank": "This field may not be blank.",
     "tooShort": "Ensure this field has at least {{count}} characters.",
     "tooLong": "Ensure this field has no more than {{count}} characters.",
+    "cannotBeSaved": "The text has a character that cannot be saved.",
     "wrongPassword": "Wrong password.",
     "passwordShort": "Password must be at least {{count}} characters.",
     "lessonNotFound": "Lesson not found.",
@@ -2698,7 +2700,6 @@
     "quizCompleted": "This quiz is already completed.",
     "questionAnswered": "This question was already answered.",
     "noSentences": "No sentences available for dictation.",
-    "noVocabulary": "No vocabulary available.",
     "speechFailed": "Speech recognition failed. Please try again.",
     "answerTooLong": "An answer has at most {{count}} characters.",
     "wordTooLong": "word is too long.",

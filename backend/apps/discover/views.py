@@ -158,7 +158,10 @@ def _todays_article_id(user):
 
 
 class NewsListView(APIView):
-    """List news articles in the order of order_news. Optional ?topic=politics filter."""
+    """List news articles in the order of order_news. Optional ?topic=politics filter.
+
+    The usual page, {count, next, previous, results}, with "topics" beside it: the number of
+    live articles of every topic, whatever the filter."""
 
     permission_classes = (permissions.IsAuthenticated,)
 
@@ -186,12 +189,9 @@ class NewsListView(APIView):
             live.values("topic").annotate(count=models.Count("id")).order_by("-count", "topic")
         )
 
-        return paginator.get_paginated_response(
-            {
-                "articles": serializer.data,
-                "topics": topic_counts,
-            }
-        )
+        response = paginator.get_paginated_response(serializer.data)
+        response.data["topics"] = topic_counts
+        return response
 
 
 class NewsDetailView(APIView):

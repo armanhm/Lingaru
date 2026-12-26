@@ -13,7 +13,7 @@ const media = vi.hoisted(() => ({ generateTTS: vi.fn() }));
 
 vi.mock("../../../../api/content", async (importActual) => ({
   ...(await importActual()),
-  getRandomVocabulary: vi.fn(() => Promise.resolve({ data: content.list })),
+  getRandomWords: vi.fn(() => Promise.resolve(content.list)),
 }));
 vi.mock("../../../../api/media", () => media);
 vi.mock("../../../../contexts/AuthContext", () => ({

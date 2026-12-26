@@ -27,7 +27,6 @@ function formatDay(dateStr, locale) {
   }
 }
 
-const wordsIn = (note) => note.word_count ?? note.vocabulary?.length ?? 0;
 
 export default function OurNotes() {
   const { user } = useAuth();
@@ -46,8 +45,7 @@ export default function OurNotes() {
     listNotes()
       .then((res) => {
         if (!live) return;
-        const list = res.data.results || res.data || [];
-        setNotes([...list].sort((a, b) => (a.note_number ?? a.id) - (b.note_number ?? b.id)));
+        setNotes([...res.data].sort((a, b) => a.note_number - b.note_number));
       })
       .catch(() => {
         if (live) setFailed(true);
@@ -75,7 +73,7 @@ export default function OurNotes() {
   } else if (notes.length === 0) {
     body = <PageState kind="empty" message={t("ourNotes.empty")} />;
   } else {
-    const total = notes.reduce((sum, note) => sum + wordsIn(note), 0);
+    const total = notes.reduce((sum, note) => sum + note.word_count, 0);
     body = (
       <div className="space-y-6">
         <StatCard
@@ -86,7 +84,7 @@ export default function OurNotes() {
         <TileGrid label={t("ourNotes.listLabel")}>
           {notes.map((note) => {
             const date = formatDay(note.date, dateLocale);
-            const words = t("ourNotes.wordCount", { count: wordsIn(note) });
+            const words = t("ourNotes.wordCount", { count: note.word_count });
             const name = noteName(note, language, t);
             return (
               <Tile

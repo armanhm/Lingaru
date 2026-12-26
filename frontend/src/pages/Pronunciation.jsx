@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import client from "../api/client";
+import { getRandomWords } from "../api/content";
 import { checkPronunciation } from "../api/media";
 import { useAuth } from "../contexts/AuthContext";
 import useVoiceRecorder from "../hooks/useVoiceRecorder";
@@ -124,13 +124,14 @@ function Speak() {
 
   useEffect(() => {
     let cancelled = false;
-    client
-      .get("/content/vocabulary/random/")
-      .then((res) => {
-        if (!cancelled) setWord(res.data);
+    getRandomWords(1)
+      .then(([found]) => {
+        if (cancelled) return;
+        if (found) setWord(found);
+        else setLoadError({ noWords: true });
       })
       .catch((err) => {
-        if (!cancelled) setLoadError(err.response?.data?.detail || "");
+        if (!cancelled) setLoadError({ detail: err.response?.data?.detail });
       })
       .finally(() => {
         if (cancelled || !steppedRef.current) return;
@@ -216,7 +217,11 @@ function Speak() {
             kind="error"
             on="panel"
             id={cardId}
-            message={serverText(loadError) || t("practice.pronunciation.loadError")}
+            message={
+              loadError.noWords
+                ? t("practice.pronunciation.noWords")
+                : serverText(loadError.detail) || t("practice.pronunciation.loadError")
+            }
             onRetry={loadWord}
           />
         </ExerciseCard>

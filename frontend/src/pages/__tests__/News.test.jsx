@@ -18,7 +18,7 @@ const ARTICLES = [
   { id: 7, title: "Première", summary: "Un résumé", topic: "politics", read_minutes: 3, seen: false },
   { id: 8, title: "Seconde", topic: "sports", seen: true },
 ];
-const ok = (articles = ARTICLES) => ({ data: { articles, topics: [] } });
+const ok = (articles = ARTICLES) => ({ data: { count: articles.length, next: null, previous: null, results: articles, topics: [] } });
 
 beforeEach(() => {
   vi.clearAllMocks();

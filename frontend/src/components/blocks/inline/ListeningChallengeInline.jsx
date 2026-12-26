@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { getRandomVocabulary, normalizeVocabResponse } from "../../../api/content";
+import { getRandomWords } from "../../../api/content";
 import { generateTTS } from "../../../api/media";
 import InlineRoundWidget from "../InlineRoundWidget";
 import { resolveMediaUrl } from "../../../lib/media";
@@ -21,9 +21,8 @@ export default function ListeningChallengeInline() {
   const audioRef = useRef(null);
   const inputRef = useRef(null);
 
-  const fetchRound = useCallback(() => getRandomVocabulary(1, { singleWord: true })
-    .then(async ({ data }) => {
-      const vocab = normalizeVocabResponse(data)[0];
+  const fetchRound = useCallback(() => getRandomWords(1, { singleWord: true })
+    .then(async ([vocab]) => {
       if (!vocab?.french) {
         setWord(null);
         return;

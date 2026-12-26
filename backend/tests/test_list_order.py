@@ -168,7 +168,7 @@ def test_news_of_one_moment_keeps_one_order_over_the_pages(client):
 
     pages = [client.get("/api/news/", {"page": page}).data["results"] for page in (1, 2)]
 
-    assert [row["id"] for page in pages for row in page["articles"]] == made[::-1]
+    assert [row["id"] for page in pages for row in page] == made[::-1]
 
 
 @pytest.mark.django_db
@@ -176,7 +176,7 @@ def test_topics_with_as_many_articles_come_in_the_order_of_their_names(client):
     for topic in ("tech", "culture", "sports"):
         DiscoverCard.objects.create(type="news", title="n", language="fr", topic=topic)
 
-    rows = client.get("/api/news/").data["results"]["topics"]
+    rows = client.get("/api/news/").data["topics"]
 
     assert [row["topic"] for row in rows] == ["culture", "sports", "tech"]
 

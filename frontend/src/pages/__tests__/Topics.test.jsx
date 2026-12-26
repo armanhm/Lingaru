@@ -45,7 +45,7 @@ const shelf = () => screen.findByRole("list", { name: /topics/i });
 beforeEach(() => {
   vi.clearAllMocks();
   auth.user = { target_level: "B2" };
-  api.getTopics.mockResolvedValue({ data: { results: TOPICS.map((t) => ({ ...t })) } });
+  api.getTopics.mockResolvedValue({ data: TOPICS.map((t) => ({ ...t })) });
 });
 afterEach(async () => {
   await i18n.changeLanguage("en");

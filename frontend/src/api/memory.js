@@ -25,5 +25,5 @@ export const deleteMemoryNote = (id) =>
  */
 export const getMemoryCount = async () => {
   const res = await listMemoryNotes();
-  return Array.isArray(res.data) ? res.data.length : 0;
+  return res.data.length;
 };

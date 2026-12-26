@@ -268,7 +268,7 @@ def test_news_topic_counts_leave_out_expired_articles(auth_client):
     ]:
         DiscoverCard.objects.create(type="news", title="t", topic=topic, expires_at=expires_at)
 
-    topics = auth_client.get("/api/news/").json()["results"]["topics"]
+    topics = auth_client.get("/api/news/").json()["topics"]
 
     assert topics == [{"topic": "sports", "count": 2}]
 

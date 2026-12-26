@@ -12,7 +12,7 @@ vi.mock("../../api/gamification", () => ({ getStats: vi.fn() }));
 vi.mock("../../api/progress", () => ({ getFlashcardPlan: vi.fn(), saveWordToFlashcards: vi.fn() }));
 vi.mock("../../api/content", async (importOriginal) => ({
   ...(await importOriginal()),
-  getRandomVocabulary: vi.fn(),
+  getRandomWords: vi.fn(),
 }));
 vi.mock("../../api/core", () => ({
   getToday: vi.fn(),
@@ -46,7 +46,7 @@ import {
 } from "../../api/core";
 import { getStats } from "../../api/gamification";
 import { getFlashcardPlan, saveWordToFlashcards } from "../../api/progress";
-import { getRandomVocabulary } from "../../api/content";
+import { getRandomWords } from "../../api/content";
 import { homeData, homeReply, reply, session } from "../../test/todayData";
 import { dropDrafts, keepDraft, readDraft } from "../../lib/sessionDrafts";
 import { effectsRun } from "../../test/effectsRun";
@@ -106,10 +106,10 @@ beforeEach(async () => {
   getStats.mockResolvedValue({ data: { current_streak: 5 } });
   getFlashcardPlan.mockReset();
   getFlashcardPlan.mockResolvedValue(planReply(4, 2));
-  getRandomVocabulary.mockReset();
-  getRandomVocabulary.mockResolvedValue({
-    data: { french: "flâner", english: "to stroll", pronunciation: "flɑ.ne", example: "J'aime flâner le soir." },
-  });
+  getRandomWords.mockReset();
+  getRandomWords.mockResolvedValue([
+    { french: "flâner", english: "to stroll", pronunciation: "flɑ.ne", example: "J'aime flâner le soir." },
+  ]);
   saveWordToFlashcards.mockReset();
   sendPractice.mockReset();
   getPractice.mockReset();
@@ -216,9 +216,9 @@ describe("Today", () => {
     at(9);
     authValue.user.target_language = "en";
     // English rows keep the English headword in `english`, its French meaning in `french`.
-    getRandomVocabulary.mockResolvedValue({
-      data: { english: "to borrow", french: "emprunter", example: "Can I borrow it?" },
-    });
+    getRandomWords.mockResolvedValue([
+      { english: "to borrow", french: "emprunter", example: "Can I borrow it?" },
+    ]);
     renderToday();
     expect(await title()).toHaveTextContent("Good morning, Camille");
     expect(screen.getByText("Here is your day.")).toBeInTheDocument();
@@ -267,25 +267,25 @@ describe("Today", () => {
     authValue.user.target_language = "en";
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(2026, 11, 14, 9, 0));
-    getRandomVocabulary.mockResolvedValue({ data: { english: "to stroll", french: "flâner" } });
+    getRandomWords.mockResolvedValue([{ english: "to stroll", french: "flâner" }]);
     const first = renderToday();
     expect(within(await screen.findByRole("region", { name: "Word of the day" })).getByText("to stroll")).toBeInTheDocument();
     first.unmount();
-    expect(getRandomVocabulary).toHaveBeenCalledTimes(1);
+    expect(getRandomWords).toHaveBeenCalledTimes(1);
 
     // Back later the same day: the same word, no call.
-    getRandomVocabulary.mockResolvedValue({ data: { english: "a puddle", french: "une flaque" } });
+    getRandomWords.mockResolvedValue([{ english: "a puddle", french: "une flaque" }]);
     vi.setSystemTime(new Date(2026, 11, 14, 21, 0));
     const second = renderToday();
     expect(within(await screen.findByRole("region", { name: "Word of the day" })).getByText("to stroll")).toBeInTheDocument();
     second.unmount();
-    expect(getRandomVocabulary).toHaveBeenCalledTimes(1);
+    expect(getRandomWords).toHaveBeenCalledTimes(1);
 
     // The next day: a new word.
     vi.setSystemTime(new Date(2026, 11, 15, 9, 0));
     renderToday();
     expect(within(await screen.findByRole("region", { name: "Word of the day" })).getByText("a puddle")).toBeInTheDocument();
-    expect(getRandomVocabulary).toHaveBeenCalledTimes(2);
+    expect(getRandomWords).toHaveBeenCalledTimes(2);
     expect(getHome).not.toHaveBeenCalled();
   });
 
@@ -353,7 +353,7 @@ describe("Today", () => {
     authValue.user.target_language = "en";
     getStats.mockRejectedValue(new Error("down"));
     getFlashcardPlan.mockRejectedValue(new Error("down"));
-    getRandomVocabulary.mockRejectedValue(new Error("down"));
+    getRandomWords.mockRejectedValue(new Error("down"));
     renderToday();
     expect(await screen.findByText("Here is your day.")).toBeInTheDocument();
     await new Promise((r) => setTimeout(r, 0));

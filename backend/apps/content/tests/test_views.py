@@ -236,7 +236,9 @@ class TestRandomVocabularyCount:
         response = authenticated_client.get(self.URL, {"count": 2 * 30, "single_word": "true"})
         assert len(response.json()) == 60
 
-    def test_without_a_count_it_is_one_word(self, authenticated_client, words):
-        response = authenticated_client.get(self.URL)
+    @pytest.mark.parametrize("asked", [{}, {"count": 1}])
+    def test_one_word_is_a_list_too(self, authenticated_client, words, asked):
+        response = authenticated_client.get(self.URL, asked)
         assert response.status_code == 200
-        assert response.json()["french"].startswith("mot")
+        [word] = response.json()
+        assert word["french"].startswith("mot")

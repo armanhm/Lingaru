@@ -54,8 +54,6 @@ function formatDay(dateStr, locale) {
   }
 }
 
-const numberOf = (note) => note.note_number ?? note.id;
-
 // The look of an action outside a request: dimmed when it cannot act.
 const INERT = "disabled:cursor-default disabled:opacity-60 aria-disabled:cursor-default aria-disabled:opacity-60";
 
@@ -108,8 +106,7 @@ export default function OurNotesReview() {
     listNotes()
       .then((res) => {
         if (!live) return;
-        const list = res.data.results || res.data || [];
-        const sorted = [...list].sort((a, b) => numberOf(a) - numberOf(b));
+        const sorted = [...res.data].sort((a, b) => a.note_number - b.note_number);
         setNotes(sorted);
         setRandomIndex(Math.floor(Math.random() * sorted.length));
       })
@@ -239,9 +236,7 @@ export default function OurNotesReview() {
     try {
       const res = await generateNoteQuiz(id);
       if (!liveRef.current) return;
-      const lessonId = res.data?.lesson_id ?? res.data?.id;
-      if (lessonId) navigate(`/practice/quiz/${lessonId}`);
-      else setQuizFailed(id);
+      navigate(`/practice/quiz/${res.data.lesson_id}`);
     } catch {
       if (liveRef.current) setQuizFailed(id);
     } finally {

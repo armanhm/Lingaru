@@ -24,7 +24,7 @@ import OurNotes from "../OurNotes";
 const NOTES = [
   { id: 30, note_number: 3, date: "2026-11-04", word_count: 12 },
   { id: 10, note_number: 1, date: "2026-11-02", word_count: 15 },
-  { id: 20, note_number: 2, date: null, vocabulary: [{}, {}, {}] },
+  { id: 20, note_number: 2, date: null, word_count: 3 },
 ];
 
 const renderPage = () =>
@@ -39,7 +39,7 @@ const list = () => screen.findByRole("list", { name: "The notes" });
 beforeEach(() => {
   vi.clearAllMocks();
   h.user = { target_language: "en" };
-  h.listNotes.mockResolvedValue({ data: { results: NOTES.map((n) => ({ ...n })) } });
+  h.listNotes.mockResolvedValue({ data: NOTES.map((n) => ({ ...n })) });
 });
 afterEach(async () => {
   await i18n.changeLanguage("en");

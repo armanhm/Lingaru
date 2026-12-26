@@ -47,7 +47,7 @@ sequenceDiagram
 ### Starting a session (`SessionStartView`)
 
 1. Validate `section`, `cefr_level` and `mode` (default `practice`).
-2. Load the active exercises for that section and level in the user's `target_language`, ordered by `order`. If there are none, return 404.
+2. Load the active exercises for that section and level in the user's `target_language`, ordered by `order`. If there are none, return 404. Reading and listening take them all; writing takes 1 and speaking 2 (`practice.next_exercises`), those the learner has not done first, then the ones done longest ago. The section page lists every exercise and marks the ones the next session takes.
 3. **CO:** for each exercise without `audio_url`, synthesise `passage_fr` in the exercise's language with `get_or_create_audio` (cached in `media.AudioClip`) and attach the absolute URL to the response. A TTS failure is ignored.
 4. **Max score:**
    - CO and CE: the total number of questions.
@@ -196,13 +196,16 @@ Training is exam practice with help and without a timer, for learners of French,
 ```bash
 cd backend
 python manage.py seed_exam_exercises       # initial CE/CO/EE/EO set
-python manage.py seed_exam_all_levels      # A1-C2 across all sections
+python manage.py seed_exam_all_levels      # A1-C2 across all sections, then the files below
+python manage.py load_exam_speaking_writing --dry-run   # speaking and writing: say what would change
+python manage.py load_exam_speaking_writing             # load them; safe to run again
 pytest apps/exam_prep
 celery -A config worker -l info            # required for EE/EO grading locally
 ```
 
 - **The question bank for the full test** lives in `data/exam/tcf/` and is loaded by `load_exam_tcf_bank`; practice mode and the short test leave it out (see [Content Data Pipeline](Content-Data-Pipeline.md#the-tcf-question-bank)).
-- **Adding exercises:** today this means editing the Python lists in one of the two seed commands. Both use `get_or_create(section, cefr_level, title)`, so changing an existing exercise's content has no effect on re-run. Rename it or delete the row first. Plan Phase 4 moves this to `data/exam_prep_fr.json`.
+- **Adding speaking or writing exercises:** edit `data/exam_speaking_writing_fr.json` and run `load_exam_speaking_writing`. `practice_bank.py` checks the whole file first: lengths and times per level, a rubric in English that starts with the level, French typography, no long dash or emoji. Keep a `slug` once it is loaded; a changed text is updated in place. The task must be doable alone, the learner is addressed as "vous", and the rubric tells the grader what an answer at that level does.
+- **Adding reading or listening exercises:** today this means editing the Python lists in one of the two seed commands. Both use `get_or_create(section, cefr_level, title)`, so changing an existing exercise's content has no effect on re-run. Rename it or delete the row first. Plan Phase 4 moves this to `data/exam_prep_fr.json`.
 - **Changing grading:** edit `exam_ee_grading` and `exam_eo_grading` in `services/llm/prompts.py` (per language). The API exposes the JSON shape as-is under `grading`.
 
 ## Known gaps

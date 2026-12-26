@@ -12,11 +12,11 @@
       "title": "Une nouvelle voisine",
       "instructions_fr": "Présentez-vous à votre voisine.",
       "instructions_en": "Introduce yourself to your neighbour.",
-      "prompt_fr": "Vous arrivez dans un nouvel immeuble, à Nantes. Vous rencontrez votre voisine, madame Morel. Dites bonjour, présentez-vous (prénom, pays, travail ou études), dites ce que vous aimez faire, puis dites au revoir. Jouez seulement votre rôle, sans attendre de réponse.",
-      "prompt_en": "You move into a new building in Nantes. You meet your neighbour, Madame Morel. Say hello, introduce yourself (first name, country, work or studies), say what you like doing, then say goodbye. Play only your own part, without waiting for an answer.",
+      "prompt_fr": "Vous arrivez dans un nouvel immeuble, à Nantes. Vous rencontrez votre voisine, madame Morel. Dites bonjour, présentez-vous (prénom, pays, travail ou études, réels ou inventés), dites ce que vous aimez faire, puis dites au revoir. Jouez seulement votre rôle, sans attendre de réponse.",
+      "prompt_en": "You move into a new building in Nantes. You meet your neighbour, Madame Morel. Say hello, introduce yourself (first name, country, work or studies, real or invented), say what you like doing, then say goodbye. Play only your own part, without waiting for an answer.",
       "duration_seconds": 30,
       "time_limit_seconds": 45,
-      "rubric": "A1 level: greets, gives a first name, a country and a job or studies in short present tense sentences (je m'appelle, je viens de, je travaille), names one or two hobbies and says goodbye. Uses vous and a polite greeting. About 25 to 40 words are enough. Agreement errors matter little when the message is clear. The candidate speaks alone: a missing dialogue is not a fault."
+      "rubric": "A1 level: greets, gives a first name, a country and a job or studies in short present tense sentences (je m'appelle, je viens de, je travaille), names one or two hobbies and says goodbye. The greeting is polite; vous, not tu, if the neighbour is addressed directly. About 25 to 40 words are enough. Agreement errors matter little when the message is clear. The candidate speaks alone: a missing dialogue is not a fault."
     },
     {
       "slug": "eo-a1-boulangerie",
@@ -55,7 +55,7 @@
       "prompt_en": "You want to take a dance class. You are at the desk of a club. Say hello, say what you want to do, then ask four questions: about the days, the times, the price and the room. Play only your own part, without waiting for an answer.",
       "duration_seconds": 45,
       "time_limit_seconds": 60,
-      "rubric": "A1 level: greets, states the wish (je voudrais prendre un cours) and asks four separate, understandable questions on days, times, price and room (quel jour, à quelle heure, combien, où). Questions made by intonation or est-ce que are fine; inversion is not expected. Fewer than three questions means the task is not complete. The candidate speaks alone: a missing dialogue is not a fault."
+      "rubric": "A1 level: greets, states the wish (je voudrais prendre un cours) and asks four separate, understandable questions on days, times, price and room (quel jour, à quelle heure, combien, où). Questions made by intonation or est-ce que are fine; inversion is not expected. Each missing question costs task points; fewer than three questions means the task is not complete. The candidate speaks alone: a missing dialogue is not a fault."
     },
     {
       "slug": "eo-a1-personne-que-j-aime",
@@ -68,7 +68,7 @@
       "prompt_en": "Introduce a person you like, real or imaginary. Give their first name, age and job, say what they are like (hair, height, character) and what you do together.",
       "duration_seconds": 45,
       "time_limit_seconds": 60,
-      "rubric": "A1 level: gives a first name, an age (with avoir) and a job, two or three simple adjectives for looks or character, and one or two shared activities in the present tense. Uses il or elle and son, sa, ses mostly correctly. About 35 to 50 words are enough; short separate sentences joined by et are normal at this level."
+      "rubric": "A1 level: gives a first name, an age (with avoir) and a job, two or three simple adjectives for looks or character, and one or two shared activities in the present tense. Uses il or elle and son, sa, ses mostly correctly. About 35 to 50 words are enough; short sentences, separate or joined by et, are normal at this level."
     },
     {
       "slug": "eo-a2-train-manque",
@@ -78,7 +78,7 @@
       "instructions_fr": "Racontez un trajet qui s'est mal passé.",
       "instructions_en": "Tell the story of a journey that went wrong.",
       "prompt_fr": "Racontez un trajet qui s'est mal passé : un train manqué, un bus en retard, une erreur de direction. Dites où vous alliez, ce qui s'est passé, ce que vous avez fait et comment la journée s'est terminée. Vous pouvez inventer l'histoire.",
-      "prompt_en": "Tell the story of a journey that went wrong: a missed train, a late bus, a wrong direction. Say where you were going, what happened, what you did and how the day ended. You may invent the story.",
+      "prompt_en": "Tell the story of a journey that went wrong: a missed train, a late bus, going the wrong way. Say where you were going, what happened, what you did and how the day ended. You may invent the story.",
       "duration_seconds": 60,
       "time_limit_seconds": 90,
       "rubric": "A2 level: tells events in order in the passé composé, with some imparfait for the situation (il pleuvait, j'étais) and time words (d'abord, ensuite, enfin). Says where, what went wrong, the reaction and the ending. About 60 to 80 words. Wrong auxiliaries now and then are acceptable; a story told only in the present tense is a weak answer."
@@ -91,7 +91,7 @@
       "instructions_fr": "Laissez un message sur un répondeur.",
       "instructions_en": "Leave a message on an answering machine.",
       "prompt_fr": "Vous avez rendez-vous samedi à 10 heures chez le coiffeur, mais vous ne pouvez plus venir. Laissez un message sur son répondeur : dites qui vous êtes, rappelez le rendez-vous, expliquez pourquoi vous ne pouvez pas venir, excusez-vous et proposez un autre jour et une autre heure.",
-      "prompt_en": "You have an appointment at the hairdresser's on Saturday at 10 o'clock, but you can no longer come. Leave a message on their answering machine: say who you are, recall the appointment, explain why you cannot come, apologise and suggest another day and time.",
+      "prompt_en": "You have an appointment at the hairdresser's on Saturday at 10 o'clock, but you can no longer come. Leave a message on their answering machine: say who you are, mention the appointment you have, explain why you cannot come, apologise and suggest another day and time.",
       "duration_seconds": 45,
       "time_limit_seconds": 60,
       "rubric": "A2 level: a voicemail with a greeting, a name, the day and time of the appointment, a clear reason (parce que, je dois), an apology and a new day and time, then a closing phrase. Uses vous and polite forms (je suis désolé, est-ce possible). About 50 to 65 words. Leaving out the new day and time makes the message incomplete."
@@ -107,7 +107,7 @@
       "prompt_en": "You are spending two days in Quebec City. You are at the tourist office. Say what you like doing, then ask at least five questions, for example about visits, opening times, prices, transport and restaurants. Play only your own part, without waiting for an answer.",
       "duration_seconds": 60,
       "time_limit_seconds": 90,
-      "rubric": "A2 level: presents the stay and one or two tastes in simple sentences, then asks at least five questions on different topics, with varied question words (à quelle heure, combien, où, est-ce qu'il y a). Polite forms such as je voudrais savoir are a plus. The same question pattern repeated five times earns fewer vocabulary and grammar points. The candidate speaks alone: a missing dialogue is not a fault."
+      "rubric": "A2 level: gives one or two tastes in simple sentences (mentioning the two-day stay is a plus), then asks at least five questions on different topics, with varied question words (à quelle heure, combien, où, est-ce qu'il y a). Polite forms such as je voudrais savoir are a plus. The same question pattern repeated five times earns fewer vocabulary and grammar points. The candidate speaks alone: a missing dialogue is not a fault."
     },
     {
       "slug": "eo-a2-un-quartier",
@@ -116,8 +116,8 @@
       "title": "Un quartier que je connais bien",
       "instructions_fr": "Décrivez un quartier ou un village.",
       "instructions_en": "Describe a neighbourhood or a village.",
-      "prompt_fr": "Décrivez un quartier ou un village que vous connaissez bien. Dites comment il est, ce qu'on peut y faire et comment on s'y déplace. Dites ensuite ce que vous aimez dans cet endroit et ce que vous aimez moins.",
-      "prompt_en": "Describe a neighbourhood or a village you know well. Say what it is like, what you can do there and how you get around. Then say what you like about this place and what you like less.",
+      "prompt_fr": "Décrivez un quartier ou un village que vous connaissez bien. Dites comment il est, ce qu'on peut y faire et comment on s'y déplace. Dites ensuite ce que vous aimez dans cet endroit, ce que vous aimez moins, et pourquoi.",
+      "prompt_en": "Describe a neighbourhood or a village you know well. Say what it is like, what you can do there and how you get around. Then say what you like about this place, what you like less, and why.",
       "duration_seconds": 60,
       "time_limit_seconds": 90,
       "rubric": "A2 level: describes places with il y a, on peut and suitable adjectives, places them simply (près de, en face de), mentions activities and transport, and gives one thing liked and one liked less, each with a short reason (parce que). About 60 to 80 words, with mais, et, parce que. Comparisons are a plus, not required."
@@ -130,7 +130,7 @@
       "instructions_fr": "Invitez une collègue qui hésite.",
       "instructions_en": "Invite a colleague who is hesitating.",
       "prompt_fr": "Dimanche, vous organisez un pique-nique avec des collègues. Votre collègue Inès hésite à venir. Vous lui téléphonez : invitez-la, donnez l'heure et le lieu, dites ce que chacun apporte et donnez-lui deux bonnes raisons de venir. Jouez seulement votre rôle, sans attendre de réponse.",
-      "prompt_en": "On Sunday you are organising a picnic with colleagues. Your colleague Inès is hesitating. You call her: invite her, give the time and place, say what everyone is bringing and give her two good reasons to come. Play only your own part, without waiting for an answer.",
+      "prompt_en": "On Sunday you are organising a picnic with colleagues. Your colleague Inès is hesitating. You call her: invite her, give the time and place, say what each person is bringing and give her two good reasons to come. Play only your own part, without waiting for an answer.",
       "duration_seconds": 60,
       "time_limit_seconds": 90,
       "rubric": "A2 level: opens the call, invites, gives the time and the place, says who brings what and offers two different reasons to come (il va faire beau, tu vas rencontrer). Uses the futur proche or the present for plans. Both tu and vous are right with a colleague, if kept throughout. About 60 to 80 words, friendly in tone. The candidate speaks alone: a missing dialogue is not a fault."
@@ -154,12 +154,12 @@
       "cefr_level": "B1",
       "title": "Une rencontre importante",
       "instructions_fr": "Racontez une rencontre.",
-      "instructions_en": "Tell the story of a meeting.",
+      "instructions_en": "Tell the story of how you met someone.",
       "prompt_fr": "Racontez une rencontre qui a compté pour vous. Dites dans quelles circonstances elle a eu lieu, décrivez la personne, racontez ce qui s'est passé et expliquez ce que cette rencontre a changé. Vous pouvez inventer l'histoire.",
-      "prompt_en": "Tell the story of a meeting that mattered to you. Say in what circumstances it took place, describe the person, tell what happened and explain what this meeting changed. You may invent the story.",
+      "prompt_en": "Tell the story of how you met someone who mattered to you. Say in what circumstances you met, describe the person, tell what happened and explain what this encounter changed. You may invent the story.",
       "duration_seconds": 90,
       "time_limit_seconds": 120,
-      "rubric": "B1 level: a clear story with a setting, events and a consequence. Alternates imparfait (setting, description) and passé composé (events) with good control, uses time markers (à cette époque, tout à coup, depuis) and expresses feelings. The last part explains a change, not only a fact. About 110 to 150 words. Confusing the two past tenses throughout lowers the grammar score."
+      "rubric": "B1 level: a clear story with a setting, events and a consequence. Alternates imparfait (setting, description) and passé composé (events) with good control, uses time markers (à cette époque, tout à coup, depuis). Expressing feelings is a plus. The last part explains a change, not only a fact. About 110 to 150 words. Confusing the two past tenses throughout lowers the grammar score."
     },
     {
       "slug": "eo-b1-ne-pas-abandonner",
@@ -172,7 +172,7 @@
       "prompt_en": "Your friend Karim has been taking guitar lessons for three months. He finds his progress too slow and wants to stop. Talk to him: show that you understand him, give him three reasons to keep going and suggest a concrete solution. Play only your own part, without waiting for an answer.",
       "duration_seconds": 75,
       "time_limit_seconds": 120,
-      "rubric": "B1 level: shows understanding first, gives three distinct reasons, at least one with an example, and one concrete suggestion. Uses advice forms (tu devrais, si j'étais toi, il faut que) and connectors (d'abord, en plus, par contre). Tu is expected with a friend. Three versions of the same reason count as one. The candidate speaks alone: a missing dialogue is not a fault."
+      "rubric": "B1 level: shows understanding first, gives three distinct reasons and one concrete suggestion. An example is a plus. Uses advice forms (tu devrais, si j'étais toi, il faut que) and connectors (d'abord, en plus, par contre). Tu is expected with a friend. Three versions of the same reason count as one. The candidate speaks alone: a missing dialogue is not a fault."
     },
     {
       "slug": "eo-b1-colocation",
@@ -198,7 +198,7 @@
       "prompt_en": "Is it a good idea to work while studying? Give your opinion and defend it with two arguments. Illustrate each argument with an example, then say in which case you would give the opposite advice.",
       "duration_seconds": 90,
       "time_limit_seconds": 120,
-      "rubric": "B1 level: states an opinion (à mon avis, je trouve que), develops two different arguments, each with an example, and names one case that calls for the opposite advice. Connectors such as parce que, par exemple, cependant, donc, and a short conclusion. About 110 to 150 words. Subjunctive is a plus, not required. Opinions without reasons are a weak answer."
+      "rubric": "B1 level: states an opinion (à mon avis, je trouve que), develops two different arguments, each with an example, and names one case that calls for the opposite advice. Connectors such as parce que, par exemple, cependant, donc. A short conclusion is a plus. About 110 to 150 words. Subjunctive is a plus, not required. Opinions without reasons are a weak answer."
     },
     {
       "slug": "eo-b2-dimanche-ouvert",
@@ -246,8 +246,8 @@
       "title": "Une décision difficile",
       "instructions_fr": "Racontez une décision et jugez-la avec le recul.",
       "instructions_en": "Tell the story of a decision and look back on it.",
-      "prompt_fr": "Racontez une décision que vous avez eu du mal à prendre, réelle ou inventée. Présentez la situation, les choix possibles et vos hésitations, puis dites ce qui vous a décidé. Avec le recul, referiez-vous le même choix ? Justifiez votre réponse.",
-      "prompt_en": "Tell the story of a decision you found hard to make, real or invented. Present the situation, the possible choices and your doubts, then say what decided you. Looking back, would you make the same choice again? Justify your answer.",
+      "prompt_fr": "Racontez une décision que vous avez eu du mal à prendre, réelle ou inventée. Présentez la situation, les choix possibles et vos hésitations, puis dites ce qui a fait pencher la balance. Avec le recul, referiez-vous le même choix ? Justifiez votre réponse.",
+      "prompt_en": "Tell the story of a decision you found hard to make, real or invented. Present the situation, the possible choices and your doubts, then say what tipped the balance. Looking back, would you make the same choice again? Justify your answer.",
       "duration_seconds": 120,
       "time_limit_seconds": 180,
       "rubric": "B2 level: a well-built story that leads to a judgement. Controls the past tenses, with plus-que-parfait where needed, and the past conditional for what might have been (j'aurais pu, si j'avais su). Names the options, the doubts and the deciding factor, then justifies the view held today. Telling events without weighing them is not enough at this level."
@@ -259,11 +259,11 @@
       "title": "Six mois de volontariat",
       "instructions_fr": "Obtenez des informations précises.",
       "instructions_en": "Get precise information.",
-      "prompt_fr": "Vous aimeriez passer six mois au Sénégal comme volontaire dans une association qui rénove des écoles. Vous téléphonez au responsable, monsieur Diagne. Présentez votre motivation, posez au moins sept questions sur les missions, les conditions de vie et la formation, puis faites-lui préciser cette phrase de l'annonce : « participation aux frais selon la situation ». Jouez seulement votre rôle, sans attendre de réponse.",
-      "prompt_en": "You would like to spend six months in Senegal as a volunteer with an association that renovates schools. You call the person in charge, Monsieur Diagne. Present your motivation, ask at least seven questions about the work, the living conditions and the training, then ask him to clarify this phrase in the advertisement: \"contribution to costs depending on circumstances\". Play only your own part, without waiting for an answer.",
+      "prompt_fr": "Vous aimeriez passer six mois à Saint-Louis, au Sénégal, comme volontaire dans une association qui organise un festival de musique. Vous téléphonez au responsable, monsieur Diagne. Présentez votre motivation, posez au moins sept questions sur les missions, les conditions de vie et la formation, puis demandez-lui d'expliquer cette formule de l'annonce, qui ne vous paraît pas claire : « participation aux frais selon la situation ». Jouez seulement votre rôle, sans attendre de réponse.",
+      "prompt_en": "You would like to spend six months in Saint-Louis, Senegal, as a volunteer with an association that organises a music festival. You call the person in charge, Monsieur Diagne. Present your motivation, ask at least seven questions about the work, the living conditions and the training, then ask him to explain this wording in the advertisement, which does not seem clear to you: \"contribution to costs depending on circumstances\". Play only your own part, without waiting for an answer.",
       "duration_seconds": 120,
       "time_limit_seconds": 180,
-      "rubric": "B2 level: a brief, convincing introduction, then at least seven precise questions grouped by topic, with indirect questions and polite forms (pourriez-vous me dire si, je me demandais comment). Asks for the unclear phrase to be explained and says what is unclear about it. Smooth transitions between topics. A flat list of basic questions is below this level. The candidate speaks alone: a missing dialogue is not a fault."
+      "rubric": "B2 level: a brief, convincing introduction, then at least seven precise questions grouped by topic, with indirect questions and polite forms (pourriez-vous me dire si, je me demandais comment). Asks for the unclear wording to be explained; saying what is unclear about it is a plus. Smooth transitions between topics. A flat list of basic questions is below this level. The candidate speaks alone: a missing dialogue is not a fault."
     },
     {
       "slug": "eo-c1-discours-ouverture",
@@ -298,8 +298,8 @@
       "title": "Convaincre un jury",
       "instructions_fr": "Défendez une demande de financement.",
       "instructions_en": "Defend an application for funding.",
-      "prompt_fr": "Vous dirigez une petite troupe de théâtre près de Genève. Devant le jury d'une fondation, demandez une aide financière pour jouer dans des villages qui n'ont pas de salle de spectacle. Présentez le projet, justifiez son intérêt, répondez d'avance aux doutes du jury sur son coût et concluez par une demande claire.",
-      "prompt_en": "You run a small theatre company near Geneva. In front of a foundation's jury, ask for financial support to perform in villages that have no theatre. Present the project, justify its value, answer in advance the jury's doubts about its cost and conclude with a clear request.",
+      "prompt_fr": "Vous dirigez une petite troupe de théâtre près de Genève. Devant le jury d'une fondation, demandez une aide financière pour jouer dans des villages qui n'ont pas de salle de spectacle. Présentez votre idée, justifiez son intérêt, répondez d'avance aux doutes du jury sur le coût du projet et concluez par une demande claire.",
+      "prompt_en": "You run a small theatre company near Geneva. In front of a foundation's jury, ask for financial support to perform in villages that have no theatre. Present your idea, justify its value, answer in advance the jury's doubts about the cost of the project and conclude with a clear request.",
       "duration_seconds": 135,
       "time_limit_seconds": 210,
       "rubric": "C1 level: a structured pitch: the need, the project, its value beyond entertainment, a convincing answer on cost (figures or comparisons may be invented) and a clear final request. Formal register, varied argument, fluent concession (j'entends bien que, il n'en reste pas moins que). Persuades by precise examples, not by superlatives. Avoiding the question of cost lowers the task score."
@@ -328,7 +328,7 @@
       "prompt_en": "Restaurants, drivers, places to stay, tradespeople: we now give a rating to almost everything. Show what these online reviews bring and what they damage in relations between people, then say under what conditions you find them useful.",
       "duration_seconds": 150,
       "time_limit_seconds": 210,
-      "rubric": "C1 level: goes beyond convenience against abuse: looks at trust, power, unfair marks and pressure at work, with one or two precise examples. The argument moves forward and ends with conditions that follow from it. Rich vocabulary of judgement and relations, varied connectors, nominalisations, few hesitations over structure. A personal anecdote alone, without analysis, is not enough at this level."
+      "rubric": "C1 level: goes beyond convenience against abuse: looks at effects on people (for example trust, power, unfair marks or pressure at work) and makes its points concrete. The argument moves forward and ends with conditions that follow from it. Rich vocabulary of judgement and relations, varied connectors, nominalisations, few hesitations over structure. A personal anecdote alone, without analysis, is not enough at this level."
     },
     {
       "slug": "eo-c2-eloge-de-l-inutile",
@@ -341,7 +341,7 @@
       "prompt_en": "Strolling, chatting or collecting worthless objects are readily considered useless. Choose one of these activities and praise it in front of a sceptical audience: concede what is right in the criticism, then turn the argument around. Humour and irony are welcome.",
       "duration_seconds": 165,
       "time_limit_seconds": 240,
-      "rubric": "C2 level: a genuine speech of praise with a personal voice: a real concession, then a reversal that makes the criticism serve the case. Irony or humour that remains clear, images that are not clichés, rhythm and a well-prepared ending. Full control of syntax and register, including deliberate shifts. A correct but neutral presentation of a hobby does not reach C2."
+      "rubric": "C2 level: a genuine speech of praise with a personal voice: a real concession, then a reversal that makes the criticism serve the case. Humour or irony, welcome but not required, stays clear; images that are not clichés, rhythm and a well-prepared ending. Full control of syntax and register, including deliberate shifts. A correct but neutral presentation of a hobby does not reach C2."
     },
     {
       "slug": "eo-c2-machine-et-emotion",
@@ -354,7 +354,7 @@
       "prompt_en": "Can a work produced by a machine move us as much as a human one? Question the terms of the question, compare two conceptions of creation and defend your thesis with carefully chosen examples.",
       "duration_seconds": 180,
       "time_limit_seconds": 270,
-      "rubric": "C2 level: questions the terms (work, emotion, author) before answering, sets two conceptions of creation against each other and defends a thesis that survives the strongest objection. Examples may be real or invented and must serve the reasoning. Abstract vocabulary used exactly, dense but clear syntax, subtle modality. General remarks on technology, or a balance of pros and cons without a thesis, stay below C2."
+      "rubric": "C2 level: questions the terms (for example œuvre, émouvoir, machine) before answering, sets two conceptions of creation against each other and defends a thesis that survives the strongest objection. Examples may be real or invented and must serve the reasoning. Abstract vocabulary used exactly, dense but clear syntax, subtle modality. General remarks on technology, or a balance of pros and cons without a thesis, stay below C2."
     },
     {
       "slug": "eo-c2-reunion-publique",
@@ -364,7 +364,7 @@
       "instructions_fr": "Ouvrez une réunion en médiateur ou en médiatrice.",
       "instructions_en": "Open a meeting as a mediator.",
       "prompt_fr": "Dans un village au bord du Saint-Laurent, l'agrandissement du port de plaisance oppose les hôteliers à une partie des habitants. On vous a confié la médiation et vous ouvrez la réunion publique. Reformulez équitablement les deux positions, dégagez ce qui les rapproche et proposez une méthode pour avancer, sans laisser paraître votre préférence.",
-      "prompt_en": "In a village on the St Lawrence River, the extension of the marina sets hotel owners against some of the residents. You have been asked to mediate and you open the public meeting. Restate both positions fairly, bring out what they have in common and propose a way forward, without letting your own preference show.",
+      "prompt_en": "In a village on the St Lawrence River, the extension of the marina sets hotel owners against some of the residents. You have been asked to mediate and you open the public meeting. Restate both positions fairly, bring out what they have in common and propose a method for moving forward, without letting your own preference show.",
       "duration_seconds": 165,
       "time_limit_seconds": 240,
       "rubric": "C2 level: restates each position so that its supporters would recognise themselves, with wording of equal weight, finds a real common interest and proposes a method (steps, rules for speaking, points to check) rather than a verdict. Perfect control of tact, implication and formal register. Any loaded word, visible preference or ready-made solution to the dispute lowers the task score."
@@ -376,11 +376,11 @@
       "title": "Un départ à la retraite",
       "instructions_fr": "Prononcez un hommage plein de tact.",
       "instructions_en": "Give a tactful tribute.",
-      "prompt_fr": "Solange Vasseur, collègue aussi respectée que redoutée, prend sa retraite après trente ans dans votre maison d'édition. Prononcez le discours de départ : rendez-lui un hommage sincère, racontez une anecdote, évoquez avec humour et délicatesse son exigence légendaire, et évitez aussi bien la flatterie que le règlement de comptes.",
-      "prompt_en": "Solange Vasseur, a colleague as respected as she was feared, is retiring after thirty years in your publishing house. Give the farewell speech: pay her a sincere tribute, tell an anecdote, mention her legendary high standards with humour and tact, and avoid both flattery and settling scores.",
+      "prompt_fr": "Solange Vasseur, collègue aussi respectée que redoutée, prend sa retraite après trente ans dans votre maison d'édition. Prononcez un discours en son honneur : rendez-lui un hommage sincère, racontez une anecdote, évoquez avec humour et délicatesse son exigence légendaire, et évitez aussi bien la flatterie que le règlement de comptes.",
+      "prompt_en": "Solange Vasseur, a colleague as respected as she is feared, is retiring after thirty years in your publishing house. Give a speech in her honour: pay her a sincere tribute, tell an anecdote, mention her legendary high standards with humour and tact, and avoid both flattery and settling scores.",
       "duration_seconds": 165,
       "time_limit_seconds": 240,
-      "rubric": "C2 level: balances sincerity, humour and allusion: her high standards are suggested through understatement or a telling anecdote and become a quality without being denied. Addresses both Solange and the audience, varies rhythm and ends with a memorable wish. Idiomatic language and complete control of implied meaning. Compliments in a row, or open criticism, miss the difficulty of the task."
+      "rubric": "C2 level: balances sincerity, humour and allusion: her high standards are suggested through understatement or a telling anecdote and become a quality without being denied. Addresses both Solange and the audience, varies rhythm and has a well-prepared ending. Idiomatic language and complete control of implied meaning. Compliments in a row, or open criticism, miss the difficulty of the task."
     },
     {
       "slug": "eo-c2-verite-bonne-a-dire",
@@ -393,7 +393,7 @@
       "prompt_en": "\"Not every truth is good to tell.\" Discuss this proverb: show what it justifies and what it may excuse, distinguishing between private life, work and public life. End by offering your own version of the proverb.",
       "duration_seconds": 180,
       "time_limit_seconds": 270,
-      "rubric": "C2 level: explains the proverb without paraphrase, separates silence, tact and lying, and shows that its value changes between private life, work and public life. The reasoning progresses to a rewritten proverb that sums it up with style. Exact abstract vocabulary, elegant transitions, fine shades of certainty. Three separate paragraphs without a guiding idea, or moral commonplaces, stay below C2."
+      "rubric": "C2 level: explains the proverb without paraphrase, draws fine distinctions (for example between silence, tact and lying) and shows that its value changes between private life, work and public life. The reasoning progresses to a rewritten proverb that sums it up with style. Exact abstract vocabulary, elegant transitions, fine shades of certainty. Three separate parts without a guiding idea, or moral commonplaces, stay below C2."
     },
     {
       "slug": "ee-a1-carte-postale",
@@ -406,7 +406,7 @@
       "prompt_en": "You are on holiday in Annecy. Write a postcard to your friend Julie: say where you are, what the weather is like, what you are doing and when you are coming back.",
       "word_limit": 50,
       "time_limit_seconds": 300,
-      "rubric": "A1 level: a short postcard of about 35 to 50 words with a greeting (Chère Julie, Salut) and a closing (Bisous, À bientôt). Gives the place, the weather (il fait beau, il pleut), one or two activities in the present tense and the day of return. Simple sentences joined by et or mais. Spelling errors that do not block understanding cost little."
+      "rubric": "A1 level: a short postcard of about 35 to 50 words with a greeting (Chère Julie, Salut) and a closing (Bisous, À bientôt). Gives the place, the weather (il fait beau, il pleut), one or two activities in the present tense and says when the writer is coming back (a day, a date, dans trois jours). Simple sentences joined by et or mais. Spelling errors that do not block understanding cost little."
     },
     {
       "slug": "ee-a1-soiree-cinema",
@@ -445,7 +445,7 @@
       "prompt_en": "You are selling your bicycle. Write a small advertisement for your neighbourhood's website: describe the bicycle (colour, size, age), say why you are selling it, give the price and say on which days people can come to see it.",
       "word_limit": 50,
       "time_limit_seconds": 300,
-      "rubric": "A1 level: an advertisement of about 35 to 50 words: what is sold, two or three details with simple adjectives in the right form (un vélo bleu, il est petit), a short reason, the price and the days. The short style of an advertisement is acceptable, with at least three full sentences. No contact details are expected."
+      "rubric": "A1 level: an advertisement of about 35 to 50 words: what is sold, two or three details with simple adjectives in the right form (un vélo bleu, il est petit), a short reason, the price and the days. The short style of an advertisement is acceptable; a bare list of words without any verb is a weak answer. No contact details are expected."
     },
     {
       "slug": "ee-a1-cours-de-cuisine",
@@ -480,8 +480,8 @@
       "title": "Un bénévolat obligatoire ?",
       "instructions_fr": "Rédigez un article d'opinion.",
       "instructions_en": "Write an opinion article.",
-      "prompt_fr": "Une université envisage d'exiger trente heures de bénévolat par an pour délivrer ses diplômes. Rédigez un article pour la revue des étudiants : exposez l'intérêt et les limites de cette mesure, interrogez l'idée même de « bénévolat obligatoire » et défendez une position nuancée.",
-      "prompt_en": "A university is considering requiring thirty hours of volunteering a year before it awards its degrees. Write an article for the student magazine: set out the value and the limits of this measure, question the very idea of \"compulsory volunteering\" and defend a balanced position.",
+      "prompt_fr": "Une université envisage d'exiger trente heures de bénévolat par an pour délivrer ses diplômes. Rédigez un article, avec un titre, pour la revue des étudiants : exposez l'intérêt et les limites de cette mesure, interrogez l'idée même de « bénévolat obligatoire » et défendez une position nuancée.",
+      "prompt_en": "A university is considering requiring thirty hours of volunteering a year before it awards its degrees. Write an article, with a title, for the student magazine: set out the value and the limits of this measure, question the very idea of \"compulsory volunteering\" and defend a balanced position.",
       "word_limit": 250,
       "time_limit_seconds": 1500,
       "rubric": "C1 level: an article of about 200 to 250 words with a title, an engaging opening and a clear line of argument. Discusses benefits and limits, analyses the contradiction between volunteering and obligation, and ends with a position that follows from it. Precise vocabulary, varied connectors, subjunctive and nominalisations used naturally. Ideas placed side by side without links stay at B2."
@@ -494,7 +494,7 @@
       "instructions_fr": "Rédigez un rapport pour la direction.",
       "instructions_en": "Write a report for management.",
       "prompt_fr": "Vous travaillez dans une entreprise de Casablanca où les réunions se multiplient et finissent par nuire au travail. La direction vous demande un rapport : analysez les causes du problème, montrez ses conséquences et recommandez trois mesures, de la plus urgente à la moins urgente, en justifiant cet ordre.",
-      "prompt_en": "You work in a company in Casablanca where meetings are multiplying and have begun to harm the work. Management asks you for a report: analyse the causes of the problem, show its consequences and recommend three measures, from the most to the least urgent, and justify this order.",
+      "prompt_en": "You work in a company in Casablanca where meetings are multiplying and are ending up harming the work. Management asks you for a report: analyse the causes of the problem, show its consequences and recommend three measures, from the most to the least urgent, and justify this order.",
       "word_limit": 250,
       "time_limit_seconds": 1500,
       "rubric": "C1 level: a professional report of about 200 to 250 words: a short statement of the problem, causes, consequences, then three ranked recommendations with a reason for the ranking. Neutral, precise style, impersonal and passive forms (il conviendrait de, force est de constater que), clear paragraphs or headings. Cause and consequence are linked in varied ways (en raison de, d'où, il en résulte). Complaints or a personal tone do not fit."
@@ -503,11 +503,11 @@
       "slug": "ee-c1-refuser-un-poste",
       "section": "EE",
       "cefr_level": "C1",
-      "title": "Refuser sans se fâcher",
+      "title": "Refuser sans froisser",
       "instructions_fr": "Écrivez un courriel professionnel délicat.",
       "instructions_en": "Write a delicate professional email.",
-      "prompt_fr": "Votre directrice, madame Lenoir, vous propose de prendre la tête du service. Vous ne souhaitez pas accepter, mais vous tenez à garder sa confiance. Écrivez-lui un courriel : remerciez-la, expliquez votre refus sans vous justifier à l'excès et proposez une autre manière de contribuer aux projets du service.",
-      "prompt_en": "Your director, Madame Lenoir, offers you the position of head of department. You do not wish to accept, but you want to keep her trust. Write her an email: thank her, explain your refusal without justifying yourself too much and suggest another way of contributing to the department's projects.",
+      "prompt_fr": "Votre directrice, madame Lenoir, vous propose de prendre la tête du service. Vous ne souhaitez pas accepter, mais vous tenez à garder sa confiance. Écrivez-lui un courriel, sans oublier l'objet : remerciez-la, expliquez votre refus sans vous justifier à l'excès et proposez une autre manière de contribuer aux projets du service.",
+      "prompt_en": "Your director, Madame Lenoir, offers you the position of head of department. You do not wish to accept, but you want to keep her trust. Write her an email, including a subject line: thank her, explain your refusal without justifying yourself too much and suggest another way of contributing to the department's projects.",
       "word_limit": 220,
       "time_limit_seconds": 1500,
       "rubric": "C1 level: a formal email of about 180 to 220 words with a subject line, a suitable greeting and closing. The refusal is unmistakable yet tactful, the reasons are credible and brief, and a concrete alternative is offered. Shades of politeness (je suis très sensible à, il me semble préférable, je serais en revanche heureux) are well chosen. An unclear refusal, or too many apologies, lowers the task score."
@@ -523,7 +523,7 @@
       "prompt_en": "An online newspaper claims that young people can no longer concentrate and that screens are the only cause. Write to the letters page: restate this thesis faithfully, acknowledge what is right in it, criticise the generalisation and offer at least one other explanation.",
       "word_limit": 250,
       "time_limit_seconds": 1500,
-      "rubric": "C1 level: a reader's letter of about 200 to 250 words that restates the thesis fairly, grants part of it, then takes apart the generalisation and the single cause, and offers another explanation with an example. Reported speech and distance (selon l'auteur, à en croire, the conditional for a claim that is not proven) are handled well. Courteous but critical tone. Simply agreeing or disagreeing, without discussing the reasoning, is below C1."
+      "rubric": "C1 level: a reader's letter of about 200 to 250 words that restates the thesis fairly, grants part of it, then takes apart the generalisation and the single cause, and offers another explanation, made credible by a reason or an example. Reported speech and distance (selon l'auteur, à en croire, the conditional for a claim that is not proven) are handled well. Courteous but critical tone. Simply agreeing or disagreeing, without discussing the reasoning, is below C1."
     },
     {
       "slug": "ee-c2-nostalgie",
@@ -549,7 +549,7 @@
       "prompt_en": "Apps that count our steps, to-do lists, optimised holidays: write an ironic column for a magazine about our obsession with efficiency. The irony must be clear without explanation, and the ending must hint at a serious reflection.",
       "word_limit": 280,
       "time_limit_seconds": 1800,
-      "rubric": "C2 level: a column of about 230 to 280 words with a consistent ironic voice: false praise, exaggeration, deliberate clashes of register, precise details from daily life. The irony is never explained, and the last lines open on a serious idea. Rhythm, wordplay and idioms are under control. A direct criticism of modern life, however correct, misses the genre and stays below C2."
+      "rubric": "C2 level: a column of about 230 to 280 words with a consistent ironic voice, by means such as false praise, exaggeration, clashes of register or precise details from daily life. The irony is never explained, and the last lines open on a serious idea. Rhythm, wordplay and idioms are under control. A direct criticism of modern life, however correct, misses the genre and stays below C2."
     },
     {
       "slug": "ee-c2-preface",
@@ -571,8 +571,8 @@
       "title": "Une recommandation délicate",
       "instructions_fr": "Rédigez une lettre de recommandation.",
       "instructions_en": "Write a letter of recommendation.",
-      "prompt_fr": "Un ancien stagiaire, Théo Garnier, brillant mais peu ponctuel, vous demande une lettre de recommandation pour un poste dans une agence d'architecture. Rédigez-la avec honnêteté et diplomatie : mettez ses qualités en valeur par des faits précis et laissez entendre votre réserve, sans la cacher ni nuire au candidat.",
-      "prompt_en": "A former intern, Théo Garnier, brilliant but not very punctual, asks you for a letter of recommendation for a post in an architecture firm. Write it with honesty and diplomacy: bring out his qualities with precise facts and let your reservation be understood, without hiding it or harming him.",
+      "prompt_fr": "Un ancien stagiaire, Théo Garnier, brillant mais peu ponctuel, vous demande une lettre de recommandation pour un poste dans une agence d'architecture. Rédigez-la avec honnêteté et diplomatie : mettez ses qualités en valeur par des faits précis et laissez percevoir votre réserve sur sa ponctualité, sans la taire ni nuire au candidat.",
+      "prompt_en": "A former intern, Théo Garnier, brilliant but not very punctual, asks you for a letter of recommendation for a post in an architecture firm. Write it with honesty and diplomacy: bring out his qualities with precise facts and let your reservation about his punctuality show through, without leaving it out or harming his chances.",
       "word_limit": 280,
       "time_limit_seconds": 1800,
       "rubric": "C2 level: a formal letter of about 230 to 280 words with the usual parts and formulas. The praise rests on precise facts, and the reservation about punctuality can be read between the lines by an attentive recruiter, through understatement, a condition or a careful choice of words. Faultless formal register. Silence on the reservation, or a blunt criticism, misses the main difficulty of the task."

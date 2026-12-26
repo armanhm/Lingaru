@@ -6,6 +6,7 @@ from datetime import timedelta
 from unittest.mock import MagicMock, patch
 
 import pytest
+from django.db import connection
 from django.utils import timezone
 
 from apps.agents.models import Agent
@@ -488,3 +489,19 @@ def test_the_french_grammar_mention_names_no_level_and_no_language():
     section = mention_section("fr", "grammar")
     assert not re.search(r"[ABC][12]", section)
     assert "Explique le point de grammaire demandé, avec des exemples concrets." in section
+
+
+# --- the deploy --------------------------------------------------------------------
+
+
+@pytest.mark.django_db
+def test_code_without_the_level_can_still_start_a_chat(user):
+    """While a deploy migrates, and after one is rolled back, the code from before writes to the
+    new table (CONTRIBUTING.md): the database fills in the level it does not know."""
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "INSERT INTO assistant_conversations (user_id, title, created_at, summary) "
+            "VALUES (%s, 'Bonjour', %s, '')",
+            [user.pk, timezone.now()],
+        )
+    assert Conversation.objects.get(user=user).level == ""

@@ -24,7 +24,7 @@ sequenceDiagram
     end
     U->>P: POST quiz/{id}/complete/
     P->>G: record_activity(quiz_correct = 5 x correct, quiz_perfect = 25 if all correct)
-    P-->>U: {id, lesson_title, score, total_questions, started_at, completed_at}
+    P-->>U: {id, lesson_title, score, total_questions, started_at, completed_at, xp_earned}
 ```
 
 ## Key concepts

@@ -185,9 +185,9 @@ class QuizCompleteView(APIView):
         awards = [Award(XPActivity.QUIZ_CORRECT, source, times=correct_count)]
         if correct_count == session.total_questions and session.total_questions > 0:
             awards.append(Award(XPActivity.QUIZ_PERFECT, source))
-        record_activity(request.user, *awards)
+        recorded = record_activity(request.user, *awards)
 
-        return Response(QuizCompleteSerializer(session).data)
+        return Response({**QuizCompleteSerializer(session).data, "xp_earned": recorded.xp})
 
 
 class RandomQuizLessonView(APIView):

@@ -95,7 +95,7 @@ Base `/api/media/`. Auth: JWT `IsAuthenticated`.
 | POST | `tts/` | JSON `{text: string ≤`TTS_MAX_CHARS` (1000), non-blank after strip; language?: `fr` or `en`, default the learner's `target_language`}` | 200 `AudioClip`; 400 (also for any other language; over the cap: "Text is too long to read aloud (at most N characters)."); 503 `{"detail": "Audio is unavailable right now. Please try again."}` when synthesis fails |
 | POST | `pronunciation/check/` | multipart `{audio: file, expected_text: string ≤1000, vocabulary_id?: int\|null}` | 200 `{id, expected_text, transcription, accuracy_score, feedback, created_at}`; 400; 503 |
 | GET | `dictation/start/` | | 200 `{sentence_id: <vocabulary id>, audio_clip: AudioClip}`; 404 `{"detail": "No sentences available for dictation."}` |
-| POST | `dictation/check/` | JSON `{audio_clip_id: int, user_text: string ≤2000}` | 200 `{correct: bool, expected, user_text, accuracy: float, feedback}`; 400; 404 `{"detail": "Audio clip not found."}` |
+| POST | `dictation/check/` | JSON `{audio_clip_id: int, user_text: string ≤2000}` | 200 `{correct: bool, expected, user_text, accuracy: float, feedback, xp_earned: int}`; 400; 404 `{"detail": "Audio clip not found."}` |
 
 `AudioClip` = `{id, text_content, language, provider, audio_url (absolute when a request is in context), created_at}`.
 

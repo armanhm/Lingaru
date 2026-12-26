@@ -93,7 +93,7 @@ The `language` value only reaches gTTS as `lang`. Gemini TTS takes no language p
 | Step | Behaviour |
 |---|---|
 | `GET dictation/start/` | Picks a random `Vocabulary` with a non-empty `example_sentence` and returns `{sentence_id, audio_clip}`, where `audio_clip` is a serialized `AudioClip` with an absolute `audio_url`. Returns 404 if there are no sentences. |
-| `POST dictation/check/` `{audio_clip_id, user_text (≤ 2000)}` | Scores `user_text` against the clip text. `correct = accuracy >= 0.9`. Awards **15 XP** (`dictation`, once per clip and day) and marks the day (`record_activity`). Returns `{correct, expected, user_text, accuracy, feedback}`. Returns 404 for an id that is not the clip of a course sentence (`apps/media/dictation.py`). |
+| `POST dictation/check/` `{audio_clip_id, user_text (≤ 2000)}` | Scores `user_text` against the clip text. `correct = accuracy >= 0.9`. Awards **15 XP** (`dictation`, once per clip and day) and marks the day (`record_activity`). Returns `{correct, expected, user_text, accuracy, feedback, xp_earned}` (`xp_earned` is 0 when the clip was done before that day). Returns 404 for an id that is not the clip of a course sentence (`apps/media/dictation.py`). |
 
 ### `POST /api/media/tts/`
 

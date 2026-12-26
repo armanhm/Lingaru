@@ -159,4 +159,3 @@ None. Levels, badges, XP amounts and labels are constants in `apps/gamification/
 - Mini-game XP comes from the client-reported score, a whole number of at most 1000.
 - The trend report runs about 13 queries, buckets daily XP in Python, and its SRS counts are not filtered by `target_language` (they can differ from `srs/due/`).
 - `streak_freeze_available` is unused.
-- Activity endpoints return XP feedback inconsistently.

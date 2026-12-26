@@ -119,8 +119,8 @@ All endpoints require JWT authentication (`IsAuthenticated`). All are language-s
 
 - **Body:** none.
 - **404:** the card is not in the user's language.
-- **200, first time:** `{"already_interacted": false, "xp_awarded": 3, "total_xp": int}`.
-- **200, repeat:** `{"already_interacted": true, "xp_awarded": 0}`.
+- **200, first time:** `{"already_interacted": false, "xp_earned": 3, "total_xp": int}`.
+- **200, repeat:** `{"already_interacted": true, "xp_earned": 0}`.
 
 ### `GET /api/news/`
 

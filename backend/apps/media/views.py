@@ -223,7 +223,7 @@ class DictationCheckView(APIView):
 
         # One award per clip per day.
         source = f"dictation_clip_{clip.id}_{timezone.localdate().isoformat()}"
-        record_activity(request.user, Award(XPActivity.DICTATION, source))
+        recorded = record_activity(request.user, Award(XPActivity.DICTATION, source))
 
         safe_record_attempt(
             request.user,
@@ -244,4 +244,5 @@ class DictationCheckView(APIView):
             "user_text": user_text,
             "accuracy": accuracy,
             "feedback": feedback,
+            "xp_earned": recorded.xp,
         })

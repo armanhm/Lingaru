@@ -209,7 +209,8 @@ def test_dictation_response_unchanged_when_recording_fails(fr_user, clip):
     with patch(PATCH_TARGET, side_effect=RuntimeError("boom")):
         resp = _dictation(fr_user, clip, "Bonjour monde")
     assert resp.status_code == expected.status_code == 200
-    assert resp.json() == expected.json()
+    # The same clip on the same day earns its XP once.
+    assert resp.json() == {**expected.json(), "xp_earned": 0}
     assert Attempt.objects.count() == 1
 
 

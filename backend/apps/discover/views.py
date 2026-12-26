@@ -117,7 +117,7 @@ class InteractView(APIView):
             return Response(
                 {
                     "already_interacted": True,
-                    "xp_awarded": 0,
+                    "xp_earned": 0,
                 }
             )
 
@@ -130,7 +130,7 @@ class InteractView(APIView):
         return Response(
             {
                 "already_interacted": False,
-                "xp_awarded": recorded.xp,
+                "xp_earned": recorded.xp,
                 "total_xp": recorded.total_xp,
             }
         )

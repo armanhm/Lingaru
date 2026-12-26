@@ -277,7 +277,7 @@ No Celery tasks or beat entries. Management commands:
 | D-9 | Resolved (#91): the amounts are in `XPActivity`. `streak_freeze_available` is unused. |
 | D-10 | Resolved (#91): the labels are in `XPActivity`; a test holds every one to a name in both locales. |
 | D-11 | The `level` badge criteria read the same number as `total_xp`. Two default badges use it, and the page draws them by it, so it stays. |
-| D-12 | Activity endpoints across apps report XP inconsistently. New badges are not in their answers; the header and `badges/new/` tell them (section 5). |
+| D-12 | Resolved (#91): an answer whose page shows the XP has it as `xp_earned`, 0 when nothing was given (games, lessons, quizzes, dictation, grammar, exams, Discover cards). New badges are not in the answers; the header and `badges/new/` tell them (section 5). |
 | D-13 | `LeaderboardPagination.max_page_size` has no effect because `page_size_query_param` is not set. |
 | D-14 | Resolved: `stats_xp_user_idx` and `xp_user_created_idx`. |
 | D-15 | README endpoint table omits `trend/` and `mini-game/score/`. |

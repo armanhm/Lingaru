@@ -238,10 +238,7 @@ def course_clip(sample_vocab_with_sentence):
 
 @pytest.mark.django_db
 class TestDictationCheckView:
-    @patch("apps.media.views.record_activity")
-    def test_check_dictation_correct(
-        self, mock_record, authenticated_client, course_clip
-    ):
+    def test_check_dictation_correct(self, authenticated_client, course_clip):
         response = authenticated_client.post(
             "/api/media/dictation/check/",
             {"audio_clip_id": course_clip.id, "user_text": "Bonjour le monde"},
@@ -252,12 +249,9 @@ class TestDictationCheckView:
         assert response.data["correct"] is True
         assert response.data["accuracy"] == 1.0
         assert response.data["expected"] == "Bonjour le monde"
-        mock_record.assert_called_once()
+        assert response.data["xp_earned"] == 15
 
-    @patch("apps.media.views.record_activity")
-    def test_check_dictation_incorrect(
-        self, mock_record, authenticated_client, course_clip
-    ):
+    def test_check_dictation_incorrect(self, authenticated_client, course_clip):
         response = authenticated_client.post(
             "/api/media/dictation/check/",
             {"audio_clip_id": course_clip.id, "user_text": "Au revoir"},

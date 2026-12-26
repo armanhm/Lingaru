@@ -290,6 +290,31 @@ def test_a_practice_earns_its_xp_once(user, lesson, practice, awards):
     assert UserStats.objects.get(user=user).total_xp == total + again
 
 
+# The answers of the pages that show the XP.
+SHOWN = (
+    _game_score,
+    _discover_card,
+    _dictation,
+    _lesson_end,
+    _quiz_end,
+    _perfect_quiz_end,
+    _grammar_end,
+    _perfect_grammar_end,
+)
+
+
+@pytest.mark.parametrize("practice", SHOWN)
+def test_the_answer_says_what_was_earned(user, lesson, practice):
+    url, body = practice(user, lesson)
+    assert _post(user, url, body).data["xp_earned"] == sum(xp for _, xp, _ in AWARDS[practice])
+
+
+def test_a_dictation_done_again_says_nothing_was_earned(user, lesson):
+    url, body = _dictation(user, lesson)
+    _post(user, url, body)
+    assert _post(user, url, body).data["xp_earned"] == 0
+
+
 @pytest.mark.parametrize("practice", AWARDS)
 def test_the_badges_of_a_practice_come_with_it(user, lesson, practice):
     """The badges of its XP and of its day are earned by the same request."""

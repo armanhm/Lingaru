@@ -78,7 +78,7 @@ Language scoping: only lessons in the learner's `target_language` (see D-2).
 | | |
 |---|---|
 | Request | empty |
-| 200 | `{id, lesson_title, score, total_questions, started_at, completed_at}` |
+| 200 | `{id, lesson_title, score, total_questions, started_at, completed_at, xp_earned}` |
 | 400 | `{"detail": "This quiz is already completed."}` |
 | 404 | `{"detail": "Quiz session not found."}` |
 

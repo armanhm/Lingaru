@@ -1,0 +1,74 @@
+[
+ {
+  "type": "fill_blank",
+  "prompt": "Ma collègue s'est _____ (tromper) de salle."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Louis et Hugo se sont _____ (croiser) devant la poste."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Emma s'est _____ (brosser) les dents, puis elle est partie."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis la bonne forme : « Ma grand-mère s'est _____ à cause de la chaleur. »",
+  "options": [
+   "évanoui",
+   "évanouit",
+   "évanouies",
+   "évanouie"
+  ]
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Adam et Rose se sont _____ (plaire) dès le premier jour."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Mes sœurs se sont _____ (apercevoir) de leur erreur trop tard."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Quelle phrase est correcte ?",
+  "options": [
+   "Elles se sont maquillées les yeux.",
+   "Elles se sont maquillé les yeux.",
+   "Elles se sont maquillés les yeux.",
+   "Elles se sont maquillée les yeux."
+  ]
+ },
+ {
+  "type": "mcq",
+  "prompt": "Pourquoi écris-tu « Elles se sont vues », mais « Elles se sont parlé » ?",
+  "options": [
+   "« Voir » est irrégulier, « parler » est régulier.",
+   "« Voir » prend être, « parler » prend avoir.",
+   "On voit quelqu'un, mais on parle à quelqu'un.",
+   "« Elles » est féminin dans une seule des deux phrases."
+  ]
+ },
+ {
+  "type": "error_detect",
+  "prompt": "Trouve l'erreur : « Les deux joueurs se sont souris avant le match. »"
+ },
+ {
+  "type": "transform",
+  "prompt": "Mets au passé composé : « Nadia et Lise s'inscrivent au cours. »"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "La directrice s'est _____ (rendre) compte du problème trop tard."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis la forme que donne la règle générale : « Mes voisines se sont _____ construire une véranda. »",
+  "options": [
+   "fait",
+   "faites",
+   "faits",
+   "faite"
+  ]
+ }
+]

@@ -1,0 +1,110 @@
+[
+  {
+    "type": "fill_blank",
+    "prompt": "Ma collègue s'est _____ (tromper) de salle.",
+    "correct_answer": "trompée",
+    "explanation": "Dans « se tromper de », tu accordes le participe avec le sujet, « ma collègue » : féminin singulier.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Louis et Hugo se sont _____ (croiser) devant la poste.",
+    "correct_answer": "croisés",
+    "explanation": "Ils ont croisé qui ? L'un et l'autre : « se » est COD, donc tu accordes avec « Louis et Hugo », au masculin pluriel.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Emma s'est _____ (brosser) les dents, puis elle est partie.",
+    "correct_answer": "brossé",
+    "explanation": "Elle a brossé quoi ? Les dents, un COD placé après le verbe : tu ne fais pas d'accord avec « Emma ».",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la bonne forme : « Ma grand-mère s'est _____ à cause de la chaleur. »",
+    "options": [
+      "évanoui",
+      "évanouit",
+      "évanouies",
+      "évanouie"
+    ],
+    "correct_answer": "évanouie",
+    "explanation": "« S'évanouir » n'existe qu'avec un pronom : tu accordes toujours avec le sujet, ici « ma grand-mère ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Adam et Rose se sont _____ (plaire) dès le premier jour.",
+    "correct_answer": "plu",
+    "explanation": "Tu plais à quelqu'un : « se » est COI, donc le participe « plu » reste invariable.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Mes sœurs se sont _____ (apercevoir) de leur erreur trop tard.",
+    "correct_answer": "aperçues",
+    "explanation": "« S'apercevoir de » (remarquer) a un sens particulier avec le pronom : tu accordes avec le sujet, « mes sœurs ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Quelle phrase est correcte ?",
+    "options": [
+      "Elles se sont maquillées les yeux.",
+      "Elles se sont maquillé les yeux.",
+      "Elles se sont maquillés les yeux.",
+      "Elles se sont maquillée les yeux."
+    ],
+    "correct_answer": "Elles se sont maquillé les yeux.",
+    "explanation": "Le COD « les yeux » suit le verbe : pas d'accord. « Maquillées » est le piège, juste seulement sans « les yeux ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Pourquoi écris-tu « Elles se sont vues », mais « Elles se sont parlé » ?",
+    "options": [
+      "« Voir » est irrégulier, « parler » est régulier.",
+      "« Voir » prend être, « parler » prend avoir.",
+      "On voit quelqu'un, mais on parle à quelqu'un.",
+      "« Elles » est féminin dans une seule des deux phrases."
+    ],
+    "correct_answer": "On voit quelqu'un, mais on parle à quelqu'un.",
+    "explanation": "Avec voir, « se » est COD : tu accordes. Avec parler à, « se » est COI : le participe reste invariable.",
+    "difficulty": 2
+  },
+  {
+    "type": "error_detect",
+    "prompt": "Trouve l'erreur : « Les deux joueurs se sont souris avant le match. »",
+    "correct_answer": "souris",
+    "explanation": "Tu souris à quelqu'un : « se » est COI, donc le participe reste invariable, « souri ».",
+    "difficulty": 2
+  },
+  {
+    "type": "transform",
+    "prompt": "Mets au passé composé : « Nadia et Lise s'inscrivent au cours. »",
+    "correct_answer": "Nadia et Lise se sont inscrites au cours.",
+    "explanation": "« Se » est COD : elles ont inscrit elles-mêmes. Tu accordes avec « Nadia et Lise », au féminin pluriel.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "La directrice s'est _____ (rendre) compte du problème trop tard.",
+    "correct_answer": "rendu",
+    "explanation": "Dans « se rendre compte », « compte » est le COD, placé après le verbe : tu laisses « rendu » invariable.",
+    "difficulty": 3
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la forme que donne la règle générale : « Mes voisines se sont _____ construire une véranda. »",
+    "options": [
+      "fait",
+      "faites",
+      "faits",
+      "faite"
+    ],
+    "correct_answer": "fait",
+    "explanation": "Dans « se faire » + infinitif, le participe « fait » est invariable. Le piège est l'accord avec « mes voisines ».",
+    "difficulty": 3
+  }
+]

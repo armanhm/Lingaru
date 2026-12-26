@@ -202,7 +202,7 @@ class TestBotChat:
 
             @sync_to_async
             def fill():
-                conversation = Conversation.objects.get(pk=context.user_data["conversation_id"])
+                conversation = Conversation.objects.get()
                 rows = []
                 for i in range(150):
                     rows.append(Message(conversation=conversation, role="user", content="a" * 400))

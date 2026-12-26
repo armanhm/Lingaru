@@ -9,9 +9,11 @@ from rest_framework.views import APIView
 
 from apps.core.models import DailySession
 from apps.core.sessions.builder import session_date
+from apps.core.sessions.selection import learner_level
 from apps.gamification.services import award_xp, safe_check_streak
 
 from .cards import generate_learner_cards
+from .magazine import order_news
 from .models import DiscoverCard, UserDiscoverHistory
 from .news import generate_news_cards
 from .serializers import (
@@ -159,7 +161,7 @@ def _todays_article_id(user):
 
 
 class NewsListView(APIView):
-    """List news articles. Optional ?topic=politics filter."""
+    """List news articles: real news first, then the magazine. Optional ?topic=politics filter."""
 
     permission_classes = (permissions.IsAuthenticated,)
 
@@ -175,7 +177,7 @@ class NewsListView(APIView):
         if topic:
             qs = qs.filter(topic=topic)
 
-        qs = _annotate_user_history(qs, request.user).order_by("seen", "-generated_at")
+        qs = order_news(_annotate_user_history(qs, request.user), learner_level(request.user))
 
         today_id = _todays_article_id(request.user)
         paginator = NewsListPagination()

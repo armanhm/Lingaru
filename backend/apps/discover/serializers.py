@@ -1,5 +1,6 @@
 from rest_framework import serializers
 
+from .magazine import MAGAZINE_KEY
 from .models import DiscoverCard
 
 
@@ -35,6 +36,7 @@ class NewsListSerializer(serializers.ModelSerializer):
     read_minutes = serializers.SerializerMethodField()
     source_name = serializers.SerializerMethodField()
     source_domain = serializers.SerializerMethodField()
+    is_magazine = serializers.SerializerMethodField()
     in_today_session = serializers.SerializerMethodField()
 
     class Meta:
@@ -48,6 +50,7 @@ class NewsListSerializer(serializers.ModelSerializer):
             "source_url",
             "source_name",
             "source_domain",
+            "is_magazine",
             "image_url",
             "generated_at",
             "read_minutes",
@@ -84,6 +87,9 @@ class NewsListSerializer(serializers.ModelSerializer):
     def get_source_domain(self, obj):
         return self._content(obj).get("source_domain") or ""
 
+    def get_is_magazine(self, obj):
+        return MAGAZINE_KEY in self._content(obj)
+
 
 class NewsDetailSerializer(serializers.ModelSerializer):
     """Full shape for /api/news/<id>/, includes vocab, expressions, grammar."""
@@ -98,6 +104,7 @@ class NewsDetailSerializer(serializers.ModelSerializer):
     read_minutes = serializers.SerializerMethodField()
     source_name = serializers.SerializerMethodField()
     source_domain = serializers.SerializerMethodField()
+    is_magazine = serializers.SerializerMethodField()
 
     class Meta:
         model = DiscoverCard
@@ -110,6 +117,7 @@ class NewsDetailSerializer(serializers.ModelSerializer):
             "source_url",
             "source_name",
             "source_domain",
+            "is_magazine",
             "image_url",
             "generated_at",
             "article_fr",
@@ -150,3 +158,6 @@ class NewsDetailSerializer(serializers.ModelSerializer):
 
     def get_source_domain(self, obj):
         return self._content(obj).get("source_domain") or ""
+
+    def get_is_magazine(self, obj):
+        return MAGAZINE_KEY in self._content(obj)

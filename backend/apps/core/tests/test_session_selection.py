@@ -184,3 +184,35 @@ def test_unrepaired_mistake_beyond_the_top_twenty_is_chosen(user):
     lonely = _point("grammar", "lonely")
     _attempt(user, [lonely], ago=timedelta(days=5))
     assert choose_targets(user, timezone.now())[0] == lonely
+
+
+def _magazine(title, level, **kw):
+    card = _card(title, level=level, **kw)
+    card.content_json["magazine_slug"] = title
+    card.save()
+    return card
+
+
+def test_a_fresh_article_wins_over_the_magazine(user):
+    now = timezone.now()
+    user.proficiency_level = "B1"
+    fresh = _card("fresh", generated_at=now - timedelta(days=6), level="B2")
+    for i in range(60):  # newer than the news, and more than the scan looks at
+        _magazine(f"m{i}", "B1", generated_at=now)
+    for day in range(5):
+        assert choose_article(user, [], now + timedelta(days=day)) == fresh
+
+
+def test_without_news_a_magazine_article_at_the_learners_level_is_the_fallback(user):
+    now = timezone.now()
+    user.proficiency_level = "A1"
+    used, a2 = _magazine("used", "A2"), _magazine("a2", "A2")
+    b1, _ = _magazine("b1", "B1"), _magazine("c1", "C1")
+    DailySession.objects.create(
+        user=user, date=now.date() - timedelta(days=1), status="full", article=used
+    )
+    assert choose_article(user, [], now) == a2
+    DailySession.objects.create(
+        user=user, date=now.date() - timedelta(days=2), status="full", article=a2
+    )
+    assert choose_article(user, [], now) == b1  # the nearest level that is left

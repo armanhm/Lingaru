@@ -7,6 +7,7 @@ from datetime import timedelta
 
 from django.db.models import Q
 
+from apps.discover.magazine import MAGAZINE, REAL_NEWS, nearest_level
 from apps.discover.models import DiscoverCard
 
 from ..learner.interests import MIN_WEIGHT, interest_weights
@@ -68,6 +69,8 @@ def choose_article_and_word(
 ) -> tuple[DiscoverCard | None, str | None]:
     """A fresh French news card by weighted chance, and the target word it mentions, if any.
 
+    Without fresh news, the magazine articles nearest the learner's level are the cards.
+
     Weight per card: the topic's interest (0.5 for misc or blank) divided by the number of
     cards of that topic among those scanned, so a topic's chance follows the learner's
     interests and not how many stories the feed has; then +0.5 for a target word and
@@ -81,12 +84,18 @@ def choose_article_and_word(
         date__gte=now.date() - timedelta(days=ARTICLE_REUSE_DAYS),
         article__isnull=False,
     ).values_list("article_id", flat=True)
-    cards = list(
+    live = (
         DiscoverCard.objects.filter(type="news", language="fr")
         .filter(Q(expires_at__isnull=True) | Q(expires_at__gt=now))
         .exclude(pk__in=recent)
-        .order_by("-generated_at", "-id")[:ARTICLE_SCAN_LIMIT]
+        .order_by("-generated_at", "-id")
     )
+    cards = list(live.filter(REAL_NEWS)[:ARTICLE_SCAN_LIMIT])
+    if not cards:
+        from ..learner.difficulty import effective_level  # difficulty imports this module
+
+        magazine = nearest_level(live.filter(MAGAZINE), effective_level(user))
+        cards = list(magazine[:ARTICLE_SCAN_LIMIT])
     if not cards:
         return None, None
     if interests is None:

@@ -21,7 +21,7 @@
   },
   {
     "type": "fill_blank",
-    "prompt": "Quelqu'un a sonné ? Non, _____ n'a sonné.",
+    "prompt": "Quelqu'un a sonné ? Non, _____ n'a sonné. (huit lettres)",
     "correct_answer": "personne",
     "explanation": "« Quelqu'un » devient « personne » au négatif. Comme sujet, tu le mets devant « ne », sans « pas ».",
     "difficulty": 1

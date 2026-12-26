@@ -16,16 +16,16 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 **TTS**
 - **FR-1** `get_or_create_audio(text, language)` (no default language since #80) strips markdown from `text`, refuses a language outside `fr`/`en` (`ValueError`) and a clean text over `TTS_MAX_CHARS` (`TTSTextTooLong`, default 1000), then returns the `AudioClip` whose `cache_key` matches, if there is one (#89). `cache_key` is the sha256 of the normalised text (NFC, whitespace collapsed), the language and the voice (`services/tts/keys.py`: `gtts`, or `gemini_tts:Aoede` when a Gemini key is set). A hit refreshes `last_used_at` at most once a day.
 - **FR-2** On a miss it synthesises audio:
-  - With `GEMINI_API_KEY`: Gemini TTS (`GEMINI_TTS_MODEL`, default `gemini-3.8-flash-tts`; voice `Aoede`), called on the `v1beta` API (TTS is not served on the SDK default `v1`), its reply turned into one clean WAV (`services/tts/wav.py`): a WAV reply (what `gemini-3.8-flash-tts` returns, with a C2PA chunk after the samples) keeps only its `data` samples at its own rate, raw PCM is wrapped at the rate in the MIME type (default 24 kHz, mono, 16-bit); both get a 5 ms fade in and out. `manage.py repair_tts_clips [--apply]` rewrites clips stored before this, whose WAV held the model's whole WAV as samples (noise after the word).
+  - With `GEMINI_API_KEY`: Gemini TTS (`GEMINI_TTS_MODEL`, default `gemini-3.8-flash-tts`; voice `Aoede`), called on the `v1beta` API (TTS is not served on the SDK default `v1`), its reply turned into one clean WAV (`services/tts/wav.py`): a WAV reply (what `gemini-3.8-flash-tts` returns, with a C2PA chunk after the samples) keeps only its `data` samples at its own rate, raw PCM is wrapped at the rate in the MIME type (default 24 kHz, mono, 16-bit); both get a 5 ms fade in and out. `manage.py repair_tts_clips [--apply]` rewrites clips stored before this, whose WAV held the model's whole WAV as samples (noise after the word). The clean WAV is stored as MP3 (`services/tts/mp3.py`: mono, 64 kbit/s, the clip's own rate), or as it is when the encoding fails. `manage.py compress_tts_clips [--apply]` does the same for clips stored as WAV before.
   - Any Gemini exception falls back to gTTS (MP3, `lang=language`). A provider-side failure (quota or rate limit (429, `RESOURCE_EXHAUSTED`), a 5xx, a timeout or a connection error; the client times out after 20 s) also starts a cooldown (`TTS_GEMINI_COOLDOWN_SECONDS`, default 3600, a flag in the Django cache). During it the service skips Gemini: it looks up both keys and serves a cached clip of either voice (the Gemini one first) and makes a new one with gTTS only when neither exists. Any other error (a 4xx such as a safety block, a reply with no audio) falls back for that request only. If the cache is down there is no cooldown.
   - Without a Gemini key: gTTS directly.
-- **FR-3** Providers write to `MEDIA_ROOT/audio/<md5>.<wav|mp3>`. The hash covers `gemini-tts:<lang>:<voice>:<text>` for Gemini and `<lang>:<text>` for gTTS. An existing file is reused without calling the provider.
+- **FR-3** Providers write to `MEDIA_ROOT/audio/<md5>.<wav|mp3>`. The hash covers `gemini-tts:<lang>:<voice>:<text>` for Gemini and `<lang>:<text>` for gTTS. An existing file is reused without calling the provider; for Gemini the `.mp3` first, then a `.wav`.
 - **FR-4** The clip is saved with `get_or_create` on the key of the voice that actually spoke (a gTTS fallback is keyed as gTTS, so the next request tries Gemini again). When two requests race, the unique key keeps one row and the loser reads it. Providers write their file through a temporary file and a rename.
 - **FR-4b** Voice chat (web and Telegram) speaks `speakable(reply)`: the reply when it fits `TTS_MAX_CHARS`, else its first sentences that fit. The full reply text is still shown.
 - **FR-5** `strip_markdown` removes fenced code blocks, inline-code backticks, ATX headers, bold and italic markers, link syntax (keeping the text), list markers, blockquote markers and horizontal rules, collapses 3+ newlines to 2, and trims.
 
 **STT**
-- **FR-6** `GroqWhisperProvider.transcribe(audio_file, language)` (no default language) sends the bytes to Groq `whisper-large-v3` as `("audio.<ext>", bytes, content type)` of the recording's real format (`services/stt/formats.py`) with `response_format="text"` and the language hint, and returns the stripped transcription. The upload endpoints answer 400 for a format outside that list.
+- **FR-6** `GroqWhisperProvider.transcribe(audio_file, language)` (no default language) sends the bytes to Groq `whisper-large-v3` as `("audio.<ext>", bytes, content type)` of the recording's real format (`services/stt/formats.py`) with `response_format="text"` and the language hint, and returns the stripped transcription. The upload endpoints answer 400 for a format outside that list. It gives up when Groq is silent for `STT_TIMEOUT_SECONDS` (10) and does not retry; `hear_words`, for the video tools, keeps the SDK's longer limit.
 
 **Scoring**
 - **FR-7** `normalize_text`: lowercase, trim, NFC, remove characters other than word characters, whitespace and apostrophes, collapse whitespace.
@@ -125,10 +125,11 @@ Retention (#95, `apps/media/retention.py`, nightly from beat): `media.prune_pron
 |---|---|
 | `google-genai` | Gemini TTS |
 | `gtts` | fallback TTS (Google Translate) |
+| `lameenc` | MP3 encoding (LAME, no ffmpeg needed) |
 | `groq` | Whisper STT |
 | `apps.gamification.services` | `record_activity` |
 | `apps.content.Vocabulary` | dictation sentences, attempt FK |
-| Settings | `GEMINI_API_KEY`, `GROQ_API_KEY`, `MEDIA_ROOT`, `MEDIA_URL` |
+| Settings | `GEMINI_API_KEY`, `GROQ_API_KEY`, `STT_TIMEOUT_SECONDS`, `MEDIA_ROOT`, `MEDIA_URL` |
 
 ## 8. Deviations / open questions
 
@@ -137,6 +138,6 @@ Retention (#95, `apps/media/retention.py`, nightly from beat): `media.prune_pron
 - Resolved (#67): pronunciation and dictation earn once per phrase or clip and day; a repeat earns nothing.
 - Resolved (#89): the cache is keyed on a unique sha256 `cache_key` with `get_or_create`, `TTSView` answers 400 over the cap and 503 on a provider error, the service refuses other languages, and `gemini_tts` is a provider choice.
 - Resolved (#109): Whisper uploads carry the recording's real format (for example `audio/mp4` from Safari).
-- Gemini TTS writes uncompressed WAV (about 48 KB per second). Compressing it needs an encoder the image does not have (no ffmpeg; the standard library has no MP3 or Opus encoder and `audioop` is gone in Python 3.13), so it is left for a change that adds one. The TTS prune bounds the disk use meanwhile.
+- Resolved (#89): new Gemini clips are stored as MP3, about 8 kB a second instead of 48.
 - The Gemini TTS default replaced `gemini-2.5-flash-preview-tts`, which Google shuts down on 2027-01-30. Its voice is part of the `AudioClip` key, the model name is not: changing `GEMINI_TTS_MODEL` keeps serving cached clips.
 - `services/**` tests (scoring, providers, STT) are collected with the rest (`pytest.ini` `testpaths = apps services tests`).

@@ -12,7 +12,7 @@ flowchart LR
       T0[text] --> T1[strip_markdown]
       T1 --> T2{AudioClip<br/>text, language<br/>exists?}
       T2 -->|yes| OUT[AudioClip]
-      T2 -->|no| T3[GeminiTTSProvider<br/>WAV, voice Aoede]
+      T2 -->|no| T3[GeminiTTSProvider<br/>MP3, voice Aoede]
       T3 -.->|exception| T4[GTTSProvider<br/>MP3]
       T3 --> T5[(AudioClip row)]
       T4 --> T5
@@ -38,7 +38,7 @@ flowchart LR
 | Term | Meaning |
 |---|---|
 | `AudioClip` | Cached TTS output. Unique on `cache_key`, a sha256 of the normalised markdown-stripped text, the language and the voice (`services/tts/keys.py`). |
-| Disk cache | Both providers name files with an MD5 of the inputs (Gemini: `gemini-tts:<lang>:<voice>:<text>` to `.wav`; gTTS: `<lang>:<text>` to `.mp3`) under `MEDIA_ROOT/audio/`. They skip synthesis if the file already exists. |
+| Disk cache | Both providers name files with an MD5 of the inputs (Gemini: `gemini-tts:<lang>:<voice>:<text>` to `.mp3`, or `.wav` for a clip made before MP3 or one that could not be encoded; gTTS: `<lang>:<text>` to `.mp3`) under `MEDIA_ROOT/audio/`. They skip synthesis if the file already exists. |
 | Accuracy | Word-level in-order match ratio between the expected text and the transcription (0.0 to 1.0, two decimals). |
 
 ## How it works
@@ -52,6 +52,8 @@ flowchart LR
    - Model `GEMINI_TTS_MODEL` (default `gemini-3.8-flash-tts`), voice `Aoede`, `response_modalities=["AUDIO"]`. The client uses the `v1beta` API (TTS is not served on `v1`). A 400 "Unknown name" / "Cannot find field" or a 404 for the model is a configuration error: it starts the cooldown and logs one WARNING (error type and status only).
    - The reply becomes one clean WAV (`services/tts/wav.py::gemini_audio_to_wav`). `gemini-3.8-flash-tts` returns a whole WAV file (RIFF header, `fmt`, `data`, then a C2PA provenance chunk of about 7.7 kB); older models returned raw 16-bit PCM with the rate in the MIME type (default 24000). The bytes decide which, not the MIME type. Only the samples of the `data` chunk are kept, with a 5 ms linear fade in and out (`FADE_MS`), so a clip neither starts nor ends with a click.
    - Clips stored before that fix wrapped the model's WAV again as PCM: its header played as a click and the C2PA chunk as about 160 ms of noise after the word. `manage.py repair_tts_clips` counts them (dry run by default) and `--apply` rewrites each file in place with its samples only; rows, keys and URLs stay.
+   - The clean WAV is stored as MP3 (`services/tts/mp3.py`, with `lameenc`): mono, 64 kbit/s, the clip's own sample rate. That is 8 kB a second instead of 48, so a one-minute exam text is about 0.5 MB instead of 2.9 MB. If the encoding fails, the WAV is stored and one WARNING names the error type and the size: the learner still gets the voice.
+   - Clips stored as WAV before that keep playing. `manage.py compress_tts_clips` counts them with their sizes (dry run by default). `--apply` writes the MP3 beside each WAV, points every row that uses the WAV at it and then deletes the WAV; the cache keys stay, the sound's URL changes. A missing or unreadable file is counted and skipped. It can be stopped and run again, and it also deletes a WAV that a stopped run left beside its MP3. Back up the database and the media folder first. A page that was open during the run may still ask for an old URL; reloading it helps.
    - The client times out after 20 s (`TIMEOUT_MS` in `services/tts/gemini_provider.py`).
    - Any exception falls back to `GTTSProvider`. A provider-side failure (quota or rate limit (429, `RESOURCE_EXHAUSTED`), a 5xx, a timeout, a connection error, an API contract 400 or a 404 for the model; `is_provider_outage` in `services/tts/gemini_provider.py`) also starts a Gemini cooldown of `TTS_GEMINI_COOLDOWN_SECONDS` (3600). Any other error, such as a 4xx (a safety block, an invalid request) or a reply with no audio (`GeminiTTSNoAudio`), falls back for that request only: the cooldown is shared by every learner. During it the service skips Gemini entirely: the DB lookup takes both keys and serves the Gemini clip if there is one, else the gTTS clip; only a phrase with neither is made, with gTTS. A cache error means no cooldown (Gemini first, as before).
 5. With no Gemini key, use `GTTSProvider` (Google Translate TTS, `lang=language`, MP3) directly. Both providers write through a temporary file and a rename.
@@ -66,6 +68,8 @@ The `language` value only reaches gTTS as `lang`. Gemini TTS takes no language p
 - Reads the upload into memory and sends it to Groq `audio.transcriptions.create(model="whisper-large-v3", language=..., response_format="text")`.
 - The file is labelled with its real format, `audio.<ext>` and the matching content type (`services/stt/formats.py`): webm, mp4, m4a, aac, ogg, wav or mp3, from the declared content type, else the file name; a file with neither is sent as webm. The upload endpoints answer 400 for any other type. Groq's documentation does not list aac.
 - Returns `STTResult(transcription, provider="groq_whisper", language)`.
+- Gives up when Groq is silent for `STT_TIMEOUT_SECONDS` (10), without the SDK's own retries: a web request may take 30 s. It is the limit of each network step (connect, send, wait for the answer), not of the whole call. Voice chat, pronunciation and transcribe then answer 503, and the Telegram bot asks to try again.
+- `hear_words` (the lesson videos, no learner waits) keeps the SDK's limit of a minute and its two retries.
 
 ### Pronunciation check (`PronunciationCheckView`)
 
@@ -114,6 +118,7 @@ Request `{text (≤ `TTS_MAX_CHARS`, default 1000, non-blank after strip), langu
 |---|---|
 | `GEMINI_API_KEY` | Enables Gemini TTS (otherwise gTTS only) |
 | `GROQ_API_KEY` | Required for STT (`GroqWhisperProvider` reads it by default) |
+| `STT_TIMEOUT_SECONDS` | How long Whisper may be silent before a learner's request gives up (default 10) |
 | `MEDIA_ROOT` / `MEDIA_URL` | Where audio files are written and how `audio_url` is built |
 | `TTS_MAX_CHARS` | Longest text one clip reads (default 1000) |
 | `TTS_GEMINI_COOLDOWN_SECONDS` | How long Gemini TTS is skipped after a provider-side failure (default 3600; 0 turns it off) |
@@ -124,7 +129,8 @@ Request `{text (≤ `TTS_MAX_CHARS`, default 1000, non-blank after strip), langu
 
 - **Tests:**
   - `services/tts/tests/`: service, gTTS and Gemini providers, WAV building (`test_wav.py`: header sizes, length, fades, a WAV reply with a C2PA chunk).
-  - `apps/media/tests/test_repair_tts_clips.py`: the repair command.
+  - `services/tts/tests/test_mp3.py`: the MP3 of a generated tone (length, rate, mono, size).
+  - `apps/media/tests/test_repair_tts_clips.py`, `test_compress_tts_clips.py`: the two commands for stored clips.
   - `apps/media/tests/test_voice_video.py`: the voice of the lesson videos, with a fake Gemini and a fake Groq.
   - `services/tts/tests/test_take.py`: cutting one recording into the lines of a script.
   - `services/stt/tests/`: Whisper provider, scoring.
@@ -137,7 +143,6 @@ Request `{text (≤ `TTS_MAX_CHARS`, default 1000, non-blank after strip), langu
 
 ## Known gaps
 
-- Gemini TTS output is uncompressed WAV (about 48 KB/s).
 - `AudioClip.PROVIDER_CHOICES` does not list `gemini_tts`.
 - The Gemini TTS model is a preview model.
-- Provider calls have no explicit timeouts, and TTS and STT run synchronously in the request.
+- gTTS calls have no explicit timeout, and TTS and STT run synchronously in the request.

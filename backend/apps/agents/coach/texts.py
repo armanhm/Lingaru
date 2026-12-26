@@ -9,12 +9,15 @@ import logging
 import re
 
 from django.db.models import Q
+from django.utils import timezone
 
 from apps.assistant.blocks import drop_card_notes, extract_blocks
 from apps.assistant.level import automatic_level, level_section
 from apps.core.models import Attempt
 from apps.grammar.models import GrammarDrillItem, GrammarSession, GrammarTopic
 from services.llm.factory import create_llm_router
+
+from .points import CONTINUE_FOR
 
 logger = logging.getLogger(__name__)
 
@@ -158,10 +161,15 @@ def _last_mistakes(user, topic: GrammarTopic) -> list[str]:
 
 
 def _open_prompts(user, topic: GrammarTopic) -> list[str]:
-    """The topic's questions that wait for an answer in a round or drill not finished."""
+    """The topic's questions that wait for an answer in a round or drill of the last day. One
+    left longer ago is not gone on with, and must not hide the learner's mistakes for good."""
     open_ = set()
     for session in GrammarSession.objects.filter(
-        Q(topic=topic) | Q(topic=None), user=user, completed_at=None, items__isnull=False
+        Q(topic=topic) | Q(topic=None),
+        user=user,
+        completed_at=None,
+        items__isnull=False,
+        started_at__gte=timezone.now() - CONTINUE_FOR,
     ).prefetch_related("answers"):
         answered = {answer.drill_item_id for answer in session.answers.all()}
         open_ |= {row["id"] for row in session.items} - answered

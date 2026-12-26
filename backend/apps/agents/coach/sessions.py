@@ -33,14 +33,13 @@ from apps.grammar.models import (
 from apps.grammar.reopen import open_body, topic_body
 from apps.grammar.serializers import CompleteSessionSerializer
 
-from .points import Choice, check_questions, choices
+from .points import CONTINUE_FOR, Choice, check_questions, choices
 from .texts import explain, reason
 
 COACH_SLUG = "grammar-coach"
 OTHERS = 3
 ROUND_QUESTIONS = 5
 SEEN_LATELY = timedelta(days=14)
-CONTINUE_FOR = timedelta(hours=24)
 MESSAGES = 50
 # A text that takes longer was given up: the pool stops after 20 seconds.
 WRITING_FOR = timedelta(seconds=60)

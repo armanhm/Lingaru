@@ -200,7 +200,7 @@ There are no Celery tasks.
 
 | # | Deviation |
 |---|---|
-| D-1 | Partly resolved (#100): the JSON is the only source of lessons and drills. 27 of its 59 topics have drills (186 in all) and the topic page hides its drill button for a topic with none; the other 32 have none yet. |
+| D-1 | Resolved (#100): the JSON is the only source of lessons and drills. All 59 topics have drills (442 in all, at least 6 a topic; a test checks that none is left without). The topic page still hides its drill button for a topic with none. |
 | D-2 | Resolved (#90): category and topic slugs are unique per `(slug, language)` (migration `grammar.0004`), and the seed looks rows up in French only. |
 | D-3 | Resolved (#90): the hub reads `GrammarMastery` filtered by `topic__language`. |
 | D-4 | Resolved (#309, #128): the server checks the answers, counts a drill item once per session, and takes only the session's own items; at the end `score` and `total` count those that still exist. A session begun before `items` was kept still takes any item. |

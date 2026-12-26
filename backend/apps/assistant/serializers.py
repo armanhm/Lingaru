@@ -53,6 +53,9 @@ class ChatRequestSerializer(serializers.Serializer):
     # the message itself.
     check_mistakes = serializers.BooleanField(required=False, default=True)
     level = LevelField()
+    # In a session the grammar coach leads: whether the learner sees the open question. False
+    # while the page still shows the verdict on the one before.
+    question_shown = serializers.BooleanField(required=False, default=True)
 
 
 class MessageSerializer(serializers.ModelSerializer):

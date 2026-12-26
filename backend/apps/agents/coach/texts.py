@@ -1,8 +1,10 @@
 """What the coach says in its own words, and our text for when the AI cannot (Grammar Coach).
 
-Each function makes at most one request to the pool's chat job and never raises. The caller
-holds no row while it waits. What the learner wrote goes to the model between tags, as text
-to explain. Logs hold error type names only.
+What it answers to a typed message comes from the chat engine, with the instructions made here
+(`coach_persona`, `coach_state`). `explain` and `reason` ask the AI themselves: each makes at
+most one request to the pool's chat job and never raises, and the caller holds no row while it
+waits. What the learner wrote goes to the model between tags, as text to explain. Logs hold
+error type names only.
 """
 
 import logging
@@ -28,6 +30,8 @@ MISTAKES = 3
 QUOTE_CHARS = 500
 # The database refuses these characters, and a card that could not be read is not for the page.
 _UNUSABLE = re.compile(r"[\x00\ud800-\udfff]|```\s*(?:blocks|json|quiz)", re.IGNORECASE)
+# A quiz in the text, which a page makes a card of. The end is missing when a reply was cut.
+_QUIZ_FENCE = re.compile(r"```\s*quiz\b.*?(?:```|\Z)", re.IGNORECASE | re.DOTALL)
 
 _TEACHER = (
     'You are Grammar Coach, a patient teacher of French. You speak to one learner, with "tu". '
@@ -52,6 +56,80 @@ _REASON = (
     "the learner wrote and why. The page already shows the right answer and the stored "
     "explanation: do not repeat them word for word. No greeting, no question, no exercise."
 )
+
+
+_LEADS = (
+    "You lead a practice session inside an app. The app keeps the plan: it gives the questions, "
+    "checks the answers and shows the buttons for what comes next. The learner now writes to "
+    "you. Answer what they ask first, in at most 120 words, with a short example when it helps. "
+    "The session then goes on without you. What the app marked right or wrong is final: explain "
+    "it. Write no exercise and no quiz of your own, and do not offer one: when the learner asks "
+    "for more, say that the button under the chat gives the next questions."
+)
+_HINT = (
+    "The learner has this question before them and has not answered it. When they ask about it, "
+    "give a hint: the rule, or what to look at in the sentence. Tell them never its answer, and "
+    "never which choice is right or wrong, even when they ask for it. The button \"I don't "
+    'know" shows it.'
+)
+# Said by `coach_state` before a round, during one and after it.
+_NO_ROUND = (
+    "You have explained the point. The learner has not begun the questions: a button under the "
+    "chat gives them five."
+)
+_ROUND = "A round of {total} questions from the app is open."
+_ROUND_OVER = (
+    "The last round is over: {score} of {total} right. Buttons under the chat give the next "
+    "questions or another point."
+)
+
+
+def coach_persona() -> str:
+    """Who answers a message typed in a led session, in place of the agent's stored text."""
+    return f"{_TEACHER}\n\n{_LEADS}"
+
+
+def coach_state(topic: GrammarTopic | None, round_: dict | None, open_item: dict | None) -> str:
+    """Where the led session is. `topic` is None for the check, `round_` the current round as
+    the page is sent it (None before the first), `open_item` its question the learner has before
+    them. The answer of an open question is not in here."""
+    if topic is not None:
+        about = f"The point of the session: {topic.title} ({topic.cefr_level})."
+    else:
+        about = "The session is a check: one question from each of several points."
+    parts = [f"## Where the session is\n\n{about}"]
+    if round_ is None:
+        return "\n\n".join([*parts, _NO_ROUND])
+    items = round_["items"]
+    over = _ROUND_OVER if round_["completed"] else _ROUND
+    parts.append(over.format(score=round_["score"], total=len(items)))
+    answered = [item for item in items if item["answer"]]
+    if answered:
+        parts += ["What the learner answered in it:", *map(_answered, answered), _QUOTED]
+    if open_item is not None:
+        question = [f"The open question: {open_item['prompt']}"]
+        if open_item["options"]:
+            question.append(f"Choices: {' / '.join(open_item['options'])}")
+        parts += [_HINT, "\n".join(question)]
+    return "\n\n".join(parts)
+
+
+def _answered(item: dict) -> str:
+    answer = item["answer"]
+    lines = [f"Question: {_clip(item['prompt'])}"]
+    given = _clip(answer["user_answer"])
+    if answer["correct"]:
+        lines.append(f"The learner wrote: {given} (right)")
+    else:
+        lines.append(f"The learner wrote: {given}" if given else "The learner said: I don't know")
+        lines.append(f"Right: {answer['correct_answer']}")
+    return _quoted("answered", "\n".join(lines))
+
+
+def without_quiz(prose: str, blocks: list[dict]) -> tuple[str, list[dict]]:
+    """A reply in a led session without a quiz the model made up: as a card or in the text."""
+    kept = [block for block in blocks if block["type"] != "quiz"]
+    return _QUIZ_FENCE.sub("", prose).strip(), kept
 
 
 def own_explanation(topic: GrammarTopic) -> str:

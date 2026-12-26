@@ -97,6 +97,13 @@ class ChatView(APIView):
             message_title(user_message),
         )
 
+        agent = self._agent(agent_slug)
+        # A first message to an agent begins a session of it, in the agent's list once the
+        # reply is stored.
+        begins = agent is not None and conversation.pk is None
+        if begins:
+            conversation.context = f"agent:{agent.slug}"
+
         # A typed message that qualifies is checked in the background once it is stored.
         checked = should_check(
             request.user,
@@ -117,10 +124,11 @@ class ChatView(APIView):
                 said=user_message,
                 asked=asked,
                 mode=mode,
-                agent=self._agent(agent_slug),
+                agent=agent,
                 mention=mention,
                 checked=checked,
                 level=serializer.validated_data.get("level"),
+                question_shown=serializer.validated_data["question_shown"],
             )
         )
         rag_used = prepared.rag_used
@@ -132,11 +140,13 @@ class ChatView(APIView):
                 {"detail": "AI service is temporarily unavailable. Please try again."},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
-        user_msg, assistant_message = store(
-            prepared,
-            reply,
-            also=lambda *messages: remember_turn(request, *messages, rag_used=rag_used),
-        )
+
+        def also(*messages):
+            if begins:
+                agent.runs.create(user=request.user, conversation=conversation)
+            remember_turn(request, *messages, rag_used=rag_used)
+
+        user_msg, assistant_message = store(prepared, reply, also=also)
 
         memory_saved = self._save_note(request.user, user_message, assistant_message)
         response_body = self.answer(request, user_msg, assistant_message, rag_used=rag_used)

@@ -112,6 +112,29 @@ Rules:
 
 BLOCK_INSTRUCTION = {"fr": _FR_BLOCK_INSTRUCTION, "en": _EN_BLOCK_INSTRUCTION}
 
+# For a session the grammar coach leads: its questions come from the app, so it has no quiz.
+LED_BLOCK_INSTRUCTION = """## Optional: structured render blocks
+
+When it would help the learner, append a fenced code segment to your
+reply that the app renders as cards. The fence is *optional*: if a plain
+prose answer is fine, omit it.
+
+Format (literal):
+
+```blocks
+[
+  { "type": "audio", "text": "<French phrase>", "lang": "fr" },
+  { "type": "vocab_card", "french": "...", "english": "...", "pos": "...", "example_fr": "..." },
+  { "type": "expression", "fr": "...", "en": "...", "note": "..." },
+  { "type": "conjugation_table", "verb": "...", "tense": "...",
+     "rows": [{"pronoun": "je", "form": "..."}, ...] }
+]
+```
+
+Rules:
+- Emit the fence at the very end of your reply, after the prose.
+- Use double-quoted JSON only. No comments, no trailing commas."""
+
 # --- picture -----------------------------------------------------------------
 
 _LANGUAGE_NAMES = {"fr": "French", "en": "English"}

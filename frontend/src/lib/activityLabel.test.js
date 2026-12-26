@@ -8,7 +8,7 @@ const load = (lang) =>
 const en = load("en");
 const fr = load("fr");
 
-// Every activity type the backend can write (grep award_xp( in backend/apps):
+// Every activity type the backend can write (XPActivity in backend/apps/gamification/constants.py):
 // fixed types, plus mini_game_<game>, exam_<section>_<mode>, grammar_<mode>.
 const GAMES = ["word_scramble", "match_pairs", "gender_snap", "speed_round", "missing_letter", "listening_challenge"];
 const WRITTEN = [

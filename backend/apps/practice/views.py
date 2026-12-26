@@ -10,7 +10,8 @@ from apps.core.grading import check_quiz_answer
 from apps.core.sampling import random_row
 from apps.core.skills import quiz_skill
 from apps.core.tagging import points_for_question
-from apps.gamification.services import award_xp, safe_check_streak
+from apps.gamification.constants import XPActivity
+from apps.gamification.services import Award, record_activity, safe_check_streak
 from apps.notes.constants import course_only, french_note_id
 
 from .models import QuizAnswer, QuizSession
@@ -180,29 +181,11 @@ class QuizCompleteView(APIView):
         session.score = correct_count
         session.completed_at = completed_at
 
-        # --- Gamification: award XP ---
         source = f"quiz_session_{session.id}"
-
-        # XP per correct answer
-        if correct_count > 0:
-            award_xp(
-                request.user,
-                activity_type="quiz_correct",
-                xp_amount=correct_count * 5,
-                source_id=source,
-            )
-
-        # Perfect score bonus
+        awards = [Award(XPActivity.QUIZ_CORRECT, source, times=correct_count)]
         if correct_count == session.total_questions and session.total_questions > 0:
-            award_xp(
-                request.user,
-                activity_type="quiz_perfect",
-                xp_amount=25,
-                source_id=source,
-            )
-
-        # Update streak
-        safe_check_streak(request.user)
+            awards.append(Award(XPActivity.QUIZ_PERFECT, source))
+        record_activity(request.user, *awards)
 
         return Response(QuizCompleteSerializer(session).data)
 

@@ -274,7 +274,9 @@ class TestAfterTheTurnIsStored:
         chat = Conversation.objects.create(user=user, title="Au marché")
         for _ in range(4):
             Message.objects.create(conversation=chat, role="user", content="Oui")
-        with patch("apps.gamification.services.award_xp", side_effect=RuntimeError("locked")) as xp:
+        with patch(
+            "apps.gamification.services.record_activity", side_effect=RuntimeError("locked")
+        ) as xp:
             assert send(client, path, chat, send_key="k1").status_code == 200
         xp.assert_called_once()
 

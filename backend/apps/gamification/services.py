@@ -1,16 +1,20 @@
-"""Gamification service, XP, streaks, badges, levels."""
+"""Gamification service, XP, streaks, badges, levels.
+
+What the learner did goes through `record_activity`. `award_xp` alone is for XP that marks
+no day (an exam graded later), `safe_check_streak` alone for practice that earns no XP.
+"""
 
 import logging
 from collections.abc import Iterable
 from datetime import date, datetime, timedelta
 from functools import partial
-from typing import Optional
+from typing import NamedTuple, Optional
 
 from django.contrib.auth import get_user_model
 from django.db import transaction
-from django.db.models import F
+from django.db.models import Count, F, Q
 
-from .constants import LEVEL_THRESHOLDS
+from .constants import LEVEL_THRESHOLDS, XPActivity
 from .models import Badge, UserBadge, UserStats, XPTransaction
 from .new_badges import tell
 
@@ -68,23 +72,35 @@ def award_xp(
     is empty when the award was a duplicate.
     """
     stats = _locked_stats(user)
+    txn = _add_xp(stats, activity_type, xp_amount, source_id, created_at)
+    new_badges = check_badges(user) if txn is not None else []
+    return stats, txn, new_badges
 
+
+def _add_xp(
+    stats: UserStats,
+    activity_type: str,
+    xp_amount: int,
+    source_id: Optional[str],
+    created_at: Optional[datetime],
+) -> Optional[XPTransaction]:
+    """award_xp on the locked stats row, without the badges; None for a duplicate."""
     if source_id is None:
         txn = XPTransaction.objects.create(
-            user=user,
+            user_id=stats.user_id,
             activity_type=activity_type,
             xp_amount=xp_amount,
         )
     else:
         # get_or_create also absorbs an IntegrityError from the unique constraint.
         txn, created = XPTransaction.objects.get_or_create(
-            user=user,
+            user_id=stats.user_id,
             activity_type=activity_type,
             source_id=source_id,
             defaults={"xp_amount": xp_amount},
         )
         if not created:
-            return stats, None, []
+            return None
 
     if created_at is not None:
         # auto_now_add ignores a value given to create().
@@ -95,10 +111,70 @@ def award_xp(
     stats.refresh_from_db(fields=["total_xp"])
     _, stats.level = get_level(stats.total_xp)
     stats.save(update_fields=["level"])
+    return txn
 
-    new_badges = check_badges(user)
 
-    return stats, txn, new_badges
+class Award(NamedTuple):
+    """XP for something the learner did: `times` times what the activity gives for one.
+
+    `source_id` is the idempotency key of award_xp; `kind` names one of a family.
+    """
+
+    activity: XPActivity
+    source_id: Optional[str] = None
+    kind: str = ""
+    times: int = 1
+    bonus: int = 0
+
+    @property
+    def activity_type(self) -> str:
+        return self.activity.of(self.kind) if self.kind else self.activity.value
+
+    @property
+    def xp(self) -> int:
+        return self.activity.xp * self.times + self.bonus
+
+
+class Recorded(NamedTuple):
+    """What an activity gave now (0 for a repeat), and the learner's XP after it: None when
+    there was no XP to give."""
+
+    xp: int
+    total_xp: Optional[int]
+
+
+@transaction.atomic
+def record_activity(
+    user,
+    *awards: Award,
+    day: Optional[date] = None,
+    created_at: Optional[datetime] = None,
+) -> Recorded:
+    """Something the learner did: its XP, then its day, then the badges both reach.
+
+    Call it after the save. The awards are given together or not at all, each at most once
+    (see award_xp), and one of 0 XP leaves no row. The day is marked whatever they give, and
+    a failure there costs nothing else. `day` and `created_at` are for practice that may
+    arrive late: its session day (see safe_mark_day) and its moment.
+    """
+    earning = [award for award in awards if award.xp > 0]
+    given, total_xp = 0, None
+    if earning:
+        stats = _locked_stats(user)
+        for award in earning:
+            txn = _add_xp(stats, award.activity_type, award.xp, award.source_id, created_at)
+            given += award.xp if txn is not None else 0
+        total_xp = stats.total_xp
+
+    # After the XP: a day that comes late is counted from the rows.
+    if day is None:
+        safe_check_streak(user)
+    else:
+        safe_mark_day(user, day)
+
+    if given:
+        check_badges(user)
+    return Recorded(given, total_xp)
 
 
 _STREAK_FIELDS = ["current_streak", "longest_streak", "last_active_date"]
@@ -281,60 +357,39 @@ def badge_current_value(
 
     For ``level`` badges the criteria value is an XP threshold, so the current
     value is total XP. An unknown criteria_type gives 0. Pass one ``cache`` dict
-    across several badges so each distinct criteria_type is computed (and
-    queried) at most once.
+    across several badges so each number is computed (and queried) at most once.
     """
     ct = badge.criteria_type
-    if cache is not None and ct in cache:
-        return cache[ct]
-    value = _compute_current_value(ct, stats, user)
-    if cache is not None:
-        cache[ct] = value
-    return value
+    if cache is None:
+        cache = {}
+    if ct not in cache:
+        cache.update(_current_values(ct, stats, user))
+    return cache.get(ct, 0)
 
 
-def _compute_current_value(ct: str, stats: UserStats, user) -> int:
+def _current_values(ct: str, stats: UserStats, user) -> dict[str, int]:
+    """The number of this criteria_type, with those the same query gives."""
     if ct in ("total_xp", "level"):
-        return stats.total_xp
+        return {ct: stats.total_xp}
 
     if ct == "streak_days":
-        return live_streak(stats, _session_date(user))
+        return {ct: live_streak(stats, _session_date(user))}
 
-    if ct == "quizzes_completed":
+    if ct in ("quizzes_completed", "perfect_quizzes"):
         from apps.practice.models import QuizSession
 
-        return QuizSession.objects.filter(
-            user=user,
-            completed_at__isnull=False,
-        ).count()
-
-    if ct == "perfect_quizzes":
-        from apps.practice.models import QuizSession
-
-        return (
-            QuizSession.objects.filter(
-                user=user,
-                completed_at__isnull=False,
-            )
-            .extra(where=["score = total_questions"])
-            .count()
+        return QuizSession.objects.filter(user=user, completed_at__isnull=False).aggregate(
+            quizzes_completed=Count("pk"),
+            perfect_quizzes=Count("pk", filter=Q(score=F("total_questions"))),
         )
 
     if ct == "ai_conversations":
-        from django.db.models import Count
-
         from apps.assistant.models import Conversation
 
-        return (
-            Conversation.objects.filter(user=user)
-            .annotate(
-                msg_count=Count("messages"),
-            )
-            .filter(msg_count__gte=5)
-            .count()
-        )
+        conversations = Conversation.objects.filter(user=user).annotate(n=Count("messages"))
+        return {ct: conversations.filter(n__gte=5).count()}
 
-    return 0
+    return {}
 
 
 def _evaluate_badge(

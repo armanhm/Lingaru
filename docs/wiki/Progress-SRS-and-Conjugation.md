@@ -18,7 +18,7 @@ flowchart LR
     M -->|GET mistakes| J[Mistake journal]
     L[Lesson finished] -->|POST lessons/id/complete| LC[LessonCompletion]
     LC -->|GET topics/id| TP[Topic progress]
-    S & LC & CJ[conjugation correct] --> XP[gamification.award_xp]
+    S & LC & CJ[conjugation correct] --> XP[gamification.record_activity]
 ```
 
 ## Key concepts

@@ -13,7 +13,8 @@ from apps.core.grading import check_choice, check_typed_grammar
 from apps.core.sampling import random_rows
 from apps.core.spotting import spots_drill
 from apps.core.tagging import points_for_drill_item
-from apps.gamification.services import award_xp, safe_check_streak
+from apps.gamification.constants import XPActivity
+from apps.gamification.services import Award, record_activity, safe_check_streak
 
 from .models import (
     GrammarAnswer,
@@ -35,8 +36,7 @@ from .serializers import (
     SubmitAnswerSerializer,
 )
 
-# ── XP for grammar drills ───────────────────────────────────────
-XP_PER_CORRECT_DRILL = 3
+# What a session with every answer right earns on top of its XP per answer.
 XP_DRILL_PERFECT_BONUS = 10
 
 
@@ -511,20 +511,18 @@ class CompleteSessionView(APIView):
 
         session.save()
 
-        xp = session.score * XP_PER_CORRECT_DRILL
-        if session.total > 0 and session.score == session.total:
-            xp += XP_DRILL_PERFECT_BONUS
-        if xp > 0:
-            _, txn, _ = award_xp(
-                request.user,
-                activity_type=f"grammar_{session.mode}",
-                xp_amount=xp,
-                source_id=f"grammar_session_{session.id}",
-            )
-            if txn is None:
-                xp = 0
-        safe_check_streak(request.user)
+        perfect = session.total > 0 and session.score == session.total
+        recorded = record_activity(
+            request.user,
+            Award(
+                XPActivity.GRAMMAR,
+                f"grammar_session_{session.id}",
+                kind=session.mode,
+                times=session.score,
+                bonus=XP_DRILL_PERFECT_BONUS if perfect else 0,
+            ),
+        )
 
         data = CompleteSessionSerializer(session).data
-        data["xp_earned"] = xp
+        data["xp_earned"] = recorded.xp
         return Response(data)

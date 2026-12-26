@@ -44,21 +44,15 @@ logger = logging.getLogger(__name__)
 def _reward_conversation(user, conversation) -> None:
     """XP once, at the learner's 5th message of a conversation. Never raises: the turn is
     stored by now, and nothing after that may fail its reply (#84)."""
-    from apps.gamification.services import award_xp, safe_check_streak
+    from apps.gamification.constants import XPActivity
+    from apps.gamification.services import Award, record_activity
 
     try:
         if Message.objects.filter(conversation=conversation, role="user").count() != 5:
             return
-        award_xp(
-            user,
-            activity_type="ai_conversation",
-            xp_amount=15,
-            source_id=f"conversation_{conversation.id}",
-        )
+        record_activity(user, Award(XPActivity.AI_CONVERSATION, f"conversation_{conversation.id}"))
     except Exception as exc:
         logger.warning("Conversation XP failed: %s", type(exc).__name__)
-        return
-    safe_check_streak(user)
 
 
 class ChatView(APIView):

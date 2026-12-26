@@ -15,7 +15,7 @@ flowchart LR
     S --> A[POST sessions/id/answer]
     A --> C[POST sessions/id/complete]
     C --> M[(GrammarMastery: SM-2 update)]
-    C --> XP[award_xp]
+    C --> XP[record_activity]
 ```
 
 `apps.grammar` is separate from the legacy `content.GrammarRule`, which only feeds Discover grammar-tip cards.
@@ -61,7 +61,7 @@ A topic can have one of our own short videos (`TopicVideo`). The topic page show
 3. **Complete** (`POST sessions/<id>/complete/`):
    - Sets `completed_at`. An item removed since the start is in neither `score` nor `total`.
    - In drill mode it runs `scoring.update_mastery(mastery, score, total)` and stores `mastery_after`.
-   - Awards XP and calls `safe_check_streak`.
+   - Awards XP and marks the day (`record_activity`).
    - Completing an already-completed session returns its summary again and awards no XP.
 
 ### Mastery update (`scoring.update_mastery`)
@@ -96,7 +96,7 @@ A topic can have one of our own short videos (`TopicVideo`). The topic page show
 
 ## Configuration
 
-There are no settings or env vars. Everything is driven by data and the constants in `scoring.py` and `views.py` (`XP_PER_CORRECT_DRILL=3`, `XP_DRILL_PERFECT_BONUS=10`).
+There are no settings or env vars. Everything is driven by data and the constants in `scoring.py`, `views.py` (`XP_DRILL_PERFECT_BONUS=10`) and `XPActivity.GRAMMAR` (3 XP for a right answer).
 
 ## Working on it
 

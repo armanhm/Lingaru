@@ -419,7 +419,7 @@ def test_an_answer_that_could_not_be_saved_whole_is_saved_whole_when_sent_again(
         raise DatabaseError("database is locked")
 
     with monkeypatch.context() as patched:
-        patched.setattr("apps.progress.views.award_xp", broken)
+        patched.setattr("apps.progress.views.record_activity", broken)
         body = {"card_id": card.pk, "rating": "good", "ref": "r1"}
         assert api.post(REVIEW, body, format="json").status_code == 500
     card.refresh_from_db()

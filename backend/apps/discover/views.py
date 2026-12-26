@@ -10,7 +10,8 @@ from rest_framework.views import APIView
 from apps.core.models import DailySession
 from apps.core.sessions.builder import session_date
 from apps.core.sessions.selection import learner_level
-from apps.gamification.services import award_xp, safe_check_streak
+from apps.gamification.constants import XPActivity
+from apps.gamification.services import Award, record_activity
 
 from .cards import generate_learner_cards
 from .magazine import order_news
@@ -124,20 +125,13 @@ class InteractView(APIView):
             history.interacted = True
             history.save()
 
-        # Award 3 XP for interacting with a discover card
-        stats, txn, new_badges = award_xp(
-            user=request.user,
-            activity_type="discover_interact",
-            xp_amount=3,
-            source_id=str(card.pk),
-        )
-        safe_check_streak(request.user)
+        recorded = record_activity(request.user, Award(XPActivity.DISCOVER_INTERACT, str(card.pk)))
 
         return Response(
             {
                 "already_interacted": False,
-                "xp_awarded": 3,
-                "total_xp": stats.total_xp,
+                "xp_awarded": recorded.xp,
+                "total_xp": recorded.total_xp,
             }
         )
 

@@ -186,7 +186,7 @@ def test_partial_session_scores_against_session_max(user, api_client):
 def test_empty_session_awards_no_xp(user, api_client):
     api_client.force_authenticate(user=user)
     ex, s = _mcq_setup(user)
-    with patch("apps.exam_prep.views.award_xp") as award:
+    with patch("apps.exam_prep.views.award_exam_xp") as award:
         resp = api_client.post(f"/api/exam-prep/sessions/{s.id}/complete/")
     assert resp.status_code == 200
     assert resp.data["xp_earned"] == 0

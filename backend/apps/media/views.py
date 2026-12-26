@@ -14,7 +14,8 @@ from apps.core.attempts import new_ref, safe_record_attempt
 from apps.core.sampling import random_row
 from apps.core.tagging import points_for_missed_words
 from apps.core.uploads import create_with_file
-from apps.gamification.services import award_xp, safe_check_streak
+from apps.gamification.constants import XPActivity
+from apps.gamification.services import Award, record_activity
 from config.logging_setup import without_text
 from .dictation import is_course_clip
 from .models import AudioClip, PronunciationAttempt
@@ -114,13 +115,8 @@ class PronunciationCheckView(APIView):
         phrase_key = hashlib.sha1(
             expected_text.strip().lower().encode(), usedforsecurity=False
         ).hexdigest()[:16]
-        award_xp(
-            request.user,
-            activity_type="pronunciation",
-            xp_amount=5,
-            source_id=f"pronunciation_{phrase_key}_{timezone.localdate().isoformat()}",
-        )
-        safe_check_streak(request.user)
+        source = f"pronunciation_{phrase_key}_{timezone.localdate().isoformat()}"
+        record_activity(request.user, Award(XPActivity.PRONUNCIATION, source))
 
         safe_record_attempt(
             request.user,
@@ -225,14 +221,9 @@ class DictationCheckView(APIView):
         is_correct = accuracy >= 0.9
         feedback = generate_feedback(accuracy, expected, user_text)
 
-        # Award XP for dictation, once per clip per day
-        award_xp(
-            request.user,
-            activity_type="dictation",
-            xp_amount=15,
-            source_id=f"dictation_clip_{clip.id}_{timezone.localdate().isoformat()}",
-        )
-        safe_check_streak(request.user)
+        # One award per clip per day.
+        source = f"dictation_clip_{clip.id}_{timezone.localdate().isoformat()}"
+        record_activity(request.user, Award(XPActivity.DICTATION, source))
 
         safe_record_attempt(
             request.user,

@@ -13,12 +13,13 @@ from rest_framework.views import APIView
 from apps.core.attempts import safe_record_attempt
 from apps.core.grading import Strictness, answers_match
 from apps.core.skills import exam_skill
-from apps.gamification.services import award_xp, safe_check_streak
+from apps.gamification.services import safe_check_streak
 from services.tts.service import find_cached_audios
 
 from .exam_mode import (
     SECONDS_PER_QUESTION,
     SHORT_TEST_MAX_QUESTIONS,
+    award_exam_xp,
     check_answer_allowed,
     clock_state,
     close_if_expired,
@@ -1078,14 +1079,7 @@ class SessionCompleteView(APIView):
                 record_progress(session, pct, practice_level(session))
 
         if xp:
-            _, txn, _ = award_xp(
-                request.user,
-                activity_type=f"exam_{session.section}_{session.mode}",
-                xp_amount=xp,
-                source_id=f"exam_session_{session.id}",
-            )
-            if txn is None:
-                xp = 0
+            xp = award_exam_xp(session, xp)
 
         return Response({**_practice_result(session), "xp_earned": xp})
 

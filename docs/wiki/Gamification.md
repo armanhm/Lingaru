@@ -1,6 +1,6 @@
 # Gamification
 
-> XP, levels, daily streaks, badges, the leaderboard, XP history, the weekly coach trend report and mini-game scoring. Every learning feature in Lingaru reports activity here through two service functions.
+> XP, levels, daily streaks, badges, the leaderboard, XP history, the weekly coach trend report and mini-game scoring. Every learning feature in Lingaru reports activity here through one service function.
 
 **Code:** `backend/apps/gamification/` · **Spec:** [specs/gamification.md](../specs/gamification.md)
 
@@ -11,13 +11,13 @@ flowchart LR
     subgraph callers[Feature apps]
       P[practice] & PR[progress] & A[assistant] & GR[grammar] & E[exam_prep] & M[media] & D[discover] & MG[mini-games]
     end
-    callers -->|award_xp| X[XPTransaction + UserStats.total_xp/level]
-    X --> B[check_badges -> UserBadge]
-    callers -->|check_streak| S[UserStats streak fields]
+    callers -->|record_activity| X[XPTransaction + UserStats.total_xp/level]
+    X --> S[UserStats streak fields]
+    S --> B[check_badges -> UserBadge]
     X & S & B --> API["/api/gamification/*"]
 ```
 
-`award_xp(user, activity_type, xp_amount, source_id=None)` and `check_streak(user)` in `apps/gamification/services.py` are the only write paths. Feature apps call `award_xp` first, then `safe_check_streak`, which logs a failure of `check_streak` instead of raising it.
+`record_activity(user, *awards)` in `apps/gamification/services.py` is what a feature calls once the learner's work is saved: it gives the XP, marks the day and grants the badges both reach. Practice that earns no XP calls `safe_check_streak` alone, and the XP of a graded exam, which marks no day, `award_xp` alone. Nothing else writes `UserStats`.
 
 ## Key concepts
 
@@ -27,8 +27,8 @@ flowchart LR
 | Level | Index (0-5) into `LEVEL_THRESHOLDS`, recomputed on every award. The API also returns `level_name`. |
 | Streak | Consecutive days of practice. A day is the learner's session day (03:00 to 02:59 in their time zone); what makes one active is in `apps/core/activity.py`. |
 | Badge | Static achievement (`Badge`) with a `criteria_type` and threshold; earned once per user (`UserBadge`). |
-| `activity_type` | Free-text label on each transaction, e.g. `quiz_correct`, `mini_game_word_scramble`. |
-| `source_id` | Free-text reference to what earned the XP, e.g. `quiz_session_42`. Stored for display; not used for de-duplication. |
+| `activity_type` | An `XPActivity` value on each transaction, e.g. `quiz_correct`, or a family with its kind, e.g. `mini_game_word_scramble`. |
+| `source_id` | What earned the XP, e.g. `quiz_session_42`. At most one award per learner, activity type and source. |
 
 ## How it works
 
@@ -43,17 +43,17 @@ flowchart LR
 | 4 | 5000 | Avance |
 | 5 | 10000 | Expert |
 
-### `award_xp`
+### `record_activity`
 
-Runs in one database transaction:
-1. Insert an `XPTransaction`.
-2. `get_or_create` the user's `UserStats`, add the amount to `total_xp`, recompute `level`, save.
-3. `check_badges(user)`: evaluate every badge the user has not earned yet and create `UserBadge` rows for those now met.
-4. Return `(stats, transaction, new_badges)`. Callers may leave `new_badges`: the page is told by itself (below).
+Runs in one database transaction, with the learner's stats row locked:
+1. For each `Award`: insert an `XPTransaction`, add its XP to `total_xp` and recompute `level`. An award whose `source_id` was given before changes nothing.
+2. Mark the day (`check_streak`, below). A failure here is logged and costs nothing else.
+3. If any XP was given, `check_badges(user)`: evaluate every badge the user has not earned yet and create `UserBadge` rows for those now met. The page is told by itself (below).
+4. Return `Recorded(xp, total_xp)`: the XP given now (0 for a repeat), for the page.
 
 ### `check_streak(user, today=None)`
 
-`today` defaults to `date.today()`.
+`today` defaults to the learner's session day.
 
 | Situation | Result |
 |-----------|--------|
@@ -80,7 +80,7 @@ Runs in one database transaction:
 | Apprenti | `level` | 500 | `total_xp` >= value |
 | Expert | `level` | 10000 | same |
 
-Unknown `criteria_type` values never match. Badges are evaluated inside `award_xp`, and the streak ones in `check_streak` too.
+Unknown `criteria_type` values never match. Badges are evaluated at the end of `record_activity` and `award_xp`, and the streak ones in `check_streak` too.
 
 ### How the learner hears of a badge
 
@@ -97,13 +97,13 @@ A badge shows as a message on the page where it was earned, with its mark, its n
 | `conjugation_drill` | 10 per correct check | `progress` conjugation check | `conjugation_<question_id>` |
 | `mini_game_<game>` | 2 x score | `gamification` mini-game score | none |
 | `ai_conversation` | 15 at the 5th user message | `assistant` chat | `conversation_<id>` |
-| `pronunciation` | 5 | `media` pronunciation attempt | `pronunciation_<id>` |
-| `dictation` | 15 | `media` dictation | `dictation_clip_<id>` |
+| `pronunciation` | 5, once per phrase and day | `media` pronunciation attempt | `pronunciation_<phrase hash>_<day>` |
+| `dictation` | 15, once per clip and day | `media` dictation | `dictation_clip_<id>_<day>` |
 | `discover_interact` | 3, once per card (deduplicated by `UserDiscoverHistory` in the view) | `discover` card interaction | `<card_id>` |
-| `grammar_<mode>` | 3 x correct + 10 if perfect | `grammar` session complete | none |
-| `exam_<section>_<mode>` | 15 practice / 30 mock, +50 if 100% | `exam_prep` session complete | none |
+| `grammar_<mode>` | 3 x correct + 10 if perfect | `grammar` session complete | `grammar_session_<id>` |
+| `exam_<section>_<mode>` | 15 practice / 30 mock, +50 if 100% | `exam_prep` session complete | `exam_session_<id>` |
 
-The amounts are hard-coded at each call site. `constants.XP_VALUES` exists but is not read.
+The amounts are in `constants.XPActivity`, with the type and the label. The grammar bonus and the mock amounts of the exams are in those apps.
 
 ### Read endpoints
 
@@ -113,7 +113,7 @@ The amounts are hard-coded at each call site. `constants.XP_VALUES` exists but i
 | `GET /api/gamification/badges/` | `{earned: [{id, name, description, icon, criteria_type, criteria_value, earned_at}], available: [{id, name, description, icon, criteria_type, criteria_value, current_value}]}` (`current_value` is progress toward the badge, capped at `criteria_value`; earned badges carry their rule but no `current_value`) |
 | `GET /api/gamification/badges/new/` | `{badges: [...]}`: the earned badges no page has shown yet, in the shape of `earned`. `POST /api/gamification/badges/announced/` `{ids}` marks them as shown. |
 | `GET /api/gamification/leaderboard/?page=` | Paginated (50 per page) `{username, total_xp, level, current_streak}`, highest XP first, ties by user id so the order is stable. Users without a stats row are absent. |
-| `GET /api/gamification/history/?page=` | The user's transactions, newest first, 20 per page, each with a human `description` from `ACTIVITY_LABELS` (falls back to the title-cased type). |
+| `GET /api/gamification/history/?page=` | The user's transactions, newest first, 20 per page, each with an English `description` from `XPActivity` (the page uses its own translations). |
 | `GET /api/gamification/trend/` | Seven-day coach report (below). |
 
 ### Trend report (`TrendReportView`)
@@ -145,24 +145,18 @@ See [Mini-Games](Mini-Games.md) for the client side.
 
 ## Configuration
 
-None. Levels, badges and labels are constants in `apps/gamification/constants.py` and `serializers.py`.
+None. Levels, badges, XP amounts and labels are constants in `apps/gamification/constants.py`.
 
 ## Working on it
 
 - **Seed badges:** `python manage.py seed_badges` (idempotent by name; does not update existing badges).
-- **Tests:** `pytest apps/gamification` (`test_services.py` covers levels, XP and streaks with injected dates; `test_api.py`, `test_integration.py`, `test_commands.py`).
-- **Awarding XP from a new feature:** call `award_xp(request.user, activity_type="...", xp_amount=N, source_id="...")` then `safe_check_streak(request.user)` (it logs a failure and never costs the learner the saved answer), and add a label to `ACTIVITY_LABELS`.
-- **New badge type:** add a branch in `_evaluate_badge`, add the definition to `DEFAULT_BADGES`, rerun `seed_badges`, and give it a name in both locales (`gamification.badges`) and a word in `frontend/src/lib/marks.js`.
+- **Tests:** `pytest apps/gamification` (`test_services.py` covers levels, XP and streaks with injected dates; `test_record_activity.py` an activity as a whole and its queries; `test_practice_marks_the_day.py` what every feature earns).
+- **Awarding XP from a new feature:** add the activity to `XPActivity` and its name to both locales (`gamification.activities`), then call `record_activity(request.user, Award(XPActivity.NEW, "new_<id>"))` after the save and put its `xp` in the answer as `xp_earned`. Choose a `source_id` that names the event, so a retry earns nothing.
+- **New badge type:** add its number to `_current_values` and `_KNOWN_CRITERIA`, add the definition to `DEFAULT_BADGES`, rerun `seed_badges`, and give it a name in both locales (`gamification.badges`) and a word in `frontend/src/lib/marks.js`.
 
 ## Known gaps
 
-- XP awards are not idempotent: `source_id` is not unique and `award_xp` does not check it, so repeated calls for the same source award XP again unless the caller guards it (discover, first-time lesson completion and the assistant's 5th-message trigger do; SRS review, conjugation and mini-games do not).
-- Mini-game XP comes from the client-reported score, which is not checked against `total` or capped.
-- `check_badges` runs several count queries on every award (about 6-9 queries per call).
+- Mini-game XP comes from the client-reported score, a whole number of at most 1000.
 - The trend report runs about 13 queries, buckets daily XP in Python, and its SRS counts are not filtered by `target_language` (they can differ from `srs/due/`).
-- XP amounts are hard-coded at each call site; `XP_VALUES`, `DAILY_STREAK_CAP` and `streak_freeze_available` are unused.
-- `ACTIVITY_LABELS` lists types never emitted and misses ones that are (`mini_game_*`, `discover_interact`, `grammar_*`, `exam_*`).
-- The `level` badge criteria duplicate `total_xp`.
+- `streak_freeze_available` is unused.
 - Activity endpoints return XP feedback inconsistently.
-- No indexes on `UserStats.total_xp` (leaderboard, rank) or `XPTransaction(user, created_at)` (history, trend).
-- Non-numeric mini-game `score`/`total` causes a server error.

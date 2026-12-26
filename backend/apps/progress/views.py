@@ -14,7 +14,8 @@ from apps.core.tagging import (
     points_for_text,
     points_for_vocabulary,
 )
-from apps.gamification.services import award_xp, safe_check_streak, safe_mark_day
+from apps.gamification.constants import XPActivity
+from apps.gamification.services import Award, record_activity
 
 from . import conjugation
 from .daily import day_plan
@@ -31,7 +32,6 @@ from .serializers import (
 )
 from .services import (
     FLASHCARD_SOURCE,
-    SRS_REVIEW_ACTIVITY,
     NotTheLatestAnswer,
     can_save_words,
     game_mistakes_apply,
@@ -124,14 +124,12 @@ class SRSReviewView(APIView):
     def _record(self, user, card, log, *, late: bool) -> None:
         """What an answer gives the learner, dated by when they gave it."""
         # One award per card per session day.
-        award_xp(
+        record_activity(
             user,
-            activity_type=SRS_REVIEW_ACTIVITY,
-            xp_amount=10,
-            source_id=srs_review_source_id(card.id, log.day),
+            Award(XPActivity.SRS_REVIEW, srs_review_source_id(card.id, log.day)),
+            day=log.day,
             created_at=log.reviewed_at if late else None,
         )
-        safe_mark_day(user, log.day)
         if not log.counted:
             return
         quality = card.last_quality
@@ -328,14 +326,10 @@ class LessonCompleteView(APIView):
             completion.total_questions = total_questions
             completion.save(update_fields=["score", "total_questions"])
 
+        xp = 0
         if created:
-            award_xp(
-                request.user,
-                activity_type="lesson_complete",
-                xp_amount=50,
-                source_id=f"lesson_{lesson_id}",
-            )
-            safe_check_streak(request.user)
+            award = Award(XPActivity.LESSON_COMPLETE, f"lesson_{lesson_id}")
+            xp = record_activity(request.user, award).xp
 
         # Find the next lesson in the same topic
         next_lesson = (
@@ -348,7 +342,7 @@ class LessonCompleteView(APIView):
             {
                 "completed": True,
                 "first_time": created,
-                "xp_earned": 50 if created else 0,
+                "xp_earned": xp,
                 "next_lesson": {
                     "id": next_lesson.id,
                     "title": next_lesson.title,
@@ -438,15 +432,9 @@ class ConjugationCheckView(APIView):
             # The backfill reads wrong answers from MistakeEntry; share its ref.
             source_ref = f"mistake_entry:{entry.id}"
 
-        # Award XP for conjugation drill
-        if is_correct:
-            award_xp(
-                request.user,
-                activity_type="conjugation_drill",
-                xp_amount=10,
-                source_id=f"conjugation_{question.id}",
-            )
-        safe_check_streak(request.user)
+        award = Award(XPActivity.CONJUGATION_DRILL, f"conjugation_{question.id}")
+        awards = [award] if is_correct else []
+        record_activity(request.user, *awards)
 
         safe_record_attempt(
             request.user,

@@ -96,7 +96,7 @@ React 19 + Vite 8 + Tailwind 4 + React Router 7 + Axios + i18next. One file per 
 |---------|---------|-----------|
 | **Target language** | Every content model has a `language` field (`fr`/`en`). Endpoints filter by `request.user.target_language`; prompts are chosen per language. A few endpoints do not scope yet. | [Content and Lessons](Content-and-Lessons.md), [specs/content.md](../specs/content.md) |
 | **UI language** | Separate from the target language: only app chrome is translated (EN/FR). | [Internationalization](Internationalization.md) |
-| **XP and streaks** | All features report activity via `apps/gamification/services.py` (`award_xp`, `safe_check_streak`). | [Gamification](Gamification.md) |
+| **XP and streaks** | All features report activity via `apps/gamification/services.py` (`record_activity`). | [Gamification](Gamification.md) |
 | **Spaced repetition** | Flashcards, and the words and traps a session asks about, follow a memory model, FSRS (`apps/progress/scheduling.py`). SM-2 lives in `apps/core/sm2.py`, used by the other points of the learner state and Grammar Booster topic mastery (with its own step options). Typed answers are graded by `apps/core/grading.py`. | [Progress, SRS and Conjugation](Progress-SRS-and-Conjugation.md), [Grammar Booster](Grammar-Booster.md) |
 | **Auth** | JWT (SimpleJWT). Web sign-ups start inactive until an admin approves them. The bot identifies people by `User.telegram_id`. | [Users and Auth](Users-and-Auth.md), [Telegram Bot](Telegram-Bot.md) |
 | **LLM routing** | A pool of free-tier models picked per job; vision only on Gemini models. Some features use static banks or caches instead of the LLM. | [LLM Providers and Prompts](LLM-Providers-and-Prompts.md) |

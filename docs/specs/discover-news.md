@@ -175,7 +175,7 @@ All endpoints require JWT authentication (`IsAuthenticated`). All are language-s
 
 ## 7. Dependencies
 
-- **Apps:** `content` (`Vocabulary`, `GrammarRule`), `users` (`target_language`), `gamification` (`award_xp`).
+- **Apps:** `content` (`Vocabulary`, `GrammarRule`), `users` (`target_language`), `gamification` (`record_activity`).
 - **Services:** `services.llm.factory.create_llm_router` (the news rewrite, with `ADAPT_SYSTEM_PROMPT`).
 - **Libraries:** `feedparser`.
 - **External:** the 16 RSS endpoints in `apps/discover/sources.py` (11 French, 5 English: BBC News and NPR).

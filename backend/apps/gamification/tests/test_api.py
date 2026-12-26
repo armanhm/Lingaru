@@ -135,9 +135,9 @@ class TestBadgeProgress:
         call_command("seed_badges")
         UserStats.objects.create(user=user)
         # Auth is forced, so: stats get_or_create (1), earned ids (1), earned rows (1),
-        # available badges (1), then one query each for the three database-backed
-        # criteria types (quizzes, perfect quizzes, conversations).
-        with django_assert_num_queries(7):
+        # available badges (1), then one query each for the two database-backed
+        # sources (quizzes, all and perfect, and conversations).
+        with django_assert_num_queries(6):
             auth_client.get("/api/gamification/badges/")
         for i in range(5):
             Badge.objects.create(
@@ -147,7 +147,7 @@ class TestBadgeProgress:
                 criteria_type="quizzes_completed",
                 criteria_value=100 + i,
             )
-        with django_assert_num_queries(7):
+        with django_assert_num_queries(6):
             auth_client.get("/api/gamification/badges/")
 
 

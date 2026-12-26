@@ -132,8 +132,8 @@ LENIENT: both strings are normalised (trim, lowercase, remove at most one leadin
 | Score | `count(QuizAnswer where is_correct)` for the session, computed at completion. |
 | `quiz_correct` XP | `5 x score`, only when `score > 0`. `source_id = "quiz_session_<id>"`. |
 | `quiz_perfect` XP | `25` when `score == total_questions` and `total_questions > 0`. Same `source_id`. |
-| Streak | `safe_check_streak(user)` on every completion. |
-| Badges | Evaluated inside `award_xp`; `quizzes_completed` and `perfect_quizzes` badges count completed sessions. |
+| Streak | Marked on every completion, by the same `record_activity` call. |
+| Badges | Evaluated inside `record_activity`; `quizzes_completed` and `perfect_quizzes` badges count completed sessions. |
 
 ### Invariants expected
 
@@ -154,7 +154,7 @@ None.
 |------------|-----|
 | `apps.content` | `Lesson`, `Question` |
 | `apps.progress.services.record_mistake` | Mistake journal on wrong answers |
-| `apps.gamification.services.award_xp`, `safe_check_streak` | XP and streak on completion |
+| `apps.gamification.services.record_activity`, `safe_check_streak` | XP and streak on completion |
 | `apps.gamification` badges | Read `QuizSession` counts |
 | Frontend | `frontend/src/api/practice.js`, `frontend/src/pages/RandomQuiz.jsx` |
 

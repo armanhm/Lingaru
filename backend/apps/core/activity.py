@@ -12,6 +12,8 @@ from typing import NamedTuple
 from django.db.models import Count
 from django.db.models.functions import ExtractHour, TruncDate
 
+from apps.gamification.constants import XPActivity
+
 from .models import Attempt, PracticeAnswer
 from .sessions.builder import DAY_START_HOUR, local_now, session_date
 
@@ -23,7 +25,7 @@ BEGINNING = date(2000, 1, 1)
 # mistake found, not an exercise; a conversation counts by its XP.
 _BACKGROUND_SOURCES = ("core_write", "core_speak", "core_chat", "exam")
 # Exam XP comes when the grading ends, or when the cleanup closes an abandoned test.
-_EXAM_XP_PREFIX = "exam_"
+_EXAM_XP_PREFIX = XPActivity.EXAM.of("")
 
 
 class Runs(NamedTuple):

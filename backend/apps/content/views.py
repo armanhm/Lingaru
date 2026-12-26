@@ -5,6 +5,7 @@ from rest_framework.views import APIView
 
 from apps.core.params import count_param
 from apps.core.sampling import random_rows
+from apps.notes.constants import course_only
 
 from .models import Lesson, Topic, VideoLesson, Vocabulary
 from .serializers import (
@@ -29,7 +30,7 @@ class TopicListView(generics.ListAPIView):
         # Annotate lesson_count via a single COUNT() instead of
         # `source="lessons.count"` which fires one query per topic.
         return (
-            Topic.objects.filter(language=self.request.user.target_language)
+            course_only(Topic.objects.filter(language=self.request.user.target_language))
             .annotate(
                 # Both counts join through lessons, so each needs distinct=True
                 # or the completions join multiplies lesson_count.

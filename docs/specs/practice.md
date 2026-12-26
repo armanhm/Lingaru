@@ -96,6 +96,8 @@ Open sessions appear with `score` and `completed_at` null. Not language-scoped.
 
 ### GET `/api/practice/quiz/random-lesson/`
 
+Never a quiz made from a French Our Notes note.
+
 | Status | Body |
 |--------|------|
 | 200 | `{lesson_id: int, title: str}` |

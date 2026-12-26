@@ -11,6 +11,7 @@ from apps.core.sampling import random_row
 from apps.core.skills import quiz_skill
 from apps.core.tagging import points_for_question
 from apps.gamification.services import award_xp, safe_check_streak
+from apps.notes.constants import course_only
 
 from .models import QuizAnswer, QuizSession
 from .serializers import (
@@ -209,7 +210,7 @@ class RandomQuizLessonView(APIView):
 
     def get(self, request):
         lesson = random_row(
-            Lesson.objects.filter(language=request.user.target_language)
+            course_only(Lesson.objects.filter(language=request.user.target_language), "topic__")
             .annotate(qc=Count("questions"))
             .filter(qc__gt=0)
             .exclude(questions__type="conjugation")

@@ -328,6 +328,8 @@ The words and traps that a session, a review or a follow-up asks about use the s
 
 `saved_words(user, words)` returns the given words, unchanged and in order, whose fold matches a personal card key of the learner in their language, or the folded learned-side text of a vocabulary row whose card the learner saved (`saved_at`), under the same reuse rule. A seeded card is not a saved word.
 
+`save_words(user, words)` saves the words of a French note (`apps.notes`, add-to-srs) under the same three rules, in a number of queries that does not grow with the words, and returns how many cards are new. The cards keep the note's order. `source` stays empty: no choice stands for a note.
+
 ### Mistake classification
 
 `classify_mistake(question)`: question type `conjugation` -> `conjugation`; anything else or no question -> `other`. The conjugation endpoint passes `mistake_type="conjugation"` explicitly.
@@ -366,7 +368,7 @@ No Celery tasks. Management commands:
 | `apps.gamification.services` | `award_xp`, `safe_check_streak` |
 | `apps.gamification.trend` | `MASTERED_STABILITY_DAYS` |
 | Callers of `record_mistake` | `apps.practice` |
-| Other creators of `SRSCard` | `apps.notes` (send-to-flashcards); the frontend's Save to flashcards on a word card (article, lesson) through `srs/cards/` |
+| Other creators of `SRSCard` | `apps.notes` (send-to-flashcards; French notes through `save_words`); the frontend's Save to flashcards on a word card (article, lesson) through `srs/cards/` |
 | `apps.notes.constants` | `OUR_NOTES_TOPIC_NAME`, `OUR_NOTES_LESSON_TITLE`, to leave the hidden Our Notes rows out of the reuse rule |
 | `apps.bot` | `/daily` lists the cards of the day through `french_text` and `english_text` |
 | Readers | `apps.gamification` trend report, `services/memory/context.py` |

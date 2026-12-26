@@ -10,10 +10,11 @@ from pathlib import Path
 
 from django.core.management.base import BaseCommand, CommandError
 
-from apps.exam_prep.practice_bank import BANK_FILE, load_bank, validate_bank
+from apps.exam_prep.practice_bank import SPEAKING_WRITING, load_bank, validate_bank
 
 
 class Command(BaseCommand):
+    bank = SPEAKING_WRITING
     help = (
         "Load the speaking and writing exercises of practice "
         "(data/exam_speaking_writing_fr.json). Safe to run again."
@@ -26,7 +27,7 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **opts):
-        path = Path(opts["path"]) if opts["path"] else BANK_FILE
+        path = Path(opts["path"]) if opts["path"] else self.bank.path
         if not path.exists():
             raise CommandError(f"File not found: {path}")
         try:
@@ -34,13 +35,13 @@ class Command(BaseCommand):
         except (json.JSONDecodeError, UnicodeDecodeError) as exc:
             raise CommandError(f"Invalid JSON in {path}: {exc}") from exc
 
-        problems = validate_bank(data)
+        problems = validate_bank(data, self.bank.sections)
         if problems:
             for problem in problems:
                 self.stderr.write(problem)
             raise CommandError(f"{path.name}: {len(problems)} problem(s), nothing loaded.")
 
-        counts, gone = load_bank(data, write=not opts["dry_run"])
+        counts, gone = load_bank(data, self.bank.sections, write=not opts["dry_run"])
         if gone:
             self.stdout.write(self.style.WARNING(f"No longer in the file, kept: {', '.join(gone)}"))
         done = "Dry run, nothing written" if opts["dry_run"] else "Done"

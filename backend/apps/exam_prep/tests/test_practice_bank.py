@@ -15,21 +15,21 @@ from apps.exam_prep.levels import LEVEL_ORDER
 from apps.exam_prep.management.commands.seed_exam_all_levels import EXERCISES
 from apps.exam_prep.management.commands.seed_exam_exercises import EE_EXERCISES, EO_EXERCISES
 from apps.exam_prep.models import ExamExercise, ExamResponse, ExamSession
-from apps.exam_prep.practice_bank import BANK_FILE, SLUG_KEY, validate_bank
+from apps.exam_prep.practice_bank import SLUG_KEY, SPEAKING_WRITING, validate_bank
 from tests.factories import UserFactory
 
 COMMAND = "load_exam_speaking_writing"
 
 
 def _bank():
-    return json.loads(BANK_FILE.read_text(encoding="utf-8"))
+    return json.loads(SPEAKING_WRITING.path.read_text(encoding="utf-8"))
 
 
 # The file
 
 
 def test_the_file_is_valid():
-    assert validate_bank(_bank()) == []
+    assert validate_bank(_bank(), SPEAKING_WRITING.sections) == []
 
 
 def test_five_speaking_and_five_writing_exercises_at_each_level():
@@ -58,7 +58,7 @@ def test_no_title_is_one_of_the_seeded_exercises():
 def _problems(change):
     data = _bank()
     change(data["exercises"])
-    return validate_bank(data)
+    return validate_bank(data, SPEAKING_WRITING.sections)
 
 
 @pytest.mark.parametrize(
@@ -111,7 +111,7 @@ def test_a_missing_field_is_refused():
 
 @pytest.mark.parametrize("data", [None, [], {}, {"exercises": []}, {"exercises": ["x", None, {}]}])
 def test_malformed_data_is_reported_without_crashing(data):
-    assert validate_bank(data)
+    assert validate_bank(data, SPEAKING_WRITING.sections)
 
 
 # The loader
@@ -237,7 +237,7 @@ def test_nothing_is_loaded_from_a_file_with_one_problem(tmp_path):
 @pytest.mark.django_db
 def test_a_fresh_database_gets_them_with_the_other_levels():
     call_command("seed_exam_all_levels", stdout=StringIO())
-    ours = ExamExercise.objects.filter(content__has_key=SLUG_KEY)
+    ours = ExamExercise.objects.filter(content__has_key=SLUG_KEY, section__in=("EE", "EO"))
     assert ours.count() == 60
 
 

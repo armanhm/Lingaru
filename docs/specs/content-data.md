@@ -211,7 +211,6 @@ No other key is allowed. 40 notes, 590 words. See [notes](notes.md) for how the 
 | `seed_conjugations_fr` | `DictionaryCache(kind="conjugation", language, key=infinitive)` | `fr` |
 | `import_notes` | `Note(language, note_number)` | `en` |
 | `load_exam_speaking_writing`, `load_exam_reading_listening` | `ExamExercise.content.practice_slug` | `fr` |
-| `load_exam_speaking_writing` | `ExamExercise.content.practice_slug` | `fr` |
 | `load_notes_fr` | `Note(language, note_number)`, then the word inside its note | `fr` |
 | `load_exam_tcf_ee` | `ExamExercise.bank_id` (`<set_id>-t<n>`) | `fr` |
 | `load_exam_tcf_bank` | `ExamExercise.bank_id` | `fr` |

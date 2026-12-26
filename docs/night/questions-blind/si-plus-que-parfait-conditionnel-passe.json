@@ -1,0 +1,88 @@
+[
+ {
+  "type": "fill_blank",
+  "prompt": "Si j'_____ (lire) le contrat, je n'aurais pas signé."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Si vous _____ (réserver) en janvier dernier, vous auriez payé moins cher."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Si nous avions couru, nous _____ (attraper) le bus de huit heures ce matin."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis la bonne forme : « Je t'aurais prêté ma voiture si tu me l'_____. »",
+  "options": [
+   "aurais demandé",
+   "avais demandé",
+   "as demandé",
+   "auras demandé"
+  ]
+ },
+ {
+  "type": "mcq",
+  "prompt": "« Si Omar avait freiné, il n'y aurait pas eu d'accident. » Que s'est-il passé ?",
+  "options": [
+   "Omar a freiné et il n'y a pas eu d'accident.",
+   "Omar a freiné, mais il y a eu un accident.",
+   "Omar n'a pas freiné, mais il n'y a pas eu d'accident.",
+   "Omar n'a pas freiné et il y a eu un accident."
+  ]
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "S'il avait fait beau dimanche dernier, mes tantes _____ (rester) plus longtemps chez nous."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Si tu avais mis de la crème hier, tu n'_____ (avoir) pas mal aujourd'hui."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Si tu m'_____ (parler) de ton problème la semaine dernière, je t'aurais aidé."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Quelle phrase est correcte ?",
+  "options": [
+   "Si on m'avait posé la question, j'aurais répondu non.",
+   "Si on m'aurait posé la question, j'aurais répondu non.",
+   "Si on m'avait posé la question, j'avais répondu non.",
+   "Si on m'aurait posé la question, j'avais répondu non."
+  ]
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis la bonne forme : « Si le magasin avait été ouvert hier, j'_____ ce cadeau. »",
+  "options": [
+   "avais acheté",
+   "aurai acheté",
+   "aurais acheté",
+   "ai acheté"
+  ]
+ },
+ {
+  "type": "error_detect",
+  "prompt": "Trouve l'erreur : « Si Hugo et Léna auraient gardé leur ticket, le magasin les aurait remboursés. »"
+ },
+ {
+  "type": "transform",
+  "prompt": "Mets au passé, avec le plus-que-parfait et le conditionnel passé : « Si j'avais le choix, je refuserais. »"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Si Léa _____ (se réveiller, avec son pronom) à l'heure ce matin, elle n'aurait pas manqué son avion."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Que veut dire « Sans cette bourse, Aya n'aurait pas fait d'études » ?",
+  "options": [
+   "Si Aya avait eu cette bourse, elle aurait fait des études.",
+   "Si Aya n'a pas cette bourse, elle ne fera pas d'études.",
+   "Si Aya n'avait pas eu cette bourse, elle n'aurait pas fait d'études.",
+   "Si Aya n'avait pas cette bourse, elle ne ferait pas d'études."
+  ]
+ }
+]

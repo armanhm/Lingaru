@@ -3,6 +3,8 @@ import re
 from django.utils import timezone
 from rest_framework import serializers
 
+from apps.discover.magazine import is_magazine
+
 from .learner.feedback import feedback_view
 from .learner.ranking import CAME_BACK_MIN_WEIGHT
 from .learner.state import current_mistake_weight
@@ -109,6 +111,7 @@ def article_payload(article, open_texts=()):
         "id": article.id,
         "title": article.title,
         "topic": article.topic,
+        "is_magazine": is_magazine(article),
         "article_fr": content.get("article_fr", ""),
         "article_en": content.get("article_en", ""),
         "key_vocabulary": _vocabulary(content, list(open_texts)),

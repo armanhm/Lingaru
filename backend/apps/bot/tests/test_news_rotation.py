@@ -99,3 +99,37 @@ def test_an_english_card_leads_with_the_english_text():
     assert text.index("English text.") < text.index("Texte francais.")
     assert "headline, titre" in text
     assert "Read the original article" in text
+
+
+def _magazine(title, level="B1"):
+    return DiscoverCard.objects.create(
+        type="news",
+        title=title,
+        level=level,
+        content_json={"article_fr": "Article.", "magazine_slug": title},
+        language="fr",
+    )
+
+
+@pytest.mark.django_db
+def test_unread_news_comes_first_then_an_unread_magazine_article_near_the_learners_level():
+    user = UserFactory(proficiency_level="B1")
+    news = _news("News")
+    near, far = _magazine("Near"), _magazine("Far", "C1")
+    picks = []
+    for _ in range(3):
+        card = get_random_discover_card("fr", user=user)
+        picks.append(card)
+        UserDiscoverHistory.objects.create(user=user, card=card)
+    assert picks == [news, near, far]
+    assert get_random_discover_card("fr", user=user) == news
+
+
+@pytest.mark.django_db
+def test_a_magazine_article_says_where_it_comes_from():
+    from apps.bot.handlers.news import _format_news_card
+
+    text = _format_news_card(_magazine("Un sujet"))
+    assert "Article de fond, écrit par une IA pour Lingaru" in text
+    assert "Lire l'article original" not in text
+    assert "écrit par une IA" not in _format_news_card(_news("News"))

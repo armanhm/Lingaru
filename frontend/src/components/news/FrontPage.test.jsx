@@ -92,4 +92,12 @@ describe("FrontPage", () => {
     expect(screen.getByText(/No articles for this topic/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /new article/i })).toBeInTheDocument();
   });
+
+  it("tells a magazine article from news with a short word after its topic", () => {
+    renderPage({ articles: [art(1), art(2, { is_magazine: true }), art(3, { is_magazine: true, topic: "" })] });
+    const line = (title) => screen.getByRole("heading", { name: title }).closest("article").lastElementChild;
+    expect(line("Titre 1")).toHaveTextContent(/^Culture · 4 min$/);
+    expect(line("Titre 2")).toHaveTextContent(/^Culture · Background$/);
+    expect(line("Titre 3")).toHaveTextContent(/^Background$/);
+  });
 });

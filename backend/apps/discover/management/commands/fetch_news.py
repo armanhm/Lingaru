@@ -7,7 +7,7 @@ Usage:
     # Limit how many items get processed per language
     python manage.py fetch_news --max 5
 
-    # Drop ALL existing news cards before fetching (use with care)
+    # Drop the existing news cards before fetching (the magazine articles stay)
     python manage.py fetch_news --clear
 
 Useful for:
@@ -32,15 +32,16 @@ class Command(BaseCommand):
         parser.add_argument(
             "--clear",
             action="store_true",
-            help="Delete existing news cards before fetching.",
+            help="Delete existing news cards before fetching (the magazine articles stay).",
         )
 
     def handle(self, *args, **options):
+        from apps.discover.magazine import REAL_NEWS
         from apps.discover.models import DiscoverCard
         from apps.discover.news_fetcher import run_news_pipeline
 
         if options["clear"]:
-            deleted, _ = DiscoverCard.objects.filter(type="news").delete()
+            deleted, _ = DiscoverCard.objects.filter(REAL_NEWS, type="news").delete()
             self.stdout.write(self.style.WARNING(f"Cleared {deleted} existing news cards."))
 
         created, skipped = run_news_pipeline(max_total=options["max"])

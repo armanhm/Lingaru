@@ -2,6 +2,7 @@
 
 from django.core.management.base import BaseCommand
 
+from apps.discover.magazine import REAL_NEWS
 from apps.discover.models import NEWS_TOPIC_SLUGS
 from apps.discover.news import generate_news_cards
 from apps.discover.sources import RSS_LANGUAGES
@@ -23,7 +24,7 @@ class Command(BaseCommand):
         parser.add_argument(
             "--clear",
             action="store_true",
-            help="Delete existing news cards before seeding.",
+            help="Delete existing news cards before seeding (the magazine articles stay).",
         )
 
     def handle(self, *args, **options):
@@ -31,7 +32,7 @@ class Command(BaseCommand):
 
         if options["clear"]:
             deleted, _ = DiscoverCard.objects.filter(
-                type="news", language=options["language"]
+                REAL_NEWS, type="news", language=options["language"]
             ).delete()
             self.stdout.write(self.style.WARNING(f"Cleared {deleted} existing news cards."))
 

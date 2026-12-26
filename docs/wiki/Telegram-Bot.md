@@ -57,7 +57,7 @@ flowchart LR
 | `/start` | `handlers/start.py` | Get or create the user. Reply "Bienvenue" (new) or "Welcome back". |
 | `/help` | `handlers/help.py` | Static command list |
 | `/word` | `handlers/word.py` | Random `content.Vocabulary`. Markdown card (word, pronunciation, POS, gender, example), then a TTS audio clip of the word. |
-| `/news` | `handlers/news.py` | A random live (not expired) `DiscoverCard(type="news")` in the user's target language, preferring ones the user has not seen; then any news card, then a trivia card. The card is recorded as seen, so `/news` rotates. Shows source attribution and a link to the original article; an English card leads with the English text and headwords, the French translation second. |
+| `/news` | `handlers/news.py` | A random live (not expired) `DiscoverCard(type="news")` in the user's target language, preferring ones the user has not seen; then an unseen magazine article near their level; then any news card, then a trivia card. The card is recorded as seen, so `/news` rotates. Shows source attribution and a link to the original article; an English card leads with the English text and headwords, the French translation second. |
 | `/daily` | `handlers/daily.py` | The first 10 flashcards of the day from `progress.daily.day_plan` (scoped to the user's target language) |
 | `/stats` | `handlers/stats.py` | Level, XP, streaks, badge count, completed quizzes and accuracy |
 | `/upload` | `handlers/upload.py` | Static text pointing to the web Documents page |

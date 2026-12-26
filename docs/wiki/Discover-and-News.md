@@ -1,6 +1,6 @@
 # Discover and News
 
-> Discover is the "Explore" feed of bite-sized cards: Word of the Day, Grammar Tip and Trivia. News is a separate reading surface that takes real headlines from curated RSS feeds in the learner's language (French or English) and has an LLM rewrite them at B1-B2, with vocabulary, expressions and grammar points pulled out. Both are stored as `DiscoverCard` rows, shared by every learner of a given target language.
+> Discover is the "Explore" feed of bite-sized cards: Word of the Day, Grammar Tip and Trivia. News is a separate reading surface that takes real headlines from curated RSS feeds in the learner's language (French or English) and has an LLM rewrite them at B1-B2, with vocabulary, expressions and grammar points pulled out. When the headlines have expired, 36 timeless magazine articles keep every topic filled for learners of French. Both are stored as `DiscoverCard` rows, shared by every learner of a given target language.
 
 **Code:** `backend/apps/discover/` · **Spec:** [specs/discover-news.md](../specs/discover-news.md)
 
@@ -12,6 +12,7 @@ flowchart TB
       V[(content.Vocabulary)]
       G[(content.GrammarRule)]
       T[(TriviaTemplate<br/>from data/discover_trivia_fr.json)]
+      MAG[(Magazine articles<br/>data/journal_fr.json)]
       RSS[16 curated RSS feeds, 11 FR and 5 EN<br/>sources.py]
     end
     subgraph Generators
@@ -26,6 +27,7 @@ flowchart TB
     RSS --> NF
     W & GR & TR --> DC[(DiscoverCard)]
     NF --> DC
+    MAG -- seed_journal_fr --> DC
     DC --> FEED[/api/discover/feed/]
     DC --> NEWS[/api/news/]
     DC --> BOT[/news Telegram command/]
@@ -44,6 +46,7 @@ flowchart TB
 | Daily feed | One word, one grammar and one trivia card per active target language, made by Celery at 03:15 UTC |
 | Trivia bank | Hand-authored `TriviaTemplate` rows loaded from JSON. A template is copied into a `DiscoverCard` when picked. |
 | News pipeline | RSS fetch, then LLM rewrite, then save as a `news` card. Runs twice a day in Celery or on demand. News is RSS only: no article is invented. |
+| Magazine | 36 background articles written by AI for Lingaru and reviewed in git: explainers, not news. They never expire, say where they come from and come after real news. |
 | History | `UserDiscoverHistory(user, card)` records which cards a user has seen or interacted with. It drives "unseen first" ordering and the one-time XP award. |
 
 ## How it works
@@ -121,15 +124,25 @@ sequenceDiagram
 
 `news.generate_news_cards(language=, topic=, count=)` gets the learner's `target_language` from the view and `count` (default 3, clamped to 1..5). It reads the language's RSS sources once (`sources_for(language, topic)`: the topic's sources in that language, or all of the language's sources for no, an unknown or an uncovered topic), taking up to `count` items from each source (so a topic with one source per language can still fill the request), then rewrites fresh items one by one until `count` cards are saved, with at most `2 * count` rewrite attempts.
 
-News is RSS only (Phase 3 of the content plan). Nothing is invented:
+This is real news only (Phase 3 of the content plan). Nothing is invented:
 
 - A language with no RSS sources gets no card (today `fr` and `en` both have sources).
 - When no item is fresh, the feed fails, or the rewrite fails, no card is made.
 - The endpoint then returns 503 `{"detail": "No new articles from the news sources right now."}`; the News page shows a toast and keeps the articles it has (or its empty state).
 
+### Magazine articles (`magazine.py`)
+
+RSS articles expire after 7 days, so without a fetch the News page would be empty. `data/journal_fr.json` holds one timeless article per topic at A2, B1, B2 and C1 (how a two-round election works, why flamingos are pink), and `python manage.py seed_journal_fr` loads them as French news cards.
+
+- **What makes one:** `content_json["magazine_slug"]`. It has no expiry date, no source and no `source_url`. `MAGAZINE` and `REAL_NEWS` are the two filters, `is_magazine(card)` the check.
+- **Loading again** changes nothing, or updates a changed text in place: the card keeps its id and what learners have seen. RSS cards are never touched. An article taken out of the file stays in the database; the command names it.
+- **Order:** unread news, then unread magazine articles, then what was read (news before the magazine again). Magazine articles go by level, nearest the learner's first, the topics in turn. The chat widget (the first of the list) and the bot's `/news` follow the same order.
+- **Label:** "Background" after the topic in the list, "Background article, written by AI for Lingaru" on the article, in place of the source and the day. The daily session (under the title), the chat widget and the bot say it too.
+- **Daily session and `/news`:** a fresh article wins; a magazine article near the learner's level is the fallback.
+
 ### News reading
 
-- `GET /api/news/?topic=` lists non-expired news cards in the user's language, unseen first, 24 per page, together with topic counts.
+- `GET /api/news/?topic=` lists non-expired news cards in the user's language, unseen first, real news before the magazine, 24 per page, together with topic counts.
 - `GET /api/news/<id>/` returns the full article and marks it seen (no XP).
 - On the frontend, News (`/news`) is a Library page on the sky (the header holds the title, the level and the French topic chips, over the newsprint front page), and an article (`/news/:id`) is a Reading page whose marked words offer Look it up and Save to flashcards ([Frontend Design System](Frontend-Design-System.md)).
 
@@ -158,19 +171,22 @@ News is RSS only (Phase 3 of the content plan). Nothing is invented:
 | Task | Command |
 |---|---|
 | Seed the trivia bank | `python manage.py seed_discover_trivia_fr [--dry-run] [--force]` |
+| Load the magazine articles | `python manage.py seed_journal_fr [--dry-run]` |
 | Make today's feed now | `python manage.py generate_feed` |
 | Pull real news now | `python manage.py fetch_news [--max 10] [--clear]` |
-| Seed one article per topic | `python manage.py seed_news [--language LANG] [--clear]` (`LANG` is `fr`, the default, or `en`): one card per topic from that language's RSS sources (network and LLM needed); a topic with no fresh item is skipped. `--clear` deletes that language's news first. |
+| Seed one article per topic | `python manage.py seed_news [--language LANG] [--clear]` (`LANG` is `fr`, the default, or `en`): one card per topic from that language's RSS sources (network and LLM needed); a topic with no fresh item is skipped. `--clear` deletes that language's news first (never the magazine). |
 | Tests | `pytest apps/discover` |
 
 - **Adding trivia:** append entries to `data/discover_trivia_fr.json` with a unique `slug`, then re-run the seed. Use `--force` to update existing slugs.
+- **Writing or changing a magazine article:** edit `data/journal_fr.json` and run `pytest apps/discover/tests/test_journal_bank.py`: it checks the shape, the length for the level, the typography, and that every word and expression occurs in the article (the page marks them there). Keep the slug: a new one makes a second card. Only facts that will still be true in ten years; no recent events, no office holders, nothing invented. Then load it again.
 - **Adding an RSS feed:** add a dict to `RSS_SOURCES` with `id`, `name`, `topic`, `url`, `level` and an optional `preferred`.
 - **New card type:** add it to `DiscoverCard.TYPE_CHOICES`, write a generator, add it to the tuple in `generate_daily_cards`, then update the frontend `DiscoverCard.jsx`.
 
 ## Known gaps
 
 - The feed shows expired cards; they go with the nightly prune 30 days after expiry (#95).
-- There is no EN trivia bank. EN learners get no trivia cards.
+- There is no EN trivia bank and no EN magazine. EN learners get no trivia cards, and an empty News page when their articles have expired.
+- The News page asks for the first 24 articles only; with the whole magazine loaded, the rest is reached through the topic chips.
 - Articles invented before #99 (no `source_url`) stay listed until they expire, within 7 days.
 - English sources cover world, science, tech, culture and society only; other topics read all English sources.
 - Generation (`generate-more`, `news/generate`) runs synchronously in the request rather than as a background job.

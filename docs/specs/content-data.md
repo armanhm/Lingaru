@@ -21,7 +21,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 | FR-2 | Loaders find `data/` relative to the repo root (`BASE_DIR.parent` or `__file__.parents[5]`), which is `/data` in the Docker image. Every bank loader except `import_notes` (which takes only `--path`) also supports `--dry-run`, and all of them accept `--path`. |
 | FR-3 | JSON loaders validate required keys before writing and raise `CommandError` on invalid JSON, a missing file or missing keys. |
 | FR-4 | Loaders are idempotent: re-running with an unchanged bank creates no duplicates. Each upserts on the stable key listed in §3. |
-| FR-5 | By default, loaders skip rows that already exist. `--force` overwrites them. Notes always replace. Dictionary rows are never overwritten. `load_exam_tcf_ee` and `load_exam_tcf_bank` always update existing rows in place, matched by `bank_id`; `load_exam_tcf_bank` leaves `is_active` alone and unchecks the rows whose item is gone from its file. |
+| FR-5 | By default, loaders skip rows that already exist. `--force` overwrites them. Notes always replace. Dictionary rows are never overwritten. `load_exam_tcf_ee` and `load_exam_tcf_bank` always update existing rows in place, matched by `bank_id`; `load_exam_tcf_bank` leaves `is_active` alone and unchecks the rows whose item is gone from its file. `seed_journal_fr` always updates changed cards in place. |
 | FR-6 | `--reset` (topics, grammar booster) deletes only content belonging to the bank's own taxonomy and language, inside a transaction for grammar. |
 | FR-7 | Every row written by a FR bank loader has `language="fr"`, and `import_notes` writes `language="en"` (`load_notes_fr` writes the French notes). |
 | FR-8 | `seed_dictionary_fr` derives `cefr_level` from frequency rank (see [dictionary](dictionary.md)), writes `source="seed"`, and writes failed lemmas to `data/dictionary_seed_failures.log` for `--retry-failed`. |
@@ -75,6 +75,20 @@ Each topic produces up to 3 lessons, ordered 10, 20, 30:
   entries: [{slug* (unique in file), title*, fact_fr*, fact_en, summary, level, category, is_active (default true)}]
 }
 ```
+
+### `data/journal_fr.json`
+
+```text
+{
+  _meta: {language, title, description},
+  entries: [{slug* (unique in file), topic*, level*, title*, summary* (English), article_fr*, article_en*,
+             vocabulary*: 6 to 8 of {french, english, pos, example_fr},
+             expressions*: 2 to 4 of {fr, en, note},
+             grammar_points*: 1 or 2 of {title, explanation, example_fr}}]
+}
+```
+
+- Every `french` and every `fr` occurs word for word in `article_fr`. No other keys, no en or em dash. Entries go by level, then by topic: articles loaded in one run keep this order in the News list within their level; one added later comes before them.
 
 ### `data/dictionary_seed_fr.csv`
 
@@ -156,6 +170,7 @@ No other key is allowed. 40 notes, 590 words. See [notes](notes.md) for how the 
 | `seed_topics_fr` | `Topic(name_fr, language)` | `fr` |
 | `seed_grammar_booster_fr` | `GrammarCategory.slug`, `GrammarTopic.slug` (unique per language) | `fr` |
 | `seed_discover_trivia_fr` | `TriviaTemplate(slug, language)` | `fr` |
+| `seed_journal_fr` | `DiscoverCard.content_json.magazine_slug` | `fr` |
 | `seed_dictionary_fr` | `DictionaryCache(kind="lookup", language, key=lemma)` | `fr` |
 | `seed_conjugations_fr` | `DictionaryCache(kind="conjugation", language, key=infinitive)` | `fr` |
 | `import_notes` | `Note(language, note_number)` | `en` |
@@ -170,6 +185,7 @@ No other key is allowed. 40 notes, 590 words. See [notes](notes.md) for how the 
 | `seed_topics_fr` | `--level {a1,a2,b1,b2,c1c2,all}` (default all), `--force`, `--reset`, `--dry-run`, `--path` | Upserts topics. New topics get lessons. `--force` deletes and recreates an existing topic's FR lessons. `--reset` wipes the lessons of the file's topics up front. A missing level file is skipped with a warning. |
 | `seed_grammar_booster_fr` | `--path`, `--force`, `--reset`, `--dry-run` | Upserts categories and topics in one transaction. Existing topic slugs are skipped unless `--force`. `--reset` keeps any topic with learner history (mastery, sessions or answers), rewriting it in place. Each topic's `drills` are validated, then synced by prompt even for a skipped topic. |
 | `seed_discover_trivia_fr` | `--path`, `--force`, `--dry-run` | Upserts templates. Existing slugs are skipped unless `--force`. Not wrapped in a transaction. |
+| `seed_journal_fr` | `--path`, `--dry-run` | One transaction. Creates the magazine articles of the News page and updates changed ones in place (see [discover-news](discover-news.md), FR-17). |
 | `seed_dictionary_fr` | `--path`, `--limit N`, `--dry-run`, `--retry-failed`, `--sleep S` | One LLM call per uncached lemma |
 | `seed_conjugations_fr` | `--path`, `--force`, `--dry-run` | Caches the conjugation tables of `data/conjugations_fr.json`. Cached keys are skipped unless `--force`. No LLM call. |
 | `import_notes` | `--path`, `--force` (no-op) | One transaction. Upserts notes and replaces their words. |

@@ -26,7 +26,8 @@ import { MarkedText, READING_FOCUS, ReadingMeta, ReadingSheet, ReadingTools } fr
  * A news article, opened: the Reading pattern on the sky (<Surface sky> in
  * App.jsx). On the reading sheet: the way back to the news, the topic, level
  * and minutes as chips with the paper's name and the day, the title, the
- * summary and the source; then the article in the language being learned,
+ * summary and the source (a magazine article, which has none, says that an AI
+ * wrote it, and shows no day); then the article in the language being learned,
  * with this article's vocabulary and expressions marked (a tap gives the
  * meaning, "Look it up" opens the dictionary at that word and "Save to
  * flashcards" adds it to the learner's own cards); then Listen
@@ -204,7 +205,9 @@ function ArticleSheet({ id }) {
     onClick: (item) => navigate(`/dictionary?word=${encodeURIComponent(item.text)}`),
   };
 
-  const paper = ["Le Journal de Lingaru", article.generated_at ? fullDate(article.generated_at) : null]
+  // A magazine article is not news of a day: no date, and its source line says who wrote it.
+  const day = article.generated_at && !article.is_magazine;
+  const paper = ["Le Journal de Lingaru", day ? fullDate(article.generated_at) : null]
     .filter(Boolean)
     .join(" · ");
   const topic = article.topic ? t(`news.topics.${article.topic}`, { defaultValue: "" }) : "";
@@ -223,6 +226,8 @@ function ArticleSheet({ id }) {
       titleRef={titleRef}
     >
       {article.summary && <p className="m-0 mb-4 text-body leading-[1.6] text-fg-2">{article.summary}</p>}
+
+      {article.is_magazine && <p className="m-0 mb-8 text-small text-fg-2">{t("news.magazineSource")}</p>}
 
       {hasSource && (
         <p className="m-0 mb-8 flex min-w-0 flex-wrap items-baseline gap-x-3 text-small text-fg-2">

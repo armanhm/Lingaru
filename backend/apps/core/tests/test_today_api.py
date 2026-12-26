@@ -96,6 +96,17 @@ def test_today_builds_fallback_on_demand(user):
     assert response.data["total"] == len(session.items)
 
 
+def test_the_article_says_whether_it_is_from_the_magazine(user):
+    news = {"article_fr": "Un texte."}
+    for content, expected in ((news, False), ({**news, "magazine_slug": "le-marche"}, True)):
+        card = DiscoverCard.objects.create(
+            type="news", language="fr", title="Le marché", content_json=content
+        )
+        session = _session(user, article=card)
+        assert _client(user).get(URL).data["article"]["is_magazine"] is expected
+        session.delete()
+
+
 def test_widget_get_does_not_open_the_session(user):
     """The dashboard widget's plain GET is a glance, not an opened session (Ruling 6)."""
     session = _session(user)

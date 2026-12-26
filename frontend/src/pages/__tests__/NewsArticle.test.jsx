@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, within, waitFor } from "@testing-library/react";
+import { act, render, screen, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { shellRoute } from "../../test/routeTable";
@@ -491,5 +491,22 @@ describe("NewsArticle", () => {
     expect(screen.getByRole("main").querySelector(".page-sheet")).toBeNull();
     expect(document.documentElement.dataset.chrome).not.toBe("focus");
     expect(title.closest("[data-reading-sheet]")).not.toBeNull();
+  });
+
+  it("says that an AI wrote a magazine article, with no source and no day", async () => {
+    h.getNewsArticle.mockResolvedValue({ data: { ...ARTICLE, is_magazine: true, source_name: "", source_url: null } });
+    renderPage();
+    expect(await screen.findByText("Background article, written by AI for Lingaru")).toBeInTheDocument();
+    expect(screen.getByText("Le Journal de Lingaru")).toBeInTheDocument();
+    expect(screen.queryByText(/novembre 2026/)).toBeNull();
+    expect(screen.queryByText("Source")).toBeNull();
+    await act(() => i18n.changeLanguage("fr"));
+    expect(screen.getByText("Article de fond, écrit par une IA pour Lingaru")).toBeInTheDocument();
+  });
+
+  it("says nothing of an AI on an article from a news source", async () => {
+    renderPage();
+    await screen.findByText("Le Monde");
+    expect(screen.queryByText(/written by AI/)).toBeNull();
   });
 });

@@ -1,11 +1,14 @@
 """`/news` Telegram command: a real headline in the learner's target language,
 rewritten at B1-B2 by the RSS pipeline, or a trivia card when there is no news.
 
-  1. Pick at random among the learner's live news (not expired), preferring
-     articles they have not seen, so /news rotates instead of repeating.
-  2. Else any news card, then a trivia card, in the same order.
-  3. Record the card as seen (as opening it on the web does) and show the
-     source attribution and link when there is one.
+  1. Pick at random among the learner's live news (not expired) that they have
+     not seen, so /news rotates instead of repeating.
+  2. Else a magazine article (apps/discover/magazine.py) they have not seen,
+     nearest their level.
+  3. Else a live article again, a magazine article, any news card, then a
+     trivia card.
+  4. Record the card as seen (as opening it on the web does) and show the
+     source attribution and link, or that an AI wrote the magazine article.
 """
 
 import logging
@@ -19,6 +22,8 @@ from apps.bot.handlers.common import HTML, esc, esc_attr, italic, reply_long
 from apps.bot.handlers.start import get_or_create_telegram_user
 from apps.bot.threads import db_sync_to_async
 from apps.core.sampling import random_row
+from apps.core.sessions.selection import learner_level
+from apps.discover.magazine import MAGAZINE, REAL_NEWS, is_magazine, nearest_level
 from apps.discover.models import DiscoverCard, UserDiscoverHistory
 
 logger = logging.getLogger(__name__)
@@ -27,13 +32,24 @@ logger = logging.getLogger(__name__)
 def get_random_discover_card(language: str, user=None):
     """A random news or trivia DiscoverCard in the language, or None.
 
-    Order: live news, any news, trivia. With a user, each step first
-    tries the cards that user has not seen.
+    Order: live news, magazine articles, any news, trivia. With a user, each step first
+    tries the cards that user has not seen, and an unseen magazine article (nearest the
+    user's level) comes before a live article seen already.
     """
     cards = DiscoverCard.objects.filter(language=language)
-    news = cards.filter(type="news")
+    news = cards.filter(REAL_NEWS, type="news")
     live = news.filter(Q(expires_at__isnull=True) | Q(expires_at__gt=timezone.now()))
-    for pool in (live, news, cards.filter(type="trivia")):
+    magazine = cards.filter(MAGAZINE, type="news")
+    if user is not None:
+        unseen = magazine.exclude(view_history__user=user)
+        for pool in (
+            live.exclude(view_history__user=user),
+            nearest_level(unseen, learner_level(user)),
+        ):
+            card = random_row(pool)
+            if card is not None:
+                return card
+    for pool in (live, magazine, news, cards.filter(type="trivia")):
         if user is not None:
             card = random_row(pool.exclude(view_history__user=user))
             if card is not None:
@@ -43,6 +59,9 @@ def get_random_discover_card(language: str, user=None):
             return card
     return None
 
+
+# Where a magazine article comes from (French only, like the articles).
+MAGAZINE_SOURCE = "Article de fond, écrit par une IA pour Lingaru"
 
 # The empty answer, in the learner's language.
 NO_NEWS = {
@@ -68,6 +87,8 @@ def _format_news_card(card) -> str:
     source_name = content.get("source_name")
     if source_name:
         parts.append(italic(source_name))
+    elif is_magazine(card):
+        parts.append(italic(MAGAZINE_SOURCE))
 
     text_key, translation_key = (
         ("article_en", "article_fr") if learns_english else ("article_fr", "article_en")

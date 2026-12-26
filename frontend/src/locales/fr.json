@@ -1378,6 +1378,34 @@
     "tip": "Tape <code>@{{slug}}</code> dans l'<assistant>Assistant</assistant> pour appeler cet agent en pleine conversation."
   },
 
+  "coach": {
+    "point": "Aujourd'hui : {{title}}",
+    "missed_one": "Tu t'es trompé dessus récemment.",
+    "missed_other": "Tu t'es trompé dessus {{count}} fois récemment.",
+    "due": "C'est le moment de le revoir.",
+    "new": "Nouveau pour toi.",
+    "weakest": "Pour ne pas l'oublier.",
+    "check": "Trouvons tes points faibles : 8 questions courtes.",
+    "checkName": "Mes points faibles",
+    "start": "Commencer",
+    "continue": "Continuer",
+    "another": "Un autre point",
+    "ask": "Juste poser une question",
+    "practise": "S'entraîner : 5 questions",
+    "more": "5 autres questions",
+    "dontKnow": "Je ne sais pas",
+    "stop": "S'arrêter là",
+    "question": "Question {{number}} sur {{total}}",
+    "roundLine_one": "{{count}} question : {{title}}",
+    "roundLine_other": "{{count}} questions : {{title}}",
+    "lookAgain": "À revoir",
+    "allRight": "Tout est juste !",
+    "noWeakPoint": "Tout était juste : aucun point faible trouvé. Voici du nouveau.",
+    "library": "Tous les sujets de grammaire",
+    "error": "Ça n'a pas marché. Ta session est gardée.",
+    "planLoading": "Recherche de ton prochain point…"
+  },
+
   "news": {
     "read": "(lu)",
     "newArticle": "Nouvel article",
@@ -3237,6 +3265,8 @@
       "practice1-review": "Aujourd'hui, la révision",
       "ask-agents": "Demander, les agents",
       "ask-agent-run": "Demander, la session d'un agent",
+      "ask-coach": "Demander, Grammar Coach",
+      "ask-coach-new": "Demander, Grammar Coach, le premier test",
       "practice2-mini-games": "Mini-jeux, l'accueil",
       "practice2-word-scramble": "Mini-jeux, Mots mélangés",
       "practice2-gender-snap": "Mini-jeux, Le ou la",

@@ -1378,6 +1378,34 @@
     "tip": "Type <code>@{{slug}}</code> in the <assistant>Assistant</assistant> to call this agent during a conversation."
   },
 
+  "coach": {
+    "point": "Today: {{title}}",
+    "missed_one": "You missed it lately.",
+    "missed_other": "You missed it {{count}} times lately.",
+    "due": "Time to look at it again.",
+    "new": "New for you.",
+    "weakest": "Let's keep it fresh.",
+    "check": "Let's find your weak points: 8 short questions.",
+    "checkName": "My weak points",
+    "start": "Start",
+    "continue": "Continue",
+    "another": "Another point",
+    "ask": "Just ask a question",
+    "practise": "Practise: 5 questions",
+    "more": "5 more questions",
+    "dontKnow": "I don't know",
+    "stop": "Stop here",
+    "question": "Question {{number}} of {{total}}",
+    "roundLine_one": "{{count}} question: {{title}}",
+    "roundLine_other": "{{count}} questions: {{title}}",
+    "lookAgain": "To look at again",
+    "allRight": "All right!",
+    "noWeakPoint": "Everything was right: no weak point found. Here is something new.",
+    "library": "All grammar topics",
+    "error": "That did not work. Your session is safe.",
+    "planLoading": "Looking for your next point…"
+  },
+
   "news": {
     "read": "(read)",
     "newArticle": "New article",
@@ -3237,6 +3265,8 @@
       "practice1-review": "Today, the review",
       "ask-agents": "Ask, the agents",
       "ask-agent-run": "Ask, an agent's run",
+      "ask-coach": "Ask, Grammar Coach",
+      "ask-coach-new": "Ask, Grammar Coach, the first check",
       "practice2-mini-games": "Mini games, the hub",
       "practice2-word-scramble": "Mini games, Word scramble",
       "practice2-gender-snap": "Mini games, Gender snap",

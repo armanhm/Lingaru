@@ -44,7 +44,15 @@ function answer(method, url, body, config = {}) {
   if (apiMode === "wait" && path !== USER_PATH) return new Promise(() => {});
   if (apiMode === "fail" && path !== USER_PATH) return failure();
   const reply = findReply(method, path);
-  const data = reply ? structuredClone(reply({ learner, params: config.params || {}, body })) : {};
+  let data;
+  try {
+    data = reply ? structuredClone(reply({ learner, params: config.params || {}, body, url: path })) : {};
+  } catch (err) {
+    // A made-up refusal (fixtures/coach.js) reaches the page as the server's would.
+    return new Promise((_, reject) => {
+      setTimeout(() => reject(err), DELAY_MS);
+    });
+  }
   if (data.fails) return failure();
   return new Promise((resolve) => {
     setTimeout(() => resolve({ data }), DELAY_MS);

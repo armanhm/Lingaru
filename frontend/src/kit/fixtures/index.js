@@ -13,7 +13,7 @@ import { youRoutes } from "./you";
 
 // Every answer the kit's screens get on first render, by method and path
 // (the API base, /api, is not part of the path). `path` is a string for an
-// exact match or a RegExp; `reply({ learner, params, body })` returns the data.
+// exact match or a RegExp; `reply({ learner, params, body, url })` returns the data.
 // The place projects' own answers come first, so they win over the general ones
 // (exam mode's sessions are answered before Practice 2's exam replies; Practice 2's random words answer by `count`, over learningRoutes' one word).
 // Practice 1's answers stay last: its path patterns are broad, and no general

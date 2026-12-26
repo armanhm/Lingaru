@@ -22,13 +22,15 @@ export const getSendState = (key) => client.get(`/assistant/sends/${encodeURICom
 
 // `mention` is the key of the @agent this message calls, when it calls one: the
 // server chooses the turn's mode and adds the agent's instruction. The message
-// itself goes as the learner wrote it.
+// itself goes as the learner wrote it. `questionShown` is for a session Grammar
+// Coach leads: false while the page still shows the verdict on the question
+// before the open one, so that the reply is no help with that one.
 export const sendChatMessage = (
   message,
   mode = "conversation",
   conversationId = null,
   agentSlug = null,
-  { mention } = {},
+  { mention, questionShown } = {},
 ) =>
   sendWithKey(["text", message, mode, conversationId, agentSlug], (key, signal) =>
     client.post("/assistant/chat/", {
@@ -37,6 +39,7 @@ export const sendChatMessage = (
       conversation_id: conversationId,
       agent_slug: agentSlug,
       mention,
+      question_shown: questionShown,
       send_key: key,
     }, { signal }),
   );

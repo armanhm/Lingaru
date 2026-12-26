@@ -4,22 +4,21 @@ import { useTranslation } from "react-i18next";
 import { useAuth } from "../contexts/AuthContext";
 import { useToast } from "../contexts/ToastContext";
 import client from "../api/client";
-import { Button, Dialog, Input, Select, Switch, cx } from "../components/ui";
+import { Button, Dialog, Input, Select, cx } from "../components/ui";
 import {
-  ChoiceList,
   Segmented,
   SettingsGroup,
   SettingsLayout,
   SettingsRow,
-  Stepper,
   SETTINGS_FIELD,
 } from "../components/patterns/settings";
 import InterestsGroup from "../components/settings/InterestsGroup";
 import { useAccountForm } from "../components/settings/useAccountForm";
 import { useDataDownload } from "../components/settings/useDataDownload";
-import { cardsADay } from "../lib/flashcardWork";
 import { NCLC_TARGETS, targetBand } from "../lib/tcf";
 import AppearanceSection from "./settings/AppearanceSection";
+import GamesSection from "./settings/GamesSection";
+import LearningSection from "./settings/LearningSection";
 import MemorySection from "./settings/MemorySection";
 import ModeSection from "./settings/ModeSection";
 import SecuritySection from "./settings/SecuritySection";
@@ -27,18 +26,13 @@ import { LEVELS } from "./settings/levels";
 import { useMenuPlace } from "./settings/useMenuPlace";
 import { useModeForm } from "./settings/useModeForm";
 import { usePasswordForm } from "./settings/usePasswordForm";
+import { usePrefsForm } from "./settings/usePrefsForm";
 
 // Each language named in itself, marked with its language for screen readers.
 const UI_LANGUAGE_OPTIONS = [
   { value: "en", label: "English", lang: "en" },
   { value: "fr", label: "Français", lang: "fr" },
 ];
-
-// The new flashcards a day the server accepts (SRS_NEW_PER_DAY_CHOICES).
-const NEW_WORDS = [0, 5, 10, 20];
-
-// How sure a learner can choose to be of a flashcard (SRS_TARGET_CHOICES).
-const TARGETS = [85, 90, 95];
 
 // The seven sections, in the order of the old tabs; each opens at
 // /settings/<key>.
@@ -52,36 +46,6 @@ const SECTIONS = [
   { key: "mode", labelKey: "settings.tabs.mode" },
 ];
 const SECTION_KEYS = SECTIONS.map((s) => s.key);
-
-// Each mini game's options, one group per game; the titles are
-// settings.games.groups.<key>, each row's label and hint
-// settings.games.rows.<preference>.
-const GAME_GROUPS = [
-  {
-    key: "wordScramble",
-    rows: [
-      { key: "word_scramble_rounds", min: 3, max: 20, step: 1 },
-      { key: "word_scramble_timer", min: 10, max: 60, step: 5 },
-    ],
-  },
-  {
-    key: "matchPairs",
-    rows: [
-      { key: "match_pairs_count", min: 4, max: 10, step: 1 },
-      { key: "match_pairs_preview", min: 1, max: 10, step: 1 },
-    ],
-  },
-  { key: "genderSnap", rows: [{ key: "gender_snap_rounds", min: 5, max: 20, step: 1 }] },
-  { key: "missingLetter", rows: [{ key: "missing_letter_rounds", min: 3, max: 20, step: 1 }] },
-  {
-    key: "speedRound",
-    rows: [
-      { key: "speed_round_questions", min: 5, max: 30, step: 1 },
-      { key: "speed_round_timer", min: 15, max: 120, step: 5 },
-    ],
-  },
-  { key: "listeningChallenge", rows: [{ key: "listening_challenge_rounds", min: 3, max: 20, step: 1 }] },
-];
 
 // Every IANA zone the browser knows; a short list when it cannot say.
 function timezoneOptions(current) {
@@ -104,14 +68,13 @@ export default function Settings() {
   // Every field that waits for a Save button, in all sections: saving one
   // section never resets what is typed in another.
   const account = useAccountForm(user);
-  const { form, saved, edit, editPref, markSaved } = account;
+  const { form, saved, edit, markSaved } = account;
   const { username, email, dailyGoal, targetLevel, city, timezone, tcfTarget, tcfDate } = form;
-  const { prefs, correctChat } = form;
+  const prefs = usePrefsForm(account);
   const mode = useModeForm(account);
 
   const [profileSaving, setProfileSaving] = useState(false);
   const [cityError, setCityError] = useState(null);
-  const [prefsSaving, setPrefsSaving] = useState(false);
 
   // The language to learn is changed in a dialog, never edited here.
   const targetLanguage = user?.target_language || "fr";
@@ -227,22 +190,6 @@ export default function Settings() {
 
   const cancelLanguageSwitch = () => setPendingLanguage(null);
 
-  const handlePrefsSave = async () => {
-    setPrefsSaving(true);
-    try {
-      // `prefs` has only the keys this form owns: the server merges preferences,
-      // so a stale tab never sends back an old menu_position or today_widgets.
-      await client.patch("/users/me/", { preferences: prefs, correct_chat_messages: correctChat });
-      markSaved({ prefs, correctChat });
-      await refreshUser();
-      showToast(t("settings.prefs.savedToast"), "success");
-    } catch {
-      showToast(t("settings.prefs.errorToast"), "error");
-    } finally {
-      setPrefsSaving(false);
-    }
-  };
-
   // Old links named the tab in a query or a hash (/settings?tab=memory,
   // /settings#memory): they open the section's own address. An unknown
   // section is the list.
@@ -251,128 +198,16 @@ export default function Settings() {
   if (section && !SECTION_KEYS.includes(section)) return <Navigate to="/settings" replace />;
   const current = section ?? null;
 
-  const savePrefsButton = (
-    <div className="mt-6 flex justify-end">
-      <Button onClick={handlePrefsSave} disabled={prefsSaving}>
-        {prefsSaving ? t("common.saving") : t("settings.prefs.save")}
-      </Button>
-    </div>
-  );
-
-  // A preference row's label and hint: settings.<section>.rows.<preference>.
-  const rowText = (section, key) => ({
-    label: t(`settings.${section}.rows.${key}.label`),
-    hint: t(`settings.${section}.rows.${key}.hint`),
-  });
-
-  const stepperRow = (section, { key, min, max, step }) => {
-    const { label, hint } = rowText(section, key);
-    return (
-      <SettingsRow
-        key={key}
-        label={label}
-        hint={hint}
-        control={<Stepper label={label} value={prefs[key]} onChange={(v) => editPref(key, v)} min={min} max={max} step={step} />}
-      />
-    );
-  };
-
-  const switchRow = (key) => (
-    <SettingsRow
-      {...rowText("learning", key)}
-      htmlFor={`pref-${key}`}
-      control={<Switch id={`pref-${key}`} checked={prefs[key]} onCheckedChange={(v) => editPref(key, v)} />}
-    />
-  );
-
-  // Each of the two flashcard choices shows the work it means with the other.
-  const newWords = prefs.srs_new_per_day;
-  const target = prefs.srs_target;
-  const cardsText = (sure, words) => t("settings.learning.rows.srs_new_per_day.cards", { count: cardsADay(sure, words) });
-
   const renderSection = (key) => {
     switch (key) {
       case "appearance":
         return <AppearanceSection menu={menu} />;
 
       case "learning":
-        return (
-          <>
-            <SettingsGroup title={t("settings.learning.flashcards.title")} description={t("settings.learning.flashcards.description")}>
-              <ChoiceList
-                {...rowText("learning", "srs_new_per_day")}
-                options={NEW_WORDS.map((value) => ({
-                  value,
-                  label: t(`settings.learning.rows.srs_new_per_day.options.${value}`),
-                  note: value === 0 ? t("settings.learning.rows.srs_new_per_day.none") : cardsText(target, value),
-                }))}
-                value={newWords}
-                onChange={(v) => editPref("srs_new_per_day", v)}
-              />
-              <ChoiceList
-                {...rowText("learning", "srs_target")}
-                options={TARGETS.map((value) => ({
-                  value,
-                  label: t(`settings.learning.rows.srs_target.options.${value}`),
-                  note: newWords === 0 ? t(`settings.learning.rows.srs_target.reviews.${value}`) : cardsText(value, newWords),
-                }))}
-                value={target}
-                onChange={(v) => editPref("srs_target", v)}
-              />
-              {switchRow("show_pronunciation")}
-              {switchRow("show_example_sentences")}
-              {switchRow("autoplay_audio")}
-            </SettingsGroup>
-
-            <SettingsGroup title={t("settings.learning.practice.title")} description={t("settings.learning.practice.description")}>
-              {stepperRow("learning", { key: "quiz_questions", min: 5, max: 50, step: 5 })}
-              <SettingsRow
-                {...rowText("learning", "quiz_difficulty")}
-                control={
-                  <Segmented
-                    label={t("settings.learning.rows.quiz_difficulty.label")}
-                    options={["easy", "mixed", "hard"].map((value) => ({
-                      value,
-                      label: t(`settings.learning.difficulty.${value}`),
-                    }))}
-                    value={prefs.quiz_difficulty}
-                    onChange={(v) => editPref("quiz_difficulty", v)}
-                  />
-                }
-              />
-              {stepperRow("learning", { key: "conjugation_questions", min: 5, max: 50, step: 5 })}
-              {stepperRow("learning", { key: "dictation_rounds", min: 1, max: 20, step: 1 })}
-            </SettingsGroup>
-
-            <SettingsGroup title={t("settings.learning.coaching.title")} description={t("settings.learning.coaching.description")}>
-              {switchRow("coaching_tips")}
-              {switchRow("daily_reminder")}
-              <SettingsRow
-                {...rowText("learning", "correct_chat")}
-                htmlFor="pref-correct_chat"
-                control={<Switch id="pref-correct_chat" checked={correctChat} onCheckedChange={(v) => edit("correctChat", v)} />}
-              />
-            </SettingsGroup>
-
-            {savePrefsButton}
-          </>
-        );
+        return <LearningSection form={prefs} />;
 
       case "games":
-        return (
-          <>
-            {/* With the section's name on a phone; on a wide screen the list
-                names the section and the first panel stands level with it,
-                so the line is kept for screen readers there. */}
-            <p className="m-0 mb-6 ml-1 text-body text-fg lg:sr-only">{t("settings.games.intro")}</p>
-            {GAME_GROUPS.map((game) => (
-              <SettingsGroup key={game.key} title={t(`settings.games.groups.${game.key}`)}>
-                {game.rows.map((row) => stepperRow("games", row))}
-              </SettingsGroup>
-            ))}
-            {savePrefsButton}
-          </>
-        );
+        return <GamesSection form={prefs} />;
 
       case "security":
         return <SecuritySection form={password} download={download} />;

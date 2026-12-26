@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useToast } from "../../contexts/ToastContext";
 import {
@@ -13,33 +13,32 @@ import { PageState } from "../../components/patterns";
 import { formatRelative } from "../../lib/relativeTime";
 import { PlusIcon } from "../../components/icons";
 
-// Memory: the notes about the learner. Its state is its own: a note being
-// written is given up when the learner opens another section.
-export default function MemorySection() {
+// Memory: the notes about the learner. The note being written is in `form`
+// (useMemoryForm), so it stays when the learner opens another section.
+export default function MemorySection({ form }) {
   const { t, i18n } = useTranslation();
   const { showToast } = useToast();
+  const { draft, setDraft, adding, editingId, startAdd, startEdit, close, saving, setSaving, version, notesChanged } = form;
   const [notes, setNotes] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
   const [includeInactive, setIncludeInactive] = useState(false);
-  const [editingId, setEditingId] = useState(null);
-  const [draft, setDraft] = useState({ content: "", category: "other" });
-  const [adding, setAdding] = useState(false);
   const [recentlyDeleted, setRecentlyDeleted] = useState(null);
 
-  const fetchNotes = useCallback(() => listMemoryNotes({ includeInactive })
-    .then((res) => setNotes(res.data || []))
-    .catch(() => showToast(t("settings.memory.errorToast"), "error"))
-    .finally(() => setLoading(false)), [includeInactive, showToast, t]);
-
   useEffect(() => {
-    fetchNotes();
-  }, [fetchNotes]);
+    let live = true;
+    listMemoryNotes({ includeInactive })
+      .then((res) => live && setNotes(res.data || []))
+      .catch(() => live && showToast(t("settings.memory.errorToast"), "error"))
+      .finally(() => live && setLoading(false));
+    return () => {
+      live = false;
+    };
+  }, [includeInactive, version, showToast, t]);
 
   // After a change to the notes: the list shows loading while it is read again.
   const refresh = () => {
     setLoading(true);
-    return fetchNotes();
+    notesChanged();
   };
 
   // Clear any pending undo-toast timer if the component unmounts while
@@ -64,9 +63,8 @@ export default function MemorySection() {
     setSaving(true);
     try {
       await createMemoryNote({ content: draft.content.trim(), category: draft.category });
-      setDraft({ content: "", category: "other" });
-      setAdding(false);
-      await refresh();
+      close();
+      refresh();
     } catch {
       showToast(t("settings.memory.errorToast"), "error");
     } finally {
@@ -79,9 +77,8 @@ export default function MemorySection() {
     setSaving(true);
     try {
       await updateMemoryNote(id, { content: draft.content.trim(), category: draft.category });
-      setEditingId(null);
-      setDraft({ content: "", category: "other" });
-      await refresh();
+      close();
+      refresh();
     } catch {
       showToast(t("settings.memory.errorToast"), "error");
     } finally {
@@ -97,7 +94,7 @@ export default function MemorySection() {
       if (recentlyDeleted?.timeoutId) clearTimeout(recentlyDeleted.timeoutId);
       const timeoutId = setTimeout(() => setRecentlyDeleted(null), 5000);
       setRecentlyDeleted({ note, timeoutId });
-      await refresh();
+      refresh();
     } catch {
       showToast(t("settings.memory.errorToast"), "error");
     } finally {
@@ -112,18 +109,12 @@ export default function MemorySection() {
       await updateMemoryNote(recentlyDeleted.note.id, { is_active: true });
       if (recentlyDeleted.timeoutId) clearTimeout(recentlyDeleted.timeoutId);
       setRecentlyDeleted(null);
-      await refresh();
+      refresh();
     } catch {
       showToast(t("settings.memory.errorToast"), "error");
     } finally {
       setSaving(false);
     }
-  };
-
-  const startEdit = (note) => {
-    setEditingId(note.id);
-    setDraft({ content: note.content, category: note.category });
-    setAdding(false);
   };
 
   const CATEGORIES = ["goal", "preference", "background", "weakness", "other"];
@@ -140,7 +131,7 @@ export default function MemorySection() {
             <Button
               variant="secondary"
               iconLeft={<PlusIcon mono size={18} />}
-              onClick={() => { setAdding(true); setEditingId(null); setDraft({ content: "", category: "other" }); }}
+              onClick={startAdd}
             >
               {t("settings.memory.addNote")}
             </Button>
@@ -168,7 +159,7 @@ export default function MemorySection() {
                 placeholder={t("settings.memory.placeholderExample")}
               />
               <div className="flex justify-end gap-2">
-                <Button variant="quiet" onClick={() => { setAdding(false); setDraft({ content: "", category: "other" }); }}>
+                <Button variant="quiet" onClick={close}>
                   {t("settings.memory.cancel")}
                 </Button>
                 <Button onClick={handleAdd} disabled={!draft.content.trim() || saving}>
@@ -218,7 +209,7 @@ export default function MemorySection() {
                               <Button
                                 variant="quiet"
                                 size="sm"
-                                onClick={() => { setEditingId(null); setDraft({ content: "", category: "other" }); }}
+                                onClick={close}
                               >
                                 {t("settings.memory.cancel")}
                               </Button>

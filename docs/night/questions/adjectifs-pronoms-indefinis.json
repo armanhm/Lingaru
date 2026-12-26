@@ -41,7 +41,7 @@
   },
   {
     "type": "fill_blank",
-    "prompt": "J'ai quatre cousines, et _____ a choisi un métier différent. (pronom de « chaque »)",
+    "prompt": "J'ai quatre cousines, et _____ a choisi un métier différent. (pronom de « chaque », un mot)",
     "correct_answer": "chacune",
     "explanation": "Il n'y a pas de nom après : tu mets le pronom, au féminin comme « cousines », et le verbe reste au singulier.",
     "difficulty": 2
@@ -68,7 +68,7 @@
   },
   {
     "type": "fill_blank",
-    "prompt": "J'ai appelé trois hôtels, mais _____ n'a de chambre libre. (zéro hôtel, un mot)",
+    "prompt": "J'ai appelé trois hôtels, mais _____ n'a de chambre libre. (zéro hôtel, cinq lettres)",
     "correct_answer": "aucun",
     "explanation": "« Aucun » s'emploie avec « ne » et reste au singulier : tu parles de zéro hôtel, un nom masculin.",
     "difficulty": 2
@@ -95,9 +95,9 @@
   },
   {
     "type": "fill_blank",
-    "prompt": "Sa fille est _____ (tout) émue : elle va chanter devant l'école.",
+    "prompt": "Sa fille est _____ (tout) émue : elle va chanter devant l'école. (= très ; règle classique)",
     "correct_answer": "tout",
-    "explanation": "« Tout » veut dire ici « très ». Devant un adjectif féminin qui commence par une voyelle, comme « émue », tu le laisses invariable.",
+    "explanation": "« Tout » veut dire ici « très ». Devant un adjectif féminin qui commence par une voyelle, comme « émue », la règle classique le laisse invariable ; tu écris « toute » devant une consonne.",
     "difficulty": 3
   },
   {

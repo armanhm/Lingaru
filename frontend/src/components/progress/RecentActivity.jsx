@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { activityLabel } from "../../lib/activityLabel";
+import { PageState } from "../patterns";
 import { cx } from "../ui";
 
 // Either side of a line can be a whole sentence, and text can be large: both
@@ -10,7 +11,8 @@ const WRAPS = "line-clamp-3 [overflow-wrap:anywhere]";
  * The week at a glance, from the trend report (weekly_report in
  * apps/gamification/trend.py): the busiest activities, a couple of the
  * week's mistakes, which come without a date, and a streak of three days or
- * more.
+ * more. `trend` is undefined while it is loading and null when it failed. The
+ * loading line is no status of its own: the page's is announced already.
  */
 export default function RecentActivity({ trend }) {
   const { t, i18n } = useTranslation();
@@ -45,7 +47,11 @@ export default function RecentActivity({ trend }) {
   return (
     <section data-testid="progress-recent" aria-label={t("progress.overview.recent.title")}>
       <p className="m-0 mb-2 text-small text-fg-2">{t("progress.overview.recent.title")}</p>
-      {rows.length === 0 ? (
+      {trend === undefined ? (
+        <p className="m-0 text-small text-fg-2">{t("common.loading")}</p>
+      ) : trend === null ? (
+        <PageState kind="error" on="panel" message={t("progress.overview.recent.error")} />
+      ) : rows.length === 0 ? (
         <p className="m-0 text-fg-3">{t("progress.overview.recent.noneYet")}</p>
       ) : (
         <ul role="list" className="m-0 flex list-none flex-col gap-3 p-0">

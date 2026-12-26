@@ -2105,6 +2105,7 @@
         "toReview": "to review",
         "streakDays": "{{count}}-day streak",
         "today": "today",
+        "error": "Your recent activity could not be loaded.",
         "noneYet": "No recent activity",
         "recently": "recently"
       },

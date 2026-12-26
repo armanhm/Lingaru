@@ -2105,6 +2105,7 @@
         "toReview": "à revoir",
         "streakDays": "Série de {{count}} jours",
         "today": "aujourd'hui",
+        "error": "Ton activité récente n'a pas pu être chargée.",
         "noneYet": "Aucune activité récente",
         "recently": "récemment"
       },

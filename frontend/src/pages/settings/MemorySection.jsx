@@ -18,10 +18,10 @@ import { PlusIcon } from "../../components/icons";
 export default function MemorySection({ form }) {
   const { t, i18n } = useTranslation();
   const { showToast } = useToast();
-  const { draft, setDraft, adding, editingId, startAdd, startEdit, close, saving, setSaving, version, notesChanged } = form;
+  const { draft, setDraft, adding, editingId, startAdd, startEdit, close, saving, setSaving } = form;
+  const { includeInactive, setIncludeInactive, version, notesChanged } = form;
   const [notes, setNotes] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [includeInactive, setIncludeInactive] = useState(false);
   const [recentlyDeleted, setRecentlyDeleted] = useState(null);
 
   useEffect(() => {

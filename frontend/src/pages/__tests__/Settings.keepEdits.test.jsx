@@ -327,8 +327,12 @@ describe("Settings: leaving a section and coming back", () => {
   });
 
   it("a stored note that is being changed stays open too", async () => {
-    memory.listMemoryNotes.mockResolvedValue({ data: [aNote(7, "Likes films")] });
+    // A removed one: it is in the list only while the filter is on.
+    memory.listMemoryNotes.mockImplementation(async ({ includeInactive }) => ({
+      data: includeInactive ? [{ ...aNote(7, "Likes films"), is_active: false }] : [],
+    }));
     const user = await renderAt("/settings/memory");
+    await user.click(screen.getByRole("checkbox", { name: M.showInactive }));
     await user.click(await screen.findByRole("button", { name: M.edit }));
     await user.type(screen.getByLabelText(M.contentLabel), " and books");
     await open(user, "games");

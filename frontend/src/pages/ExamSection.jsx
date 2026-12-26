@@ -15,11 +15,11 @@ const SECTIONS = ["CO", "CE", "EE", "EO"];
  * One exam section, a library on the sky: the section's French name, its
  * line and the six levels as chips (the level lives in the address,
  * `?level=B1`, A1 when there is none), then the level's exercises as glass
- * rows and Start. A writing or speaking session takes only some of them: a line
- * says how many, and the rows say which are next (`in_next_session`). Start asks for a session once, however fast it is
- * pressed, keeps focus while it starts, stores the session where the
- * exercise page reads it and goes there; a start that settles after the
- * learner left stores nothing and goes nowhere.
+ * rows and Start. A session takes only some of them: a line says how many,
+ * and the rows say which are next (`in_next_session`). Start asks for a session
+ * once, however fast it is pressed, keeps focus while it starts, stores the
+ * session where the exercise page reads it and goes there; a start that settles
+ * after the learner left stores nothing and goes nowhere.
  *
  * With `training` (ExamTraining.jsx, reading and listening) the page is the same
  * and says it is training: the session it starts comes with a tip per question.

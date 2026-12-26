@@ -19,9 +19,9 @@ from apps.exam_prep.writing import _grading, can_regrade, is_stalled
 CHOICE_SECTIONS = ("CE", "CO")
 # A text is marked out of 20 (the AI's scale), a question out of 1.
 TEXT_POINTS = 20
-# How many exercises one session takes, for a text: a writing one is 5 to 30 minutes of
-# work, a speaking one 1 to 5. Reading and listening take every exercise of the level.
-TEXTS_PER_SESSION = {"EE": 1, "EO": 2}
+# How many exercises one session takes: a writing one is 5 to 30 minutes of work, a
+# speaking one 1 to 5, a text or a recording with its questions 2 to 10.
+EXERCISES_PER_SESSION = {"CE": 2, "CO": 2, "EE": 1, "EO": 2}
 _NEVER = datetime.min.replace(tzinfo=UTC)
 # What of an exercise's content goes out with a reopened session, by section: an
 # allowlist, so a key added later stays on the server until it is named here. The
@@ -37,34 +37,44 @@ REOPENED_CONTENT_KEYS = {
 def next_exercises(user, exercises: list[ExamExercise]) -> list[ExamExercise]:
     """Those of the exercises the learner's next session takes, at each section and level.
 
-    Writing and speaking take TEXTS_PER_SESSION: the ones the learner has not done first,
-    in their order, then the ones done longest ago. Done is a text that is marked or being
-    marked: one whose marking failed or was lost is still to do. One query at most.
+    EXERCISES_PER_SESSION of them: the ones the learner has not done first, in their
+    order, then the ones done longest ago. A reading or listening exercise is done once all
+    its questions are answered in one session, whatever its kind: the text is known then. A
+    writing or speaking one is done when it is marked or being marked: one whose marking
+    failed or was lost is still to do. One query at most.
     """
     groups: dict[tuple[str, str], list[ExamExercise]] = {}
     for ex in exercises:
         groups.setdefault((ex.section, ex.cefr_level), []).append(ex)
-    to_choose = [
-        ex.id
+    # exercise id -> how many answers make it done
+    needed = {
+        ex.id: len(drawn_questions(section, [ex]))
         for (section, _), group in groups.items()
-        if len(group) > TEXTS_PER_SESSION.get(section, len(group))
+        if len(group) > EXERCISES_PER_SESSION[section]
         for ex in group
-    ]
+    }
     done = {}
-    if to_choose:
+    if needed:
         now = timezone.now()
         sent = (
-            ExamResponse.objects.filter(session__user=user, exercise__in=to_choose)
+            ExamResponse.objects.filter(session__user=user, exercise__in=needed)
             .select_related("session")
             .defer("user_answer", "ai_feedback")
             .order_by("answered_at")
         )
-        # The latest last, so it is the one kept.
-        done = {r.exercise_id: r.answered_at for r in sent if not can_regrade(r, r.session, now)}
+        answered: dict[tuple[int, int], set[int]] = {}
+        for r in sent:
+            if can_regrade(r, r.session, now):
+                continue
+            questions = answered.setdefault((r.session_id, r.exercise_id), set())
+            questions.add(r.question_index)
+            if len(questions) >= needed[r.exercise_id]:
+                # The latest last, so it is the one kept.
+                done[r.exercise_id] = r.answered_at
     chosen = []
     for (section, _), group in groups.items():
         group = sorted(group, key=lambda ex: done.get(ex.id, _NEVER))
-        chosen += group[: TEXTS_PER_SESSION.get(section)]
+        chosen += group[: EXERCISES_PER_SESSION[section]]
     return chosen
 
 

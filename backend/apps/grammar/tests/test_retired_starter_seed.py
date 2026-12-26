@@ -3,7 +3,8 @@
 An existing database was filled by the old command. The booster loader has to take its
 eleven topics over without touching a learner's history: same topics in the same place,
 same rows for every drill whose prompt did not change, each answer still linked to its
-drill. The prompts reworded since (REWORDED) are the only new rows. `retired_seed_grammar_drills.json`
+drill. The prompts reworded since (REWORDED) and the questions added after the starter
+ones in the file (_added) are the only new rows. `retired_seed_grammar_drills.json`
 is a frozen copy of the drills the old command wrote; migration 0003 holds its lessons.
 """
 
@@ -106,9 +107,14 @@ CORRECTED = {
     "Trouve l'erreur : « Le école est grande. »",
     "Choisis : « Je voudrais ___ pain. »",
     "Je _____ comprends _____ .",
+    "Quelle forme est correcte ?",
 }
 # Lesson fields corrected in the file since: the migration keeps the old, wrong wording.
-CORRECTED_LESSONS = {"passe-compose-etre": ("summary",), "imparfait": ("examples",)}
+CORRECTED_LESSONS = {
+    "passe-compose-etre": ("summary", "explanation"),
+    "imparfait": ("examples",),
+    "partitive-articles": ("explanation",),
+}
 LESSON_FIELDS = (
     "title",
     "cefr_level",
@@ -127,6 +133,15 @@ def _load(*args):
 
 def _file_topics():
     return {t["slug"]: t for c in load_categories(DEFAULT_JSON_PATH) for t in c["topics"]}
+
+
+def _added():
+    """The questions written since: they follow the starter ones in the file."""
+    return {
+        (slug, drill["prompt"])
+        for slug in OLD_PLACE
+        for drill in _file_topics()[slug]["drills"][len(OLD_DRILLS[slug]) :]
+    }
 
 
 def _old_lesson(slug):
@@ -212,10 +227,10 @@ def test_the_loader_takes_over_an_old_database_and_keeps_its_history(old_databas
     assert _answer_links() == _links_to_kept(links, kept)
     assert list(GrammarSession.objects.order_by("id").values()) == sessions
     assert list(GrammarMastery.objects.order_by("id").values()) == mastery
-    # The reworded drills are the only new rows, and the only old ones gone.
+    # The reworded and the added drills are the only new rows; only old wordings are gone.
     new_rows = _drills().exclude(id__in=kept)
-    assert set(new_rows.values_list("topic__slug", "prompt")) == reworded
-    assert _drills().count() == 90
+    assert set(new_rows.values_list("topic__slug", "prompt")) == reworded | _added()
+    assert _drills().count() == 90 + len(_added())
 
     # Loading again changes nothing.
     ids = set(_drills().values_list("id", flat=True))
@@ -242,9 +257,10 @@ def test_a_fresh_load_gives_what_the_old_command_gave():
         assert (topic.category.slug, topic.order) == place
         assert {f: getattr(topic, f) for f in LESSON_FIELDS} == _old_lesson(slug), slug
         renamed = REWORDED.get(slug, {})
-        assert [renamed.get(d["prompt"], d["prompt"]) for d in OLD_DRILLS[slug]] == list(
-            topic.drills.order_by("id").values_list("prompt", flat=True)
-        )
+        starter = [renamed.get(d["prompt"], d["prompt"]) for d in OLD_DRILLS[slug]]
+        prompts = list(topic.drills.order_by("id").values_list("prompt", flat=True))
+        assert prompts[: len(starter)] == starter
+        assert {(slug, p) for p in prompts[len(starter) :]} == {a for a in _added() if a[0] == slug}
 
 
 @pytest.mark.django_db

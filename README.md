@@ -27,7 +27,7 @@ Eight questions, a short text to write and a minute to speak, built around what 
 
 ### Lessons that fit in a minute
 
-Short videos of our own for the points everyone mixes up: *en* or *y*, *passé composé* or *imparfait*, *le* or *lui*. Each has captions, a French voice, a question to answer and the text to read. They sit on top of 59 grammar topics, with 442 exercises, at least six on each.
+Short videos of our own for the points everyone mixes up: *en* or *y*, *passé composé* or *imparfait*, *le* or *lui*. Each has captions, a French voice, a question to answer and the text to read. They sit on top of 59 grammar topics, with 1,180 exercises, twenty on each.
 
 <div align="center">
 <img src="docs/readme/lesson-video.gif" width="640" alt="Part of the lesson on en and y: Lyon ? J'y vais lundi. J'en reviens jeudi.">

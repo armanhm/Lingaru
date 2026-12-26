@@ -315,7 +315,7 @@ def test_a_fresh_seed_has_only_the_french_categories(fresh_seed):
         assert GrammarTopic.objects.get(slug=slug).category.slug == home
     futur = GrammarTopic.objects.get(slug="futur-simple")
     assert futur.explanation.startswith("Le futur simple est le temps de référence")
-    assert futur.drills.count() == 8
+    assert futur.drills.count() == 20
     json_drills = sum(len(t.get("drills", [])) for c in json_cats for t in c["topics"])
     assert GrammarDrillItem.objects.count() == json_drills
 

@@ -16,7 +16,11 @@ class GroqWhisperProvider(BaseSTTProvider):
 
     def __init__(self, api_key: str | None = None):
         self.api_key = api_key or settings.GROQ_API_KEY
-        self.client = Groq(api_key=self.api_key)
+        # A learner waits for it inside a web request, which may take 30 s. The SDK's
+        # own limit is a minute, and then two more tries.
+        self.client = Groq(
+            api_key=self.api_key, timeout=settings.STT_TIMEOUT_SECONDS, max_retries=0
+        )
 
     def transcribe(self, audio_file, language: str) -> STTResult:
         # Groq detects the format from the extension, so it has to be the real
@@ -46,9 +50,12 @@ class GroqWhisperProvider(BaseSTTProvider):
         )
 
     def hear_words(self, audio_file, language: str) -> list[HeardWord]:
-        """The words of a recording with their times, about a tenth of a second precise."""
+        """The words of a recording with their times, about a tenth of a second precise.
+
+        For the video tools: no learner waits, so the SDK's longer limit and retries apply.
+        """
         extension, content_type = audio_format(audio_file)
-        response = self.client.audio.transcriptions.create(
+        response = Groq(api_key=self.api_key).audio.transcriptions.create(
             model=WHISPER_MODEL,
             file=(f"audio.{extension}", audio_file.read(), content_type),
             language=language,

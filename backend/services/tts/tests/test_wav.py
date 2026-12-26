@@ -125,7 +125,11 @@ def test_provider_stores_a_wav_reply_as_one_clean_wav(settings, tmp_path):
     part.inline_data.mime_type = "audio/wav"
     response = MagicMock()
     response.candidates = [MagicMock(content=MagicMock(parts=[part]))]
-    with patch("services.tts.gemini_provider.genai.Client") as client:
+    with (
+        patch("services.tts.gemini_provider.genai.Client") as client,
+        # Stored as WAV only when it cannot be encoded as MP3.
+        patch("services.tts.gemini_provider.wav_to_mp3", side_effect=RuntimeError),
+    ):
         client.return_value.models.generate_content.return_value = response
         result = GeminiTTSProvider().synthesize("bonjour", language="fr")
 

@@ -151,6 +151,7 @@ export default function Documents() {
     // them), rows keep their own.
     list = (
       <ul
+        role="list"
         aria-label={t("documents.listLabel")}
         className="m-0 grid list-none grid-cols-1 items-stretch gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3"
       >

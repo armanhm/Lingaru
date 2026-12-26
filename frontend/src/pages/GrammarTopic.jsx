@@ -121,7 +121,15 @@ function TopicSheet({ slug }) {
   return (
     <ReadingSheet
       back={back}
-      meta={<ReadingMeta chips={[topic.cefr_level, topic.category_name, masteryNote(topic, t)]} />}
+      meta={
+        <ReadingMeta
+          chips={[
+            topic.cefr_level,
+            topic.category_name && <span lang={lang}>{topic.category_name}</span>,
+            masteryNote(topic, t),
+          ]}
+        />
+      }
       title={<span lang={lang}>{topic.title}</span>}
       titleRef={titleRef}
     >

@@ -101,7 +101,7 @@ function ByItems({
 
   return (
     <div className={className}>
-      <List {...listProps} id={listId} ref={listRef} onFocus={onFocus} onBlur={onBlur}>
+      <List role="list" {...listProps} id={listId} ref={listRef} onFocus={onFocus} onBlur={onBlur}>
         {items.map((item, index) => renderItem(item, { index, hidden: !visible(index), focused: index === focused }))}
       </List>
       {hiddenWhenClosed > 0 && (

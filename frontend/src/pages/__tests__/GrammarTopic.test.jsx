@@ -63,7 +63,7 @@ describe("GrammarTopic", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Le passe compose" })).toBeInTheDocument();
     expect(screen.getByText("TOPIC-SUMMARY")).toBeInTheDocument();
     expect(screen.getByText("A2")).toBeInTheDocument();
-    expect(screen.getByText("Verbs")).toBeInTheDocument();
+    expect(screen.getByText("Verbs")).toHaveAttribute("lang", "fr");
     expect(screen.getByText("In progress 40%")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "All grammar topics" })).toHaveAttribute("href", "/grammar/library");
   });

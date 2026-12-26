@@ -1,0 +1,110 @@
+[
+  {
+    "type": "fill_blank",
+    "prompt": "Je ne prends _____ l'avion : j'ai trop peur. (zéro fois dans ma vie, un mot)",
+    "correct_answer": "jamais",
+    "explanation": "« Ne... jamais » nie la fréquence : tu dis que cela n'arrive à aucun moment.",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis : « J'ai cherché mes lunettes partout, mais je ne les trouve _____. »",
+    "options": [
+      "personne",
+      "nulle part",
+      "aucun",
+      "rien"
+    ],
+    "correct_answer": "nulle part",
+    "explanation": "« Partout » parle d'un lieu : au négatif, tu dis « ne... nulle part ». « Rien » parle d'une chose, et « les » la nomme déjà.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Quelqu'un a sonné ? Non, _____ n'a sonné.",
+    "correct_answer": "personne",
+    "explanation": "« Quelqu'un » devient « personne » au négatif. Comme sujet, tu le mets devant « ne », sans « pas ».",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la bonne réponse : « Tu habites encore chez tes parents ? »",
+    "options": [
+      "Non, je n'y habite pas encore.",
+      "Non, je n'y habite rien.",
+      "Non, je n'y habite plus.",
+      "Non, je n'y habite que."
+    ],
+    "correct_answer": "Non, je n'y habite plus.",
+    "explanation": "« Encore » parle d'une situation qui continue : pour dire qu'elle est finie, tu mets « ne... plus ». « Pas encore » voudrait dire qu'elle va commencer plus tard.",
+    "difficulty": 1
+  },
+  {
+    "type": "transform",
+    "prompt": "Remplace « seulement » par « ne... que » : « Elle a seulement deux jours de congé. »",
+    "correct_answer": "Elle n'a que deux jours de congé.",
+    "explanation": "Tu mets « n' » devant le verbe et « que » juste avant l'élément limité, « deux jours ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Où places-tu « jamais » ? Trouve la phrase correcte.",
+    "options": [
+      "Je n'ai visité jamais ce musée.",
+      "Je ne jamais ai visité ce musée.",
+      "J'ai ne jamais visité ce musée.",
+      "Je n'ai jamais visité ce musée."
+    ],
+    "correct_answer": "Je n'ai jamais visité ce musée.",
+    "explanation": "Au passé composé, tu mets « jamais » entre l'auxiliaire et le participe. Seuls des mots comme « personne » ou « nulle part » vont après le participe.",
+    "difficulty": 2
+  },
+  {
+    "type": "error_detect",
+    "prompt": "Trouve l'erreur : « Je n'ai ni de voiture ni moto. »",
+    "correct_answer": "de",
+    "explanation": "Avec « ni... ni... », l'article indéfini disparaît et tu n'ajoutes pas « de » : « ni voiture ni moto ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Mon oncle n'aime ni _____ campagne ni la mer. (article)",
+    "correct_answer": "la",
+    "explanation": "Avec « ni... ni... », tu gardes l'article défini : « j'aime la campagne » donne « ni la campagne ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis l'article : « Depuis leur déménagement, ils n'ont plus _____ jardin. »",
+    "options": [
+      "un",
+      "de",
+      "des",
+      "du"
+    ],
+    "correct_answer": "de",
+    "explanation": "Après « ne... plus », comme après « ne... pas », l'article indéfini « un » devient « de » : tu dis « plus de jardin ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Je n'ai _____ mangé depuis ce matin : j'ai très faim ! (zéro chose, un mot)",
+    "correct_answer": "rien",
+    "explanation": "« Rien » nie une chose. Au passé composé, tu le mets entre l'auxiliaire et le participe, pas après comme « personne ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Aucun client n'_____ (appeler, au passé composé) ce matin.",
+    "correct_answer": "a appelé",
+    "explanation": "« Aucun client » est toujours au singulier : tu mets le verbe au singulier, « a appelé ».",
+    "difficulty": 3
+  },
+  {
+    "type": "transform",
+    "prompt": "Mets au passé composé : « Il ne trouve aucun logement. »",
+    "correct_answer": "Il n'a trouvé aucun logement.",
+    "explanation": "« Aucun » se place après le participe au passé composé : tu dis « il n'a trouvé aucun logement ».",
+    "difficulty": 3
+  }
+]

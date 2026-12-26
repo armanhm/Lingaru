@@ -8,7 +8,7 @@
   },
   {
     "type": "fill_blank",
-    "prompt": "Elle est partie sans _____ (dire) au revoir.",
+    "prompt": "Elle est partie sans _____ (dire, forme simple) au revoir.",
     "correct_answer": "dire",
     "explanation": "Après « sans », tu laisses le verbe à l'infinitif.",
     "difficulty": 1

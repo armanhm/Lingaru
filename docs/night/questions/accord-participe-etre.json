@@ -1,0 +1,124 @@
+[
+  {
+    "type": "fill_blank",
+    "prompt": "Ma valise est _____ (rester) à l'aéroport.",
+    "correct_answer": "restée",
+    "explanation": "Avec être, tu accordes le participe avec le sujet : « ma valise » est au féminin singulier, donc -e.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Ses deux frères sont _____ (venir) en train.",
+    "correct_answer": "venus",
+    "explanation": "Le sujet « ses deux frères » est au masculin pluriel : tu ajoutes -s au participe « venu ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Léa et Thomas sont _____ (aller) à la plage.",
+    "correct_answer": "allés",
+    "explanation": "Le sujet réunit une femme et un homme : tu mets le masculin pluriel, « allés ».",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la bonne forme : « Ma sœur est _____ du train à Dijon. »",
+    "options": [
+      "descendu",
+      "descendue",
+      "descendus",
+      "descendues"
+    ],
+    "correct_answer": "descendue",
+    "explanation": "Le sujet « ma sœur » est au féminin singulier : tu ajoutes -e au participe « descendu ».",
+    "difficulty": 1
+  },
+  {
+    "type": "error_detect",
+    "prompt": "Trouve l'erreur : « Mes cousines sont retourné en Tunisie l'été dernier. »",
+    "correct_answer": "retourné",
+    "explanation": "Avec être, tu accordes avec le sujet : « mes cousines » est au féminin pluriel, donc « retournées ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Depuis ce voyage, Sarah et sa fille sont _____ (devenir) très proches.",
+    "correct_answer": "devenues",
+    "explanation": "Le sujet réunit deux femmes : tu accordes au féminin pluriel, « devenues ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Madame Morel, en quelle année êtes-vous _____ (naître) ?",
+    "correct_answer": "née",
+    "explanation": "Ici, « vous » désigne une seule femme : tu accordes au féminin singulier, sans -s.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Ce matin, ma fille s'est _____ (habiller) toute seule.",
+    "correct_answer": "habillée",
+    "explanation": "Un verbe pronominal prend être. Ici, « s' » est COD, sans autre COD après : tu accordes avec « ma fille ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis : « Nina _____ la voiture du garage. »",
+    "options": [
+      "est sortie",
+      "a sortie",
+      "est sorti",
+      "a sorti"
+    ],
+    "correct_answer": "a sorti",
+    "explanation": "« La voiture » est un COD : tu conjugues sortir avec avoir, sans accord avec Nina. « Est sortie » est juste seulement sans COD.",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la bonne forme : « Hier sont _____ trois nouvelles voisines. »",
+    "options": [
+      "arrivées",
+      "arrivé",
+      "arrivés",
+      "arrivée"
+    ],
+    "correct_answer": "arrivées",
+    "explanation": "Le sujet est après le verbe : « trois nouvelles voisines ». Tu accordes avec lui, au féminin pluriel.",
+    "difficulty": 2
+  },
+  {
+    "type": "transform",
+    "prompt": "Mets au passé composé : « Elles entrent dans la salle. »",
+    "correct_answer": "Elles sont entrées dans la salle.",
+    "explanation": "Entrer, sans COD, prend être. Tu accordes le participe avec « elles », au féminin pluriel.",
+    "difficulty": 2
+  },
+  {
+    "type": "transform",
+    "prompt": "Remplace « mon voisin » par « ma voisine » : « Mon voisin est revenu hier. »",
+    "correct_answer": "Ma voisine est revenue hier.",
+    "explanation": "Quand le sujet passe au féminin, le participe avec être change aussi : tu ajoutes -e.",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la bonne forme : « Où sont les chaises que tu as _____ à la cave ? »",
+    "options": [
+      "descendu",
+      "descendus",
+      "descendues",
+      "descendue"
+    ],
+    "correct_answer": "descendues",
+    "explanation": "Avec un COD, descendre prend avoir. Ici, le COD « que », pour « les chaises », est avant le verbe : tu accordes avec lui.",
+    "difficulty": 3
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Mes sœurs ont _____ (passer) une semaine à Québec.",
+    "correct_answer": "passé",
+    "explanation": "« Une semaine » est ici le COD : passer prend avoir, donc tu n'accordes pas le participe avec « mes sœurs ».",
+    "difficulty": 3
+  }
+]

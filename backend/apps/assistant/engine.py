@@ -38,7 +38,15 @@ logger = logging.getLogger(__name__)
 
 
 class ReplyFailed(Exception):
-    """The AI gave no reply, and nothing was stored. Its text is the error's type only."""
+    """The AI gave no reply, or an empty one, and nothing was stored. Its text is the error's
+    type only."""
+
+
+class EmptyReply(Exception):
+    """The AI answered, but nothing the learner could read or use."""
+
+    def __init__(self):
+        super().__init__("The reply holds no text and no card.")
 
 
 @dataclass(frozen=True)
@@ -130,7 +138,8 @@ def _notes(turn: Turn) -> str:
 
 
 def send(prepared: Prepared) -> Reply:
-    """The AI's reply, its cards apart from its text. Raises what the AI pool raises."""
+    """The AI's reply, its cards apart from its text, without card lines it copied from the
+    history. Raises what the AI pool raises, and EmptyReply when no text and no card is left."""
     asked = {"messages": prepared.history.messages, "system_prompt": prepared.system_prompt}
     picture = prepared.turn.picture
     if picture is None:
@@ -140,8 +149,11 @@ def send(prepared: Prepared) -> Reply:
             image_data=picture.data, image_mime_type=picture.mime_type, **asked
         )
     prose, blocks = extract_blocks(response.content)
+    prose = drop_card_notes(prose)
+    if not blocks and not prose.strip():
+        raise EmptyReply
     return Reply(
-        prose=drop_card_notes(prose),
+        prose=prose,
         blocks=mix_quizzes(blocks, prose),
         provider=response.provider,
         tokens_used=response.tokens_used,

@@ -15,6 +15,7 @@ from PIL import Image
 from apps.agents.models import Agent, AgentRun
 from apps.assistant.blocks import cards_note
 from apps.assistant.engine import (
+    EmptyReply,
     Picture,
     Prepared,
     Reply,
@@ -222,7 +223,20 @@ class TestSend:
             reply = send(prepared_for())
         assert reply.prose == "Voici votre clé."
         assert [block["french"] for block in reply.blocks] == ["la clé"]
-        mixed.assert_called_once()
+        # The quizzes are mixed by the text the learner reads.
+        mixed.assert_called_once_with(reply.blocks, "Voici votre clé.")
+
+    def test_a_reply_of_copied_card_lines_only_is_no_reply(self, router):
+        router.generate.return_value = answer(cards_note([CARD]))
+        with pytest.raises(EmptyReply) as caught:
+            send(prepared_for())
+        assert "clé" not in str(caught.value)
+
+    def test_cards_without_a_text_are_a_reply(self, router):
+        router.generate.return_value = answer(CARD_REPLY.removeprefix("Voici votre clé.\n\n"))
+        reply = send(prepared_for())
+        assert reply.prose == ""
+        assert [block["french"] for block in reply.blocks] == ["la clé"]
 
     def test_the_error_of_the_ai_is_raised_as_it_is(self, router):
         router.generate.side_effect = TimeoutError("too slow")
@@ -480,6 +494,25 @@ def test_the_text_chat_says_again_that_it_read_the_documents(client, router, doc
     again = client.post("/api/assistant/chat/", body, format="json")
     assert first.data["rag_used"] is True
     assert again.data == first.data
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("path", ["text", "voice", "picture"])
+def test_an_empty_reply_is_a_failed_one_and_can_be_sent_again(client, router, speech, path):
+    def again():
+        if path == "text":
+            body = {"message": "Bonjour", "send_key": "k1"}
+            return client.post("/api/assistant/chat/", body, format="json")
+        return {"voice": speak, "picture": show}[path](client, send_key="k1")
+
+    router.generate.return_value = answer(cards_note([CARD]))
+    router.generate_with_image.return_value = answer(cards_note([CARD]))
+    assert again().status_code == 503
+    assert stored() == (0, 0)
+    router.generate.return_value = answer()
+    router.generate_with_image.return_value = answer()
+    assert again().status_code == 200
+    assert stored() == (1, 2)
 
 
 @pytest.mark.django_db

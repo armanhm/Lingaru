@@ -340,6 +340,32 @@ def test_a_picture_whose_commit_fails_leaves_no_file(user, vision, monkeypatch):
     assert default_storage.listdir("image_queries")[1] == []
 
 
+def test_a_stored_picture_keeps_its_file_whatever_fails_later(user, vision, monkeypatch):
+    def fail(*args):
+        raise RuntimeError
+
+    monkeypatch.setattr("apps.assistant.engine._reward_conversation", fail)
+    with pytest.raises(RuntimeError):
+        send_on_the_web(user)
+    assert default_storage.exists(ImageQuery.objects.get().image_file.name)
+
+
+def test_a_picture_that_cannot_be_looked_up_keeps_its_file(user, vision, monkeypatch):
+    """The error is the one that happened, and the file is kept: its row may be there."""
+
+    def fail(*args, **kwargs):
+        monkeypatch.setattr(ImageQuery.objects, "filter", locked)
+        raise IntegrityError
+
+    def locked(*args, **kwargs):
+        raise OperationalError("database is locked")
+
+    monkeypatch.setattr("apps.assistant.views.remember_turn", fail)
+    with pytest.raises(IntegrityError):
+        send_on_the_web(user)
+    assert len(default_storage.listdir("image_queries")[1]) == 1
+
+
 def test_a_recording_in_use_is_no_orphan(user):
     in_use = old_file("pronunciation/used.webm")
     PronunciationAttempt.objects.create(user=user, expected_text="le chat", audio_file=in_use)

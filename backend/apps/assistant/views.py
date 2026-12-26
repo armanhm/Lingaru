@@ -213,11 +213,20 @@ class ImageQueryView(APIView):
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
         except Exception:
-            # The turn was not stored, and the picture's row went with it.
             if image_query is not None:
-                drop_files(image_query)
+                self._drop_lost_picture(image_query)
             raise
         return Response(self.answer(request, user_message, reply, image_query_id=image_query.pk))
+
+    def _drop_lost_picture(self, image_query):
+        """Delete the file of a picture whose row went with a turn that was not stored. Never
+        raises: the caller is passing on the error that happened. Looked up by the file's name,
+        which is its own; SQLite gives a lost row's id to the next one."""
+        try:
+            if not ImageQuery.objects.filter(image_file=image_query.image_file.name).exists():
+                drop_files(image_query)
+        except Exception as exc:
+            logger.warning("Dropping a lost picture failed: %s", type(exc).__name__)
 
     def answer(self, request, user_message, reply, *, image_query_id):
         return {

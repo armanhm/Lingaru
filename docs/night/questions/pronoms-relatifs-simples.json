@@ -1,0 +1,124 @@
+[
+  {
+    "type": "fill_blank",
+    "prompt": "Notre service cherche une personne _____ parle arabe.",
+    "correct_answer": "qui",
+    "explanation": "Le verbe « parle » n'a pas d'autre sujet : tu mets « qui », sujet du verbe.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Merci pour les documents _____ vous m'avez envoyés hier.",
+    "correct_answer": "que",
+    "explanation": "Le verbe a déjà un sujet, « vous ». Les documents sont le COD de « envoyer », donc tu mets « que ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Voilà le bâtiment _____ nous travaillons depuis dix ans.",
+    "correct_answer": "où",
+    "explanation": "Tu travailles dans ce bâtiment : c'est un complément de lieu, donc « où », avec un accent.",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis le pronom : « L'année _____ j'ai changé de métier, j'ai aussi déménagé. »",
+    "options": [
+      "que",
+      "dont",
+      "quand",
+      "où"
+    ],
+    "correct_answer": "où",
+    "explanation": "Après un nom de temps comme « l'année », tu mets « où ». « Quand » ne s'emploie pas après ce nom.",
+    "difficulty": 1
+  },
+  {
+    "type": "transform",
+    "prompt": "Relie les deux phrases avec « qui » : « J'ai un voisin. Il joue du piano. »",
+    "correct_answer": "J'ai un voisin qui joue du piano.",
+    "explanation": "« Qui » remplace le sujet « il ». Tu ne répètes donc pas « il » après « qui ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Elle a eu son permis du premier coup : c'est une réussite _____ elle est très fière.",
+    "correct_answer": "dont",
+    "explanation": "Tu dis « être fier de quelque chose » : le complément avec « de » devient « dont ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Les conseils _____ elle m'a donnés m'ont beaucoup aidé.",
+    "correct_answer": "qu'",
+    "explanation": "« Elle » est le sujet et « les conseils » le COD : tu mets « que », qui devient « qu' » devant une voyelle.",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis : « C'est un film _____ va te plaire. »",
+    "options": [
+      "qu'il",
+      "qui",
+      "que",
+      "dont"
+    ],
+    "correct_answer": "qui",
+    "explanation": "« Va » a besoin d'un sujet : c'est « qui ». « Qu'il » est le piège : il se prononce presque pareil, mais « il » serait un sujet de trop.",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la suite : « Ce sont des vacances _____. »",
+    "options": [
+      "que je me souviens bien",
+      "dont je m'en souviens bien",
+      "dont je me souviens bien",
+      "où je me souviens bien"
+    ],
+    "correct_answer": "dont je me souviens bien",
+    "explanation": "Tu dis « se souvenir de quelque chose » : tu mets « dont ». Il remplace déjà « de ces vacances », donc tu n'ajoutes pas « en ».",
+    "difficulty": 2
+  },
+  {
+    "type": "transform",
+    "prompt": "Relie les deux phrases avec « que », et commence par « La série » : « La série est drôle. Je regarde cette série. »",
+    "correct_answer": "La série que je regarde est drôle.",
+    "explanation": "« Cette série » est le COD de « je regarde » : « que » la remplace et se place juste après le nom « la série ».",
+    "difficulty": 2
+  },
+  {
+    "type": "error_detect",
+    "prompt": "Trouve l'erreur : « Le restaurant que nous avons dîné hier était excellent. »",
+    "correct_answer": "que",
+    "explanation": "Tu dînes dans un restaurant : c'est un lieu, donc tu dis « le restaurant où nous avons dîné ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "C'est une chanteuse _____ les chansons parlent souvent d'amour.",
+    "correct_answer": "dont",
+    "explanation": "Ce sont les chansons de cette chanteuse : pour un complément du nom avec « de », tu mets « dont ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis le pronom : « J'adore le gâteau _____ préparent mes voisins. »",
+    "options": [
+      "que",
+      "qui",
+      "dont",
+      "où"
+    ],
+    "correct_answer": "que",
+    "explanation": "Le sujet de « préparent » est après le verbe : ce sont « mes voisins ». Le gâteau est le COD, donc « que ». « Qui » est le piège.",
+    "difficulty": 3
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "J'ai trois frères, _____ deux vivent à l'étranger.",
+    "correct_answer": "dont",
+    "explanation": "Tu veux dire « deux de mes frères » : « dont » remplace ce complément avec « de ».",
+    "difficulty": 3
+  }
+]

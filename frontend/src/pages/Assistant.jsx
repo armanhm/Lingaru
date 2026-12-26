@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useLayoutEffect, useCallback, useMemo } from "react";
-import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   sendChatMessage,
@@ -9,7 +9,7 @@ import {
   sendVoiceChat,
   dismissCorrection,
 } from "../api/assistant";
-import { deleteMemoryNote, getMemoryCount, listMemoryNotes } from "../api/memory";
+import { deleteMemoryNote } from "../api/memory";
 import useUnsentChat from "../hooks/useUnsentChat";
 import { useAuth } from "../contexts/AuthContext";
 import { Button, cx } from "../components/ui";
@@ -33,7 +33,9 @@ import { AssistantMessage, TypingIndicator } from "./assistant/Message";
 import { KeptRecordings } from "./assistant/KeptRecordings";
 import { RestoredLine } from "./assistant/RestoredLine";
 import { sendErrorLine } from "./assistant/sendErrors";
+import useArrival from "./assistant/useArrival";
 import useCorrectionsPoll from "./assistant/useCorrectionsPoll";
+import useMemoryNotes from "./assistant/useMemoryNotes";
 
 /*
  * The Assistant (/assistant), on the Chat pattern (components/patterns/chat),
@@ -62,8 +64,6 @@ const prefersReducedMotion = () => window.matchMedia?.("(prefers-reduced-motion:
  * MAIN, Assistant
  * ────────────────────────────────────────────────────────────── */
 export default function Assistant() {
-  const location = useLocation();
-  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { t } = useTranslation();
   const { user } = useAuth();
@@ -85,28 +85,11 @@ export default function Assistant() {
     return s && s.startsWith("roleplay_") ? s : defaultScenario;
   });
 
+  const arrival = useArrival();
+  const memory = useMemoryNotes();
+  const { refreshMemoryCount } = memory;
+
   const [messages, setMessages] = useState([]);
-  // A prompt handed over on arrival, in router state (the learner's own words,
-  // never in the address) or as `?prompt=`: it gets a chat of its own. One of
-  // the app's links asks for it to be sent at once (`state.sendPrompt`); an
-  // address opened from anywhere else only fills the field, so that no link
-  // from outside speaks for the learner.
-  const [arrival] = useState(() => {
-    const fromState = typeof location.state?.prompt === "string" ? location.state.prompt : "";
-    const prompt = fromState || searchParams.get("prompt") || "";
-    return { prompt, send: Boolean(prompt.trim()) && location.state?.sendPrompt === true };
-  });
-  // It is read once: taken out of the address and the state, it is neither
-  // filled in nor sent again by a reload or back/forward to this entry.
-  useEffect(() => {
-    if (!arrival.prompt) return;
-    const rest = new URLSearchParams(location.search);
-    rest.delete("prompt");
-    const search = rest.toString();
-    navigate(location.pathname + (search ? `?${search}` : ""), { replace: true, state: null });
-    // Only on arrival: the prompt was copied into `arrival` above.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
   const [loading, setLoading] = useState(false);
   const [conversationId, setConversationId] = useState(null);
   const [conversations, setConversations] = useState([]);
@@ -138,11 +121,6 @@ export default function Assistant() {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [tuteurOpen, setTuteurOpen] = useState(false);
   const [erreursOpen, setErreursOpen] = useState(false);
-
-  // Memory indicator + popover
-  const [memoryCount, setMemoryCount] = useState(0);
-  const [memoryPopoverOpen, setMemoryPopoverOpen] = useState(false);
-  const [memoryPopoverNotes, setMemoryPopoverNotes] = useState([]);
 
   const messagesEndRef = useRef(null);
   // The composer's own state (AssistantComposer), given to and taken from here.
@@ -197,23 +175,6 @@ export default function Assistant() {
   // The thread number of a conversation being opened: while it is the
   // current thread, nothing is sent (it would go to the chat being left).
   const openingRef = useRef(null);
-
-  // Memory helpers
-  const refreshMemoryCount = useCallback(() => getMemoryCount()
-    .then((n) => setMemoryCount(n))
-    .catch(() => setMemoryCount(0)), []);
-
-  useEffect(() => { refreshMemoryCount(); }, [refreshMemoryCount]);
-
-  const openMemoryPopover = async () => {
-    setMemoryPopoverOpen(true);
-    try {
-      const res = await listMemoryNotes();
-      setMemoryPopoverNotes(res.data || []);
-    } catch {
-      setMemoryPopoverNotes([]);
-    }
-  };
 
   const handleUndoMemorySave = useCallback(async (msg) => {
     if (!msg.memory_saved) return;
@@ -590,15 +551,7 @@ export default function Assistant() {
         onOpenTutor={() => setTuteurOpen(true)}
         onOpenCorrections={() => setErreursOpen(true)}
         correctionCount={mistakes.length}
-        memory={
-          <MemoryNotes
-            count={memoryCount}
-            open={memoryPopoverOpen}
-            notes={memoryPopoverNotes}
-            onOpen={openMemoryPopover}
-            onClose={() => setMemoryPopoverOpen(false)}
-          />
-        }
+        memory={<MemoryNotes {...memory.popover} />}
       />
 
       <div className={cx(CHAT_PAGE, "flex min-h-0 flex-1 gap-4")}>

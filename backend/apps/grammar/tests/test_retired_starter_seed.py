@@ -107,6 +107,8 @@ CORRECTED = {
     "Choisis : « Je voudrais ___ pain. »",
     "Je _____ comprends _____ .",
 }
+# Lesson fields corrected in the file since: the migration keeps the old, wrong wording.
+CORRECTED_LESSONS = {"passe-compose-etre": ("summary",), "imparfait": ("examples",)}
 LESSON_FIELDS = (
     "title",
     "cefr_level",
@@ -129,7 +131,9 @@ def _file_topics():
 
 def _old_lesson(slug):
     # futur-simple took its lesson from the JSON, without exceptions or mistakes.
-    source = _file_topics()[slug] if slug == "futur-simple" else fold.TOPICS[slug]
+    in_file = _file_topics()[slug]
+    source = in_file if slug == "futur-simple" else fold.TOPICS[slug]
+    source = source | {f: in_file[f] for f in CORRECTED_LESSONS.get(slug, ())}
     return {
         f: source.get(f, [] if f in ("exceptions", "common_mistakes") else "")
         for f in LESSON_FIELDS

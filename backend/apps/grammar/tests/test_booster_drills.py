@@ -17,6 +17,8 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from rest_framework.test import APIClient
 
+from apps.core.map_builder import build_map
+from apps.core.models import MapPoint
 from apps.grammar.management.commands.seed_grammar_booster_fr import (
     DEFAULT_JSON_PATH,
     load_categories,
@@ -283,8 +285,6 @@ def _file_topics():
 def test_the_real_file_validates_and_a_drilled_topic_has_six_drills_or_more():
     drilled = {t["slug"]: t["drills"] for t in _file_topics() if t.get("drills")}
 
-    # 8 topics of the first slice, the 11 starter topics and 8 more (issue #100).
-    assert len(drilled) >= 27
     for slug, drills in drilled.items():
         assert len(drills) >= 6, slug
         types = {d["type"] for d in drills}
@@ -297,7 +297,7 @@ def test_the_real_file_loads_its_drills():
     call_command("seed_grammar_booster_fr", stdout=io.StringIO())
 
     expected = sum(len(t.get("drills", [])) for t in _file_topics())
-    assert expected >= 186
+    assert expected >= 442
     assert GrammarDrillItem.objects.filter(language="fr").count() == expected
 
 
@@ -411,3 +411,104 @@ def test_typed_answers_need_no_apostrophe():
         if d["type"] == "fill_blank" and "'" in d["correct_answer"]
     }
     assert elided == {"L'", "d'"}
+
+
+# ── Every topic has exercises ───────────────────────────────────────
+
+
+def test_every_topic_of_the_file_has_drills_a_learner_can_do():
+    for topic in _file_topics():
+        drills = topic.get("drills", [])
+        assert drills, topic["slug"]
+        prompts = [d["prompt"].strip() for d in drills]
+        assert len(set(prompts)) == len(prompts), topic["slug"]
+        for drill in drills:
+            if drill["type"] == "mcq":
+                options = [o.strip().casefold() for o in drill["options"]]
+                assert len(options) == len(set(options)) == 4, drill["prompt"]
+                assert drill["correct_answer"] in drill["options"], drill["prompt"]
+
+
+def _rows(model):
+    return list(model.objects.order_by("pk").values())
+
+
+@pytest.mark.django_db
+def test_new_drills_reach_a_live_database_and_leave_the_learners_history_alone(tmp_path):
+    # A database loaded when most topics had no drills yet, with a learner on it.
+    payload = json.loads(DEFAULT_JSON_PATH.read_text(encoding="utf-8"))
+    late = {"voix-passive", "liaison-cause", "negation-complexe"}
+    for category in payload["categories"]:
+        for topic in category["topics"]:
+            if topic["slug"] in late:
+                del topic["drills"]
+    _seed(_write(tmp_path, payload))
+    words = tmp_path / "words.csv"
+    words.write_text("rank,lemma,part_of_speech\n", encoding="utf-8")
+    build_map(words)
+    points = dict(MapPoint.objects.filter(kind="grammar").values_list("key", "pk"))
+    topics = _rows(GrammarTopic)
+    old_drills = _rows(GrammarDrillItem)
+
+    learner = User.objects.create_user(username="late_drills", email="ld@example.com")
+    drilled = GrammarTopic.objects.get(slug="imparfait", language="fr")
+    undrilled = GrammarTopic.objects.get(slug="voix-passive", language="fr")
+    assert undrilled.drills.count() == 0
+    for topic in (drilled, undrilled):
+        GrammarMastery.objects.create(user=learner, topic=topic, attempts=3, mastery_score=42)
+    session = GrammarSession.objects.create(user=learner, topic=drilled, total=1, score=1)
+    GrammarAnswer.objects.create(
+        session=session, drill_item=drilled.drills.first(), user_answer="x", is_correct=True
+    )
+    history = [_rows(m) for m in (GrammarMastery, GrammarSession, GrammarAnswer)]
+
+    call_command("seed_grammar_booster_fr", stdout=io.StringIO())
+
+    assert not GrammarTopic.objects.filter(language="fr", drills__isnull=True).exists()
+    all_drills = _rows(GrammarDrillItem)
+    assert [d for d in all_drills if d["topic_id"] not in _topic_ids(late)] == old_drills
+    assert _rows(GrammarTopic) == topics
+    assert [_rows(m) for m in (GrammarMastery, GrammarSession, GrammarAnswer)] == history
+
+    # A second run, and the map built again, change nothing.
+    out = io.StringIO()
+    call_command("seed_grammar_booster_fr", stdout=out)
+    build_map(words)
+
+    assert "(0 new)" in out.getvalue()
+    assert _rows(GrammarDrillItem) == all_drills
+    assert [_rows(m) for m in (GrammarMastery, GrammarSession, GrammarAnswer)] == history
+    assert dict(MapPoint.objects.filter(kind="grammar").values_list("key", "pk")) == points
+
+
+def _topic_ids(slugs):
+    return set(GrammarTopic.objects.filter(slug__in=slugs).values_list("pk", flat=True))
+
+
+@pytest.mark.django_db
+def test_force_brings_a_corrected_lesson_and_changes_nothing_else(tmp_path):
+    payload = _payload()
+    _seed(_write(tmp_path, payload, "first.json"))
+    words = tmp_path / "words.csv"
+    words.write_text("rank,lemma,part_of_speech\n", encoding="utf-8")
+    build_map(words)
+    topic = _topic()
+    learner = User.objects.create_user(username="corrected", email="co@example.com")
+    GrammarMastery.objects.create(user=learner, topic=topic, attempts=3, mastery_score=42)
+    session = GrammarSession.objects.create(user=learner, topic=topic, total=1, score=1)
+    GrammarAnswer.objects.create(
+        session=session, drill_item=topic.drills.first(), user_answer="x", is_correct=True
+    )
+    kept = (GrammarDrillItem, GrammarMastery, GrammarSession, GrammarAnswer, MapPoint)
+    before = [_rows(m) for m in kept]
+    (old,) = _rows(GrammarTopic)
+
+    payload["categories"][0]["topics"][0]["explanation"] = "Une explication corrigée."
+    corrected = _write(tmp_path, payload, "second.json")
+    _seed(corrected)
+    assert _rows(GrammarTopic) == [old]  # a plain run leaves an existing lesson alone
+
+    for _ in range(2):
+        _seed(corrected, "--force")
+        assert _rows(GrammarTopic) == [old | {"explanation": "Une explication corrigée."}]
+        assert [_rows(m) for m in kept] == before

@@ -1,4 +1,5 @@
 import random
+import re
 
 from django.db import transaction
 from django.db.models import Count, Prefetch, Q, prefetch_related_objects
@@ -367,7 +368,11 @@ class SessionView(APIView):
 def _check(drill, given):
     if drill.type == "mcq":
         return check_choice(given, drill.correct_answer)
-    return check_typed_grammar(given, [drill.correct_answer])
+    accepted = [drill.correct_answer]
+    if drill.type == "error_detect":
+        # The wrong word as it stands in the sentence: "j'ai" for "ai".
+        accepted += re.findall(rf"\b\w+['’]{re.escape(drill.correct_answer)}\b", drill.prompt)
+    return check_typed_grammar(given, accepted)
 
 
 class SubmitAnswerView(APIView):

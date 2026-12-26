@@ -35,8 +35,12 @@ function Story({ article, lead = false }) {
       )}
       <p className="m-0 mt-2 text-small text-fg-3">
         {topic && <span lang="fr">{topic}</span>}
-        {topic && minutes && " · "}
-        {minutes}
+        {[minutes, article.is_magazine && t("news.magazine")].filter(Boolean).map((part, i) => (
+          <span key={part}>
+            {(topic || i > 0) && " · "}
+            {part}
+          </span>
+        ))}
       </p>
       {article.in_today_session && (
         <p className="m-0 mt-1 text-small">
@@ -54,7 +58,8 @@ function Story({ article, lead = false }) {
  * page's header above it holds the page's h1 and the topic chips). It keeps
  * the paper's masthead (a large French line, not a heading), the French
  * date, "New article", then the stories as h2s: the lead, up to three beside
- * it and the rest below. Children replace the stories (the page's loading,
+ * it and the rest below. A magazine article (written by AI, not news) says
+ * "Background" after its topic. Children replace the stories (the page's loading,
  * error and empty states).
  */
 export function FrontPage({ date, articles, onGenerate, generating, children }) {

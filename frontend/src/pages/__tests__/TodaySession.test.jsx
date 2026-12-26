@@ -109,6 +109,19 @@ describe("The session page", () => {
     expect(document.body.textContent).not.toMatch(/\p{Extended_Pictographic}/u);
   });
 
+  it("says under the title that an AI wrote a magazine article, and nothing for real news", async () => {
+    const label = "Background article, written by AI for Lingaru";
+    const { unmount } = renderSession();
+    await screen.findByText("Le marché du matin");
+    expect(screen.queryByText(label)).not.toBeInTheDocument();
+    unmount();
+
+    getToday.mockResolvedValue(reply({ article: { ...session().article, is_magazine: true } }));
+    renderSession();
+    const title = await screen.findByText("Le marché du matin");
+    expect(title.nextElementSibling).toHaveTextContent(label);
+  });
+
   it("asks for the session as opened, so only this page counts as opening it", async () => {
     renderSession();
     await screen.findByRole("heading", { level: 1 });

@@ -427,6 +427,7 @@ function SessionPage() {
       {article && (
         <Section id="today-read" title={t("today.read")}>
           <p lang="fr" className="m-0 mb-3 text-[1.375rem] font-semibold leading-[1.25] text-fg">{article.title}</p>
+          {article.is_magazine && <p className="m-0 mb-3 text-small text-fg-2">{t("news.magazineSource")}</p>}
           <Translated fr={article.article_fr} en={article.article_en} clamp />
           {article.key_vocabulary?.length > 0 && (
             <div className="mt-4">

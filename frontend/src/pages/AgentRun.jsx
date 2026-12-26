@@ -27,8 +27,8 @@ import { AgentIntro } from "./agentRun/AgentIntro";
 /*
  * An agent's run (/agents/:slug), on the Chat pattern, declared
  * <Surface sky fill> at its route, as the Assistant is: the page bar on the
- * sky, the agent's sessions in a side list on wide screens (and in the
- * Sessions drawer at every width), and the thread: the agent's intro, its
+ * sky, the agent's sessions in a side list on wide screens (in the
+ * Sessions drawer on narrower ones), and the thread: the agent's intro, its
  * starters while there is no message (a starter sends at once), the
  * messages and the composer. A run is a tool's work, not the learner's
  * practice: its messages are never checked, so no correction is drawn and
@@ -184,6 +184,17 @@ export default function AgentRun() {
     setAttempt((a) => a + 1);
   }, [markRetry]);
 
+  // The sessions again, after a message was answered. A list that will not load says
+  // nothing: the side list keeps the one it had.
+  const refreshRuns = useCallback(async (of) => {
+    try {
+      const res = await getAgentRuns(of);
+      if (slugRef.current === of) setRuns(res.data || []);
+    } catch {
+      // The earlier list stays.
+    }
+  }, []);
+
   const handleSend = useCallback(async (textOverride) => {
     const trimmed = (textOverride ?? input).trim();
     // Nothing goes while a session starts or opens: the message would go to
@@ -202,6 +213,8 @@ export default function AgentRun() {
     try {
       const res = await sendChatMessage(trimmed, agent.mode || "conversation", conversationId, agent.slug);
       answered(sent);
+      // A session is listed once something was said in it, with its count.
+      refreshRuns(agent.slug);
       // The learner opened another session meanwhile: the reply belongs to
       // the one they left, so it neither lands here nor points back there.
       if (run !== runRef.current) return;
@@ -226,7 +239,7 @@ export default function AgentRun() {
     } finally {
       if (run === runRef.current) setSending(false);
     }
-  }, [agent, conversationId, input, sending, t, begin, answered, failed, giveBack]);
+  }, [agent, conversationId, input, sending, refreshRuns, t, begin, answered, failed, giveBack]);
 
   // New session waits while a message is on its way or a session starts:
   // its button stays focused (aria-disabled) and a press does nothing.
@@ -248,14 +261,6 @@ export default function AgentRun() {
     } finally {
       startingRef.current = false;
       setStarting(false);
-    }
-    // Refresh runs list: the session has started, so a list that will not
-    // load says nothing (the side list keeps the one it had).
-    try {
-      const runsRes = await getAgentRuns(agent.slug);
-      if (run === runRef.current) setRuns(runsRes.data || []);
-    } catch {
-      // The earlier list stays.
     }
   }, [agent, sending, t]);
 
@@ -294,6 +299,19 @@ export default function AgentRun() {
   const runDate = (value) =>
     new Date(value).toLocaleDateString(lang, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   const runTitle = (r) => r.title || t("agentRun.untitled");
+  // Sessions often share a title: the date tells them apart.
+  const runNote = (r) => t("agentRun.sessionMeta", { date: runDate(r.started_at), count: r.message_count || 0 });
+
+  const tip = agent && (
+    <Trans
+      i18nKey="agentRun.tip"
+      values={{ slug: agent.slug }}
+      components={{
+        assistant: <Link to="/assistant" className={TIP_LINK} />,
+        code: <code className="font-mono text-fg" />,
+      }}
+    />
+  );
 
   const bar = (
     <AgentRunBar
@@ -354,11 +372,13 @@ export default function AgentRun() {
             opens them from the page bar). */}
         <ChatSideList
           label={t("agentRun.sessionsTitle")}
-          items={runs.map((r) => ({ id: r.id, title: runTitle(r), active: r.conversation_id === conversationId }))}
+          items={runs.map((r) => ({ id: r.id, title: runTitle(r), note: runNote(r), active: r.conversation_id === conversationId }))}
           onSelect={resumeById}
           onNew={handleNewSession}
           newLabel={t("agentRun.newSession")}
+          newBusy={starting || sending}
           emptyLabel={t("agentRun.noSessions")}
+          footer={tip}
         />
 
         <ChatThread label={agent.name} composer={composer}>
@@ -407,7 +427,7 @@ export default function AgentRun() {
                     >
                       <span className="block w-full truncate text-small font-semibold text-fg">{runTitle(r)}</span>
                       <span className="block w-full truncate text-caption text-fg-2">
-                        {t("agentRun.sessionMeta", { date: runDate(r.started_at), count: r.message_count || 0 })}
+                        {runNote(r)}
                       </span>
                     </button>
                   </li>
@@ -416,14 +436,7 @@ export default function AgentRun() {
             </ul>
           )}
           <p className="m-0 mt-auto border-t border-line px-5 py-4 text-caption text-fg-2 [overflow-wrap:anywhere]">
-            <Trans
-              i18nKey="agentRun.tip"
-              values={{ slug: agent.slug }}
-              components={{
-                assistant: <Link to="/assistant" className={TIP_LINK} />,
-                code: <code className="font-mono text-fg" />,
-              }}
-            />
+            {tip}
           </p>
         </div>
       </ChatDrawer>

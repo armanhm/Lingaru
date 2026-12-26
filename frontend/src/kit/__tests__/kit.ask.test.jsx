@@ -57,8 +57,8 @@ describe("the UI kit: the Ask place", () => {
       await within(main).findByRole("heading", { level: 1, name: "Tuteur de conjugaison" }, { timeout: 4000 }),
     ).toBeInTheDocument();
     const runs = await within(main).findByRole("navigation", { name: en.agentRun.sessionsTitle }, { timeout: 4000 });
-    await within(runs).findByRole("button", { name: "Le passé composé au marché" }, { timeout: 4000 });
-    expect(within(runs).getByRole("button", { name: "Être ou avoir ?" })).toBeInTheDocument();
+    await within(runs).findByRole("button", { name: /^Le passé composé au marché/ }, { timeout: 4000 });
+    expect(within(runs).getByRole("button", { name: /^Être ou avoir \?/ })).toBeInTheDocument();
     expect(main.textContent).not.toMatch(/something went wrong/i);
   });
 });

@@ -2,7 +2,6 @@ import logging
 
 from django.db import transaction
 from django.db.models import Count, Max
-from django.db.models.functions import Coalesce
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from rest_framework import generics, permissions, status
@@ -521,8 +520,11 @@ class ConversationListView(generics.ListAPIView):
             Conversation.objects.filter(user=self.request.user)
             .annotate(
                 message_count=Count("messages"),
-                last_activity=Coalesce(Max("messages__created_at"), "created_at"),
+                last_activity=Max("messages__created_at"),
             )
+            # Opening an agent's page makes a conversation: it is one to come back to only
+            # once something was said in it.
+            .filter(message_count__gt=0)
             .order_by("-last_activity", "-id")
         )
 

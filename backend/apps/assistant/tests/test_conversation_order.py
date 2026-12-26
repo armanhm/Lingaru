@@ -53,20 +53,19 @@ class TestConversationOrder:
         assert titles(response) == ["old, still going", "newer", "oldest, quiet"]
         assert [row["message_count"] for row in response.data["results"]] == [3, 2, 1]
 
-    def test_a_chat_without_messages_counts_from_when_it_was_made(self, client, user):
+    def test_a_chat_where_nothing_was_said_is_not_listed(self, client, user):
+        """Opening an agent's page makes one each time."""
         make_chat(user, "spoke three days ago", made=9, spoke=[3])
         make_chat(user, "made two days ago", made=2)
-        make_chat(user, "made four days ago", made=4)
 
-        assert titles(client.get(URL)) == [
-            "made two days ago",
-            "spoke three days ago",
-            "made four days ago",
-        ]
+        response = client.get(URL)
+
+        assert titles(response) == ["spoke three days ago"]
+        assert response.data["count"] == 1
 
     def test_chats_of_the_same_moment_keep_one_order(self, client, user):
-        chats = [Conversation.objects.create(user=user, title=f"chat {n}") for n in range(23)]
-        Conversation.objects.update(created_at=timezone.now())
+        chats = [make_chat(user, f"chat {n}", made=1, spoke=[1]) for n in range(23)]
+        Message.objects.update(created_at=timezone.now())
 
         pages = [client.get(URL, {"page": page}).data["results"] for page in (1, 2)]
         ids = [row["id"] for rows in pages for row in rows]
@@ -75,7 +74,7 @@ class TestConversationOrder:
 
     def test_the_query_count_does_not_grow(self, client, user, django_assert_num_queries):
         for age in range(1, 22):
-            make_chat(user, f"chat {age}", made=age, spoke=[age] * (age % 4))
+            make_chat(user, f"chat {age}", made=age, spoke=[age] * (1 + age % 4))
 
         # The page's count and its rows.
         with django_assert_num_queries(2):

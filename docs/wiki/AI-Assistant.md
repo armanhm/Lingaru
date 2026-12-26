@@ -124,7 +124,7 @@ The reply is not passed through `extract_blocks`.
 
 | Endpoint | Behaviour |
 |---|---|
-| `GET /api/assistant/conversations/` | The user's conversations, paginated (20 per page), each with `message_count`; the newest activity first (the last message, or when it was made). Ask opens the first one that has messages and is no agent's (`context` `agent:<slug>`), or a new chat when the page of 20 has none. |
+| `GET /api/assistant/conversations/` | The user's conversations, paginated (20 per page), each with `message_count`; the newest message first. One where nothing was said is not listed: opening an agent's page makes one each time. Ask opens the first one that has messages and is no agent's (`context` `agent:<slug>`), or a new chat when the page of 20 has none. |
 | `GET /api/assistant/sends/<key>/` | What became of a send: `{status: "stored", conversation_id}`, `running` or `unknown` (it failed or never arrived). 503 when the cache cannot say. |
 | `GET /api/assistant/conversations/<id>/` | One conversation with a page of its messages (`id, role, content, blocks, provider, tokens_used, created_at, corrections, correction_status`): the newest 50 by default (`?limit=` up to 100), oldest first within the page, with `has_more` and `next_before`; `?before=<message id>` gives the page before that message. 400 on a bad cursor, 404 if not owned. The chat page shows the newest page and a "Show earlier messages" button that loads the page before. |
 

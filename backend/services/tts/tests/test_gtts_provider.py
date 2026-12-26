@@ -4,7 +4,17 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from services.tts.base import BaseTTSProvider, TTSResult
-from services.tts.gtts_provider import GTTSProvider
+from services.tts.gtts_provider import GTTSNoAudio, GTTSProvider
+
+
+def spoken(audio=b"an mp3"):
+    """What gTTS(...) gives: saving it writes `audio`."""
+
+    def save(path):
+        with open(path, "wb") as file:
+            file.write(audio)
+
+    return MagicMock(save=MagicMock(side_effect=save))
 
 
 class TestTTSResult:
@@ -24,7 +34,7 @@ class TestGTTSProvider:
     @patch("services.tts.gtts_provider.gTTS")
     def test_synthesize_generates_file(self, MockGTTS, tmp_path, settings):
         settings.MEDIA_ROOT = tmp_path
-        mock_tts_instance = MagicMock()
+        mock_tts_instance = spoken()
         MockGTTS.return_value = mock_tts_instance
 
         provider = GTTSProvider()
@@ -57,7 +67,7 @@ class TestGTTSProvider:
     @patch("services.tts.gtts_provider.gTTS")
     def test_synthesize_deterministic_filename(self, MockGTTS, tmp_path, settings):
         settings.MEDIA_ROOT = tmp_path
-        MockGTTS.return_value = MagicMock()
+        MockGTTS.return_value = spoken()
 
         provider = GTTSProvider()
         result1 = provider.synthesize("Bonjour", language="fr")
@@ -67,3 +77,35 @@ class TestGTTSProvider:
 
         result2 = provider.synthesize("Bonjour", language="fr")
         assert result1.audio_path == result2.audio_path
+
+    @patch("services.tts.gtts_provider.gTTS")
+    def test_an_empty_file_on_disk_is_made_again(self, MockGTTS, tmp_path, settings):
+        settings.MEDIA_ROOT = tmp_path
+        MockGTTS.return_value = spoken(b"an mp3")
+        name = hashlib.md5(b"fr:Bonjour").hexdigest()
+        (tmp_path / "audio").mkdir()
+        clip = tmp_path / "audio" / f"{name}.mp3"
+        clip.touch()
+
+        result = GTTSProvider().synthesize("Bonjour", language="fr")
+
+        assert result.audio_path == f"audio/{name}.mp3"
+        assert clip.read_bytes() == b"an mp3"
+
+    @pytest.mark.parametrize(
+        "failing, error",
+        [
+            (MagicMock(save=MagicMock(side_effect=ConnectionError)), ConnectionError),
+            (spoken(b""), GTTSNoAudio),
+        ],
+        ids=["the request fails", "the answer holds no sound"],
+    )
+    @patch("services.tts.gtts_provider.gTTS")
+    def test_a_failed_request_leaves_no_file(self, MockGTTS, failing, error, tmp_path, settings):
+        settings.MEDIA_ROOT = tmp_path
+        MockGTTS.return_value = failing
+
+        with pytest.raises(error):
+            GTTSProvider().synthesize("Bonjour", language="fr")
+
+        assert list((tmp_path / "audio").iterdir()) == []

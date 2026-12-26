@@ -5,6 +5,7 @@ contain what a learner typed. Only the length and the language are logged.
 """
 
 import logging
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -34,8 +35,9 @@ def test_get_or_create_audio_does_not_log_the_text(MockProvider, caplog, setting
 
 
 @patch("services.tts.gtts_provider.gTTS")
-def test_gtts_provider_does_not_log_the_text(_gtts, caplog, settings, tmp_path):
+def test_gtts_provider_does_not_log_the_text(gtts, caplog, settings, tmp_path):
     settings.MEDIA_ROOT = tmp_path
+    gtts.return_value.save.side_effect = lambda path: Path(path).write_bytes(b"an mp3")
     caplog.set_level(logging.DEBUG, logger="services.tts")
 
     GTTSProvider().synthesize(SECRET, language="en")

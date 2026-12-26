@@ -6,6 +6,14 @@ from collections.abc import Callable
 from pathlib import Path
 
 
+def has_content(path: Path) -> bool:
+    """Whether there is a file that holds something: an empty one is no clip."""
+    try:
+        return path.stat().st_size > 0
+    except FileNotFoundError:
+        return False
+
+
 def write_atomically(full_path: Path, write: Callable[[str], None]) -> None:
     """Write through a temporary file in the same folder, then rename it in.
 

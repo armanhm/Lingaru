@@ -28,7 +28,7 @@
   },
   {
     "type": "mcq",
-    "prompt": "Choisis le début : « _____ la tempête, le bateau est resté au port. »",
+    "prompt": "Choisis le début : « _____ la tempête, nous avons malheureusement raté notre bateau. »",
     "options": [
       "Grâce à",
       "À cause de",
@@ -36,7 +36,7 @@
       "Comme"
     ],
     "correct_answer": "À cause de",
-    "explanation": "« La tempête » est un nom et son effet est négatif : tu mets « à cause de ». « Grâce à » annonce un résultat positif.",
+    "explanation": "« La tempête » est un nom et « malheureusement » montre un effet négatif : tu mets « à cause de ». « Grâce à » annonce un résultat positif.",
     "difficulty": 1
   },
   {
@@ -76,7 +76,7 @@
   },
   {
     "type": "mcq",
-    "prompt": "Quelle phrase donne correctement la cause avec « comme » ou « à cause de » ?",
+    "prompt": "À l'écrit soigné, quelle phrase donne correctement la cause avec « comme » ou « à cause de » ?",
     "options": [
       "J'ai ouvert les biscuits comme j'avais faim.",
       "À cause de j'avais faim, j'ai ouvert les biscuits.",
@@ -84,7 +84,7 @@
       "Comme j'avais faim, j'ai ouvert les biscuits."
     ],
     "correct_answer": "Comme j'avais faim, j'ai ouvert les biscuits.",
-    "explanation": "Pour la cause, tu mets toujours « comme » au début, avant le résultat. Au milieu de la phrase, tu dirais « parce que j'avais faim ».",
+    "explanation": "Pour la cause, tu mets toujours « comme » au début, avant le résultat. À l'oral, tu entends parfois « comme » au milieu ; à l'écrit, tu mets alors « parce que j'avais faim ».",
     "difficulty": 2
   },
   {

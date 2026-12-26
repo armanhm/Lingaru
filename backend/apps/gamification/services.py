@@ -3,6 +3,7 @@
 import logging
 from collections.abc import Iterable
 from datetime import date, datetime, timedelta
+from functools import partial
 from typing import Optional
 
 from django.contrib.auth import get_user_model
@@ -11,6 +12,7 @@ from django.db.models import F
 
 from .constants import LEVEL_THRESHOLDS
 from .models import Badge, UserBadge, UserStats, XPTransaction
+from .new_badges import tell
 
 User = get_user_model()
 
@@ -242,7 +244,8 @@ def recount_streak(user, today: Optional[date] = None, *, save: bool = True):
 def check_badges(user, criteria_types: Optional[Iterable[str]] = None) -> list[UserBadge]:
     """Evaluate the badge criteria (all, or only these types) and award the newly earned.
 
-    Returns a list of newly created UserBadge instances.
+    Returns a list of newly created UserBadge instances. The page learns of them by itself
+    (new_badges.py), so a caller may leave them.
     """
     stats = get_or_create_stats(user)
     already_earned = set(UserBadge.objects.filter(user=user).values_list("badge_id", flat=True))
@@ -258,6 +261,8 @@ def check_badges(user, criteria_types: Optional[Iterable[str]] = None) -> list[U
             ub = UserBadge.objects.create(user=user, badge=badge)
             new_badges.append(ub)
 
+    if new_badges:
+        transaction.on_commit(partial(tell, user.pk))
     return new_badges
 
 

@@ -148,6 +148,7 @@ sequenceDiagram
 | UI language | `LanguageContext` syncs `user.ui_language` into i18next and `<html lang>` |
 | Mode | `ModeContext` mirrors `user.mode` to `<html data-mode>` |
 | Toasts | `ToastContext` (`useToast().showToast(msg, type, duration)`) |
+| A new badge | `components/BadgeMoment.jsx`, beside the routes: `api/client.js` hears the `X-New-Badges` header (`lib/newBadges.js`), the message asks which badge it is |
 | Server data | Local `useState` + `useEffect` per page. There is no cache layer. |
 | User preferences | `user.preferences` JSON, read through `useAuth().user.preferences` |
 | Cross-page hand-off | `sessionStorage` (see the table below) |

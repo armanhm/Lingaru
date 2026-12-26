@@ -49,7 +49,7 @@ Runs in one database transaction:
 1. Insert an `XPTransaction`.
 2. `get_or_create` the user's `UserStats`, add the amount to `total_xp`, recompute `level`, save.
 3. `check_badges(user)`: evaluate every badge the user has not earned yet and create `UserBadge` rows for those now met.
-4. Return `(stats, transaction, new_badges)`. Callers currently ignore the return value except the mini-game endpoint.
+4. Return `(stats, transaction, new_badges)`. Callers may leave `new_badges`: the page is told by itself (below).
 
 ### `check_streak(user, today=None)`
 
@@ -80,7 +80,11 @@ Runs in one database transaction:
 | Apprenti | `level` | 500 | `total_xp` >= value |
 | Expert | `level` | 10000 | same |
 
-Unknown `criteria_type` values never match. Badges are only evaluated inside `award_xp`.
+Unknown `criteria_type` values never match. Badges are evaluated inside `award_xp`, and the streak ones in `check_streak` too.
+
+### How the learner hears of a badge
+
+A badge shows as a message on the page where it was earned, with its mark, its name and a link to the badges on Progress. The answer to the request that earned it carries `X-New-Badges: 1` (`new_badges.py`, a middleware, so no caller does anything); the page then asks `badges/new/`, shows what it gets (`frontend/src/components/BadgeMoment.jsx`) and sends the ids to `badges/announced/`, which sets `UserBadge.announced_at`. The page also asks once when it starts, for badges earned in the Telegram bot or in a background job. An exam or a tab in the background holds the message back. Rules: [the spec](../specs/gamification.md), section 5.
 
 ### Where XP comes from
 
@@ -107,6 +111,7 @@ The amounts are hard-coded at each call site. `constants.XP_VALUES` exists but i
 |----------|---------|
 | `GET /api/gamification/stats/` | Stats plus `level_name`, `rank`, `next_level` and `xp_to_next_level` (both null at the top level); `rank` is 1 + the number of users with more XP. Creates the stats row on first call. |
 | `GET /api/gamification/badges/` | `{earned: [{id, name, description, icon, criteria_type, criteria_value, earned_at}], available: [{id, name, description, icon, criteria_type, criteria_value, current_value}]}` (`current_value` is progress toward the badge, capped at `criteria_value`; earned badges carry their rule but no `current_value`) |
+| `GET /api/gamification/badges/new/` | `{badges: [...]}`: the earned badges no page has shown yet, in the shape of `earned`. `POST /api/gamification/badges/announced/` `{ids}` marks them as shown. |
 | `GET /api/gamification/leaderboard/?page=` | Paginated (50 per page) `{username, total_xp, level, current_streak}`, highest XP first, ties by user id so the order is stable. Users without a stats row are absent. |
 | `GET /api/gamification/history/?page=` | The user's transactions, newest first, 20 per page, each with a human `description` from `ACTIVITY_LABELS` (falls back to the title-cased type). |
 | `GET /api/gamification/trend/` | Seven-day coach report (below). |
@@ -136,7 +141,7 @@ See [Mini-Games](Mini-Games.md) for the client side.
 | `UserStats` | Per-user totals (1:1 with user) | `total_xp`, `level`, `current_streak`, `longest_streak`, `streak_freeze_available`, `last_active_date` |
 | `XPTransaction` | XP ledger | `user` FK, `activity_type`, `xp_amount`, `source_id`, `created_at`; newest first |
 | `Badge` | Badge definition | `name` (unique), `description`, `icon` (icon key, e.g. `trophy`), `criteria_type`, `criteria_value` |
-| `UserBadge` | Earned badge | `user` FK, `badge` FK, `earned_at`; unique `(user, badge)` |
+| `UserBadge` | Earned badge | `user` FK, `badge` FK, `earned_at`, `announced_at` (null until the app has shown it); unique `(user, badge)` |
 
 ## Configuration
 
@@ -147,7 +152,7 @@ None. Levels, badges and labels are constants in `apps/gamification/constants.py
 - **Seed badges:** `python manage.py seed_badges` (idempotent by name; does not update existing badges).
 - **Tests:** `pytest apps/gamification` (`test_services.py` covers levels, XP and streaks with injected dates; `test_api.py`, `test_integration.py`, `test_commands.py`).
 - **Awarding XP from a new feature:** call `award_xp(request.user, activity_type="...", xp_amount=N, source_id="...")` then `safe_check_streak(request.user)` (it logs a failure and never costs the learner the saved answer), and add a label to `ACTIVITY_LABELS`.
-- **New badge type:** add a branch in `_evaluate_badge`, add the definition to `DEFAULT_BADGES`, rerun `seed_badges`.
+- **New badge type:** add a branch in `_evaluate_badge`, add the definition to `DEFAULT_BADGES`, rerun `seed_badges`, and give it a name in both locales (`gamification.badges`) and a word in `frontend/src/lib/marks.js`.
 
 ## Known gaps
 
@@ -158,6 +163,6 @@ None. Levels, badges and labels are constants in `apps/gamification/constants.py
 - XP amounts are hard-coded at each call site; `XP_VALUES`, `DAILY_STREAK_CAP` and `streak_freeze_available` are unused.
 - `ACTIVITY_LABELS` lists types never emitted and misses ones that are (`mini_game_*`, `discover_interact`, `grammar_*`, `exam_*`).
 - The `level` badge criteria duplicate `total_xp`.
-- Activity endpoints return XP feedback inconsistently, and newly earned badges are never returned to the client.
+- Activity endpoints return XP feedback inconsistently.
 - No indexes on `UserStats.total_xp` (leaderboard, rank) or `XPTransaction(user, created_at)` (history, trend).
 - Non-numeric mini-game `score`/`total` causes a server error.

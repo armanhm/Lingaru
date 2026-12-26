@@ -64,6 +64,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "apps.gamification.new_badges.NewBadgesMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -161,6 +162,8 @@ CORS_ALLOWED_ORIGINS = config(
     default="http://localhost:5173,http://localhost:3000",
     cast=Csv(),
 )
+# Read by the page (frontend/src/lib/newBadges.js), also when it is on another origin.
+CORS_EXPOSE_HEADERS = ["X-New-Badges"]
 
 # Redis
 REDIS_URL = config("REDIS_URL", default="redis://localhost:6379/0")

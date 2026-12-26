@@ -43,7 +43,7 @@ flowchart LR
 
 ### Installed apps and middleware
 
-`base.py` installs Django contrib apps, `rest_framework`, `corsheaders`, and 17 local apps: `users`, `content`, `practice`, `bot`, `assistant`, `gamification`, `media`, `discover`, `progress`, `documents`, `dictionary`, `exam_prep`, `grammar`, `agents`, `memory`, `my_notes`, `notes`. Middleware is the Django default stack plus `corsheaders.middleware.CorsMiddleware`.
+`base.py` installs Django contrib apps, `rest_framework`, `corsheaders`, and 17 local apps: `users`, `content`, `practice`, `bot`, `assistant`, `gamification`, `media`, `discover`, `progress`, `documents`, `dictionary`, `exam_prep`, `grammar`, `agents`, `memory`, `my_notes`, `notes`. Middleware is the Django default stack plus `corsheaders.middleware.CorsMiddleware` and `apps.gamification.new_badges.NewBadgesMiddleware` (the `X-New-Badges` header, [Gamification](Gamification.md)).
 
 ### URL routing
 

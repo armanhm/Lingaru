@@ -13,6 +13,7 @@ import pytest
 from django.core.cache import cache
 
 from apps.content.models import Lesson, Question, Topic, Vocabulary
+from apps.gamification.models import Badge
 from services.llm.base import LLMResponse
 
 from .factories import UserFactory
@@ -77,6 +78,13 @@ CALLS = [
         {},
     ),
     ("GET", "/gamification/mini-game/results/", None, {}),
+    # The game before this one earned a badge.
+    ("GET", "/gamification/badges/new/", None, {}),
+    ("POST", "/gamification/badges/announced/", {"ids": []}, {}),
+    ("POST", "/gamification/badges/announced/", {"ids": "all"}, {}),
+    ("POST", "/gamification/badges/announced/", {}, {}),
+    ("POST", "/gamification/badges/announced/", {"ids": [5]}, {}),
+    ("GET", "/gamification/badges/new/", None, {}),
     ("POST", "/progress/mistakes/", {"source": "nonsense", "mistakes": [WRONG]}, {}),
     ("POST", "/progress/mistakes/", {"source": "missing_letter", "mistakes": [WRONG]}, {}),
     ("GET", "/progress/conjugation/verbs/", None, {}),
@@ -169,6 +177,8 @@ def content(db):
         wrong_answers=[],
         difficulty=1,
     )
+    # Two right answers in a game are 4 XP.
+    Badge.objects.create(name="XP", icon="zap", criteria_type="total_xp", criteria_value=4)
 
 
 @pytest.fixture

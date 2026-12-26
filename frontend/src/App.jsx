@@ -6,6 +6,7 @@ import { SkyProvider } from "./contexts/SkyContext";
 import SkyBackdrop from "./components/sky/SkyBackdrop";
 import { ModeProvider } from "./contexts/ModeContext";
 import { LanguageProvider } from "./contexts/LanguageContext";
+import BadgeMoment from "./components/BadgeMoment";
 import Layout from "./components/Layout";
 import Surface from "./components/shell/Surface";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -77,6 +78,7 @@ export default function App({ sky = null }) {
       <LanguageProvider>
       <ModeProvider>
       <ToastProvider>
+      <BadgeMoment />
       <Routes>
         <Route path="/login" element={<Surface sky focus><Login /></Surface>} />
         <Route path="/register" element={<Surface sky focus><Register /></Surface>} />

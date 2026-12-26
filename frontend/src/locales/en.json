@@ -2049,8 +2049,8 @@
       "days_other": "{{count}} days"
     },
     "marks": {
-      "title": "Marks",
-      "listLabel": "Marks",
+      "title": "Badges",
+      "listLabel": "Badges",
       "note": "{{earned}} of {{total}}",
       "noteShort": "{{earned}}/{{total}}",
       "noteSr": "{{earned}} of {{total}} earned",
@@ -2176,6 +2176,14 @@
       "ai_conversations_10": "Good talker",
       "level_500": "Apprenti",
       "level_10000": "Expert"
+    },
+    "newBadge": {
+      "line_one": "New badge earned.",
+      "line_other": "{{count}} new badges earned.",
+      "see_one": "See it",
+      "see_other": "See them",
+      "announce_one": "New badge: {{names}}",
+      "announce_other": "{{count}} new badges: {{names}}"
     },
     "badgeProgress": {
       "quizzes_completed_one": "{{current}} of {{total}} quiz",

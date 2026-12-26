@@ -2049,13 +2049,13 @@
       "days_other": "{{count}} jours"
     },
     "marks": {
-      "title": "Appréciations",
-      "listLabel": "Appréciations",
+      "title": "Badges",
+      "listLabel": "Badges",
       "note": "{{earned}} sur {{total}}",
       "noteShort": "{{earned}}/{{total}}",
-      "noteSr": "{{earned}} sur {{total}} obtenues",
-      "earned": "Obtenue le {{date}}",
-      "more_one": "Encore {{n}} à obtenir.",
+      "noteSr": "{{earned}} sur {{total}} obtenus",
+      "earned": "Obtenu le {{date}}",
+      "more_one": "Encore un à obtenir.",
       "more_other": "Encore {{n}} à obtenir.",
       "seeAll": "Voir les {{n}}",
       "showFewer": "En voir moins"
@@ -2176,6 +2176,14 @@
       "ai_conversations_10": "Bavard",
       "level_500": "Apprenti",
       "level_10000": "Expert"
+    },
+    "newBadge": {
+      "line_one": "Nouveau badge obtenu.",
+      "line_other": "{{count}} nouveaux badges obtenus.",
+      "see_one": "Le voir",
+      "see_other": "Les voir",
+      "announce_one": "Nouveau badge : {{names}}",
+      "announce_other": "{{count}} nouveaux badges : {{names}}"
     },
     "badgeProgress": {
       "quizzes_completed_one": "{{current}} sur {{total}} quiz",

@@ -18,6 +18,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 | FR-4 | The streak increases by 1 on the first practice of a day that directly follows the last active day, resets to 1 after a gap (once the rows of section 5 are counted again: a learner who moved east, or whose day was not marked, keeps the run), and is unchanged for more practice on the same day or on an earlier one. A day is the learner's session day, 03:00 to 02:59 in their time zone (section 5, "A day of practice"). `longest_streak` never decreases. Everything that shows the current streak shows 0 once the last active day is before yesterday. |
 | FR-5 | The stats endpoint returns the user's stats with `level_name` and `rank` (1 + number of users with strictly more XP), creating an empty stats row on first access. |
 | FR-6 | The badges endpoint returns the user's earned badges (newest first) and all remaining badges. |
+| FR-6a | A badge is told to the learner on the screen when it is earned, wherever that was, and then counted as told (section 5, "Telling a badge"). |
 | FR-7 | The leaderboard lists users with a stats row by `total_xp` descending, 50 per page. |
 | FR-8 | XP history lists the user's transactions newest first, 20 per page, with a human-readable description. |
 | FR-9 | The trend report summarises the last 7 days and returns rule-based insights (section 5). |
@@ -53,7 +54,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 
 ### `UserBadge` (`gamification_user_badges`)
 
-`user` FK (`CASCADE`, related `earned_badges`), `badge` FK (`CASCADE`, related `holders`), `earned_at` auto. Constraint `unique_user_badge` on `(user, badge)`.
+`user` FK (`CASCADE`, related `earned_badges`), `badge` FK (`CASCADE`, related `holders`), `earned_at` auto, `announced_at` nullable: when the app showed the badge to the learner, null until then. Migration 0005 counts the badges earned before it as told. Constraint `unique_user_badge` on `(user, badge)`.
 
 No custom indexes. No `language` fields: XP, streaks and badges are global across target languages.
 
@@ -84,6 +85,22 @@ Base path `/api/gamification/`. All endpoints require an authenticated user.
 `available[].current_value` is the learner's current number for the badge's `criteria_type`, capped at `criteria_value` (0 for an unknown type). Earned badges carry their rule (`criteria_type`, `criteria_value`, so the page can name and draw the mark without the English name) but no `current_value`.
 
 `earned[].id` is the `UserBadge` id; `available[].id` is the `Badge` id.
+
+### GET `/api/gamification/badges/new/`
+
+`{"badges": [...]}`: the learner's badges with no `announced_at`, oldest first, in the shape of `earned` above. One query.
+
+### POST `/api/gamification/badges/announced/`
+
+| | |
+|---|---|
+| Request | `{ids: [int]}`: 1 to 100 `UserBadge` ids, the ones on the screen now |
+| 200 | `{announced: int}`: how many were not told before. Ids that are told already, unknown or another learner's change nothing. |
+| 400 | No list, an empty one, or anything in it that is not a positive integer |
+
+### Header `X-New-Badges: 1`
+
+On the answer to any request during which its learner earned a badge that was committed. The badge itself comes from `badges/new/`. The header is in `CORS_EXPOSE_HEADERS`, so a page on another origin can read it.
 
 ### GET `/api/gamification/leaderboard/?page=N`
 
@@ -174,6 +191,13 @@ So an exam counts on the days it was answered, even if it was never finished, an
 
 Default badges (`DEFAULT_BADGES`, seeded by `seed_badges`): First Quiz (1 quiz), Quiz Master (50), Perfect Score (1), Week Warrior (7-day streak), Month Master (30), XP Collector (1000 XP), XP Legend (10000), Conversationalist (10 conversations), Apprenti (level, 500 XP), Expert (level, 10000 XP).
 
+### Telling a badge
+
+1. `check_badges` notes the learner of a new badge on commit (`new_badges.tell`), so a badge that was rolled back is never told. When nothing was earned this costs nothing: no query and no header.
+2. `NewBadgesMiddleware` (`apps/gamification/new_badges.py`) puts `X-New-Badges` on the answer. No caller of `award_xp` or `check_streak` takes part.
+3. The page (`frontend/src/components/BadgeMoment.jsx`) asks for the new badges when it sees the header, and once when it starts: a badge from the Telegram bot, from a background job, or from just before the page closed has no answer to carry the header.
+4. It shows them in one message for 8 seconds and marks them as announced once they are on the screen. While an exam session is open (`/exam-prep/<section>/exam/...`, its review included) or the tab is in the background, they wait. If marking fails, the badge is told again on another visit: twice rather than never.
+
 ### XP sources (amounts are set by callers)
 
 | Activity type | Amount | Caller | Source id | De-dup today |
@@ -249,7 +273,7 @@ No Celery tasks or beat entries. Management commands:
 | D-9 | XP amounts are hard-coded at call sites; `XP_VALUES`, `DAILY_STREAK_CAP` and `streak_freeze_available` are unused. |
 | D-10 | `ACTIVITY_LABELS` lists unused types (`streak_bonus`, `daily_bonus`, `voice_chat`, `document_upload`, `video_lesson`) and lacks emitted ones (`mini_game_*`, `discover_interact`, `grammar_*`, `exam_*`). |
 | D-11 | The `level` badge criteria duplicate `total_xp`. |
-| D-12 | Activity endpoints across apps report XP inconsistently and never return newly earned badges. |
+| D-12 | Activity endpoints across apps report XP inconsistently. New badges are not in their answers; the header and `badges/new/` tell them (section 5). |
 | D-13 | `LeaderboardPagination.max_page_size` has no effect because `page_size_query_param` is not set. |
 | D-14 | No indexes on `UserStats.total_xp` (rank, leaderboard) or `XPTransaction(user, created_at)` (history, trend). |
 | D-15 | README endpoint table omits `trend/` and `mini-game/score/`. |

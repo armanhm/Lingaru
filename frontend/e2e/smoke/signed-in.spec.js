@@ -70,7 +70,7 @@ test("a note saves itself and is there when it is opened again", async ({ page }
   await expect(text).toHaveValue("Le subjonctif après « il faut que ».");
 });
 
-test("a mini game is played to its result", async ({ page }) => {
+test("a mini game is played to its result, and the badge it earns is told once", async ({ page, api }) => {
   await page.goto("/practice");
   await page.getByRole("main").getByRole("link", { name: /^Mini Games/ }).click();
   await page.getByRole("link", { name: /^Missing Letter/ }).click();
@@ -97,9 +97,17 @@ test("a mini game is played to its result", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Session done" })).toBeVisible();
   await expect(page.getByText("2 of 3 right")).toBeVisible();
   await expect(page.getByText("+4 XP earned")).toBeVisible();
+  const badge = page.getByRole("link", { name: /^XP collector New badge earned/ });
+  await expect(badge).toBeVisible();
 
   await page.getByRole("link", { name: "Back to Mini Games" }).click();
   await expect(title(page, "Mini Games")).toBeVisible();
+
+  await expect.poll(() => api.count("POST /gamification/badges/announced/")).toBe(1);
+  await page.reload();
+  await expect(title(page, "Mini Games")).toBeVisible();
+  await expect.poll(() => api.count("GET /gamification/badges/new/")).toBe(3);
+  await expect(badge).toHaveCount(0);
 });
 
 test("an exercise is opened from Practice, answered and left", async ({ page }) => {

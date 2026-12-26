@@ -1,4 +1,5 @@
 from django.db import transaction
+from django.utils import timezone
 from rest_framework import permissions, status
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
@@ -7,6 +8,7 @@ from rest_framework.views import APIView
 from . import mini_games
 from .models import Badge, UserBadge, UserStats, XPTransaction
 from .serializers import (
+    AnnouncedSerializer,
     BadgeSerializer,
     LeaderboardEntrySerializer,
     UserBadgeSerializer,
@@ -57,6 +59,34 @@ class BadgesView(APIView):
                 "available": BadgeSerializer(available_qs, many=True, context=context).data,
             }
         )
+
+
+class NewBadgesView(APIView):
+    """GET {badges: [...]}, the learner's badges that no page has shown yet, oldest first."""
+
+    permission_classes = (permissions.IsAuthenticated,)
+
+    def get(self, request):
+        badges = (
+            UserBadge.objects.filter(user=request.user, announced_at=None)
+            .select_related("badge")
+            .order_by("earned_at", "id")
+        )
+        return Response({"badges": UserBadgeSerializer(badges, many=True).data})
+
+
+class AnnouncedBadgesView(APIView):
+    """POST {ids: [...]}, these badges are on the learner's screen. Safe to repeat."""
+
+    permission_classes = (permissions.IsAuthenticated,)
+
+    def post(self, request):
+        serializer = AnnouncedSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        announced = UserBadge.objects.filter(
+            user=request.user, id__in=serializer.validated_data["ids"], announced_at=None
+        ).update(announced_at=timezone.now())
+        return Response({"announced": announced})
 
 
 class LeaderboardPagination(PageNumberPagination):

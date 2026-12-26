@@ -63,6 +63,17 @@ const CHAT_MODE = /^(conversation|grammar_correction|grammar_explanation|rolepla
 // The one mistake the made-up check finds.
 const MISTAKE = { original: "Je achète", corrected: "J'achète", reason: "Je devient j' devant une voyelle." };
 
+// What the learner has before the first game, and the badge its points earn.
+const XP = 998;
+const XP_COLLECTOR = {
+  id: 5,
+  name: "XP Collector",
+  description: "Earn 1000 XP",
+  icon: "zap",
+  criteria_type: "total_xp",
+  criteria_value: 1000,
+};
+
 const REVIEW = { due: 6, next_due_at: null, has_practised: true, open_review_id: null };
 
 // GET /core/today/: nothing answered yet.
@@ -147,7 +158,7 @@ const homeBoard = (now) => ({
   quick_ask: { suggestions: [{ kind: "explain_point", label: "emprunter" }], agents: [] },
 });
 
-const ok = (body, status = 200) => ({ status, body });
+const ok = (body, status = 200, headers = {}) => ({ status, body, headers });
 const refuse = (status, detail) => ({ status, body: { detail } });
 const invalid = (field, message) => ({ status: 400, body: { [field]: [message] } });
 const blank = (value) => typeof value !== "string" || !value.trim();
@@ -164,6 +175,8 @@ export function createMockApi({ now = new Date() } = {}) {
   const notes = [];
   const chats = [];
   const gameResults = {};
+  const badges = [];
+  let xp = XP;
   let user = { ...USER };
   let messageId = 100;
 
@@ -284,7 +297,19 @@ export function createMockApi({ now = new Date() } = {}) {
       if (!GAMES.includes(game)) return refuse(400, "Invalid game.");
       if (!Number.isInteger(score) || !Number.isInteger(total) || score < 0 || total < 1) return refuse(400, "Invalid score.");
       gameResults[game] = { score: Math.min(score, total), total, moves, played_at: at };
-      return ok(score > 0 ? { xp_earned: score * 2, total_xp: 100 + score * 2 } : { xp_earned: 0 });
+      if (score <= 0) return ok({ xp_earned: 0 });
+      xp += score * 2;
+      const earned = xp >= XP_COLLECTOR.criteria_value && badges.length === 0;
+      if (earned) badges.push({ ...XP_COLLECTOR, earned_at: at, announced: false });
+      return ok({ xp_earned: score * 2, total_xp: xp }, 200, earned ? { "X-New-Badges": "1" } : {});
+    }],
+    ["GET", "/gamification/badges/new/", () =>
+      ok({ badges: badges.filter((badge) => !badge.announced).map(({ announced: _, ...badge }) => badge) })],
+    ["POST", "/gamification/badges/announced/", ({ body }) => {
+      if (!Array.isArray(body.ids) || !body.ids.length) return invalid("ids", "This list may not be empty.");
+      const shown = badges.filter((badge) => !badge.announced && body.ids.includes(badge.id));
+      for (const badge of shown) badge.announced = true;
+      return ok({ announced: shown.length });
     }],
     ["POST", "/progress/mistakes/", ({ body }) => {
       if (!GAMES.includes(body.source)) return invalid("source", `"${body.source}" is not a valid choice.`);

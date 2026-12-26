@@ -142,16 +142,16 @@ function setup({
   api.getKnownWords.mockImplementation(() => words);
 }
 
-function renderPage() {
+function renderPage(address = "/progress") {
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[address]}>
       <Progress />
     </MemoryRouter>,
   );
 }
 
 const label = () => screen.findByTestId("progress-label");
-const marks = () => screen.getByRole("list", { name: /marks/i });
+const marks = () => screen.getByRole("list", { name: /badges/i });
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -486,7 +486,7 @@ describe("Progress: how well you know your words", () => {
     // What stands above is there at once.
     await label();
     expect(screen.getByTestId("progress-stats")).toBeInTheDocument();
-    for (const name of ["Marks", "Ranking", "Recent XP"]) {
+    for (const name of ["Badges", "Ranking", "Recent XP"]) {
       expect(screen.queryByRole("heading", { name })).toBeNull();
     }
     expect(screen.queryByText("à revoir")).toBeNull();
@@ -498,7 +498,7 @@ describe("Progress: how well you know your words", () => {
 
     await act(async () => words.resolve({ data: MANY_WORDS }));
     expect(screen.queryByRole("status")).toBeNull();
-    const order = [WORDS_TITLE, "Marks", "Ranking", "Recent XP"].map((name) => screen.getByRole("heading", { name }));
+    const order = [WORDS_TITLE, "Badges", "Ranking", "Recent XP"].map((name) => screen.getByRole("heading", { name }));
     for (let i = 1; i < order.length; i += 1) expect(follows(order[i - 1], order[i])).toBe(true);
     expect(screen.getByText("à revoir")).toBeInTheDocument();
   });
@@ -509,7 +509,7 @@ describe("Progress: how well you know your words", () => {
     renderPage();
     await label();
     expect(screen.queryByRole("heading", { name: WORDS_TITLE })).toBeNull();
-    expect(screen.queryByRole("heading", { name: "Marks" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Badges" })).toBeNull();
     expect(screen.getByRole("status")).toBeInTheDocument();
 
     await act(async () => trend.resolve({ data: { week: { total_xp: 35 }, streak: 4 } }));
@@ -528,7 +528,7 @@ describe("Progress: how well you know your words", () => {
     api.getKnownWords.mockImplementation(() => words.promise);
     await userEvent.setup().click(screen.getByRole("button", { name: "Retry" }));
     await label();
-    expect(screen.queryByRole("heading", { name: "Marks" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Badges" })).toBeNull();
     await act(async () => words.resolve({ data: MANY_WORDS }));
     expect(screen.getByRole("heading", { name: WORDS_TITLE })).toBeInTheDocument();
     expect(marks()).toBeInTheDocument();
@@ -551,6 +551,25 @@ describe("Progress: the marks", () => {
     expect(items[4]).toHaveTextContent("12 of 50 quizzes");
     expect(screen.getByText("2 of 10")).toBeInTheDocument();
     expect(screen.getByText("2 of 10 earned")).toHaveClass("sr-only");
+  });
+
+  it("brings the marks into view when the address asks for them (the message of a new badge)", async () => {
+    const seen = [];
+    Element.prototype.scrollIntoView = function scrollIntoView() {
+      seen.push(this.textContent);
+    };
+    try {
+      setup();
+      const page = renderPage("/progress");
+      await screen.findByRole("list", { name: /badges/i });
+      expect(seen).toEqual([]);
+      page.unmount();
+      renderPage("/progress#progress-marks");
+      await screen.findByRole("list", { name: /badges/i });
+      expect(seen).toEqual(["Badges"]);
+    } finally {
+      delete Element.prototype.scrollIntoView;
+    }
   });
 
   it("reveals the rest in place with 'See all ten'", async () => {
@@ -582,8 +601,8 @@ describe("Progress: the marks", () => {
     setup();
     renderPage();
     await label();
-    const list = screen.getByRole("list", { name: "Appréciations" });
-    expect(within(list).getAllByRole("listitem")[0]).toHaveTextContent("Obtenue le 21 nov.");
+    const list = screen.getByRole("list", { name: "Badges" });
+    expect(within(list).getAllByRole("listitem")[0]).toHaveTextContent("Obtenu le 21 nov.");
   });
 
   it("French: 'one more to earn' is singular", async () => {
@@ -596,7 +615,7 @@ describe("Progress: the marks", () => {
     });
     renderPage();
     await label();
-    expect(screen.getByText(/Encore une à obtenir\./)).toBeInTheDocument();
+    expect(screen.getByText(/Encore un à obtenir\./)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Voir les six" })).toBeInTheDocument();
   });
 
@@ -764,7 +783,7 @@ describe("Progress: secondary requests fail quietly", () => {
     await waitFor(() => expect(api.getTrendReport).toHaveBeenCalled());
     expect(screen.queryByText(/this week/)).toBeNull();
     // Not known is not "none": no Recent activity rather than an empty one.
-    await screen.findByRole("heading", { name: "Marks" });
+    await screen.findByRole("heading", { name: "Badges" });
     expect(screen.queryByTestId("progress-recent")).toBeNull();
   });
 

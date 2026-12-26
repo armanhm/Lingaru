@@ -8,9 +8,9 @@
   },
   {
     "type": "fill_blank",
-    "prompt": "Elle est partie sans _____ (dire, forme simple) au revoir.",
+    "prompt": "Elle est partie et elle ne m'a pas dit au revoir. Autrement dit, elle est partie sans me _____ au revoir. (un mot)",
     "correct_answer": "dire",
-    "explanation": "Après « sans », tu laisses le verbe à l'infinitif.",
+    "explanation": "Après « sans », tu mets l'infinitif : « elle ne m'a pas dit » devient « sans me dire ».",
     "difficulty": 1
   },
   {

@@ -1042,7 +1042,7 @@
               "type": "fill_blank",
               "prompt": "« Je suis ravie que Malik ait trouvé un logement à Liège. » Autrement dit, Malik _____ (trouver, au passé composé) un logement, et j'en suis ravie.",
               "correct_answer": "a trouvé",
-              "explanation": "Hors du contexte de subjonctif, « ait trouvé » devient « a trouvé » : tu retrouves une action déjà terminée.",
+              "explanation": "Sans « je suis ravie que » devant, tu n'as plus besoin du subjonctif : « ait trouvé » devient « a trouvé », une action déjà terminée.",
               "difficulty": 2
             },
             {
@@ -2105,7 +2105,7 @@
                 "que"
               ],
               "correct_answer": "lequel",
-              "explanation": "« Le couteau » est au masculin singulier : après « avec », tu mets « lequel ». « Que » ne suit jamais une préposition.",
+              "explanation": "« Le couteau » est au masculin singulier : après « avec », tu mets « lequel ». Le pronom relatif « que » ne s'emploie pas après « avec ».",
               "difficulty": 1
             },
             {
@@ -2976,7 +2976,7 @@
             },
             {
               "type": "fill_blank",
-              "prompt": "En _____ (savoir) deux langues, tu trouveras plus facilement du travail.",
+              "prompt": "En _____ (savoir) à qui t'adresser, tu gagneras du temps.",
               "correct_answer": "sachant",
               "explanation": "Savoir est l'un des trois verbes irréguliers que tu dois retenir : sachant, avec étant et ayant.",
               "difficulty": 2
@@ -3463,7 +3463,7 @@
             },
             {
               "type": "mcq",
-              "prompt": "Choisis la bonne forme : « Des cerises ? Oui, nous en avons _____ au marché. »",
+              "prompt": "Choisis la forme que donne la règle générale : « Des cerises ? Oui, nous en avons _____ au marché. »",
               "options": [
                 "achetées",
                 "achetés",
@@ -3471,19 +3471,19 @@
                 "acheté"
               ],
               "correct_answer": "acheté",
-              "explanation": "« En » ne déclenche pas l'accord : tu laisses le participe au masculin singulier.",
+              "explanation": "En règle générale, « en » ne déclenche pas l'accord : tu laisses le participe au masculin singulier. Tu peux rencontrer « achetées », mais c'est moins courant.",
               "difficulty": 3
             },
             {
               "type": "fill_blank",
               "prompt": "Quelles erreurs avons-nous _____ (commettre) dans ce dossier ?",
               "correct_answer": "commises",
-              "explanation": "« Quelles erreurs » est le COD, placé avant le verbe : le participe « commis » prend -es quand tu l'accordes.",
+              "explanation": "« Quelles erreurs » est le COD, placé avant le verbe : tu accordes au féminin pluriel, et « commis » devient « commises ».",
               "difficulty": 3
             },
             {
               "type": "mcq",
-              "prompt": "Choisis la bonne forme : « Les musiciens que j'ai _____ jouer dans la rue venaient de Bamako. »",
+              "prompt": "Choisis la forme que donne la règle générale : « Les musiciens que j'ai _____ jouer dans la rue venaient de Bamako. »",
               "options": [
                 "entendus",
                 "entendu",
@@ -3796,7 +3796,7 @@
             },
             {
               "type": "mcq",
-              "prompt": "Choisis la bonne forme : « Pour ce voyage, prends le moins de bagages _____. »",
+              "prompt": "Choisis la forme recommandée : « Pour ce voyage, prends le moins de bagages _____. »",
               "options": [
                 "possible",
                 "possibles",
@@ -3804,7 +3804,7 @@
                 "impossibles"
               ],
               "correct_answer": "possible",
-              "explanation": "Avec « le moins de » ou « le plus de », « possible » reste invariable : tu comprends « le moins qu'il est possible de prendre ».",
+              "explanation": "Avec « le moins de » ou « le plus de », il est préférable de laisser « possible » invariable : tu comprends « le moins qu'il est possible de prendre ». L'accord « possibles » est admis, mais moins recommandé.",
               "difficulty": 3
             }
           ]
@@ -3885,7 +3885,7 @@
                 "Donc"
               ],
               "correct_answer": "Comme",
-              "explanation": "Quand tu commences par la cause, tu mets « comme ». « Car » ne se met jamais en début de phrase et « à cause de » demande un nom.",
+              "explanation": "Quand tu commences par la cause, tu mets « comme ». « Car » vient toujours après le résultat et « à cause de » demande un nom.",
               "difficulty": 2
             },
             {
@@ -3925,7 +3925,7 @@
                 "Nous avons pris un taxi, grâce qu'il était tard."
               ],
               "correct_answer": "Nous avons pris un taxi, car il était tard.",
-              "explanation": "« Car » relie deux propositions et vient toujours après la première : tu ne commences pas la phrase par « car ».",
+              "explanation": "« Car » relie deux propositions et introduit la cause après le résultat : tu ne peux pas mettre la cause avec « car » en premier.",
               "difficulty": 3
             }
           ]
@@ -4011,7 +4011,7 @@
                 "en revanche"
               ],
               "correct_answer": "par conséquent",
-              "explanation": "Tu exprimes une conséquence dans un registre formel : « par conséquent ». « Du coup » est réservé à l'oral.",
+              "explanation": "Tu exprimes une conséquence dans un registre formel : « par conséquent ». « Du coup » est familier : tu l'évites dans un courrier formel.",
               "difficulty": 2
             },
             {
@@ -5033,7 +5033,7 @@
                 "Je suis convaincu que"
               ],
               "correct_answer": "Je suis convaincu que",
-              "explanation": "« Je suis convaincu que » exprime une certitude : tu mets l'indicatif. Les trois autres expriment un doute ou un refus.",
+              "explanation": "« Je suis convaincu que » exprime une certitude : tu mets l'indicatif. Les trois autres expriment un doute ou nient le fait.",
               "difficulty": 2
             },
             {
@@ -5576,7 +5576,7 @@
                 "Lequel est-ce que"
               ],
               "correct_answer": "Qu'est-ce qui",
-              "explanation": "Tu cherches le sujet de « fait », une chose : « qu'est-ce qui ». « Qu'est-ce que » est toujours COD.",
+              "explanation": "Tu cherches le sujet de « fait », une chose : « qu'est-ce qui ». « Qu'est-ce que » ne peut pas être le sujet du verbe.",
               "difficulty": 2
             },
             {

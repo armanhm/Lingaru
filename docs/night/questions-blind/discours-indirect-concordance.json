@@ -1,7 +1,7 @@
 [
  {
   "type": "fill_blank",
-  "prompt": "Zoé a dit : « Je cherche un stage. » Au discours indirect : Zoé a dit qu'elle _____ (chercher) un stage."
+  "prompt": "Zoé a dit : « Je cherche un stage. » Au discours indirect, avec la concordance des temps : Zoé a dit qu'elle _____ (chercher) un stage."
  },
  {
   "type": "fill_blank",
@@ -23,7 +23,7 @@
  },
  {
   "type": "fill_blank",
-  "prompt": "Mon voisin a avoué : « Je suis parti sans payer. » Au discours indirect : mon voisin a avoué qu'il _____ (partir) sans payer."
+  "prompt": "Mon voisin a avoué : « Je suis parti sans payer. » Au discours indirect, avec la concordance des temps : mon voisin a avoué qu'il _____ (partir) sans payer."
  },
  {
   "type": "fill_blank",
@@ -69,6 +69,6 @@
  },
  {
   "type": "transform",
-  "prompt": "Mets au discours indirect ; commence par « Il m'a demandé » : « Quand pars-tu ? »"
+  "prompt": "Mets au discours indirect, avec la concordance des temps ; commence par « Il m'a demandé » : « Quand pars-tu ? »"
  }
 ]

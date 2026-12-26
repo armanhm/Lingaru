@@ -1,7 +1,7 @@
 [
   {
     "type": "fill_blank",
-    "prompt": "Zoé a dit : « Je cherche un stage. » Au discours indirect : Zoé a dit qu'elle _____ (chercher) un stage.",
+    "prompt": "Zoé a dit : « Je cherche un stage. » Au discours indirect, avec la concordance des temps : Zoé a dit qu'elle _____ (chercher) un stage.",
     "correct_answer": "cherchait",
     "explanation": "« A dit » est au passé : le présent « je cherche » devient l'imparfait, et tu passes de « je » à « elle ».",
     "difficulty": 1
@@ -35,7 +35,7 @@
   },
   {
     "type": "fill_blank",
-    "prompt": "Mon voisin a avoué : « Je suis parti sans payer. » Au discours indirect : mon voisin a avoué qu'il _____ (partir) sans payer.",
+    "prompt": "Mon voisin a avoué : « Je suis parti sans payer. » Au discours indirect, avec la concordance des temps : mon voisin a avoué qu'il _____ (partir) sans payer.",
     "correct_answer": "était parti",
     "explanation": "Après un verbe au passé, le passé composé « je suis parti » devient un plus-que-parfait : tu mets être à l'imparfait.",
     "difficulty": 2
@@ -102,7 +102,7 @@
   },
   {
     "type": "transform",
-    "prompt": "Mets au discours indirect ; commence par « Il m'a demandé » : « Quand pars-tu ? »",
+    "prompt": "Mets au discours indirect, avec la concordance des temps ; commence par « Il m'a demandé » : « Quand pars-tu ? »",
     "correct_answer": "Il m'a demandé quand je partais.",
     "explanation": "Tu gardes « quand », sans inversion. Le présent devient l'imparfait, et « tu » devient « je ».",
     "difficulty": 3

@@ -49,12 +49,12 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 - **FR-11** Pronunciation check:
   1. Transcribe the upload in the language of the `vocabulary_id` word when one is given, else in the learner's `target_language` (#80), and score it against `expected_text`.
   2. Persist a `PronunciationAttempt` with the audio file.
-  3. Award 5 XP (`pronunciation`, `source_id="pronunciation_<attempt id>"`) and update the streak.
+  3. Award 5 XP (`pronunciation`), once per phrase and day, and update the streak (section 5).
   4. An STT failure returns 503 `{"detail": "Speech recognition failed. Please try again."}`, as transcribe does; the provider's message goes to the log.
 - **FR-12** Dictation start: pick a random `Vocabulary` in the learner's `target_language` with a non-empty `example_sentence`, ensure a TTS clip for it in that language, and return the clip. If none exists, return 404.
 - **FR-13** Dictation check:
   1. Score `user_text` against the clip's `text_content`. `correct = accuracy >= 0.9`.
-  2. Award 15 XP (`dictation`, `source_id="dictation_clip_<clip id>"`) and update the streak.
+  2. Award 15 XP (`dictation`), once per clip and day, and update the streak (section 5).
   3. The clip must read an example sentence of the course (`apps/media/dictation.py`); any other id returns 404.
 
 ## 3. Data model
@@ -134,7 +134,7 @@ Retention (#95, `apps/media/retention.py`, nightly from beat): `media.prune_pron
 
 - Dictation check compares text and needs no language. Speech calls do not hard-code their language (#80). `backend/tests/test_speech_language_guard.py` scans `apps/` and `services/` for `transcribe`, `get_or_create_audio` and `synthesize` calls, direct or wrapped in `sync_to_async`, `database_sync_to_async`, `asyncio.to_thread` or `run_in_executor`, and fails on a language given as a string literal or an ALL_CAPS constant, or left out. Calls that spread `*args` or `**kwargs` are not judged. A legitimate fixed language goes in the test's `ALLOWED` set (empty). The speech functions have no default language, so a call without one also fails at run time. The TTS layer logs the clip id, text length and language, never the text.
 - `AudioPlayButton` sends its `lang` prop as `language`. A button without one (chat and agent messages, whose language is mixed) and the other `generateTTS` callers leave it out, so the text is read in the learner's `target_language`.
-- XP awards for pronunciation and dictation are not idempotent. Every call awards again.
+- Resolved (#67): pronunciation and dictation earn once per phrase or clip and day; a repeat earns nothing.
 - Resolved (#89): the cache is keyed on a unique sha256 `cache_key` with `get_or_create`, `TTSView` answers 400 over the cap and 503 on a provider error, the service refuses other languages, and `gemini_tts` is a provider choice.
 - Resolved (#109): Whisper uploads carry the recording's real format (for example `audio/mp4` from Safari).
 - Gemini TTS writes uncompressed WAV (about 48 KB per second). Compressing it needs an encoder the image does not have (no ffmpeg; the standard library has no MP3 or Opus encoder and `audioop` is gone in Python 3.13), so it is left for a change that adds one. The TTS prune bounds the disk use meanwhile.

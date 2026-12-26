@@ -133,7 +133,7 @@ Conjugation data is stored as `content.Question` rows with `type="conjugation"` 
 
 ## Configuration
 
-None. XP amounts are hard-coded in `apps/progress/views.py`.
+None. XP amounts are in `XPActivity` (`apps/gamification/constants.py`).
 
 ## Working on it
 

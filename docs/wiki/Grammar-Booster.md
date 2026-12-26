@@ -119,8 +119,6 @@ pytest apps/grammar
 
 ## Known gaps
 
-- XP awards and session scores are not idempotent: answers are not deduplicated per drill item, and `score` is not capped at `total`.
-- Answers are not checked to belong to the session's topic or language.
-- There are no tests for the session start, answer and complete flow (mastery scheduling is pinned in `apps/core/tests/test_sm2_callers.py`).
+- A session begun before its questions were kept (`items` is null) takes an answer to any drill item.
 
 Related: [Exam Prep](Exam-Prep.md), [Content Data Pipeline](Content-Data-Pipeline.md).

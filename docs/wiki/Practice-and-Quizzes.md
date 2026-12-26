@@ -99,11 +99,7 @@ None specific. XP amounts are in `XPActivity` (see [Gamification](Gamification.m
 
 ## Known gaps
 
-- The answer endpoint does not check that the question belongs to the session's lesson, so a session's score can exceed `total_questions`.
-- Quiz start and random-lesson are not filtered by `target_language`.
-- Completing the same session twice concurrently can award XP twice (no lock or conditional update).
 - Two concurrent answers to the same question can raise a database error instead of the `400` response.
 - Accent-insensitive and one-typo matching also apply to conjugation and gender questions, where the accent or letter is the point.
 - The practice quiz grades typed answers leniently (`check_quiz_answer`; a picked choice must be the right one) while conjugation drills, exam questions and the Telegram quiz grade exactly (`Strictness` in `apps/core/grading.py`).
 - Quiz completion and lesson completion are separate concepts and separate calls; the lesson-completion score is reported by the client.
-- `QuizStartView` runs three queries (`exists`, `count`, list) where one would do.

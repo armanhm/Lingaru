@@ -17,7 +17,7 @@ flowchart LR
     X & S & B --> API["/api/gamification/*"]
 ```
 
-`record_activity(user, *awards)` in `apps/gamification/services.py` is what a feature calls once the learner's work is saved: it gives the XP, marks the day and grants the badges both reach. Practice that earns no XP calls `safe_check_streak` alone, and the XP of a graded exam, which marks no day, `award_xp` alone. Nothing else writes `UserStats`.
+`record_activity(user, *awards)` in `apps/gamification/services.py` is what a feature calls once the learner's work is saved: it gives the XP, marks the day and grants the badges both reach. Practice that earns no XP calls `safe_check_streak` alone, and the XP of a graded exam, which marks no day, `award_xp` alone. Only the `recount_streaks` command writes `UserStats` besides them (the streak fields).
 
 ## Key concepts
 

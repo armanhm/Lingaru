@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, within, waitFor } from "@testing-library/react";
+import { act, render, screen, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import i18n from "../../i18n";
 import { shellRoute } from "../../test/routeTable";
@@ -247,6 +247,31 @@ describe("Discover", () => {
     await userEvent.click(button);
     expect(h.interactWithCard).toHaveBeenCalledTimes(1);
     expect(h.interactWithCard).toHaveBeenCalledWith(1);
+  });
+
+  it("reports an interaction that failed again at the next press, and only one at a time", async () => {
+    let fail;
+    let land;
+    h.interactWithCard
+      .mockReturnValueOnce(new Promise((_, reject) => { fail = reject; }))
+      .mockReturnValueOnce(new Promise((resolve) => { land = resolve; }));
+    await renderPage();
+    const w = card("la voiture");
+    const button = within(w).getByRole("button", { name: "More details" });
+    await userEvent.click(button);
+    await userEvent.click(button);
+    expect(h.interactWithCard).toHaveBeenCalledTimes(1);
+
+    await act(async () => fail(new Error("offline")));
+    expect(h.interactWithCard).toHaveBeenCalledTimes(1);
+    await userEvent.click(button);
+    await userEvent.click(button);
+    expect(h.interactWithCard).toHaveBeenCalledTimes(2);
+
+    await act(async () => land({}));
+    expect(within(w).getByRole("img", { name: "Already seen" })).toBeInTheDocument();
+    await userEvent.click(button);
+    expect(h.interactWithCard).toHaveBeenCalledTimes(2);
   });
 
   it("does not report a card that was already seen", async () => {

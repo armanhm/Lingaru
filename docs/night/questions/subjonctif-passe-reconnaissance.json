@@ -19,11 +19,11 @@
     "options": [
       "Inès boit son troisième café en ce moment.",
       "Inès va boire trois cafés.",
-      "Inès a bu ses trois cafés, puis elle a eu sommeil.",
+      "Inès a déjà bu trois cafés, et pourtant elle a sommeil.",
       "Inès n'a pas bu de café."
     ],
-    "correct_answer": "Inès a bu ses trois cafés, puis elle a eu sommeil.",
-    "explanation": "« Ait bu » est un subjonctif passé : tu comprends que les cafés sont déjà bus au moment où elle a sommeil.",
+    "correct_answer": "Inès a déjà bu trois cafés, et pourtant elle a sommeil.",
+    "explanation": "« Ait bu » est un subjonctif passé : tu comprends que les cafés sont déjà bus, avant le moment où elle a sommeil.",
     "difficulty": 1
   },
   {
@@ -82,7 +82,7 @@
   },
   {
     "type": "fill_blank",
-    "prompt": "Dans « Je ne crois pas que le livreur que tu as vu ait sonné », les deux mots qui forment le subjonctif passé sont _____.",
+    "prompt": "Dans « Je ne crois pas que le livreur que tu as vu ait sonné », le verbe au subjonctif passé (auxiliaire et participe) est _____.",
     "correct_answer": "ait sonné",
     "explanation": "Tu cherches un auxiliaire au subjonctif : « ait », puis le participe « sonné ». « As vu » est un passé composé, à l'indicatif.",
     "difficulty": 3
@@ -102,7 +102,7 @@
   },
   {
     "type": "mcq",
-    "prompt": "Quelle phrase dit la même chose en français moderne et correct ? « Bien qu'il fût arrivé tôt, il ne trouva pas de place. »",
+    "prompt": "Quelle phrase dit la même chose en français courant et correct ? « Bien qu'il fût arrivé tôt, il ne trouva pas de place. »",
     "options": [
       "Bien qu'il arrive tôt, il ne trouve pas de place.",
       "Bien qu'il est arrivé tôt, il n'a pas trouvé de place.",

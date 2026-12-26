@@ -91,7 +91,7 @@ Expected grading JSON (from the prompt):
 1. `score = Σ response.score`, `max = Σ response.max_score` (at least 1).
 2. `pct = score / max × 100`.
 3. XP: `practice` 15, `mock` 30, plus 50 if `pct == 100`. Activity type is `exam_<section>_<mode>`. It marks no day for the streak: each answer marked its own when it was saved.
-4. Update `ExamProgress(user, section, session.language)`: `sessions_completed += 1`, `best_score_pct = max(...)`, `estimated_cefr_level` = the higher of the old one and `score_to_cefr(pct)` (for an exam, the level it showed).
+4. Update `ExamProgress(user, section, session.language)`: `sessions_completed += 1`, `best_score_pct = max(...)`, `estimated_cefr_level` = the higher of the old one and what this session showed: `practice_level(session)`, the level of `pct` held at the level the learner picked, so 95 % at A1 shows A1 (for an exam, the level it showed). `python manage.py recount_exam_levels [--dry-run]` lowers the estimates stored before practice had that ceiling, from the stored sessions.
 
 CEFR thresholds (`scoring.py`):
 

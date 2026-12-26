@@ -32,7 +32,7 @@ from .exam_mode import (
     time_for,
     unpause_session,
 )
-from .levels import attempt_weight
+from .levels import attempt_weight, practice_level
 from .models import ExamExercise, ExamProgress, ExamResponse, ExamSession
 from .practice import (
     CHOICE_SECTIONS,
@@ -42,7 +42,7 @@ from .practice import (
     questions_left,
     reopened_body,
 )
-from .scoring import XP_EXAM_MOCK_COMPLETE, XP_EXAM_PERFECT, XP_EXAM_PRACTICE, score_to_cefr
+from .scoring import XP_EXAM_MOCK_COMPLETE, XP_EXAM_PERFECT, XP_EXAM_PRACTICE
 from .serializers import (
     DraftSerializer,
     ExerciseDetailSerializer,
@@ -1086,9 +1086,7 @@ class SessionCompleteView(APIView):
                 xp = XP_EXAM_MOCK_COMPLETE if session.mode == "mock" else XP_EXAM_PRACTICE
                 if pct == 100:
                     xp += XP_EXAM_PERFECT
-                # The session's own level is the one the learner picked: the
-                # estimate takes what the score shows.
-                record_progress(session, pct, score_to_cefr(pct))
+                record_progress(session, pct, practice_level(session))
 
         if xp:
             _, txn, _ = award_xp(

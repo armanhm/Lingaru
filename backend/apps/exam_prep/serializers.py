@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from .exam_mode import shown_options
+from .levels import practice_level
 from .models import ExamExercise, ExamResponse, ExamSession
 from .training import question_tip
 
@@ -145,10 +146,7 @@ class SessionCompleteSerializer(serializers.ModelSerializer):
         return 0
 
     def get_cefr_estimate(self, obj):
-        from .scoring import score_to_cefr
-
-        pct = self.get_percentage(obj)
-        return score_to_cefr(pct)
+        return practice_level(obj)
 
 
 class SessionHistorySerializer(serializers.ModelSerializer):

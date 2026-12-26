@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import ReactMarkdown from "react-markdown";
 import { useToast } from "../../contexts/ToastContext";
 import { GrammarQuestion } from "../../components/grammar/GrammarQuestion";
-import { Button } from "../../components/ui";
+import { Button, cx } from "../../components/ui";
 import { PageState } from "../../components/patterns";
 import { EXERCISE_ACTION, ExerciseCard, focusExerciseCard } from "../../components/patterns/exercise";
 import { TypingIndicator } from "../assistant/Message";
@@ -23,7 +23,7 @@ function showStep(ref) {
 }
 
 export function CoachPlace({ coach, agentName, onVerdict }) {
-  const { session, turn, busy, failed, practise, change, retry } = coach;
+  const { session, turn, busy, held, failed, practise, change, retry } = coach;
   const { t } = useTranslation();
   const placeRef = useRef(null);
   const onStep = useCallback(() => showStep(placeRef), []);
@@ -32,10 +32,10 @@ export function CoachPlace({ coach, agentName, onVerdict }) {
   else if (session?.round && !session.round.completed) {
     place = <CoachRound key={turn} coach={coach} agentName={agentName} onVerdict={onVerdict} onStep={onStep} />;
   } else if (session?.round) {
-    place = <CoachEnd key={turn} session={session} onMore={practise} onChange={change} onStep={onStep} />;
-  } else if (session?.topic) place = <Practise key={turn} onPractise={practise} />;
+    place = <CoachEnd key={turn} session={session} held={held} onMore={practise} onChange={change} onStep={onStep} />;
+  } else if (session?.topic) place = <Practise key={turn} held={held} onPractise={practise} />;
   // A check whose every question was removed: the points are there all the same.
-  else if (session?.next?.point) place = <CoachPlan plan={{ ...session.next, check: false }} onStart={change} />;
+  else if (session?.next?.point) place = <CoachPlan plan={{ ...session.next, check: false }} onStart={change} busy={held} />;
   return (
     <div ref={placeRef} className="scroll-mt-2 pb-4">
       {place}
@@ -54,13 +54,16 @@ function Writing() {
   );
 }
 
-function Practise({ onPractise }) {
+function Practise({ held, onPractise }) {
   const { t } = useTranslation();
   const ref = useRef(null);
   // The explanation above is what to read now: the page stays at its start.
   useEffect(() => ref.current?.focus({ preventScroll: true }), []);
   return (
-    <button ref={ref} type="button" onClick={onPractise} className={EXERCISE_ACTION.primary}>
+    <button ref={ref} type="button" onClick={onPractise}
+      aria-disabled={held || undefined}
+      className={cx(EXERCISE_ACTION.primary, "aria-disabled:cursor-not-allowed aria-disabled:opacity-50")}
+    >
       {t("coach.practise")}
     </button>
   );
@@ -70,8 +73,8 @@ function Practise({ onPractise }) {
  * The open round: its questions one at a time, from the first without an
  * answer. A wrong answer shows its verdict at once; the coach's own sentence
  * about it joins when it comes, and nothing is said when it does not.
- * `onVerdict(shown)`: whether the page shows a verdict, so the next question
- * is open on the server but not before the learner yet.
+ * `onVerdict(shown)`: from the moment an answer is sent until the learner goes
+ * on, the next question may be open on the server but is not on screen yet.
  */
 function CoachRound({ coach, agentName, onVerdict, onStep }) {
   const { t } = useTranslation();
@@ -122,13 +125,13 @@ function CoachRound({ coach, agentName, onVerdict, onStep }) {
   }, [refresh]);
 
   const onAnswered = useCallback(async ({ correct, given }) => {
-    onVerdict(true);
     setVerdict(item.id);
     if (correct || !given) return;
     const said = await reason(item.id, () => aliveRef.current);
     if (said && aliveRef.current) setReasons((now) => ({ ...now, [item.id]: said }));
-  }, [item, onVerdict, reason]);
-  const onRefused = useCallback(() => onVerdict(true), [onVerdict]);
+  }, [item, reason]);
+  const onAnswering = useCallback(() => onVerdict(true), [onVerdict]);
+  const onRefused = useCallback(() => {}, []);
 
   const save = useCallback(async () => {
     setSaving("saving");
@@ -168,6 +171,7 @@ function CoachRound({ coach, agentName, onVerdict, onStep }) {
         top={t("coach.question", { number: idx + 1, total: items.length })}
         last={nextIdx < 0}
         skippable
+        onAnswering={onAnswering}
         onAnswered={onAnswered}
         onRefused={onRefused}
         onNext={onNext}
@@ -215,7 +219,7 @@ function LookAgain({ items, className }) {
  * After the check the point it found comes right under the score, before the
  * answers, of which there can be eight.
  */
-function CoachEnd({ session, onMore, onChange, onStep }) {
+function CoachEnd({ session, held, onMore, onChange, onStep }) {
   const { t } = useTranslation();
   const titleId = useId();
   const { round, topic, next } = session;
@@ -243,14 +247,14 @@ function CoachEnd({ session, onMore, onChange, onStep }) {
         )}
         {topic && wrong.length > 0 && <LookAgain items={wrong} className="mt-5" />}
         {topic && (
-          <OtherPoints points={points.slice(0, 3)} onPick={onChange}>
-            <Button onClick={onMore}>{t("coach.more")}</Button>
+          <OtherPoints points={points.slice(0, 3)} onPick={onChange} busy={held}>
+            <Button onClick={onMore} aria-disabled={held || undefined}>{t("coach.more")}</Button>
             {stop}
           </OtherPoints>
         )}
         {!topic && <div className="mt-5 flex">{stop}</div>}
       </ExerciseCard>
-      {!topic && next?.point && <CoachPlan plan={{ ...next, check: false }} onStart={onChange} />}
+      {!topic && next?.point && <CoachPlan plan={{ ...next, check: false }} onStart={onChange} busy={held} />}
       {!topic && wrong.length > 0 && <LookAgain items={wrong} className="glass rounded-panel p-5 sm:p-6" />}
     </div>
   );

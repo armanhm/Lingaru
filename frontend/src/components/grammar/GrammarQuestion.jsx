@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { submitGrammarAnswer } from "../../api/grammar";
+import { FOCUS_SKIP_TARGET } from "../shell/surfaceContext";
 import { Button, Field, Input, cx } from "../ui";
 import { PageState } from "../patterns";
 import {
@@ -20,6 +21,7 @@ import {
  * verdict shows when its reply is in, with a button to go on (Enter or Space).
  *
  * The page keys it by the question, so each starts clean. It hears:
+ * - `onAnswering()` as an answer is sent (optional);
  * - `onAnswered({ correct, given, expected, why, ... })` with the verdict;
  * - `onRefused()` when the server cannot check this question: it is skipped;
  * - `onNext()` when the learner goes on;
@@ -44,6 +46,7 @@ export function GrammarQuestion({
   top,
   last,
   skippable = false,
+  onAnswering,
   onAnswered,
   onRefused,
   onNext,
@@ -76,7 +79,9 @@ export function GrammarQuestion({
   }, []);
 
   // Asks the card to take focus after the next render: after an answer and its
-  // verdict, which each remove the control that had focus.
+  // verdict, which each remove the control that had focus. The verdict can be
+  // late: a learner who went to another control meanwhile (the message field of
+  // the coach) stays there.
   const [cardFocus, setCardFocus] = useState(0);
   const focusCard = useCallback(() => setCardFocus((n) => n + 1), []);
   useEffect(() => {
@@ -89,6 +94,7 @@ export function GrammarQuestion({
       answeringRef.current = true;
       setLocked(true);
       setUnsent(null);
+      onAnswering?.();
       // The control just used is disabled or gone until the verdict.
       focusCard();
       const pause = new Promise((resolve) => {
@@ -128,9 +134,10 @@ export function GrammarQuestion({
         }
         answeringRef.current = false;
       }
-      focusCard();
+      const at = document.activeElement;
+      if (!at || at === document.body || document.getElementById(FOCUS_SKIP_TARGET)?.contains(at)) focusCard();
     },
-    [item, sessionId, focusCard, onAnswered, onRefused, onOver, onGone],
+    [item, sessionId, focusCard, onAnswering, onAnswered, onRefused, onOver, onGone],
   );
 
   const waiting = locked && !feedback && unsent === null && !refused;

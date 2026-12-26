@@ -189,7 +189,10 @@ function DrillRound({ sessionId, data, old, again, onStarted, onOver }) {
     if (correct) setScore((s) => s + 1);
   }, []);
   const onRefused = useCallback(() => setAnswered((n) => n + 1), []);
-  const onGone = useCallback(() => setExpired(true), []);
+  const onGone = useCallback(() => {
+    setExpired(true);
+    focusCard();
+  }, [focusCard]);
 
   const complete = useCallback(async () => {
     setCompleteFailed(false);

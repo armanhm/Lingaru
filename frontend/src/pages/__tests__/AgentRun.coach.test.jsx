@@ -431,6 +431,114 @@ describe("typing to the coach", () => {
   });
 });
 
+describe("two things at once", () => {
+  const field = () => screen.getByRole("textbox", { name: en.agentRun.fieldLabel });
+  const sessions = () => screen.getByRole("navigation", { name: en.agentRun.sessionsTitle });
+  const pick = async (name) => userEvent.click(within(sessions()).getByRole("button", { name }));
+  const first = () => [...server.sessions.values()][0];
+  const OTHER = { id: 1, conversation_id: 31, title: "Autre session", started_at: "2026-12-16T18:30:00Z", message_count: 2 };
+  /** Holds one address until `go()`, or `go(error)`. */
+  function hold(address, reply) {
+    let go;
+    answers[address] = (body) => new Promise((resolve, reject) => {
+      go = (err) => (err ? reject(err) : resolve(reply(body)));
+    });
+    return (err) => act(async () => go(err));
+  }
+
+  it("a step waits for the reply to a typed message, which is not lost", async () => {
+    await open();
+    await start();
+    const go = hold("post /assistant/chat/", (body) => server.answer("post", "/assistant/chat/", body));
+    await userEvent.type(field(), "Pourquoi ?{Enter}");
+    expect(button(en.coach.practise)).toHaveAttribute("aria-disabled", "true");
+    await userEvent.click(button(en.coach.practise));
+    expect(first().rounds).toHaveLength(0);
+    await go();
+    expect(await screen.findByText(/est au féminin/)).toBeInTheDocument();
+    expect(field()).toBeEnabled();
+    await press(en.coach.practise);
+    await card("Elle ___ partie hier.");
+  });
+
+  it("a late verdict leaves a learner who types to the coach alone", async () => {
+    await open();
+    await practise();
+    const url = `/grammar/sessions/${first().rounds[0].session_id}/answer/`;
+    const go = hold(`post ${url}`, (body) => server.answer("post", url, body));
+    await press("ont");
+    await userEvent.type(field(), "Pour");
+    await go();
+    await screen.findByText(en.exercise.feedback.wrong);
+    expect(field()).toHaveFocus();
+    await userEvent.keyboard("quoi donc");
+    expect(field()).toHaveValue("Pourquoi donc");
+    expect(screen.getByText(en.exercise.feedback.wrong)).toBeInTheDocument();
+  });
+
+  it("an answer that is on its way or did not go is no question to help with", async () => {
+    await open();
+    await practise();
+    const url = `/grammar/sessions/${first().rounds[0].session_id}/answer/`;
+    answers[`post ${url}`] = (body) => {
+      server.answer("post", url, body);
+      throw new Error("Network Error");
+    };
+    await press("est");
+    await screen.findByText(en.grammar.drill.answerError);
+    await userEvent.type(field(), "Pourquoi ?{Enter}");
+    await waitFor(() => expect(made("post", "/assistant/chat/")).toHaveLength(1));
+    expect(made("post", "/assistant/chat/")[0].question_shown).toBe(false);
+  });
+
+  it("the end shows although another session could not be opened meanwhile", async () => {
+    answers["get /agents/grammar-coach/runs/"] = () => [OTHER];
+    answers[`get ${COACH}31/`] = () => { throw failure(500); };
+    await open();
+    await practise();
+    const url = `${COACH}${first().id}/`;
+    const go = hold(`get ${url}`, () => server.answer("get", url));
+    await finishRound();
+    await waitFor(() => expect(first().rounds[0].completed).toBe(true));
+    await pick(/^Autre session/);
+    await screen.findByText(en.agentRun.resumeError);
+    await go();
+    expect(await screen.findByRole("heading", { name: "4 of 5 right" })).toBeInTheDocument();
+  });
+
+  it("a session left while it was being written does not keep the page busy", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true, advanceTimeDelta: 100 });
+    const body = server.answer("post", COACH, { topic: "imparfait" });
+    let times = 0;
+    answers["get /agents/grammar-coach/runs/"] = () => [{ ...OTHER, conversation_id: 32, title: "En cours" }, OTHER].map((r, i) => ({ ...r, id: i + 1 }));
+    answers[`get ${COACH}32/`] = () => {
+      times += 1;
+      if (times < 2) throw failure(409, { code: "starting" });
+      return body;
+    };
+    answers[`get ${COACH}31/`] = () => { throw failure(500); };
+    await open();
+    await pick(/^En cours/);
+    await screen.findByText(en.assistant.thinking);
+    await pick(/^Autre session/);
+    await screen.findByText(en.agentRun.resumeError);
+    await waitFor(() => expect(screen.queryByText(en.assistant.thinking)).toBeNull(), { timeout: 5000 });
+    expect(field()).toBeEnabled();
+  });
+
+  it("shows the explanation of a point another tab went on to", async () => {
+    await open();
+    await practise();
+    const { id, rounds: [round] } = first();
+    round.completed = true;
+    server.answer("post", `${COACH}${id}/topic/`, { topic: "imparfait" });
+    first().messages.at(-1).content = "La règle de l'imparfait.";
+    await press("est");
+    expect(await screen.findByText("La règle de l'imparfait.")).toBeInTheDocument();
+    expect(button(en.coach.practise)).toBeInTheDocument();
+  });
+});
+
 describe("coming back", () => {
   async function leftAtTheSecondQuestion() {
     const { unmount } = await open();

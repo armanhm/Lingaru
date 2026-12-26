@@ -152,7 +152,7 @@ function Run({ slug, coached = false }) {
 
   // The coach's plan; null on an ordinary page.
   const [plan, setPlan] = useState(null);
-  // True while a verdict of a round is on screen (CoachPlace).
+  // True from an answer of a round until its verdict was read (CoachPlace).
   const verdictRef = useRef(false);
   const onVerdict = useCallback((shown) => {
     verdictRef.current = shown;
@@ -249,7 +249,7 @@ function Run({ slug, coached = false }) {
     setError(null);
     refreshRuns(slug);
   }, [refreshRuns, slug]);
-  const coach = useCoach({ runRef, onShow: onLed });
+  const coach = useCoach({ runRef, held: sending, onShow: onLed });
   const { busy: coachBusy, session: led, find: findLed, show: showLed } = coach;
 
   // A new message, the agent starting to write or a session opened scrolls

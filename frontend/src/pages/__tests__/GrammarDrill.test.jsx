@@ -297,6 +297,7 @@ describe("GrammarDrill", () => {
     await user.keyboard("1");
     expect(await screen.findByText(en.grammar.drill.expired)).toBeInTheDocument();
     expect(screen.queryByRole("group", { name: en.grammar.drill.choices })).toBeNull();
+    expect(screen.getByRole("region", { name: en.grammar.drill.expired })).toHaveFocus();
   });
 
   it.each([

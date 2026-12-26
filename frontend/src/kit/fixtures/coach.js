@@ -143,7 +143,7 @@ export function coachServer({ check = false, usedUp = false } = {}) {
   };
   const roundOf = (at) => {
     for (const session of sessions.values()) {
-      const round = session.rounds.find((r) => r.session_id === Number(at));
+      const round = [...session.rounds, ...(session.earlier ?? [])].find((r) => r.session_id === Number(at));
       if (round) return round;
     }
     throw refuse(404, { code: "session_not_found" });

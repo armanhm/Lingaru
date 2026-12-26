@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { changeCoachTopic, getCoachReason, getCoachSession, newCoachRound, startCoach } from "../../api/agents";
 import { completeGrammarSession } from "../../api/grammar";
 
@@ -11,7 +11,8 @@ import { completeGrammarSession } from "../../api/grammar";
  * opened something else changes nothing. `onShow(session)` hears each session
  * to show. While a text of the coach is being written in another tab the server
  * says "starting", and the step is asked for again until it is there: every
- * step pressed twice gives the same row.
+ * step pressed twice gives the same row. While a typed message waits for its
+ * reply (`held`) no step begins: it would replace the thread the reply belongs to.
  */
 
 const ASK_AGAIN_MS = 2000;
@@ -34,7 +35,7 @@ async function whenWritten(call, here, { forMs = ASK_FOR_MS, onWait } = {}) {
   }
 }
 
-export default function useCoach({ runRef, onShow }) {
+export default function useCoach({ runRef, held, onShow }) {
   const [session, setSession] = useState(null);
   // Counts what the server sent, so a round read again starts at its place.
   const [turn, setTurn] = useState(0);
@@ -43,6 +44,12 @@ export default function useCoach({ runRef, onShow }) {
   const [failed, setFailed] = useState(null);
   // The run that keeps the page busy; 0 for none.
   const busyRef = useRef(0);
+  // The session on screen, for what comes back after another one was opened.
+  const shownRef = useRef(null);
+  const heldRef = useRef(held);
+  useEffect(() => {
+    heldRef.current = held;
+  }, [held]);
 
   const hold = useCallback((run) => {
     busyRef.current = run;
@@ -59,12 +66,13 @@ export default function useCoach({ runRef, onShow }) {
   const show = useCallback((next) => {
     free();
     setFailed(null);
+    shownRef.current = next;
     setSession(next);
     setTurn((n) => n + 1);
   }, [free]);
 
   const step = useCallback(async (call) => {
-    if (busyRef.current) return;
+    if (busyRef.current || heldRef.current) return;
     setFailed(null);
     runRef.current += 1;
     const run = runRef.current;
@@ -109,10 +117,12 @@ export default function useCoach({ runRef, onShow }) {
   /** A session from the list, or null when it is an ordinary one. Shown by the page. */
   const find = useCallback(async (conversationId) => {
     const run = runRef.current;
+    const here = () => run === runRef.current;
     try {
-      return await whenWritten(() => getCoachSession(conversationId), () => run === runRef.current, {
-        onWait: () => hold(run),
-      });
+      const found = await whenWritten(() => getCoachSession(conversationId), here, { onWait: () => hold(run) });
+      // Shown by the page, which frees it, or dropped: another one was picked since.
+      if (!here()) free(run);
+      return found;
     } catch (err) {
       free(run);
       if (err?.response?.status === 404) return null;
@@ -120,14 +130,16 @@ export default function useCoach({ runRef, onShow }) {
     }
   }, [runRef, hold, free]);
 
-  /** The session read again, its messages left alone: one may be on its way. */
+  /** The session read again. The thread stays as it is, unless another tab went on in it: to
+      another point or round. */
   const refresh = useCallback(async () => {
-    const run = runRef.current;
     const { data } = await getCoachSession(id);
-    if (run !== runRef.current) return;
-    setSession(data);
-    setTurn((n) => n + 1);
-  }, [runRef, id]);
+    const before = shownRef.current;
+    if (before?.conversation_id !== id) return;
+    const wentOn = before.topic?.id !== data.topic?.id || before.round?.session_id !== data.round?.session_id;
+    show(data);
+    if (wentOn && !heldRef.current) onShow(data);
+  }, [id, show, onShow]);
 
   /** Saves the round's score and shows its end. Answers the points earned. */
   const roundId = session?.round?.session_id;
@@ -152,5 +164,5 @@ export default function useCoach({ runRef, onShow }) {
     }
   }, [id]);
 
-  return { session, turn, busy, failed: Boolean(failed), start, open, practise, change, retry, find, show, refresh, finish, reason };
+  return { session, turn, busy, held, failed: Boolean(failed), start, open, practise, change, retry, find, show, refresh, finish, reason };
 }

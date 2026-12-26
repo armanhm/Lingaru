@@ -17,6 +17,7 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from rest_framework.test import APIClient
 
+from apps.core.grading import check_typed_grammar
 from apps.core.map_builder import build_map
 from apps.core.models import MapPoint
 from apps.grammar.management.commands.seed_grammar_booster_fr import (
@@ -402,15 +403,19 @@ def test_drill_answers_that_need_a_rare_accent_are_not_typed():
                 assert "ç" not in drill["correct_answer"], drill["prompt"]
 
 
-def test_typed_answers_need_no_apostrophe():
-    # Two starter drills ask for an elided article; no other blank does.
-    elided = {
+def test_a_typed_answer_with_an_apostrophe_takes_the_straight_and_the_curly_one():
+    # An elided word ("l'", "qu'", "n'as pas") is often the point of the question, and a
+    # phone types the curly apostrophe.
+    elided = [
         d["correct_answer"]
         for t in _file_topics()
         for d in t.get("drills", [])
         if d["type"] == "fill_blank" and "'" in d["correct_answer"]
-    }
-    assert elided == {"L'", "d'"}
+    ]
+    assert elided
+    for answer in elided:
+        assert check_typed_grammar(answer, [answer]).correct, answer
+        assert check_typed_grammar(answer.replace("'", "\u2019"), [answer]).correct, answer
 
 
 # ── Every topic has exercises ───────────────────────────────────────

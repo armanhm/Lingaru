@@ -14,12 +14,15 @@ One service answers a turn for the web chat, an agent, voice, a picture and Tele
 |---|---|---|
 | Voice | no notes, no documents | both, as in the typed chat |
 | Picture | no earlier messages, no notes | both; no documents |
-| Telegram chat | no notes, no documents, no points | all three, as on the web; no cards, which Telegram cannot show |
+| Telegram chat | no notes, no documents, no points | all three; it reads notes and saves none, as Telegram has no "undo"; no cards, which it cannot show |
 | Telegram, a reply that fails | the learner's message stays without an answer | nothing is stored, as on the web |
 | Telegram agents | answer one message, stored nowhere | the same |
 
 - **What stays:** the addresses and the shape of every answer, one send stored once (`send_once.py`), the time limits, notes saved from typed messages only, corrections under typed web messages only. A part that fails (notes, documents, points) never costs the learner the reply.
-- **A picture's earlier messages** go along as text; an earlier picture itself does not.
+- **A picture's earlier messages** go along as text; an earlier picture itself does not. The Gemini adapter sends only the last message with a picture today (`gemini.py`), so it learns to send them all.
+- **A role play stays one.** The page sends its mode or scene with a voice message and a picture too. Today both are answered by the ordinary tutor.
+- **Cards.** A picture's reply may carry cards, as others do: its answer gains a `blocks` field. The history sent to the AI names the cards and quizzes a reply had, in one short line each, so the tutor knows what it gave. This closes #84.
+- **"No extra request"** means none for the chat itself. Looking into documents needs one small search request, only for a learner who has some, as on the web today.
 - **An agent's session** takes its first question as its title, as a chat does. Today they are all called "new session".
 
 ## Step 2. The level (#127)
@@ -36,10 +39,10 @@ Follows your daily sessions
 Back to automatic
 ```
 
-- One press is one level, at most two from the automatic one, within A1 to C2. It counts from the next message.
-- The choice belongs to this chat: it is kept with it and there when the learner comes back. A new chat starts automatic. The daily session is not touched.
+- One press is one level, from A1 to C2. It counts from the next message.
+- The choice is a level, not a distance ("this chat speaks A2"). It belongs to this chat: it is kept with it (one new column, empty for automatic), whatever mode or scene follows, and is there when the learner comes back. A new chat starts automatic. The daily session is not touched.
 - When a chat has a choice, the button shows it, and "Back to automatic" is there. Otherwise that line is not.
-- A role play starts at the level its scene shows, not the learner's; the same two buttons move it.
+- **A role play** follows the learner's level too, with the same button in place of the scene's fixed level. The level in the list of scenes stays, as a hint of how hard the scene is.
 - Agents follow the level too, without the button, except where the task is the learner's own text (correcting, translating): only the explanations follow it. An agent's stored text may say "B1-B2"; the level part says that it goes before that.
 - Voice and pictures follow the chat they are in. Telegram is always automatic.
 
@@ -53,7 +56,7 @@ Back to automatic
 | B2 | all usual tenses, subjunctive, some idioms | rare words only |
 | C1, C2 | natural French, nuance, register | none, unless asked |
 
-**Weak points.** The instructions name up to three points the learner has missed lately, by name ("accord du participe passé"), from the learner model. They replace the line that only counts kinds of mistakes. The tutor uses them when the subject allows, without announcing it and without turning the chat into a quiz.
+**Weak points.** The instructions name up to three points the learner has missed lately, by name ("accord du participe passé"), from the learner model. They are a part of their own beside the level, so they work with notes switched off too, and the line that only counts kinds of mistakes goes. The tutor uses them when the subject allows, without announcing it and without turning the chat into a quiz.
 
 **Corrections.** In a free conversation or a role play:
 

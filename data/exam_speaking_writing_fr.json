@@ -689,7 +689,7 @@
       "instructions_fr": "Rédigez un rapport pour la direction.",
       "instructions_en": "Write a report for management.",
       "prompt_fr": "Vous travaillez dans une entreprise de Casablanca où les réunions se multiplient et finissent par nuire au travail. La direction vous demande un rapport : analysez les causes du problème, montrez ses conséquences et recommandez trois mesures, de la plus urgente à la moins urgente, en justifiant cet ordre.",
-      "prompt_en": "You work in a company in Casablanca where meetings are multiplying and are ending up harming the work. Management asks you for a report: analyse the causes of the problem, show its consequences and recommend three measures, from the most to the least urgent, and justify this order.",
+      "prompt_en": "You work in a company in Casablanca where meetings are multiplying and end up harming the work. Management asks you for a report: analyse the causes of the problem, show its consequences and recommend three measures, from the most to the least urgent, and justify this order.",
       "word_limit": 250,
       "time_limit_seconds": 1500,
       "rubric": "C1 level: a professional report of about 200 to 250 words: a short statement of the problem, causes, consequences, then three ranked recommendations with a reason for the ranking. Neutral, precise style, impersonal and passive forms (il conviendrait de, force est de constater que), clear paragraphs or headings. Cause and consequence are linked in varied ways (en raison de, d'où, il en résulte). Complaints or a personal tone do not fit."

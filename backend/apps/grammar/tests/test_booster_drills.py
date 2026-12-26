@@ -483,3 +483,32 @@ def test_new_drills_reach_a_live_database_and_leave_the_learners_history_alone(t
 
 def _topic_ids(slugs):
     return set(GrammarTopic.objects.filter(slug__in=slugs).values_list("pk", flat=True))
+
+
+@pytest.mark.django_db
+def test_force_brings_a_corrected_lesson_and_changes_nothing_else(tmp_path):
+    payload = _payload()
+    _seed(_write(tmp_path, payload, "first.json"))
+    words = tmp_path / "words.csv"
+    words.write_text("rank,lemma,part_of_speech\n", encoding="utf-8")
+    build_map(words)
+    topic = _topic()
+    learner = User.objects.create_user(username="corrected", email="co@example.com")
+    GrammarMastery.objects.create(user=learner, topic=topic, attempts=3, mastery_score=42)
+    session = GrammarSession.objects.create(user=learner, topic=topic, total=1, score=1)
+    GrammarAnswer.objects.create(
+        session=session, drill_item=topic.drills.first(), user_answer="x", is_correct=True
+    )
+    kept = (GrammarDrillItem, GrammarMastery, GrammarSession, GrammarAnswer, MapPoint)
+    before = [_rows(m) for m in kept]
+    (old,) = _rows(GrammarTopic)
+
+    payload["categories"][0]["topics"][0]["explanation"] = "Une explication corrigée."
+    corrected = _write(tmp_path, payload, "second.json")
+    _seed(corrected)
+    assert _rows(GrammarTopic) == [old]  # a plain run leaves an existing lesson alone
+
+    for _ in range(2):
+        _seed(corrected, "--force")
+        assert _rows(GrammarTopic) == [old | {"explanation": "Une explication corrigée."}]
+        assert [_rows(m) for m in kept] == before

@@ -248,7 +248,10 @@ TABLES = (
             "mastery_after",
         ),
         in_words={"topic": {"topic": "topic__title"}},
-        left_out={"items": "numbers and choices of the questions; the answers name them"},
+        left_out={
+            "items": "numbers and choices of the questions; the answers name them",
+            "helped": "numbers of questions; the attempts say which answers had help",
+        },
     ),
     Table(
         "grammar.GrammarAnswer",
@@ -514,6 +517,23 @@ TABLES = (
         fields=("conversation", "started_at"),
         in_words={"agent": {"agent": "agent__name"}},
         left_out={"id": _INTERNAL},
+    ),
+    Table(
+        "agents.CoachSession",
+        owner="conversation__user",
+        area="chats",
+        name="grammar_coach",
+        fields=("id", "conversation", "created_at"),
+        in_words={"topic": {"topic": "topic__title"}},
+        left_out={"topic_at": _INTERNAL, "explaining_since": _INTERNAL},
+    ),
+    Table(
+        "agents.CoachRound",
+        owner="coach__conversation__user",
+        area="chats",
+        name="grammar_coach_rounds",
+        fields=("coach", "session", "reasons"),
+        left_out={"id": _INTERNAL, "asked": _INTERNAL},
     ),
     Table(
         "my_notes.MyNote",

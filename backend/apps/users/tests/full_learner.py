@@ -5,7 +5,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.core.files.base import ContentFile
 from django.utils import timezone
 
-from apps.agents.models import Agent, AgentRun
+from apps.agents.models import Agent, AgentRun, CoachRound, CoachSession
 from apps.assistant.models import Conversation, ImageQuery, Message
 from apps.content.models import Lesson, Question, Topic, Vocabulary
 from apps.core.models import (
@@ -145,6 +145,10 @@ def full_learner(course: Course, name: str, staff=None, **fields):
     message = Message.objects.create(conversation=chat, role="user", content=f"hello from {name}")
     Message.objects.create(conversation=chat, role="assistant", content=f"hello {name}")
     AgentRun.objects.create(user=user, agent=course.agent, conversation=chat)
+    coach = CoachSession.objects.create(conversation=chat, topic=course.grammar)
+    CoachRound.objects.create(
+        coach=coach, session=grammar, reasons={str(course.drill.pk): f"reason for {name}"}
+    )
     ImageQuery.objects.create(
         user=user, conversation=chat, image_file=_file(f"picture of {name}", f"{name}.png")
     )

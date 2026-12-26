@@ -8,10 +8,14 @@ MAX_POINTS = 20
 SPECIFIC_KINDS = ("word", "grammar")
 
 
-def mistakes_by_point(user, since, limit=MAX_POINTS) -> list[dict]:
+def mistakes_by_point(
+    user, since, limit: int | None = MAX_POINTS, *, kinds: tuple[str, ...] | None = None
+) -> list[dict]:
     """The user's mistakes since `since`, grouped by point, worst first.
 
     Each item: point (MapPoint), mistakes, correct_since_last_mistake, last_attempt.
+    `kinds` counts only points of these kinds, so that others do not use up `limit` (None: no
+    limit).
     A theme point is left out when every mistake carrying it also has a word or grammar point.
     Uses a fixed number of queries whatever the number of points.
     """
@@ -21,6 +25,8 @@ def mistakes_by_point(user, since, limit=MAX_POINTS) -> list[dict]:
     through = Attempt.points.through.objects.filter(attempt__in=mistakes).values_list(
         "attempt_id", "attempt__created_at", "mappoint_id", "mappoint__kind"
     )
+    if kinds is not None:
+        through = through.filter(mappoint__kind__in=kinds)
     kinds_by_attempt = defaultdict(set)
     rows = []
     for attempt_id, created_at, point_id, kind in through:

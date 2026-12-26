@@ -20,7 +20,7 @@ The code keeps this list too, in `backend/apps/users/data_map.py`. A test walks 
 | `practice.json` | `core_attempts`, `core_learner_point_states`, `practice_quiz_sessions`, `practice_quiz_answers`, `grammar_mastery`, `grammar_sessions`, `grammar_answers`, `progress_lesson_completions`, `media_pronunciation_attempts`, `gamification_mini_game_results` | Yes | Deleted |
 | `daily_sessions.json` | `core_daily_sessions`, `core_practice_answers`, `core_review_sessions`, `core_followups`, `core_learner_profiles`, `core_topic_interests` | Yes | Deleted |
 | `exams.json` | `exam_prep_sessions`, `exam_prep_responses`, `exam_prep_progress` | Texts with their marking. A failed marking says only that it failed, not the technical error | Deleted |
-| `chats.json` | `assistant_conversations`, `assistant_messages`, `assistant_image_queries`, `agents_run` | Yes | Deleted |
+| `chats.json` | `assistant_conversations`, `assistant_messages`, `assistant_image_queries`, `agents_run`, `agents_coach_sessions`, `agents_coach_rounds` | Yes | Deleted |
 | `notes.json` | `my_notes_mynote` | Yes | Deleted, a note shared by its address too |
 | `memory.json` | `memory_notes`, `memory_extraction_log` | Notes, and when the app looked for one. Not the model's raw reply, which can hold an error text | Deleted |
 | `mistakes.json` | `progress_mistakes` | Yes | Deleted |

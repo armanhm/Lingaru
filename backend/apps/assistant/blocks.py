@@ -436,6 +436,15 @@ BLOCK_VALIDATORS = {
 }
 
 
+# Cards only the app writes. They have no validator, so one from a model is dropped.
+GRAMMAR_ROUND = "grammar_round"
+
+
+def grammar_round_block(session_id: int, title: str, total: int) -> dict:
+    """The card of a round of questions the grammar coach gives."""
+    return {"type": GRAMMAR_ROUND, "session_id": session_id, "title": title, "total": total}
+
+
 # --- the cards a reply had, as lines of text ------------------------------------
 
 # How each block is named in its line, "[<head>: <what it holds>]"; a quiz's head also says
@@ -447,6 +456,7 @@ _CARD_HEADS = {
     "vocab_card": "vocab card",
     "expression": "expression card",
     "conjugation_table": "conjugation table",
+    "grammar_round": "grammar round",
 }
 _OTHER_HEAD = "card"
 _OTHER_DETAIL = {"feature_widget": "widget", "action": "route"}
@@ -479,6 +489,14 @@ def _note_parts(block: dict, kind: str) -> tuple[str, str] | None:
             return None
         head = _QUIZ_HEAD.format(count=len(prompts), plural="" if len(prompts) == 1 else "s")
         return head, " / ".join(prompts)
+    if kind == GRAMMAR_ROUND:
+        title, total = _one_line(block.get("title")), block.get("total")
+        if not title or not isinstance(total, int):
+            return None
+        # `score` is there once the round is over (history.py adds it).
+        score = block.get("score")
+        result = f"{total} questions" if score is None else f"{score} of {total} right"
+        return _CARD_HEADS[kind], f"{title}, {result}"
     fields = {
         "audio": ("text",),
         "vocab_card": ("french", "english"),

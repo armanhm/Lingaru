@@ -1,0 +1,110 @@
+[
+  {
+    "type": "fill_blank",
+    "prompt": "Ce manteau-là est trop cher, je préfère _____-ci.",
+    "correct_answer": "celui",
+    "explanation": "Tu remplaces « le manteau », masculin singulier : « celui-ci », opposé à « ce manteau-là ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Les trains du matin sont pleins, mais _____ du soir sont presque vides.",
+    "correct_answer": "ceux",
+    "explanation": "Tu remplaces « les trains », masculin pluriel : devant « du », tu mets « ceux ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Mes photos sont floues, mais _____ que tu as prises sont superbes.",
+    "correct_answer": "celles",
+    "explanation": "Tu remplaces « les photos », féminin pluriel : devant « que », tu mets « celles ».",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis le pronom : « Tu changes de travail ? _____ me fait très plaisir ! »",
+    "options": [
+      "Ce",
+      "Celui",
+      "Celle",
+      "Ça"
+    ],
+    "correct_answer": "Ça",
+    "explanation": "Tu reprends toute l'idée « tu changes de travail » : tu mets le neutre « ça ». « Ce » ne s'emploie pas devant « me fait ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Cette salle est plus claire que _____ où nous travaillons d'habitude.",
+    "correct_answer": "celle",
+    "explanation": "Tu remplaces « la salle », féminin singulier : « celle », suivi ici du relatif « où ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Excusez-moi, je n'ai pas compris _____ que vous avez dit.",
+    "correct_answer": "ce",
+    "explanation": "Tu ne remplaces pas un nom précis : devant « que », tu mets le neutre « ce ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis le pronom : « Retiens bien _____ : le bureau sera fermé lundi. »",
+    "options": [
+      "ce",
+      "ceci",
+      "celui",
+      "celle"
+    ],
+    "correct_answer": "ceci",
+    "explanation": "« Ceci » annonce ce qui suit, après les deux points. « Ce » a besoin d'un relatif ou du verbe être.",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Réponds : « C'est ton vélo ? »",
+    "options": [
+      "Non, c'est celle de ma fille.",
+      "Non, c'est le de ma fille.",
+      "Non, c'est celui de ma fille.",
+      "Non, c'est celui-ci de ma fille."
+    ],
+    "correct_answer": "Non, c'est celui de ma fille.",
+    "explanation": "Pour dire à qui est l'objet, tu mets « celui de » + nom. « Vélo » est masculin, et devant « de », tu ne mets jamais l'article seul.",
+    "difficulty": 2
+  },
+  {
+    "type": "error_detect",
+    "prompt": "Trouve l'erreur : « Dans ce théâtre, les qui arrivent en retard restent dehors. »",
+    "correct_answer": "les",
+    "explanation": "Devant « qui », l'article seul est impossible : tu dis « ceux qui arrivent en retard ».",
+    "difficulty": 2
+  },
+  {
+    "type": "transform",
+    "prompt": "Remplace « le sac » par un pronom démonstratif : « Mon sac et le sac de Léa sont lourds. »",
+    "correct_answer": "Mon sac et celui de Léa sont lourds.",
+    "explanation": "« Le sac » est masculin singulier : devant « de Léa », tu mets « celui ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis : « Il a refusé : c'est exactement _____ je m'attendais. »",
+    "options": [
+      "ce à quoi",
+      "ce que",
+      "ce dont",
+      "ce qui"
+    ],
+    "correct_answer": "ce à quoi",
+    "explanation": "Tu dis « s'attendre à quelque chose » : avec « à », le neutre « ce » est suivi de « à quoi ». « Ce que » est le piège.",
+    "difficulty": 3
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Ces exercices sont longs, mais _____ dont la prof nous a parlé sont encore pires.",
+    "correct_answer": "ceux",
+    "explanation": "Tu remplaces « les exercices », masculin pluriel : « ceux », suivi du relatif « dont ».",
+    "difficulty": 3
+  }
+]

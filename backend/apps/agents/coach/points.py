@@ -94,10 +94,9 @@ def choices(user, now: datetime, limit: int | None = 4) -> list[Choice]:
     for topic in _by_level(user, [t for t in topics.values() if t.pk not in answered]):
         add(topic.pk, "new")
 
-    # What is left was answered. One the check alone asked about has no score yet.
-    for topic_id in sorted(
-        topics, key=lambda pk: mastery[pk].mastery_score if pk in mastery else 0
-    ):
+    # What is left was answered. One without a finished round has no score and comes last.
+    scores = {topic_id: row.mastery_score for topic_id, row in mastery.items()}
+    for topic_id in sorted(topics, key=lambda pk: scores.get(pk, float("inf"))):
         add(topic_id, "weakest")
     return list(found.values())[:limit]
 

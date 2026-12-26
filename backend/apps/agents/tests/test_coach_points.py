@@ -9,7 +9,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from apps.agents.coach.points import CHECK_QUESTIONS, check_questions, choices, needs_check
-from apps.core.models import Attempt, MapPoint
+from apps.core.models import Attempt, LearnerProfile, MapPoint
 from apps.grammar.models import GrammarAnswer, GrammarMastery, GrammarSession
 from tests.factories import UserFactory
 
@@ -158,6 +158,30 @@ def test_the_weakest_is_the_lowest_score(user):
     for slug, score in (("a", 40), ("b", 10), ("c", 70)):
         _mastery(user, make_topic(slug), score=score)
     assert [slug for slug, _, _ in _found(user)] == ["b", "a", "c"]
+
+
+def test_a_topic_without_a_score_is_not_taken_for_the_weakest(user):
+    """Practised in the daily session only: nothing says it is weak."""
+    attempt(user, make_topic("daily"), True, source="core_session")
+    _mastery(user, make_topic("low"), score=4)
+    assert [slug for slug, _, _ in _found(user)] == ["low", "daily"]
+
+
+def test_the_level_is_the_one_of_the_daily_session():
+    for slug in ("a1", "a2", "b1", "b2"):
+        make_topic(slug, slug.upper())
+    harder = UserFactory(proficiency_level="B1")
+    LearnerProfile.objects.create(user=harder, level_offset=1)
+    assert _found(harder)[0][0] == "b2"
+    # No level of their own: one below the target.
+    unsure = UserFactory(proficiency_level="", target_level="B1")
+    assert _found(unsure)[0][0] == "a2"
+
+
+def test_the_level_below_comes_before_the_one_above_whatever_the_library_s_order(user):
+    make_topic("above", "B2", order=0)
+    make_topic("below", "A2", order=1)
+    assert [slug for slug, _, _ in _found(user)] == ["below", "above"]
 
 
 def test_an_answered_topic_without_a_score_is_still_a_point(user):

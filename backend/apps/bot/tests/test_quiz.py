@@ -6,6 +6,7 @@ from apps.bot.handlers.quiz import (
     check_answer,
     complete_quiz_session,
     create_quiz_session,
+    get_shuffled_questions,
     pick_quiz_lesson,
     record_answer,
 )
@@ -114,6 +115,43 @@ class TestPickQuizLesson:
         # Empty topic has no lessons, so no questions
         result = pick_quiz_lesson(topic_name="Empty", language="fr")
         assert result is None
+
+    def test_the_conjugation_drills_are_never_picked(self, topic_with_lessons):
+        topic, lesson = topic_with_lessons
+        lesson.questions.all().delete()
+        drills = Lesson.objects.create(
+            topic=topic, type="grammar", title="Drills", content={}, order=2, difficulty=1
+        )
+        for pronoun in ("je", "tu"):
+            Question.objects.create(
+                lesson=drills,
+                type="conjugation",
+                prompt=f"Conjugate avoir (present, {pronoun})",
+                correct_answer="ai",
+                difficulty=1,
+            )
+        assert pick_quiz_lesson(topic_name=None, language="fr") is None
+        assert pick_quiz_lesson(topic_name="Greetings", language="fr") is None
+
+    def test_a_lesson_with_one_conjugation_question_among_others_is_a_quiz(
+        self, topic_with_lessons, user
+    ):
+        topic, lesson = topic_with_lessons
+        question = Question.objects.create(
+            lesson=lesson,
+            type="conjugation",
+            prompt="Conjugate 'avoir' for 'nous':",
+            correct_answer="avons",
+            wrong_answers=["ont"],
+            difficulty=1,
+        )
+        assert pick_quiz_lesson(topic_name=None, language="fr") == lesson
+        # And its conjugation question is asked and answered like the others.
+        assert question in get_shuffled_questions(lesson)
+        session = create_quiz_session(user, lesson)
+        assert "'nous'" in build_question_text(question)
+        assert record_answer(session, question, "avons").is_correct
+        assert not record_answer(session, lesson.questions.first(), "ont").is_correct
 
     def test_pick_lesson_returns_none_when_db_empty(self, db):
         result = pick_quiz_lesson(topic_name=None, language="fr")

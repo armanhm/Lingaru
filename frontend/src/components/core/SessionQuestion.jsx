@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAnsweredFocus } from "../../hooks/useAnsweredFocus";
 import { dropDraft, keepDraft, readDraft } from "../../lib/sessionDrafts";
+import { frenchSpaces } from "../../lib/text";
 import { CheckIcon } from "../icons";
 import { Spelling } from "../patterns/Spelling";
 import { Button, Input, SheetLine, cx } from "../ui";
@@ -77,14 +78,14 @@ function Answered({ item, ref, notUseful, onNotUseful, promptId, justAnswered })
         <p lang={lang} className="m-0 flex items-center gap-2 text-ok">
           <Tick draw={justAnswered} />
           <span className="sr-only">{t("today.correct")}</span>
-          <span>{shown(item, given)}</span>
+          <span>{frenchSpaces(shown(item, given), lang)}</span>
         </p>
       ) : (
         <p className="m-0 flex flex-wrap items-baseline gap-x-3">
           <span className="sr-only">{t("today.yourAnswer")}</span>
-          <s lang={lang} className={cx("text-err", justAnswered && "motion-strike")}>{shown(item, given)}</s>
+          <s lang={lang} className={cx("text-err", justAnswered && "motion-strike")}>{frenchSpaces(shown(item, given), lang)}</s>
           <span className="sr-only">{t("today.rightAnswer")}</span>
-          <span lang={lang} className="text-ok">{shown(item, expected)}</span>
+          <span lang={lang} className="text-ok">{frenchSpaces(shown(item, expected), lang)}</span>
         </p>
       )}
       {correct && spelling ? (
@@ -191,7 +192,7 @@ export default function SessionQuestion({
             <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap" role="group" aria-labelledby={promptId}>
               {(item.options || []).map((option) => (
                 <Button key={option} variant="secondary" className={CHOICE} disabled={busy} onClick={() => send(option)}>
-                  <span lang={item.lang}>{option}</span>
+                  <span lang={item.lang}>{frenchSpaces(option, item.lang)}</span>
                 </Button>
               ))}
             </div>

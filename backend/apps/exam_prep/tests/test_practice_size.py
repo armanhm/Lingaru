@@ -228,7 +228,8 @@ def test_a_full_score_is_reached_with_the_exercises_of_the_session(client):
     ExamResponse.objects.update(grading_status="done", score=16)
     result = client.post(url + "complete/").json()
     assert (result["score"], result["max_score"], result["percentage"]) == (32, 40, 80)
-    assert result["cefr_estimate"] == "B2"
+    # 80 % would be B2; the exercises are B1.
+    assert result["cefr_estimate"] == "B1"
 
 
 def _next(client, query):

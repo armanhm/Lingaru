@@ -147,7 +147,7 @@ None. XP amounts are hard-coded in `apps/progress/views.py`.
 
 - Flashcards that teach the same word in two lessons are two cards.
 - Lesson completion trusts the client-reported `score`/`total_questions` and does not validate their type or range.
-- Conjugation checks use `Strictness.EXACT` while quizzes use `Strictness.LENIENT` (`apps/core/grading.py`).
+- Conjugation checks use `Strictness.EXACT` while the lesson quiz uses `check_quiz_answer` (`apps/core/grading.py`): lenient for a typed answer, strict for a picked choice.
 - New users get no SRS cards unless `seed_flashcards` is run, they use the notes flow or they save words from an article or a lesson.
 - `seed_flashcards` creates cards for all vocabulary in all languages, one `get_or_create` at a time.
 - EF is lowered on lapses; classic SM-2 keeps EF unchanged on a lapse. Intent unclear; the current rule is pinned in `apps/core/tests/test_sm2.py`.

@@ -145,7 +145,7 @@ describe("OurNotesDetail", () => {
         date: null,
         title: "Au bureau",
         words: [
-          { id: 1, word: "être débordé", definition: "Avoir trop de travail.", english: "to be snowed under", example: "Je suis débordée.", order: 0 },
+          { id: 1, word: "être débordé", definition: "Avoir trop de travail : trop !", english: "to be snowed under : busy", example: "Tu es débordée ?", order: 0 },
         ],
       },
     });
@@ -157,11 +157,15 @@ describe("OurNotesDetail", () => {
     expect(sheet.querySelector("[data-reading-meta]")).toBeNull();
     const [item] = within(screen.getByRole("list", { name: en.ourNotes.detail.vocabulary })).getAllByRole("listitem");
     expect(within(item).getByText("être débordé")).toHaveAttribute("lang", "fr");
-    expect(within(item).getByText("Avoir trop de travail.")).toHaveAttribute("lang", "fr");
-    expect(within(item).getByText("to be snowed under")).toHaveAttribute("lang", "en");
-    expect(within(item).getByText("Je suis débordée.").closest("[lang]")).toHaveAttribute("lang", "fr");
+    expect(within(item).getByText("Avoir trop de travail : trop !")).toHaveAttribute("lang", "fr");
+    // The French signs stay with their word; the English line and the voice get the text as written.
+    expect(item.textContent).toContain("Avoir trop de travail\u00a0: trop\u00a0!");
+    expect(item.textContent).toContain("Tu es débordée\u00a0?");
+    expect(item.textContent).toContain("to be snowed under : busy");
+    expect(within(item).getByText("to be snowed under : busy")).toHaveAttribute("lang", "en");
+    expect(within(item).getByText("Tu es débordée ?").closest("[lang]")).toHaveAttribute("lang", "fr");
     for (const play of within(item).getAllByRole("button")) await user.click(play);
-    expect(h.generateTTS.mock.calls).toEqual([["être débordé", "fr"], ["Je suis débordée.", "fr"]]);
+    expect(h.generateTTS.mock.calls).toEqual([["être débordé", "fr"], ["Tu es débordée ?", "fr"]]);
     expect(screen.getByRole("button", { name: en.ourNotes.actions.addToSrs })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: en.ourNotes.actions.generateQuiz })).toBeInTheDocument();
     expect(screen.getByTestId("assistant")).toHaveTextContent("assistant for 3");

@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { frenchSpaces } from "../../lib/text";
 import { SHEET_FOCUS } from "./Sheet";
 
 // react-markdown and its plugins are heavy and only some views need them:
@@ -22,11 +23,11 @@ export function Example({ text, translation, lang }) {
   return (
     <div className="max-w-[70ch]">
       <p lang={lang} className="m-0 text-body leading-[1.6] text-accent-strong">
-        {text}
+        {frenchSpaces(text, lang)}
       </p>
       {translation ? (
         <p lang={other} className="m-0 mt-0.5 text-small leading-[1.5] text-fg-2">
-          {translation}
+          {frenchSpaces(translation, other)}
         </p>
       ) : null}
     </div>

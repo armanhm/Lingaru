@@ -1,4 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { frenchSpaces } from "../../../lib/text";
 import { markWords } from "./markWords";
 import { placeCard } from "./placeCard";
 import { sentenceAround } from "./sentence";
@@ -12,7 +13,9 @@ import { WordCard } from "./WordCard";
  * being learned, never its translation.
  *
  * A blank line parts the text into paragraphs; a single line break stays a
- * line break inside its paragraph. A marked word is a button (an inline one,
+ * line break inside its paragraph. French is shown with no-break spaces at
+ * its signs (frenchSpaces); words are found and sentences cut in the text as
+ * written. A marked word is a button (an inline one,
  * so a phrase wraps like the words around it) with a soft dotted underline.
  * Enter, Space or a tap opens its WordCard just under it (placeCard: under
  * a wrapped phrase's last line, or above its first line when under would
@@ -171,7 +174,7 @@ export function MarkedText({ text, items, lang, meaningLang, action, actions }) 
             toggle(segment.index);
           }}
         >
-          {segment.value}
+          {frenchSpaces(segment.value, lang)}
         </span>
         {isOpen && (
           <WordCard
@@ -195,7 +198,7 @@ export function MarkedText({ text, items, lang, meaningLang, action, actions }) 
     <div ref={rootRef} lang={lang} className="relative min-w-0 [overflow-wrap:anywhere]">
       {paragraphs.map((paragraph, i) => (
         <p key={i} className="m-0 mt-5 whitespace-pre-line first:mt-0">
-          {paragraph.map((segment) => (segment.type === "word" ? renderWord(segment) : segment.value))}
+          {paragraph.map((segment) => (segment.type === "word" ? renderWord(segment) : frenchSpaces(segment.value, lang)))}
         </p>
       ))}
     </div>

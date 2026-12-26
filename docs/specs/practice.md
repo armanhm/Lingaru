@@ -15,7 +15,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 | FR-1 | An authenticated user can start a quiz for any existing lesson that has at least one question; the session records how many questions the lesson had. |
 | FR-2 | Starting a quiz returns all of the lesson's questions, those made from its video included (the lesson page counts the same ones). MCQ questions with distractors include shuffled `options`; other types return an empty `options` list. |
 | FR-3 | A user can answer each question of their own open session once. A second answer to the same question in the same session is rejected with `400`. |
-| FR-4 | Answers are graded with `answers_match(..., strictness=Strictness.LENIENT)` (case, leading French article, accents and one-character typos tolerated, see section 5). |
+| FR-4 | Answers are graded by `check_quiz_answer()`: a picked choice (`mcq`) must be the right one; a typed answer is lenient (case, leading French article, accents and one-character typos tolerated, see section 5) but never right when it is one of the question's `wrong_answers`. |
 | FR-5 | The answer response reveals correctness, the correct answer, the explanation and the submitted answer. |
 | FR-6 | A wrong answer creates a `MistakeEntry` for the user via `progress.services.record_mistake`. |
 | FR-7 | Completing a session sets `score` (number of correct answers) and `completed_at`, awards XP and updates the streak. A completed session cannot be answered or completed again (`400`). |
@@ -96,7 +96,7 @@ Open sessions appear with `score` and `completed_at` null. Not language-scoped.
 
 ### GET `/api/practice/quiz/random-lesson/`
 
-Never a quiz made from a French Our Notes note.
+Only a lesson with at least one question that is not `conjugation`: the conjugation drills, one lesson of hundreds of such prompts, are left out. A lesson with some among others is picked, and its quiz asks them all. Never a quiz made from a French Our Notes note.
 
 | Status | Body |
 |--------|------|
@@ -107,9 +107,18 @@ Language scoping: only lessons in the learner's `target_language` (see D-2).
 
 ## 5. Business rules & invariants
 
-### Answer matching (`answers_match(user_answer, correct_answer, strictness=Strictness.LENIENT)` in `apps/core/grading.py`)
+### Answer matching (`check_quiz_answer()` in `apps/core/grading.py`)
 
-Both strings are normalised (trim, lowercase, remove at most one leading `l'`, `le `, `la `, `les `, `un `, `une `). The answer is correct if any of these holds:
+The server decides what is a choice: every `mcq` question. In this order:
+
+1. The answer is the right one as written: correct. It is one of `wrong_answers` as written: wrong, even when only a capital or a final mark tells the two apart.
+2. It is the right one after `normalize()` (case, spaces, apostrophes, final `.` `!` `?`): correct, picked or typed.
+3. Any other choice, or a typed answer that is one of `wrong_answers` after `normalize()` ("gras" for "bras"): wrong.
+4. Any other typed answer is compared with `answers_match(..., strictness=Strictness.LENIENT)`.
+
+The questions the browser makes itself (pairs, odd one out, reorder, error, listen) are scored there by the exact word and never sent.
+
+LENIENT: both strings are normalised (trim, lowercase, remove at most one leading `l'`, `le `, `la `, `les `, `un `, `une `). The answer is correct if any of these holds:
 
 1. Normalised strings are equal.
 2. Accent-stripped (Unicode NFD, combining marks removed) strings are equal.
@@ -158,7 +167,7 @@ None.
 | D-3 | Completion is not atomic: two concurrent completions of one session can both award XP. |
 | D-4 | Two concurrent answers to the same question can surface the unique-constraint violation as a server error instead of `400`. |
 | D-5 | Accent and one-typo tolerance also applies to `conjugation` and gender-sensitive questions, where the accent or ending is the skill being tested. Intent unclear. |
-| D-6 | The shared grader is lenient here but exact for conjugation checks, exam questions and the Telegram quiz, which grades the same `Question` rows. |
+| D-6 | The shared grader is lenient for answers typed here but exact for conjugation checks, exam questions and the Telegram quiz, which grades the same `Question` rows. |
 | D-7 | Quiz completion does not create a `LessonCompletion`; the client calls the progress endpoint separately with its own score. |
 | D-8 | Completion responses do not report XP earned or new badges. |
 | D-9 | README endpoint table omits `quiz/random-lesson/`. |

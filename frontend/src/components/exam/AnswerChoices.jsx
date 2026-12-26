@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { frenchSpaces } from "../../lib/text";
 import { cx } from "../ui/cx";
 
 const LETTERS = ["A", "B", "C", "D"];
@@ -104,7 +105,7 @@ export function AnswerChoices({ name, label, options, value, onChange, disabled 
             </span>
             <span className="min-w-0 flex-1">
               <span className="sr-only">{t("examMode.answers.option", { letter: LETTERS[i] })}. </span>
-              {option}
+              {frenchSpaces(option, "fr")}
             </span>
           </button>
         );

@@ -209,6 +209,14 @@ describe("Dictionary", () => {
     expect(screen.getByText("From bon and jour.")).toHaveClass("text-fg-2");
   });
 
+  it("keeps the French signs of a definition with their word, and the English as written", async () => {
+    const definitions = [{ fr: "Salutation : « bonjour »", en: "Greeting : hello" }];
+    h.lookupWord.mockResolvedValue({ data: { result: { ...ENTRY, definitions } } });
+    renderPage("/dictionary?word=bonjour");
+    expect((await screen.findByText(definitions[0].fr)).textContent).toBe("Salutation\u00a0: «\u00a0bonjour\u00a0»");
+    expect(screen.getByText(definitions[0].en).textContent).toBe("Greeting : hello");
+  });
+
   it("shows the gender as a note", async () => {
     h.lookupWord.mockResolvedValue({ data: { result: { ...ENTRY, word: "maison", part_of_speech: "noun", gender: "feminine" } } });
     renderPage("/dictionary?word=maison");

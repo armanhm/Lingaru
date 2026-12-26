@@ -2,6 +2,7 @@ import { useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { resolveMediaUrl } from "../lib/media";
+import { frenchSpaces } from "../lib/text";
 import { ChevronDownIcon } from "./icons";
 import { READING_FOCUS } from "./patterns/reading";
 import { cx } from "./ui";
@@ -109,7 +110,7 @@ export default function TopicVideo({ video, title }) {
       </button>
       <div id={transcriptId} hidden={!open} lang="fr" className="pl-6 text-body leading-[1.6] text-fg">
         {video.transcript.map((line, i) => (
-          <p key={i} className="m-0 mt-2 first:mt-0">{line}</p>
+          <p key={i} className="m-0 mt-2 first:mt-0">{frenchSpaces(line, "fr")}</p>
         ))}
       </div>
     </section>

@@ -6,6 +6,7 @@ import { useSaveWords } from "../hooks/useSaveWords";
 import { getNewsArticle, interactWithNews } from "../api/news";
 import { useAuth } from "../contexts/AuthContext";
 import AudioPlayButton from "../components/AudioPlayButton";
+import { frenchSpaces } from "../lib/text";
 import { fullDate } from "../lib/frenchDate";
 import {
   Example,
@@ -49,7 +50,7 @@ function FrenchExample({ text, learnsEnglish, className }) {
     <div className={cx("flex min-w-0 items-start gap-1", className)}>
       {learnsEnglish ? (
         <p lang="fr" className="m-0 max-w-[70ch] text-small leading-[1.5] text-fg-2">
-          {text}
+          {frenchSpaces(text, "fr")}
         </p>
       ) : (
         <Example text={text} lang="fr" />
@@ -222,10 +223,10 @@ function ArticleSheet({ id }) {
           <span lang="fr">{paper}</span>
         </ReadingMeta>
       }
-      title={article.title}
+      title={frenchSpaces(article.title, lang)}
       titleRef={titleRef}
     >
-      {article.summary && <p className="m-0 mb-4 text-body leading-[1.6] text-fg-2">{article.summary}</p>}
+      {article.summary && <p className="m-0 mb-4 text-body leading-[1.6] text-fg-2">{frenchSpaces(article.summary, translationLang)}</p>}
 
       {article.is_magazine && <p className="m-0 mb-8 text-small text-fg-2">{t("news.magazineSource")}</p>}
 

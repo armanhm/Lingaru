@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import i18n from "../../i18n";
 import SessionQuestion from "../core/SessionQuestion";
 
@@ -115,5 +115,29 @@ describe("SessionQuestion spelling", () => {
   it("says nothing about accents without a spelling to show", () => {
     renderQuestion({ item: typed({ given: "reçois" }) });
     expect(screen.queryByText(/With the accents/)).toBeNull();
+  });
+});
+
+describe("SessionQuestion, French signs", () => {
+  const options = ["Tu viens ?", "Il dit : oui"];
+
+  it("shows the choices with their signs, and sends the one picked as written", async () => {
+    const onAnswer = vi.fn(() => Promise.resolve());
+    renderQuestion({ item: item(null, { options, lang: "fr" }), onAnswer });
+    const [first, second] = screen.getAllByRole("button");
+    expect([first.textContent, second.textContent]).toEqual(["Tu viens\u00a0?", "Il dit\u00a0: oui"]);
+    fireEvent.click(first);
+    await waitFor(() => expect(onAnswer).toHaveBeenCalledWith(expect.objectContaining({ id: "q1" }), "Tu viens ?"));
+  });
+
+  it("shows the answers with theirs", () => {
+    renderQuestion({ item: item({ given: options[0], correct: false, expected: options[1] }, { options, lang: "fr" }) });
+    expect(screen.getByText(options[0]).textContent).toBe("Tu viens\u00a0?");
+    expect(screen.getByText(options[1]).textContent).toBe("Il dit\u00a0: oui");
+  });
+
+  it("leaves choices of no named language as written", () => {
+    renderQuestion({ item: item(null, { options }) });
+    expect(screen.getByText(options[1]).textContent).toBe(options[1]);
   });
 });

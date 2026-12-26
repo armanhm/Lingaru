@@ -1,6 +1,7 @@
 import { useId, useRef } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { frenchSpaces } from "../../lib/text";
 import { cx } from "../ui/cx";
 import { SECONDARY } from "./buttons";
 import { CRITERIA, GradingResult } from "./GradingResult";
@@ -125,7 +126,7 @@ function Task({ task, onRetry, retryFailed }) {
         {t("examMode.writing.task", { n: task.task_number })}
       </h3>
       <p lang="fr" className="mt-1 text-body font-semibold text-exam-ink">
-        {task.title}
+        {frenchSpaces(task.title, "fr")}
       </p>
       {task.text && (
         <p lang="fr" className="mt-2 whitespace-pre-wrap break-words rounded-md border border-exam-line p-3 text-body">

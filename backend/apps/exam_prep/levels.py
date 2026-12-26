@@ -3,6 +3,8 @@
 The TCF report adds these weights up (`apps/core/report/bands.py`).
 """
 
+from .scoring import score_to_cefr
+
 LEVEL_ORDER = ["A1", "A2", "B1", "B2", "C1", "C2"]
 
 # (kind, with timer) -> weight: the closer to the real exam, the heavier. Pauses
@@ -40,5 +42,16 @@ def higher_level(a: str, b: str) -> str:
 
 def capped_level(level: str, task_number: int | None) -> str:
     """The level, held at what this writing task can show alone; None is no ceiling."""
-    ceiling = TASK_CEILINGS.get(task_number)
-    return level if ceiling is None else min(level, ceiling, key=_rank)
+    return _held_at(level, TASK_CEILINGS.get(task_number))
+
+
+def _held_at(level: str, ceiling: str | None) -> str:
+    return min(level, ceiling, key=_rank) if ceiling else level
+
+
+def practice_level(session) -> str:
+    """What a finished practice or mock session shows: its score's level, held at the level
+    the learner picked, which is the one of all its exercises. All right at A1 shows A1."""
+    if not session.max_score:
+        return ""
+    return _held_at(score_to_cefr(session.score / session.max_score * 100), session.cefr_level)

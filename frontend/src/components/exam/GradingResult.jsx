@@ -1,5 +1,6 @@
 /* eslint-disable react-refresh/only-export-components */
 import { useTranslation } from "react-i18next";
+import { frenchSpaces } from "../../lib/text";
 import { Expandable } from "../patterns";
 import { StruckAnswer } from "../patterns/StruckAnswer";
 
@@ -49,7 +50,7 @@ export function GradingResult({ grading, criteria, transcription, feedbackLang =
       {feedback.text && (
         <Block title={t("examPrep.exercise.feedback")}>
           <p lang={feedback.lang} className="m-0 text-body text-fg">
-            {feedback.text}
+            {frenchSpaces(feedback.text, feedback.lang)}
           </p>
         </Block>
       )}
@@ -90,7 +91,7 @@ export function GradingResult({ grading, criteria, transcription, feedbackLang =
         <Block title={t("examPrep.exercise.correctedText")}>
           <Expandable maxHeight="8rem" moreLabel={t("examPrep.exercise.showCorrected")}>
             <p lang="fr" className="m-0 text-body whitespace-pre-line break-words text-fg">
-              {grading.corrected_text}
+              {frenchSpaces(grading.corrected_text, "fr")}
             </p>
           </Expandable>
         </Block>

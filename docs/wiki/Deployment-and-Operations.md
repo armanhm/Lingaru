@@ -398,6 +398,8 @@ After every content seed, rebuild the core map: `docker compose exec django pyth
 
 After the release that counts practice days on the learner's session day, run `docker compose exec django python manage.py recount_streaks --dry-run` to see what would change, then the same without `--dry-run`, once. It rebuilds each learner's days in a row from their stored answers, never lowers a best run and is safe to re-run. There is no migration. Until it runs, a learner who practised only in the daily session starts counting from the release.
 
+After the release that holds a practice session at the level of its exercises, run `docker compose exec django python manage.py recount_exam_levels --dry-run`, then the same without `--dry-run`, once. It lowers the estimated exam levels stored too high, from the stored sessions. There is no migration.
+
 ## Observability
 
 | Signal | Where |

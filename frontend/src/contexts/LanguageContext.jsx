@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "./AuthContext";
-import { SUPPORTED_LANGUAGES } from "../i18n";
+import i18next, { SUPPORTED_LANGUAGES } from "../i18n";
 
 /**
  * Bridges the user's saved `ui_language` (en / fr) into i18next's active
@@ -19,12 +19,14 @@ export function LanguageProvider({ children }) {
   const { user } = useAuth();
   const { i18n } = useTranslation();
 
+  // On the shared instance: the hook's `i18n` is a new object after each change
+  // of language, which would put a choice still being saved back at once.
   useEffect(() => {
     const target = user?.ui_language;
-    if (target && SUPPORTED_LANGUAGES.includes(target) && i18n.language !== target) {
-      i18n.changeLanguage(target);
+    if (target && SUPPORTED_LANGUAGES.includes(target) && i18next.language !== target) {
+      i18next.changeLanguage(target);
     }
-  }, [user?.ui_language, i18n]);
+  }, [user?.ui_language]);
 
   useEffect(() => {
     document.documentElement.setAttribute("lang", i18n.language || "en");

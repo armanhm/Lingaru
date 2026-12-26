@@ -17,7 +17,7 @@ export function useModeForm({ form, edit, markSaved }) {
     try {
       await client.patch("/users/me/", { mode, proficiency_level: proficiency });
       markSaved({ mode, proficiency });
-      await refreshUser();
+      await refreshUser()?.catch?.(() => {}); // saved, whether or not it can be read again
       showToast(t(`modes.${mode}.title`), "success");
     } catch {
       showToast(t("settings.mode.errorToast"), "error");

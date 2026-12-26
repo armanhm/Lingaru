@@ -23,7 +23,6 @@ export function useInterfaceLanguage() {
   const handleLanguageChange = async (next) => {
     if (next === uiLanguage) return;
     const before = uiLanguage;
-    let saved = false;
     setPickedLanguage({ user, language: next });
     // Apply immediately so the user sees the change before the request
     // returns. LanguageProvider will reconcile after refreshUser() too.
@@ -36,14 +35,11 @@ export function useInterfaceLanguage() {
         ui_language: next,
         preferences: { ui_language_follows_target: null },
       });
-      saved = true;
-      await refreshUser();
+      await refreshUser()?.catch?.(() => {}); // saved, whether or not it can be read again
       showToast(t("settings.language.savedToast"), "success");
     } catch {
-      if (!saved) {
-        setPickedLanguage(null);
-        i18n.changeLanguage(before);
-      }
+      setPickedLanguage(null);
+      i18n.changeLanguage(before);
       showToast(t("settings.language.errorToast"), "error");
     } finally {
       setUiLanguageSaving(false);

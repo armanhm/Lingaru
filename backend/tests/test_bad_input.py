@@ -12,6 +12,7 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
+from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import get_resolver
 from django.utils import timezone
@@ -314,7 +315,15 @@ BODIES = {
     "/api/media/tts/": {"text": "Bonjour", "language": "fr"},
     "/api/media/dictation/check/": {"audio_clip_id": "<clip>", "user_text": "x"},
     "/api/memory/notes/": {"content": "x", "category": "other"},
+    "PATCH /api/memory/notes/<memory>/": {"content": "x", "category": "other"},
     "/api/my-notes/": {"title": "n", "kind": "grammar", "body_markdown": "x", "tags": ["b"]},
+    "PATCH /api/my-notes/<my_note>/": {
+        "title": "n",
+        "kind": "grammar",
+        "body_markdown": "x",
+        "tags": ["b"],
+    },
+    "PUT /api/my-notes/<my_note>/": {"title": "n", "kind": "grammar", "body_markdown": "x"},
     "/api/my-notes/<my_note>/ai-action/": {"action": "summarize"},
     "/api/notes/<note>/ask/": {"question": "Pourquoi ?"},
     "/api/practice/quiz/start/": {"lesson_id": "<lesson>"},
@@ -395,6 +404,7 @@ def test_a_wrong_value_in_a_body(send, world, call, field):
         world["user"].is_staff = True
     failed = []
     for wrong in WRONG:
+        cache.clear()  # a throttle counts per learner: each value starts from none
         body = {**_with_rows(BODIES[call], world), field: wrong}
         status = send(method, path, body).status_code
         refused = 400 <= status < 500
@@ -409,11 +419,20 @@ def test_every_endpoint_that_reads_a_body_is_in_bodies():
         r"complete|start/$|resume|pause|regrade|interact|add-to-srs|generate-quiz"
         r"|upload|image-query|voice-chat|transcribe|pronunciation"
     )
-    tested = {re.sub(r"<\w+>", "<>", call.strip().split()[-1]) for call in BODIES}
+    # PUT and PATCH of one address read the same fields: one of them is enough.
+    tested = {
+        (
+            "PUT" if call.startswith(("PUT ", "PATCH ")) else "POST",
+            re.sub(r"<\w+>", "<>", call.strip().split()[-1]),
+        )
+        for call in BODIES
+    }
     missing = {
-        path
-        for method, path in _cases("post")
-        if re.sub(r"<\w+:\w+>", "<>", f"/{path}") not in tested and not nothing_to_read.search(path)
+        (method, path)
+        for method, path in _cases("post", "put", "patch")
+        if ("POST" if method == "post" else "PUT", re.sub(r"<\w+:\w+>", "<>", f"/{path}"))
+        not in tested
+        and not nothing_to_read.search(path)
     }
     assert not missing
 
@@ -456,7 +475,7 @@ def test_a_wrong_query_parameter(api_client, world, path, name):
     asked = dict(part.split("=") for part in query.split("&") if part)
     failed = []
     for wrong in WRONG_PARAMS:
-        # A throttle counts per learner: each value is asked by a client with an empty count.
+        cache.clear()  # a throttle counts per learner: each value starts from none
         api_client.force_authenticate(world["user"])
         response = api_client.get(path, {**asked, name: wrong})
         if response.status_code >= 500 or (response.status_code >= 400 and not response.data):
@@ -515,10 +534,12 @@ def test_an_unknown_choice_is_refused_and_an_empty_one_filters_nothing(
     assert api_client.get(path, {name: ""}).status_code == 200
 
 
-def test_what_is_wrong_with_a_body_can_be_read(send):
+def test_what_is_wrong_with_a_body_can_be_read(send, api_client):
     path = "/api/progress/conjugation/check/"
 
     assert send("post", path, ["x"]).data == {"detail": "A JSON object is required."}
+    nested = api_client.generic("POST", path, "[" * 200_000, content_type="application/json")
+    assert (nested.status_code, nested.data) == (400, {"detail": "The JSON is nested too deeply."})
     for text in (NUL, SURROGATE, {SURROGATE: 1}):
         assert send("post", path, {"verb": text}).data == {
             "detail": "The text has a character that cannot be saved."

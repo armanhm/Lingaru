@@ -1,9 +1,13 @@
 """The JSON bodies the API accepts, checked in one place for every view."""
 
+import re
 from math import isinf
 
 from rest_framework import parsers
 from rest_framework.exceptions import ParseError
+
+# PostgreSQL stores no NUL, and no database half a character (a lone surrogate).
+_CANNOT_BE_STORED = re.compile("[\x00\ud800-\udfff]")
 
 
 class JSONObjectParser(parsers.JSONParser):
@@ -15,7 +19,10 @@ class JSONObjectParser(parsers.JSONParser):
     """
 
     def parse(self, stream, media_type=None, parser_context=None):
-        data = super().parse(stream, media_type, parser_context)
+        try:
+            data = super().parse(stream, media_type, parser_context)
+        except RecursionError as exc:
+            raise ParseError("The JSON is nested too deeply.") from exc
         if not isinstance(data, dict):
             raise ParseError("A JSON object is required.")
         waiting = [data]
@@ -25,12 +32,8 @@ class JSONObjectParser(parsers.JSONParser):
                 waiting += (*value, *value.values())
             elif isinstance(value, list):
                 waiting += value
-            elif isinstance(value, str) and not _can_be_stored(value):
+            elif isinstance(value, str) and _CANNOT_BE_STORED.search(value):
                 raise ParseError("The text has a character that cannot be saved.")
             elif isinstance(value, float) and isinf(value):
                 raise ParseError("A number is too large.")
         return data
-
-
-def _can_be_stored(text: str) -> bool:
-    return "\x00" not in text and not any("\ud800" <= char <= "\udfff" for char in text)

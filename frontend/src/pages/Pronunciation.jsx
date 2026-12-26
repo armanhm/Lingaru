@@ -87,12 +87,12 @@ function Speak() {
   const { t } = useTranslation();
   const cardId = useId();
   const [word, setWord] = useState(null);
-  const [loadError, setLoadError] = useState(null);   // the server's detail, or "" for our own line
+  const [loadError, setLoadError] = useState(null);   // { noWords } or { detail } of the server
   const [attempt, setAttempt] = useState(0);
   const [analysing, setAnalysing] = useState(false);
   const [result, setResult] = useState(null);
   const [micProblem, setMicProblem] = useState(null);  // null | "denied" | "other"
-  const [checkError, setCheckError] = useState(null);  // as loadError, for a failed check
+  const [checkError, setCheckError] = useState(null);  // the server's detail, or "" for our own line
 
   // True while the browser is asking for the microphone: a second press does
   // not open a second stream.

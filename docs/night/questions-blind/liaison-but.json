@@ -1,0 +1,74 @@
+[
+ {
+  "type": "fill_blank",
+  "prompt": "Je te laisse la clé pour que tu _____ (pouvoir) entrer."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Ils économisent _____ d'acheter un studio. (expression du but, quatre lettres)"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "On baisse la lumière afin que la patiente _____ (être) plus à l'aise."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Quelle phrase est correcte ?",
+  "options": [
+   "Je t'explique la règle pour que tu sais jouer.",
+   "Je t'explique la règle pour tu saches jouer.",
+   "Je t'explique la règle pour que tu saches jouer.",
+   "Je t'explique la règle pour que tu sauras jouer."
+  ]
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Range ces ciseaux, de peur que le petit ne les _____ (prendre)."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "On a installé une rampe pour que les personnes âgées _____ (aller) plus facilement au jardin."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis l'expression : « Nous avons créé cette association _____ aider les jeunes du quartier. »",
+  "options": [
+   "dans le but d'",
+   "dans le but qu'",
+   "afin qu'",
+   "pour que"
+  ]
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis l'expression : « Elle n'a rien dit _____ vexer son frère. »",
+  "options": [
+   "afin que",
+   "afin ne pas de",
+   "pour que ne pas",
+   "afin de ne pas"
+  ]
+ },
+ {
+  "type": "error_detect",
+  "prompt": "Trouve l'erreur : « Mes parents parlent bas pour que le bébé s'endort. »"
+ },
+ {
+  "type": "transform",
+  "prompt": "Relie les deux parties avec « pour que » : « Je te prête ce livre + tu fais tes recherches. »"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Elle a payé une amende pour _____ (oublier, à l'infinitif passé) son titre de transport."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Dans quelle phrase « pour » n'exprime-t-il pas un but ?",
+  "options": [
+   "Il est sorti pour acheter du pain.",
+   "Il a été félicité pour avoir aidé une touriste.",
+   "Il s'entraîne pour courir un marathon.",
+   "Il téléphone pour prendre rendez-vous."
+  ]
+ }
+]

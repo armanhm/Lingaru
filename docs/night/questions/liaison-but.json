@@ -1,0 +1,110 @@
+[
+  {
+    "type": "fill_blank",
+    "prompt": "Je te laisse la clé pour que tu _____ (pouvoir) entrer.",
+    "correct_answer": "puisses",
+    "explanation": "« Je » laisse la clé, « tu » entres : les sujets sont différents. Après « pour que », tu mets le subjonctif, « que tu puisses ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Ils économisent _____ d'acheter un studio. (expression du but, quatre lettres)",
+    "correct_answer": "afin",
+    "explanation": "Le sujet est le même et le verbe est à l'infinitif : tu mets « afin de », ici « afin d' » devant une voyelle.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "On baisse la lumière afin que la patiente _____ (être) plus à l'aise.",
+    "correct_answer": "soit",
+    "explanation": "« Afin que » demande le subjonctif, comme « pour que » : tu dis « qu'elle soit ».",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Quelle phrase est correcte ?",
+    "options": [
+      "Je t'explique la règle pour que tu sais jouer.",
+      "Je t'explique la règle pour tu saches jouer.",
+      "Je t'explique la règle pour que tu saches jouer.",
+      "Je t'explique la règle pour que tu sauras jouer."
+    ],
+    "correct_answer": "Je t'explique la règle pour que tu saches jouer.",
+    "explanation": "Après « pour que », tu mets le subjonctif : « saches ». L'indicatif « sais » est l'erreur la plus fréquente.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Range ces ciseaux, de peur que le petit ne les _____ (prendre).",
+    "correct_answer": "prenne",
+    "explanation": "« De peur que » demande le subjonctif, « qu'il prenne ». Le « ne » est explétif : tu veux éviter que le petit prenne les ciseaux.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "On a installé une rampe pour que les personnes âgées _____ (aller) plus facilement au jardin.",
+    "correct_answer": "aillent",
+    "explanation": "« Pour que » demande le subjonctif, et aller est irrégulier : tu dis « qu'elles aillent ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis l'expression : « Nous avons créé cette association _____ aider les jeunes du quartier. »",
+    "options": [
+      "dans le but d'",
+      "dans le but qu'",
+      "afin qu'",
+      "pour que"
+    ],
+    "correct_answer": "dans le but d'",
+    "explanation": "Le sujet est le même et « aider » est à l'infinitif : tu mets « dans le but de ». « Afin que » et « pour que » demandent le subjonctif.",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis l'expression : « Elle n'a rien dit _____ vexer son frère. »",
+    "options": [
+      "afin que",
+      "afin ne pas de",
+      "pour que ne pas",
+      "afin de ne pas"
+    ],
+    "correct_answer": "afin de ne pas",
+    "explanation": "C'est un but négatif avec le même sujet : tu mets « ne pas » ensemble, entre « afin de » et l'infinitif.",
+    "difficulty": 2
+  },
+  {
+    "type": "error_detect",
+    "prompt": "Trouve l'erreur : « Mes parents parlent bas pour que le bébé s'endort. »",
+    "correct_answer": "endort",
+    "explanation": "« Pour que » demande toujours le subjonctif : tu dis « pour que le bébé s'endorme ».",
+    "difficulty": 2
+  },
+  {
+    "type": "transform",
+    "prompt": "Relie les deux parties avec « pour que » : « Je te prête ce livre + tu fais tes recherches. »",
+    "correct_answer": "Je te prête ce livre pour que tu fasses tes recherches.",
+    "explanation": "Les sujets sont différents : après « pour que », tu mets faire au subjonctif, « que tu fasses ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Elle a payé une amende pour _____ (oublier, à l'infinitif passé) son titre de transport.",
+    "correct_answer": "avoir oublié",
+    "explanation": "Ici, « pour » exprime la cause de l'amende, pas un but : l'oubli est antérieur, donc tu mets « avoir » + le participe.",
+    "difficulty": 3
+  },
+  {
+    "type": "mcq",
+    "prompt": "Dans quelle phrase « pour » n'exprime-t-il pas un but ?",
+    "options": [
+      "Il est sorti pour acheter du pain.",
+      "Il a été félicité pour avoir aidé une touriste.",
+      "Il s'entraîne pour courir un marathon.",
+      "Il téléphone pour prendre rendez-vous."
+    ],
+    "correct_answer": "Il a été félicité pour avoir aidé une touriste.",
+    "explanation": "L'infinitif passé « avoir aidé » donne la cause des félicitations. Dans les autres phrases, tu lis une intention.",
+    "difficulty": 3
+  }
+]

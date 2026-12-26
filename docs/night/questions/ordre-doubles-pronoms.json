@@ -1,0 +1,110 @@
+[
+  {
+    "type": "fill_blank",
+    "prompt": "Tu me prêtes ton parapluie ? Oui, je _____ prête. (deux pronoms : à toi, le parapluie)",
+    "correct_answer": "te le",
+    "explanation": "« Te » passe avant les pronoms de 3e personne « le, la, les » : tu dis « je te le prête ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Des fautes ? Il _____ avait beaucoup dans ce document. (deux pronoms)",
+    "correct_answer": "y en",
+    "explanation": "Dans « il y a », « y » passe toujours avant « en », qui remplace ici « des fautes » : tu dis « il y en avait ».",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la réponse : « Vos enfants s'habituent à leur nouvelle école ? »",
+    "options": [
+      "Oui, ils y s'habituent.",
+      "Oui, ils s'en habituent.",
+      "Oui, ils s'y habituent.",
+      "Oui, ils se l'habituent."
+    ],
+    "correct_answer": "Oui, ils s'y habituent.",
+    "explanation": "Tu dis « s'habituer à quelque chose » : « y » remplace « à leur école », et « se » passe avant « y ».",
+    "difficulty": 1
+  },
+  {
+    "type": "transform",
+    "prompt": "Remplace les deux compléments par des pronoms : « Je montre le plan à la cliente. »",
+    "correct_answer": "Je le lui montre.",
+    "explanation": "Tu mets le COD « le » (le plan) avant le COI « lui » (à la cliente), devant le verbe.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "J'ai oublié mes lunettes. Tu peux _____ apporter, s'il te plaît ? (deux pronoms : à moi, les lunettes)",
+    "correct_answer": "me les",
+    "explanation": "Avec « pouvoir » + infinitif, tu mets les pronoms devant l'infinitif, « me » d'abord : « me les apporter ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Je suis arrivé en retard, et ma cheffe _____ veut encore. (deux pronoms : à moi, de mon retard)",
+    "correct_answer": "m'en",
+    "explanation": "C'est l'expression « en vouloir à quelqu'un » : « me » devient « m' » devant « en », que tu mets en dernier.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Cette recette vient de ma mère : je _____ ai demandée hier. (deux pronoms : la recette, à ma mère)",
+    "correct_answer": "la lui",
+    "explanation": "À la 3e personne, tu mets le COD « la » (la recette) avant le COI « lui » (à ma mère), même au passé composé.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Tu as mes clés ? Alors rends-_____ tout de suite ! (deux pronoms, avec un trait d'union entre les deux : les clés, à moi)",
+    "correct_answer": "les-moi",
+    "explanation": "À l'impératif affirmatif, le COD « les » vient d'abord, et « me » devient « moi » : tu dis « rends-les-moi ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la réponse : « Il reste de la tarte. » « Alors _____ une part ! »",
+    "options": [
+      "coupe-m'en",
+      "coupe-moi-en",
+      "coupe-en-moi",
+      "m'en coupe"
+    ],
+    "correct_answer": "coupe-m'en",
+    "explanation": "« En » reste en dernier et « moi » devient « m' » devant lui : tu dis « coupe-m'en ». « Coupe-moi-en » est le piège.",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Les résultats sont connus. Quel ordre négatif est correct ? (les = les résultats, nous = à nous)",
+    "options": [
+      "Ne les nous cachez pas !",
+      "Ne cachez-nous-les pas !",
+      "Ne cachez pas nous les !",
+      "Ne nous les cachez pas !"
+    ],
+    "correct_answer": "Ne nous les cachez pas !",
+    "explanation": "À l'impératif négatif, tu reprends l'ordre normal devant le verbe : « nous », puis « les ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Remplace « à ses élèves » par un pronom : « Elle s'intéresse à ses élèves. »",
+    "options": [
+      "Elle se leur intéresse.",
+      "Elle s'intéresse à eux.",
+      "Elle leur s'intéresse.",
+      "Elle s'intéresse à leur."
+    ],
+    "correct_answer": "Elle s'intéresse à eux.",
+    "explanation": "« S'intéresser à » se construit comme « s'adresser à » : pour des personnes, tu gardes « à » + pronom tonique, jamais « leur » devant le verbe.",
+    "difficulty": 3
+  },
+  {
+    "type": "transform",
+    "prompt": "Remplace les deux compléments par « les » et « y » : « Vous avez mis les dossiers dans l'armoire. »",
+    "correct_answer": "Vous les y avez mis.",
+    "explanation": "Tu mets les deux pronoms devant l'auxiliaire : « les » (les dossiers), puis « y » (dans l'armoire), toujours après.",
+    "difficulty": 3
+  }
+]

@@ -1,0 +1,130 @@
+[
+  {
+    "type": "fill_blank",
+    "prompt": "Si j'_____ (lire) le contrat, je n'aurais pas signé.",
+    "correct_answer": "avais lu",
+    "explanation": "La conséquence est au conditionnel passé (« je n'aurais pas signé ») : après si, tu mets le plus-que-parfait.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Si vous _____ (réserver) en janvier dernier, vous auriez payé moins cher.",
+    "correct_answer": "aviez réservé",
+    "explanation": "« En janvier dernier » : la condition est passée et non réalisée. Après si, tu mets avoir à l'imparfait + le participe.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Si nous avions couru, nous _____ (attraper) le bus de huit heures ce matin.",
+    "correct_answer": "aurions attrapé",
+    "explanation": "Après si + plus-que-parfait, la conséquence passée (« ce matin ») se met au conditionnel passé : tu écris « aurions attrapé ».",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la bonne forme : « Je t'aurais prêté ma voiture si tu me l'_____. »",
+    "options": [
+      "aurais demandé",
+      "avais demandé",
+      "as demandé",
+      "auras demandé"
+    ],
+    "correct_answer": "avais demandé",
+    "explanation": "Même en fin de phrase, « si » demande le plus-que-parfait : tu dis « si tu me l'avais demandé ». « Aurais demandé » est le piège : pas de conditionnel après si.",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "« Si Omar avait freiné, il n'y aurait pas eu d'accident. » Que s'est-il passé ?",
+    "options": [
+      "Omar a freiné et il n'y a pas eu d'accident.",
+      "Omar a freiné, mais il y a eu un accident.",
+      "Omar n'a pas freiné, mais il n'y a pas eu d'accident.",
+      "Omar n'a pas freiné et il y a eu un accident."
+    ],
+    "correct_answer": "Omar n'a pas freiné et il y a eu un accident.",
+    "explanation": "C'est l'irréel du passé : tu imagines le contraire de ce qui s'est passé, pour la condition et pour la conséquence.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "S'il avait fait beau dimanche dernier, mes tantes _____ (rester) plus longtemps chez nous.",
+    "correct_answer": "seraient restées",
+    "explanation": "La conséquence est passée (« dimanche dernier ») : conditionnel passé. Rester prend être, et tu accordes avec « mes tantes ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Si tu avais mis de la crème solaire hier, tu n'_____ (avoir) pas mal aux épaules aujourd'hui.",
+    "correct_answer": "aurais",
+    "explanation": "La condition est passée, mais la conséquence touche le présent (« aujourd'hui ») : tu mets le conditionnel présent.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Si tu m'_____ (parler) de ton problème la semaine dernière, je t'aurais aidé.",
+    "correct_answer": "avais parlé",
+    "explanation": "« La semaine dernière » et « je t'aurais aidé » montrent l'irréel du passé : après si, tu mets le plus-que-parfait.",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Quelle phrase est correcte ?",
+    "options": [
+      "Si on m'avait posé la question, j'aurais répondu non.",
+      "Si on m'aurait posé la question, j'aurais répondu non.",
+      "Si on m'avait posé la question, j'avais répondu non.",
+      "Si on m'aurait posé la question, j'avais répondu non."
+    ],
+    "correct_answer": "Si on m'avait posé la question, j'aurais répondu non.",
+    "explanation": "Tu mets le plus-que-parfait après si, et le conditionnel passé dans l'autre partie. « Si on m'aurait posé » est l'erreur la plus fréquente.",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la bonne forme : « Si le magasin avait été ouvert hier, j'_____ ce cadeau. »",
+    "options": [
+      "avais acheté",
+      "aurai acheté",
+      "aurais acheté",
+      "ai acheté"
+    ],
+    "correct_answer": "aurais acheté",
+    "explanation": "Le verbe principal exprime la conséquence irréelle au passé : « aurais acheté ». Le plus-que-parfait, « avais acheté », ne se met qu'après si.",
+    "difficulty": 2
+  },
+  {
+    "type": "error_detect",
+    "prompt": "Trouve l'erreur : « Si Hugo et Léna auraient gardé leur ticket, le magasin les aurait remboursés. »",
+    "correct_answer": "auraient",
+    "explanation": "Après si, tu ne mets jamais le conditionnel : « si Hugo et Léna avaient gardé leur ticket ».",
+    "difficulty": 2
+  },
+  {
+    "type": "transform",
+    "prompt": "Mets au passé, avec le plus-que-parfait et le conditionnel passé : « Si j'avais le choix, je refuserais. »",
+    "correct_answer": "Si j'avais eu le choix, j'aurais refusé.",
+    "explanation": "L'imparfait « avais » devient « avais eu », et le conditionnel présent devient « aurais refusé » : tu passes à l'irréel du passé.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Si Léa _____ (se réveiller, avec son pronom) à l'heure ce matin, elle n'aurait pas manqué son avion.",
+    "correct_answer": "s'était réveillée",
+    "explanation": "Après si, tu mets le plus-que-parfait. Un verbe pronominal prend être (« s'était »), et tu accordes le participe avec « Léa ».",
+    "difficulty": 3
+  },
+  {
+    "type": "mcq",
+    "prompt": "Que veut dire « Sans cette bourse, Aya n'aurait pas fait d'études » ?",
+    "options": [
+      "Si Aya avait eu cette bourse, elle aurait fait des études.",
+      "Si Aya n'a pas cette bourse, elle ne fera pas d'études.",
+      "Si Aya n'avait pas eu cette bourse, elle n'aurait pas fait d'études.",
+      "Si Aya n'avait pas cette bourse, elle ne ferait pas d'études."
+    ],
+    "correct_answer": "Si Aya n'avait pas eu cette bourse, elle n'aurait pas fait d'études.",
+    "explanation": "« N'aurait pas fait » est un conditionnel passé : « sans » remplace donc si + plus-que-parfait. Tu comprends qu'Aya a eu la bourse.",
+    "difficulty": 3
+  }
+]

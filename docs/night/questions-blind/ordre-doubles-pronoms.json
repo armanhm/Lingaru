@@ -1,0 +1,74 @@
+[
+ {
+  "type": "fill_blank",
+  "prompt": "Tu me prêtes ton parapluie ? Oui, je _____ prête. (deux pronoms : à toi, le parapluie)"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Des fautes ? Il _____ avait beaucoup dans ce document. (deux pronoms)"
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis la réponse : « Vos enfants s'habituent à leur nouvelle école ? »",
+  "options": [
+   "Oui, ils y s'habituent.",
+   "Oui, ils s'en habituent.",
+   "Oui, ils s'y habituent.",
+   "Oui, ils se l'habituent."
+  ]
+ },
+ {
+  "type": "transform",
+  "prompt": "Remplace les deux compléments par des pronoms : « Je montre le plan à la cliente. »"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "J'ai oublié mes lunettes. Tu peux _____ apporter, s'il te plaît ? (deux pronoms : à moi, les lunettes)"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Je suis arrivé en retard, et ma cheffe _____ veut encore. (deux pronoms : à moi, de mon retard)"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Cette recette vient de ma mère : je _____ ai demandée hier. (deux pronoms : la recette, à ma mère)"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Tu as mes clés ? Alors rends-_____ tout de suite ! (deux pronoms, avec un trait d'union entre les deux : les clés, à moi)"
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis la réponse : « Il reste de la tarte. » « Alors _____ une part ! »",
+  "options": [
+   "coupe-m'en",
+   "coupe-moi-en",
+   "coupe-en-moi",
+   "m'en coupe"
+  ]
+ },
+ {
+  "type": "mcq",
+  "prompt": "Les résultats sont connus. Quel ordre négatif est correct ? (les = les résultats, nous = à nous)",
+  "options": [
+   "Ne les nous cachez pas !",
+   "Ne cachez-nous-les pas !",
+   "Ne cachez pas nous les !",
+   "Ne nous les cachez pas !"
+  ]
+ },
+ {
+  "type": "mcq",
+  "prompt": "Remplace « à ses élèves » par un pronom : « Elle s'intéresse à ses élèves. »",
+  "options": [
+   "Elle se leur intéresse.",
+   "Elle s'intéresse à eux.",
+   "Elle leur s'intéresse.",
+   "Elle s'intéresse à leur."
+  ]
+ },
+ {
+  "type": "transform",
+  "prompt": "Remplace les deux compléments par « les » et « y » : « Vous avez mis les dossiers dans l'armoire. »"
+ }
+]

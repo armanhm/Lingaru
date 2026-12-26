@@ -1,0 +1,116 @@
+[
+  {
+    "type": "fill_blank",
+    "prompt": "Dans « Les enfants jouèrent dans le jardin jusqu'au soir », « jouèrent » est le passé simple du verbe _____ (à l'infinitif).",
+    "correct_answer": "jouer",
+    "explanation": "La terminaison -èrent, à la 3e personne du pluriel, te signale le passé simple d'un verbe en -er : jouer.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Dans « Le témoin baissa les yeux et ne répondit rien », « répondit » est le passé simple du verbe _____ (à l'infinitif).",
+    "correct_answer": "répondre",
+    "explanation": "La terminaison -it est celle de beaucoup de verbes en -re et en -ir : quand tu lis « il répondit », tu comprends « il a répondu ».",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Où as-tu le moins de chances de rencontrer le passé simple ?",
+    "options": [
+      "Dans un roman policier",
+      "Dans la biographie d'un peintre",
+      "Dans un conte pour enfants",
+      "Dans une conversation entre amis"
+    ],
+    "correct_answer": "Dans une conversation entre amis",
+    "explanation": "Le passé simple a disparu de l'oral : entre amis, tu entends le passé composé. Tu lis le passé simple dans les récits écrits.",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Que dirais-tu à l'oral pour « Nous trouvâmes une auberge au bord du lac » ?",
+    "options": [
+      "Nous avons trouvé une auberge au bord du lac.",
+      "Nous trouvons une auberge au bord du lac.",
+      "Nous trouverons une auberge au bord du lac.",
+      "Nous aurions trouvé une auberge au bord du lac."
+    ],
+    "correct_answer": "Nous avons trouvé une auberge au bord du lac.",
+    "explanation": "La terminaison -âmes est celle de « nous » au passé simple. À l'oral, tu le remplaces par le passé composé.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Dans « Elle voulut parler, mais personne n'écoutait », « voulut » est le passé simple du verbe _____ (à l'infinitif).",
+    "correct_answer": "vouloir",
+    "explanation": "Certains verbes en -oir ont un passé simple en -ut : quand tu lis « elle voulut », tu comprends « elle a voulu ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "« Les voyageuses descendirent du train. » À l'oral, tu dirais : « Les voyageuses _____ (descendre, au passé composé) du train. »",
+    "correct_answer": "sont descendues",
+    "explanation": "« Descendirent » est un passé simple. Au passé composé, descendre prend être ici : tu accordes avec « les voyageuses ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Dans « Quand il eut vingt ans, il quitta son village », « eut » est le passé simple du verbe _____ (à l'infinitif).",
+    "correct_answer": "avoir",
+    "explanation": "Tu dis « avoir vingt ans » : « il eut » veut dire « il a eu ». Pour être, tu lirais « il fut ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Dans « Un inconnu vint s'asseoir près de nous », « vint » est le passé simple du verbe _____ (à l'infinitif).",
+    "correct_answer": "venir",
+    "explanation": "Venir est à part : « il vint » veut dire « il est venu ». Au présent, tu lirais « il vient ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Dans quelle phrase le verbe est-il au passé simple ?",
+    "options": [
+      "Il tient la lampe d'une main.",
+      "Il tenait la lampe d'une main.",
+      "Il tint la lampe d'une main.",
+      "Il tiendra la lampe d'une main."
+    ],
+    "correct_answer": "Il tint la lampe d'une main.",
+    "explanation": "« Il tint » est le passé simple de tenir, comme « il vint » pour venir. Ne le confonds pas avec le présent « il tient ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Dans « Le vieux marin se tut et regarda la mer », « se tut » est le passé simple du verbe _____ (à l'infinitif, avec son pronom).",
+    "correct_answer": "se taire",
+    "explanation": "« Se tut » veut dire « s'est tu » : tu retrouves le participe « tu » de se taire. Il a arrêté de parler.",
+    "difficulty": 3
+  },
+  {
+    "type": "mcq",
+    "prompt": "Quelle phrase contient un passé simple, et pas un subjonctif imparfait ?",
+    "options": [
+      "Elle voulait que le repas fût excellent.",
+      "Le repas fut excellent.",
+      "Il fallait que le repas fût prêt.",
+      "On attendait que le repas fût servi."
+    ],
+    "correct_answer": "Le repas fut excellent.",
+    "explanation": "« Fut », sans accent, est le passé simple d'être. « Fût », avec un accent circonflexe après « que », est un subjonctif imparfait.",
+    "difficulty": 3
+  },
+  {
+    "type": "mcq",
+    "prompt": "Que veut dire « Ils durent vendre la ferme » ?",
+    "options": [
+      "Ils doivent vendre la ferme.",
+      "Ils ont voulu vendre la ferme.",
+      "Ils devront vendre la ferme.",
+      "Ils ont dû vendre la ferme."
+    ],
+    "correct_answer": "Ils ont dû vendre la ferme.",
+    "explanation": "« Durent » + infinitif est le passé simple de devoir : tu comprends « ils ont dû ». « Doivent » est le présent.",
+    "difficulty": 3
+  }
+]

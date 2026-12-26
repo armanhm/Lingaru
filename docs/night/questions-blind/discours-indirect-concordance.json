@@ -1,0 +1,74 @@
+[
+ {
+  "type": "fill_blank",
+  "prompt": "Zoé a dit : « Je cherche un stage. » Au discours indirect, avec la concordance des temps : Zoé a dit qu'elle _____ (chercher) un stage."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Il m'a demandé : « Est-ce que tu fumes ? » Au discours indirect : il m'a demandé _____ je fumais."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Ma mère dit : « Je suis fatiguée. » Au discours indirect : ma mère dit qu'elle _____ (être) fatiguée."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Le serveur nous a demandé : « Qu'est-ce que vous prenez ? » Choisis la suite : « Le serveur nous a demandé _____ nous prenions. »",
+  "options": [
+   "ce que",
+   "qu'est-ce que",
+   "ce qui",
+   "que"
+  ]
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Mon voisin a avoué : « Je suis parti sans payer. » Au discours indirect, avec la concordance des temps : mon voisin a avoué qu'il _____ (partir) sans payer."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Nos voisins ont annoncé : « Nous avons vendu notre bateau. » Au discours indirect : nos voisins ont annoncé qu'ils avaient vendu _____ bateau. (un mot)"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Ce matin-là, elle a écrit : « Je suis arrivée hier. » Au discours indirect : ce matin-là, elle a écrit qu'elle était arrivée la _____. (un mot)"
+ },
+ {
+  "type": "mcq",
+  "prompt": "Mon grand-père a raconté : « À dix ans, je travaillais à la ferme. » Choisis la suite : « Il a raconté qu'à dix ans, il _____ à la ferme. »",
+  "options": [
+   "travaillerait",
+   "travaille",
+   "travaillait",
+   "travaillera"
+  ]
+ },
+ {
+  "type": "mcq",
+  "prompt": "La guide nous a dit : « Ne touchez pas les tableaux ! » Choisis la suite : « La guide nous a dit _____ les tableaux. »",
+  "options": [
+   "de ne toucher pas",
+   "ne touchez pas",
+   "que nous ne touchons pas",
+   "de ne pas toucher"
+  ]
+ },
+ {
+  "type": "error_detect",
+  "prompt": "Trouve l'erreur : « Ce jour-là, le garagiste a promis que ma voiture sera prête le lendemain. »"
+ },
+ {
+  "type": "mcq",
+  "prompt": "Un jour, Ali m'a dit : « Je t'appellerai quand j'aurai mangé. » Quelle phrase respecte la concordance des temps et les personnes ?",
+  "options": [
+   "Ali m'a dit qu'il m'appellera quand il aurait mangé.",
+   "Ali m'a dit qu'il m'appellerait quand il aurait mangé.",
+   "Ali m'a dit qu'il t'appellerait quand il aurait mangé.",
+   "Ali m'a dit qu'il m'appellerait quand il avait mangé."
+  ]
+ },
+ {
+  "type": "transform",
+  "prompt": "Mets au discours indirect, avec la concordance des temps ; commence par « Il m'a demandé » : « Quand pars-tu ? »"
+ }
+]

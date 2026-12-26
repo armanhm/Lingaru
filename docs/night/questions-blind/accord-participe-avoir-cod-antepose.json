@@ -1,0 +1,74 @@
+[
+ {
+  "type": "fill_blank",
+  "prompt": "Ma voiture, je l'ai _____ (vendre) en mars."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Elle a _____ (recevoir) deux lettres de la mairie."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Les documents que vous avez _____ (envoyer) sont incomplets."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis la bonne forme : « Cette cliente, je lui ai _____ hier. »",
+  "options": [
+   "parlée",
+   "parlé",
+   "parler",
+   "parlées"
+  ]
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Quelle langue as-tu _____ (apprendre) à l'école ?"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Nos filles ? Leur grand-père les a _____ (conduire) à la piscine."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis la bonne forme : Sonia dit : « Mon frère m'a _____ à la gare. »",
+  "options": [
+   "accompagné",
+   "accompagner",
+   "accompagnés",
+   "accompagnée"
+  ]
+ },
+ {
+  "type": "error_detect",
+  "prompt": "Trouve l'erreur : « Combien de tasses as-tu cassé en déménageant ? »"
+ },
+ {
+  "type": "transform",
+  "prompt": "Remplace « les fenêtres » par un pronom : « J'ai fermé les fenêtres. »"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Les maisons que j'ai _____ (voir) construire dans ce quartier sont en bois. (règle du participe suivi d'un infinitif)"
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis la bonne forme : « Imagine la patience qu'il a _____ pour finir ce puzzle ! »",
+  "options": [
+   "fallu",
+   "fallue",
+   "falloir",
+   "fallut"
+  ]
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis la bonne forme : « Les deux heures que la réunion a _____ m'ont paru longues. »",
+  "options": [
+   "durées",
+   "durée",
+   "duré",
+   "durés"
+  ]
+ }
+]

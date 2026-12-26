@@ -1,0 +1,110 @@
+[
+  {
+    "type": "fill_blank",
+    "prompt": "Ma voiture, je l'ai _____ (vendre) en mars.",
+    "correct_answer": "vendue",
+    "explanation": "« L' » remplace « ma voiture » et se trouve avant le verbe : tu accordes au féminin singulier.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Elle a _____ (recevoir) deux lettres de la mairie.",
+    "correct_answer": "reçu",
+    "explanation": "Le COD « deux lettres » vient après le verbe : tu ne fais pas d'accord, ni avec lui, ni avec « elle ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Les documents que vous avez _____ (envoyer) sont incomplets.",
+    "correct_answer": "envoyés",
+    "explanation": "« Que » remplace « les documents », COD placé avant le verbe : tu accordes au masculin pluriel.",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la bonne forme : « Cette cliente, je lui ai _____ hier. »",
+    "options": [
+      "parlée",
+      "parlé",
+      "parler",
+      "parlées"
+    ],
+    "correct_answer": "parlé",
+    "explanation": "Tu parles à quelqu'un : « lui » est un COI, pas un COD. Il est avant le verbe, mais il ne provoque pas d'accord.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Quelle langue as-tu _____ (apprendre) à l'école ?",
+    "correct_answer": "apprise",
+    "explanation": "« Quelle langue » est le COD, placé avant le verbe : tu accordes au féminin singulier, « apprise ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Nos filles ? Leur grand-père les a _____ (conduire) à la piscine.",
+    "correct_answer": "conduites",
+    "explanation": "« Les » remplace « nos filles », avant le verbe : tu accordes au féminin pluriel, pas avec « leur grand-père ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la bonne forme : Sonia dit : « Mon frère m'a _____ à la gare. »",
+    "options": [
+      "accompagné",
+      "accompagner",
+      "accompagnés",
+      "accompagnée"
+    ],
+    "correct_answer": "accompagnée",
+    "explanation": "« M' » est le COD, placé avant le verbe, et il représente Sonia : tu accordes au féminin. Le piège est l'accord avec « mon frère ».",
+    "difficulty": 2
+  },
+  {
+    "type": "error_detect",
+    "prompt": "Trouve l'erreur : « Combien de tasses as-tu cassé en déménageant ? »",
+    "correct_answer": "cassé",
+    "explanation": "« Combien de tasses » est le COD, placé avant le verbe : tu écris « cassées », au féminin pluriel.",
+    "difficulty": 2
+  },
+  {
+    "type": "transform",
+    "prompt": "Remplace « les fenêtres » par un pronom : « J'ai fermé les fenêtres. »",
+    "correct_answer": "Je les ai fermées.",
+    "explanation": "Le COD « les » passe avant le verbe : tu dois maintenant accorder le participe, au féminin pluriel.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Les maisons que j'ai _____ (voir) construire dans ce quartier sont en bois. (règle du participe suivi d'un infinitif)",
+    "correct_answer": "vu",
+    "explanation": "Les maisons ne font pas l'action de construire : le COD n'est pas le sujet de l'infinitif, donc tu ne fais pas l'accord.",
+    "difficulty": 3
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la bonne forme : « Imagine la patience qu'il a _____ pour finir ce puzzle ! »",
+    "options": [
+      "fallu",
+      "fallue",
+      "falloir",
+      "fallut"
+    ],
+    "correct_answer": "fallu",
+    "explanation": "« Il a fallu » est impersonnel : son participe reste invariable. « Fallue » est le piège, à cause de « la patience » placée avant.",
+    "difficulty": 3
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la bonne forme : « Les deux heures que la réunion a _____ m'ont paru longues. »",
+    "options": [
+      "durées",
+      "durée",
+      "duré",
+      "durés"
+    ],
+    "correct_answer": "duré",
+    "explanation": "« Les deux heures » est un complément de durée, pas un COD : la réunion a duré combien de temps ? Tu ne fais pas d'accord.",
+    "difficulty": 3
+  }
+]

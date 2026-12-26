@@ -1,0 +1,74 @@
+[
+ {
+  "type": "fill_blank",
+  "prompt": "Il est douteux que le vol _____ (partir) à l'heure ce soir."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Je pense que nous _____ (être, au présent) en avance."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis la bonne forme : « Je trouve que cette couleur te _____ très bien. »",
+  "options": [
+   "aille",
+   "va",
+   "ailles",
+   "aller"
+  ]
+ },
+ {
+  "type": "mcq",
+  "prompt": "Dans quelle phrase la personne est-elle sûre ?",
+  "options": [
+   "Je ne suis pas certain que Lou ait raison.",
+   "Je doute que Lou ait raison.",
+   "Je suis certain que Lou a raison.",
+   "Il est peu probable que Lou ait raison."
+  ]
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Le témoin conteste que cette voiture _____ (être) la sienne."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Il est probable que les loyers _____ (augmenter, au futur simple) encore l'an prochain."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Crois-tu que ce régime _____ (faire, au subjonctif) vraiment effet ?"
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis la bonne forme : « Je doute que Marc _____ ce document : ce n'est pas son écriture. »",
+  "options": [
+   "a signé",
+   "ait signé",
+   "avait signé",
+   "aura signé"
+  ]
+ },
+ {
+  "type": "error_detect",
+  "prompt": "Trouve l'erreur : « Je crois que la pharmacie soit encore ouverte : je vois de la lumière. »"
+ },
+ {
+  "type": "transform",
+  "prompt": "Commence par « Je ne pense pas que », en français soigné : « Rosa vient ce soir. »"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Nous ne sommes pas convaincus que cette voiture _____ (valoir, au subjonctif) son prix."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Que veut dire « Je ne doute pas que Rémi réussira » ?",
+  "options": [
+   "Je me demande si Rémi réussira.",
+   "Je ne crois pas que Rémi réussisse.",
+   "Je ne suis pas sûr que Rémi réussisse.",
+   "Je suis sûr que Rémi réussira."
+  ]
+ }
+]

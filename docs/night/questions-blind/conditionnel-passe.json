@@ -1,0 +1,88 @@
+[
+ {
+  "type": "fill_blank",
+  "prompt": "Avec un peu plus de temps, nous _____ (visiter, au conditionnel passé) aussi le château."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "J'_____ (préférer, au conditionnel passé) voyager en train, mais tout était complet."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Tu _____ (pouvoir, au conditionnel passé) m'appeler hier soir : j'étais inquiète !"
+ },
+ {
+  "type": "mcq",
+  "prompt": "Quelle phrase est au conditionnel passé ?",
+  "options": [
+   "Elle aura gagné.",
+   "Elle avait gagné.",
+   "Elle aurait gagné.",
+   "Elle gagnerait."
+  ]
+ },
+ {
+  "type": "transform",
+  "prompt": "Mets au conditionnel passé : « Je choisirais la chambre du fond. »"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Si Maud n'avait pas été malade, elle _____ (aller, au conditionnel passé) au mariage de sa cousine."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Sans la grève, vous _____ (recevoir, au conditionnel passé) votre colis mardi dernier."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Dimanche, elle m'a écrit qu'elle _____ (lire, au conditionnel passé) mon rapport avant la réunion du lendemain."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Dans le journal, tu lis : « Le directeur de l'usine aurait démissionné. » Que comprends-tu ?",
+  "options": [
+   "Il a démissionné, c'est certain.",
+   "Il va démissionner bientôt.",
+   "Il regrette maintenant d'avoir démissionné si vite.",
+   "On le dit, mais ce n'est pas confirmé."
+  ]
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis la bonne forme : « Hier, il faisait trop froid, sinon nous _____ dehors. »",
+  "options": [
+   "dînerions",
+   "aurions dîné",
+   "aurons dîné",
+   "dînerons"
+  ]
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis la bonne forme : « Sans l'orage, les randonneuses _____ au refuge avant la nuit. »",
+  "options": [
+   "seraient arrivées",
+   "auraient arrivé",
+   "seraient arrivés",
+   "seraient arriver"
+  ]
+ },
+ {
+  "type": "error_detect",
+  "prompt": "Trouve l'erreur : « Si nous aurions eu l'adresse, nous serions venus. »"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Selon un témoin, deux hommes _____ (se battre, au conditionnel passé, avec son pronom) devant le café."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Quelle phrase dit que Paul n'a pas payé la facture, et que c'est une erreur ?",
+  "options": [
+   "Paul a dû payer la facture.",
+   "Paul a pu payer la facture.",
+   "Paul devra payer la facture le mois prochain.",
+   "Paul aurait dû payer la facture."
+  ]
+ }
+]

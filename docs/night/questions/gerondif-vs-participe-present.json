@@ -1,0 +1,110 @@
+[
+  {
+    "type": "fill_blank",
+    "prompt": "Il s'est blessé en _____ (ouvrir) une boîte de conserve.",
+    "correct_answer": "ouvrant",
+    "explanation": "Tu pars de « nous ouvrons », tu enlèves -ons et tu ajoutes -ant : « en ouvrant » dit comment il s'est blessé.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Vous éviterez les bouchons en _____ (choisir) un autre chemin.",
+    "correct_answer": "choisissant",
+    "explanation": "Tu pars de « nous choisissons » : le radical est « choisiss- », donc « en choisissant ».",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la bonne forme : « Elle répond à ses messages _____ le bus. »",
+    "options": [
+      "en attendre",
+      "par attendant",
+      "en attendu",
+      "en attendant"
+    ],
+    "correct_answer": "en attendant",
+    "explanation": "Elle fait les deux actions en même temps : tu mets le gérondif, « en » + « attendant ». Après « en », pas d'infinitif.",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Que veut dire « En réservant aujourd'hui, vous aurez une réduction » ?",
+    "options": [
+      "Vous avez réservé, mais sans réduction.",
+      "Si vous réservez aujourd'hui, vous aurez une réduction.",
+      "Vous aurez une réduction, même sans réserver.",
+      "Vous réserverez quand vous aurez une réduction."
+    ],
+    "correct_answer": "Si vous réservez aujourd'hui, vous aurez une réduction.",
+    "explanation": "Avec un verbe principal au futur (« vous aurez »), le gérondif peut exprimer une condition : tu comprends « si vous réservez ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "_____ (être, au participe présent) malade, Zoé reste chez elle aujourd'hui.",
+    "correct_answer": "Étant",
+    "explanation": "Être est irrégulier : « étant ». Sans « en », tu exprimes la cause : comme elle est malade.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Nous cherchons deux infirmières _____ (connaître, au participe présent) la langue des signes.",
+    "correct_answer": "connaissant",
+    "explanation": "Tu remplaces « qui connaissent » par le participe présent : il est invariable, même après « deux infirmières ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Ces nouvelles sont vraiment _____ (inquiéter, à l'adjectif en -ant).",
+    "correct_answer": "inquiétantes",
+    "explanation": "Après « sont vraiment », tu as un adjectif : tu l'accordes avec « ces nouvelles », au féminin pluriel.",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "« J'ai aperçu Bruno descendant du tram. » Qui descendait du tram ?",
+    "options": [
+      "Bruno",
+      "Moi",
+      "Bruno et moi",
+      "Une autre personne"
+    ],
+    "correct_answer": "Bruno",
+    "explanation": "Sans « en », le participe présent se rapporte à « Bruno » : qui descendait du tram. Avec « en descendant », ce serait toi, le sujet du verbe.",
+    "difficulty": 2
+  },
+  {
+    "type": "error_detect",
+    "prompt": "Trouve l'erreur : « En finant son travail plus tôt, il évite la foule. »",
+    "correct_answer": "finant",
+    "explanation": "Tu pars de « nous finissons » : la bonne forme est « finissant ».",
+    "difficulty": 2
+  },
+  {
+    "type": "transform",
+    "prompt": "Remplace « qui contiennent » par un participe présent : « Les plats qui contiennent du lait sont signalés. »",
+    "correct_answer": "Les plats contenant du lait sont signalés.",
+    "explanation": "Tu pars de « nous contenons » : « contenant ». Le participe présent, sans « en », remplace la relative et reste invariable.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "J'ai repris le travail le 12 mai : j'étais en congé la semaine _____ (précéder, à l'adjectif).",
+    "correct_answer": "précédente",
+    "explanation": "L'adjectif s'écrit avec -ent, « précédent », et tu l'accordes avec « la semaine ». « Précédant » est le participe présent.",
+    "difficulty": 3
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la bonne forme : « Ces longs trajets sont vraiment _____. »",
+    "options": [
+      "fatiguants",
+      "fatiguant",
+      "fatigants",
+      "fatigant"
+    ],
+    "correct_answer": "fatigants",
+    "explanation": "Après « sont vraiment », tu as besoin de l'adjectif : il s'écrit sans « u » et s'accorde avec « trajets ». « Fatiguant » est le participe présent.",
+    "difficulty": 3
+  }
+]

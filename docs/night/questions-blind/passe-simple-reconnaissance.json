@@ -1,0 +1,80 @@
+[
+ {
+  "type": "fill_blank",
+  "prompt": "Dans « Les enfants jouèrent dans le jardin jusqu'au soir », « jouèrent » est le passé simple du verbe _____ (à l'infinitif)."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Dans « Le témoin baissa les yeux et ne répondit rien », « répondit » est le passé simple du verbe _____ (à l'infinitif)."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Où as-tu le moins de chances de rencontrer le passé simple ?",
+  "options": [
+   "Dans un roman policier",
+   "Dans la biographie d'un peintre",
+   "Dans un conte pour enfants",
+   "Dans une conversation entre amis"
+  ]
+ },
+ {
+  "type": "mcq",
+  "prompt": "Que dirais-tu à l'oral pour « Nous trouvâmes une auberge au bord du lac » ?",
+  "options": [
+   "Nous avons trouvé une auberge au bord du lac.",
+   "Nous trouvons une auberge au bord du lac.",
+   "Nous trouverons une auberge au bord du lac.",
+   "Nous aurions trouvé une auberge au bord du lac."
+  ]
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Dans « Elle voulut parler, mais personne n'écoutait », « voulut » est le passé simple du verbe _____ (à l'infinitif)."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "« Les voyageuses descendirent du train. » À l'oral, tu dirais : « Les voyageuses _____ (descendre, au passé composé) du train. »"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Dans « Quand il eut vingt ans, il quitta son village », « eut » est le passé simple du verbe _____ (à l'infinitif)."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Dans « Un inconnu vint s'asseoir près de nous », « vint » est le passé simple du verbe _____ (à l'infinitif)."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Dans quelle phrase le verbe est-il au passé simple ?",
+  "options": [
+   "Il tient la lampe d'une main.",
+   "Il tenait la lampe d'une main.",
+   "Il tint la lampe d'une main.",
+   "Il tiendra la lampe d'une main."
+  ]
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Dans « Le vieux marin se tut et regarda la mer », « se tut » est le passé simple du verbe _____ (à l'infinitif, avec son pronom)."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Quelle phrase contient un passé simple, et pas un subjonctif imparfait ?",
+  "options": [
+   "Elle voulait que le repas fût excellent.",
+   "Le repas fut excellent.",
+   "Il fallait que le repas fût prêt.",
+   "On attendait que le repas fût servi."
+  ]
+ },
+ {
+  "type": "mcq",
+  "prompt": "Que veut dire « Ils durent vendre la ferme » ?",
+  "options": [
+   "Ils doivent vendre la ferme.",
+   "Ils ont voulu vendre la ferme.",
+   "Ils devront vendre la ferme.",
+   "Ils ont dû vendre la ferme."
+  ]
+ }
+]

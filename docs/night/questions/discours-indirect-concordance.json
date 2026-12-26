@@ -1,0 +1,110 @@
+[
+  {
+    "type": "fill_blank",
+    "prompt": "Zoé a dit : « Je cherche un stage. » Au discours indirect, avec la concordance des temps : Zoé a dit qu'elle _____ (chercher) un stage.",
+    "correct_answer": "cherchait",
+    "explanation": "« A dit » est au passé : le présent « je cherche » devient l'imparfait, et tu passes de « je » à « elle ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Il m'a demandé : « Est-ce que tu fumes ? » Au discours indirect : il m'a demandé _____ je fumais.",
+    "correct_answer": "si",
+    "explanation": "La question attend oui ou non : tu remplaces « est-ce que » par « si ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Ma mère dit : « Je suis fatiguée. » Au discours indirect : ma mère dit qu'elle _____ (être) fatiguée.",
+    "correct_answer": "est",
+    "explanation": "Le verbe introducteur « dit » est au présent : tu ne changes pas le temps, seulement la personne.",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Le serveur nous a demandé : « Qu'est-ce que vous prenez ? » Choisis la suite : « Le serveur nous a demandé _____ nous prenions. »",
+    "options": [
+      "ce que",
+      "qu'est-ce que",
+      "ce qui",
+      "que"
+    ],
+    "correct_answer": "ce que",
+    "explanation": "« Qu'est-ce que », COD du verbe, devient « ce que ». Garder « qu'est-ce que » est le piège : tu ne le mets que dans la question directe.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Mon voisin a avoué : « Je suis parti sans payer. » Au discours indirect, avec la concordance des temps : mon voisin a avoué qu'il _____ (partir) sans payer.",
+    "correct_answer": "était parti",
+    "explanation": "Après un verbe au passé, le passé composé « je suis parti » devient un plus-que-parfait : tu mets être à l'imparfait.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Nos voisins ont annoncé : « Nous avons vendu notre bateau. » Au discours indirect : nos voisins ont annoncé qu'ils avaient vendu _____ bateau. (un mot)",
+    "correct_answer": "leur",
+    "explanation": "Le bateau est à eux : quand tu passes de « nous » à « ils », « notre » devient « leur ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Ce matin-là, elle a écrit : « Je suis arrivée hier. » Au discours indirect : ce matin-là, elle a écrit qu'elle était arrivée la _____. (un mot)",
+    "correct_answer": "veille",
+    "explanation": "Quand tu rapportes des paroles passées, « hier » devient « la veille », le jour d'avant.",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Mon grand-père a raconté : « À dix ans, je travaillais à la ferme. » Choisis la suite : « Il a raconté qu'à dix ans, il _____ à la ferme. »",
+    "options": [
+      "travaillerait",
+      "travaille",
+      "travaillait",
+      "travaillera"
+    ],
+    "correct_answer": "travaillait",
+    "explanation": "L'imparfait ne change pas après un verbe au passé : tu gardes « travaillait ». Seule la personne change.",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "La guide nous a dit : « Ne touchez pas les tableaux ! » Choisis la suite : « La guide nous a dit _____ les tableaux. »",
+    "options": [
+      "de ne toucher pas",
+      "ne touchez pas",
+      "que nous ne touchons pas",
+      "de ne pas toucher"
+    ],
+    "correct_answer": "de ne pas toucher",
+    "explanation": "L'impératif devient « de » + infinitif. À la forme négative, tu mets « ne pas » ensemble devant l'infinitif.",
+    "difficulty": 2
+  },
+  {
+    "type": "error_detect",
+    "prompt": "Trouve l'erreur : « Ce jour-là, le garagiste a promis que ma voiture sera prête le lendemain. »",
+    "correct_answer": "sera",
+    "explanation": "Après « a promis », le futur devient un conditionnel présent : tu dis « ma voiture serait prête le lendemain ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Un jour, Ali m'a dit : « Je t'appellerai quand j'aurai mangé. » Quelle phrase respecte la concordance des temps et les personnes ?",
+    "options": [
+      "Ali m'a dit qu'il m'appellera quand il aurait mangé.",
+      "Ali m'a dit qu'il m'appellerait quand il aurait mangé.",
+      "Ali m'a dit qu'il t'appellerait quand il aurait mangé.",
+      "Ali m'a dit qu'il m'appellerait quand il avait mangé."
+    ],
+    "correct_answer": "Ali m'a dit qu'il m'appellerait quand il aurait mangé.",
+    "explanation": "Le futur devient un conditionnel présent, et le futur antérieur un conditionnel passé. Tu changes aussi « t' » en « m' ».",
+    "difficulty": 3
+  },
+  {
+    "type": "transform",
+    "prompt": "Mets au discours indirect, avec la concordance des temps ; commence par « Il m'a demandé » : « Quand pars-tu ? »",
+    "correct_answer": "Il m'a demandé quand je partais.",
+    "explanation": "Tu gardes « quand », sans inversion. Le présent devient l'imparfait, et « tu » devient « je ».",
+    "difficulty": 3
+  }
+]

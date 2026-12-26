@@ -1,0 +1,74 @@
+[
+ {
+  "type": "fill_blank",
+  "prompt": "Les outils avec _____ je travaille sont dans le garage."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Voici les raisons pour _____ j'ai changé de banque."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis le pronom : « C'est un film _____ tout le monde parle. »",
+  "options": [
+   "que",
+   "auquel",
+   "lequel",
+   "dont"
+  ]
+ },
+ {
+  "type": "mcq",
+  "prompt": "Quelle phrase est correcte ?",
+  "options": [
+   "La clé avec qui j'ouvre la cave a disparu.",
+   "La clé avec laquelle j'ouvre la cave a disparu.",
+   "La clé avec que j'ouvre la cave a disparu.",
+   "La clé avec lequel j'ouvre la cave a disparu."
+  ]
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "C'est une erreur _____ (à + forme de « lequel ») personne n'a fait attention."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Les arbres au pied _____ (de + pronom relatif, en un seul mot) nous avons déjeuné ont cent ans."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "La rivière le long _____ (de + pronom relatif, en deux mots) nous marchons traverse tout le village."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Le collègue avec _____ (pronom relatif pour une personne, en trois lettres) je déjeune vient de Dakar."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis la bonne forme : « Voici les règles _____ chacun doit obéir. »",
+  "options": [
+   "auxquelles",
+   "auxquels",
+   "desquelles",
+   "lesquelles"
+  ]
+ },
+ {
+  "type": "error_detect",
+  "prompt": "Trouve l'erreur : « Les solutions auxquels nous pensons coûtent cher. »"
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis les deux pronoms : « La maison _____ je rêve ressemble à celle dans _____ j'ai grandi. »",
+  "options": [
+   "que, laquelle",
+   "dont, lequel",
+   "dont, laquelle",
+   "à laquelle, laquelle"
+  ]
+ },
+ {
+  "type": "transform",
+  "prompt": "Relie en une phrase, avec « grâce à » et un pronom relatif : « Voici un site. J'ai trouvé un travail grâce à ce site. »"
+ }
+]

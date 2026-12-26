@@ -1,0 +1,80 @@
+[
+ {
+  "type": "fill_blank",
+  "prompt": "Dans « Il est dommage que vous ayez manqué le début », le verbe au subjonctif passé est, à l'infinitif, _____."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Dans « Elle doute que nous ayons pris la bonne route », l'auxiliaire du subjonctif passé est, à l'infinitif, _____."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Que comprends-tu ? « Bien qu'elle ait bu trois cafés, Inès a sommeil. »",
+  "options": [
+   "Inès boit son troisième café en ce moment.",
+   "Inès va boire trois cafés.",
+   "Inès a déjà bu trois cafés, et pourtant elle a sommeil.",
+   "Inès n'a pas bu de café."
+  ]
+ },
+ {
+  "type": "mcq",
+  "prompt": "« Il se peut que le courrier soit déjà arrivé. » Que comprends-tu ?",
+  "options": [
+   "Le courrier est peut-être déjà là.",
+   "Le courrier est là, c'est certain.",
+   "Le courrier arrivera demain.",
+   "Le courrier n'est pas là, c'est certain."
+  ]
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "« Je suis surpris que Clara soit venue seule. » Autrement dit, Clara _____ (venir, au passé composé) seule, et cela me surprend."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Dans « Bien que Yanis ait dû travailler tard, il est de bonne humeur », le participe passé « dû » vient de l'infinitif _____."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Dans « Le patron est furieux que deux clients se soient plaints », le verbe au subjonctif passé est, à l'infinitif avec son pronom, _____."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "« Quoique les voisins aient fait du bruit, j'ai bien dormi. » Autrement dit, les voisins _____ (faire, au passé composé) du bruit, mais j'ai bien dormi."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Quelle phrase parle d'une panne passée ?",
+  "options": [
+   "Je suis désolé que l'ascenseur soit en panne.",
+   "Je suis désolé que l'ascenseur ait été en panne.",
+   "J'ai peur que l'ascenseur tombe en panne.",
+   "Je suis désolé que l'ascenseur ne marche pas."
+  ]
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Dans « Je ne crois pas que le livreur que tu as vu ait sonné », le verbe au subjonctif passé (auxiliaire et participe) est _____."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Dans quelle phrase « soit » est-il l'auxiliaire d'un subjonctif passé ?",
+  "options": [
+   "Je doute que cette porte soit solide.",
+   "Je doute que le colis soit dans l'entrée.",
+   "Je doute que ce soit possible.",
+   "Je doute que Marc soit descendu à temps."
+  ]
+ },
+ {
+  "type": "mcq",
+  "prompt": "Quelle phrase dit la même chose en français courant et correct ? « Bien qu'il fût arrivé tôt, il ne trouva pas de place. »",
+  "options": [
+   "Bien qu'il arrive tôt, il ne trouve pas de place.",
+   "Bien qu'il est arrivé tôt, il n'a pas trouvé de place.",
+   "Bien qu'il soit arrivé tôt, il n'a pas trouvé de place.",
+   "Bien qu'il arrivait tôt, il ne trouvait pas de place."
+  ]
+ }
+]

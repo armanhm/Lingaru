@@ -1,0 +1,110 @@
+[
+  {
+    "type": "fill_blank",
+    "prompt": "Tu peux adopter ce chien, pourvu que tu le _____ (sortir) matin et soir.",
+    "correct_answer": "sortes",
+    "explanation": "« Pourvu que » demande le subjonctif : tu dis « que tu sortes ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "J'emporte un livre au cas où le train _____ (avoir) du retard.",
+    "correct_answer": "aurait",
+    "explanation": "« Au cas où » demande le conditionnel, jamais le subjonctif : tu mets « aurait », et pas « ait ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Faute _____ trouver un taxi, ils sont rentrés à pied.",
+    "correct_answer": "de",
+    "explanation": "Tu dis « faute de » + infinitif : ils n'ont pas trouvé de taxi, donc ils ont marché.",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis l'expression : « Vous pouvez vous garer ici _____ vous ayez une carte de résident. »",
+    "options": [
+      "à condition que",
+      "si",
+      "au cas où",
+      "à condition de"
+    ],
+    "correct_answer": "à condition que",
+    "explanation": "« Ayez » est au subjonctif : tu mets « à condition que ». « Si » demanderait l'indicatif, « si vous avez ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Pour peu qu'on _____ (être) patient, on obtient une réponse.",
+    "correct_answer": "soit",
+    "explanation": "« Pour peu que » (= il suffit que) demande le subjonctif : tu dis « qu'on soit ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "À supposer que ton père _____ (obtenir, forme simple) ce prêt, quand pourrait-il acheter la maison ?",
+    "correct_answer": "obtienne",
+    "explanation": "« À supposer que » pose une hypothèse et demande le subjonctif : tu dis « qu'il obtienne ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Vous recevrez votre carte demain, à moins qu'il n'y _____ (avoir) un problème.",
+    "correct_answer": "ait",
+    "explanation": "« À moins que » demande le subjonctif : « il y a » devient « qu'il y ait ». Le « n' » est explétif, tu ne nies rien.",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis l'expression : « _____ recevoir une réponse avant midi, j'annulerai la commande. »",
+    "options": [
+      "À moins que",
+      "Au cas où",
+      "Si",
+      "À moins de"
+    ],
+    "correct_answer": "À moins de",
+    "explanation": "Le sujet est le même et « recevoir » est à l'infinitif : tu mets « à moins de ». « À moins que » demanderait un sujet et le subjonctif.",
+    "difficulty": 2
+  },
+  {
+    "type": "error_detect",
+    "prompt": "Trouve l'erreur : « Prends ta clé au cas où je sois absent ce soir. »",
+    "correct_answer": "sois",
+    "explanation": "« Au cas où » est suivi du conditionnel : tu dis « au cas où je serais absent ».",
+    "difficulty": 2
+  },
+  {
+    "type": "transform",
+    "prompt": "Remplace « si » par « à condition que » : « Je viendrai si tu me conduis. »",
+    "correct_answer": "Je viendrai à condition que tu me conduises.",
+    "explanation": "Après « à condition que », tu passes de l'indicatif « conduis » au subjonctif « conduises ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la bonne forme : « Le prix change selon que tu _____ en semaine ou le week-end. »",
+    "options": [
+      "partes",
+      "partirais",
+      "pars",
+      "partir"
+    ],
+    "correct_answer": "pars",
+    "explanation": "« Selon que » demande l'indicatif, à la différence des autres expressions de la condition : tu mets « pars », et pas « partes ».",
+    "difficulty": 3
+  },
+  {
+    "type": "mcq",
+    "prompt": "Que veut dire « Pour peu qu'il fasse soleil, la terrasse est pleine » ?",
+    "options": [
+      "Même sans soleil, la terrasse est pleine.",
+      "Un peu de soleil suffit pour que la terrasse soit pleine.",
+      "Il y a trop peu de soleil pour remplir la terrasse.",
+      "La terrasse est pleine, sauf quand il fait soleil."
+    ],
+    "correct_answer": "Un peu de soleil suffit pour que la terrasse soit pleine.",
+    "explanation": "« Pour peu que » exprime une condition minimale : tu comprends « il suffit que ». Le piège est de lire « peu » comme « pas assez ».",
+    "difficulty": 3
+  }
+]

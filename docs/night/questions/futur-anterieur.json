@@ -1,0 +1,130 @@
+[
+  {
+    "type": "fill_blank",
+    "prompt": "Dans deux ans, nous _____ (rembourser, au futur antérieur) notre prêt.",
+    "correct_answer": "aurons remboursé",
+    "explanation": "« Dans deux ans » fixe un moment du futur, et le prêt sera déjà payé : tu mets avoir au futur simple (« aurons ») + le participe.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Quand j'_____ (trouver, au futur antérieur) un appartement, je t'enverrai l'adresse.",
+    "correct_answer": "aurai trouvé",
+    "explanation": "Tu trouves d'abord, tu envoies l'adresse ensuite : la première action se met au futur antérieur, avec « aurai » sans -s.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Aussitôt que le médecin _____ (examiner, au futur antérieur) ta radio, il t'appellera.",
+    "correct_answer": "aura examiné",
+    "explanation": "Après « aussitôt que », tu marques l'action terminée avant l'autre (« il t'appellera ») avec le futur antérieur.",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Quelle action se termine en premier ? « Quand Samir aura réparé la douche, il repeindra la cuisine. »",
+    "options": [
+      "La peinture de la cuisine",
+      "La réparation de la douche",
+      "Les deux en même temps",
+      "On ne peut pas le savoir"
+    ],
+    "correct_answer": "La réparation de la douche",
+    "explanation": "Le futur antérieur « aura réparé » te montre l'action achevée la première. Le futur simple « repeindra » vient après.",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la bonne forme : « D'ici vendredi prochain, les déménageurs _____ toute la maison. »",
+    "options": [
+      "seront vidé",
+      "avaient vidé",
+      "aient vidé",
+      "auront vidé"
+    ],
+    "correct_answer": "auront vidé",
+    "explanation": "« D'ici vendredi prochain » annonce une action achevée dans le futur, et vider prend avoir : « auront vidé ». Le piège est « seront », le mauvais auxiliaire.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Dès que tu _____ (se lever, au futur antérieur, avec son pronom), Hugo, tu ouvriras les volets.",
+    "correct_answer": "te seras levé",
+    "explanation": "Un verbe pronominal prend être : tu mets « te » + « seras » + le participe, au masculin parce que tu parles à Hugo.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Après que les candidates _____ (sortir, au futur antérieur), le jury discutera des résultats.",
+    "correct_answer": "seront sorties",
+    "explanation": "Sortir prend être ici : tu accordes le participe avec « les candidates », au féminin pluriel. Après « après que », la norme demande l'indicatif.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Une fois que vous _____ (remplir, au futur antérieur) le formulaire, vous le déposerez au guichet 3.",
+    "correct_answer": "aurez rempli",
+    "explanation": "« Une fois que » introduit l'action à finir d'abord : tu mets avoir au futur simple (« aurez ») + « rempli ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la bonne forme : « Dans une heure, Elsa _____ à Marseille. »",
+    "options": [
+      "sera arrivée",
+      "aura arrivé",
+      "sera arriver",
+      "sera arrivé"
+    ],
+    "correct_answer": "sera arrivée",
+    "explanation": "Arriver prend être, et tu accordes le participe avec « Elsa ». « Aura arrivé » est le piège : ce n'est pas le bon auxiliaire.",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la bonne forme : « Quand les invités auront mangé le dessert, je _____ le café. »",
+    "options": [
+      "servais",
+      "viens de servir",
+      "servirai",
+      "servirais"
+    ],
+    "correct_answer": "servirai",
+    "explanation": "« Auront mangé » place toute la phrase dans le futur : l'action qui suit se met au futur simple, « servirai ». « Servirais », avec -s, est un conditionnel.",
+    "difficulty": 2
+  },
+  {
+    "type": "error_detect",
+    "prompt": "Trouve l'erreur : « Dès que le bébé aura né, j'enverrai un message à toute la famille. »",
+    "correct_answer": "aura",
+    "explanation": "Naître prend l'auxiliaire être : tu dis « dès que le bébé sera né ».",
+    "difficulty": 2
+  },
+  {
+    "type": "transform",
+    "prompt": "Mets le verbe au futur antérieur : « Avant minuit, nous rendrons les clés. »",
+    "correct_answer": "Avant minuit, nous aurons rendu les clés.",
+    "explanation": "Tu remplaces « rendrons » par avoir au futur simple + le participe « rendu ». Le COD « les clés » est après le verbe : pas d'accord.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Mes cousins ne sont toujours pas là : ils _____ (se tromper, au futur antérieur, avec son pronom) de route.",
+    "correct_answer": "se seront trompés",
+    "explanation": "Tu fais une supposition sur le passé : ils se sont probablement trompés. Le verbe pronominal prend être, et le participe s'accorde avec « ils ».",
+    "difficulty": 3
+  },
+  {
+    "type": "mcq",
+    "prompt": "Que veut dire « Il y a de la lumière chez Rachid : il sera revenu plus tôt que prévu » ?",
+    "options": [
+      "Rachid est probablement revenu plus tôt que prévu.",
+      "Rachid reviendra bientôt, plus tôt que prévu.",
+      "Rachid a promis de revenir plus tôt que prévu.",
+      "Rachid regrette d'être revenu plus tôt que prévu."
+    ],
+    "correct_answer": "Rachid est probablement revenu plus tôt que prévu.",
+    "explanation": "La lumière est l'indice : tu fais une supposition sur le passé avec « sera revenu ». Ce n'est pas un événement à venir, malgré l'auxiliaire au futur.",
+    "difficulty": 3
+  }
+]

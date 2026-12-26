@@ -1,0 +1,74 @@
+[
+ {
+  "type": "fill_blank",
+  "prompt": "Bien que Léo _____ (connaître, au présent) le quartier, il se perd souvent."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Elle est partie et elle ne m'a pas dit au revoir. Autrement dit, elle est partie sans me _____ au revoir. (un mot)"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Mon frère est très bavard, tandis que ma sœur _____ (être, au présent) plutôt timide."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis le mot : « _____ Carla ait peu dormi, elle est en pleine forme. »",
+  "options": [
+   "Même si",
+   "Malgré",
+   "Bien que",
+   "Pourtant"
+  ]
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Qui que vous _____ (être), respectez le règlement."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "En _____ de la neige, tous les trains sont partis à l'heure. (= malgré la neige)"
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis le mot de liaison : « Il gagne bien sa vie ; _____, il n'a jamais d'argent à la fin du mois. »",
+  "options": [
+   "pourtant",
+   "c'est pourquoi",
+   "bien que",
+   "malgré"
+  ]
+ },
+ {
+  "type": "mcq",
+  "prompt": "Quelle phrase est correcte dans un écrit soigné ?",
+  "options": [
+   "Malgré qu'il est âgé, il nage tous les jours.",
+   "Bien qu'il est âgé, il nage tous les jours.",
+   "En dépit qu'il soit âgé, il nage tous les jours.",
+   "Malgré son âge, il nage tous les jours."
+  ]
+ },
+ {
+  "type": "error_detect",
+  "prompt": "Trouve l'erreur : « Même s'il soit fatigué, mon père joue avec nous. »"
+ },
+ {
+  "type": "transform",
+  "prompt": "Remplace « mais » : commence la phrase par « Bien que ». « Elle a raison, mais elle s'excuse. »"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Quand bien même tu me _____ (supplier), je ne changerais pas d'avis."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis la bonne forme : « _____ soit la météo, nous partirons samedi. »",
+  "options": [
+   "Quelque",
+   "Quelle que",
+   "Quel que",
+   "Qu'elle que"
+  ]
+ }
+]

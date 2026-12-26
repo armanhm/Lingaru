@@ -50,10 +50,10 @@ def _update():
 @pytest.mark.parametrize(
     ("handler", "broken"),
     [
-        (chat_message, "_generate"),
-        (chat_photo, "_generate_with_image"),
+        (chat_message, "send"),
+        (chat_photo, "send"),
         (chat_voice, "_transcribe"),
-        (chat_voice, "_generate"),
+        (chat_voice, "send"),
     ],
 )
 async def test_a_chat_error_is_logged_by_type(handler, broken, caplog):
@@ -73,9 +73,10 @@ async def test_a_chat_error_is_logged_by_type(handler, broken, caplog):
 @pytest.mark.django_db(transaction=True)
 def test_an_agent_error_is_logged_by_type(caplog):
     agent = SimpleNamespace(slug="grammar-coach", system_prompt="Help.")
+    learner = UserFactory.build()
     caplog.set_level(logging.DEBUG)
-    with patch("apps.bot.handlers.agents.create_llm_router", side_effect=ECHO):
-        _run_agent_sync(agent, SECRET)
+    with patch("apps.assistant.engine.create_llm_router", side_effect=ECHO):
+        _run_agent_sync(agent, SECRET, user=learner)
     assert "grammar-coach" in caplog.text
     _logged_by_type(caplog)
 

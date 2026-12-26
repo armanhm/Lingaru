@@ -3,7 +3,7 @@
 A turn has three steps: ``prepare`` (what the model is told: the instructions and the
 history), ``send`` (the AI call) and ``store`` (both messages in one transaction, then the
 summary and the points). ``run_turn`` does all three. ``send`` reads no row of the turn from
-the database, so a caller may run it on another thread than the other two.
+the database, so the Telegram bot runs it on another thread than the other two.
 
 The caller finds the conversation, turns speech and pictures into a ``Turn``, and makes its
 own answer from the stored messages. Nothing here logs what the learner or the model wrote.
@@ -139,7 +139,9 @@ def _notes(turn: Turn) -> str:
 
 def send(prepared: Prepared) -> Reply:
     """The AI's reply, its cards apart from its text, without card lines it copied from the
-    history. Raises what the AI pool raises, and EmptyReply when no text and no card is left."""
+    history. Where cards cannot be shown they are dropped, so that the history never names one
+    the learner did not see. Raises what the AI pool raises, and EmptyReply when no text and no
+    card is left."""
     asked = {"messages": prepared.history.messages, "system_prompt": prepared.system_prompt}
     picture = prepared.turn.picture
     if picture is None:
@@ -150,6 +152,8 @@ def send(prepared: Prepared) -> Reply:
         )
     prose, blocks = extract_blocks(response.content)
     prose = drop_card_notes(prose)
+    if not prepared.turn.cards:
+        blocks = []
     if not blocks and not prose.strip():
         raise EmptyReply
     return Reply(

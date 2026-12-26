@@ -1,8 +1,9 @@
 """Compose the chat system prompt at request time (#78).
 
 Every turn of the chat engine (``engine.py``: typed messages, agents, voice
-and pictures) builds its system prompt here, from ordered parts. Each part is
-optional and appears at most once; the order is fixed:
+and pictures, on the web and on Telegram) builds its system prompt here,
+from ordered parts. Each part is optional and appears at most once; the
+order is fixed:
 
 1. ``learner_context``: the LEARNER CONTEXT block from the memory layer.
 2. ``base``: the agent's persona (``system_prompt_en`` for EN learners when

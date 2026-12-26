@@ -22,7 +22,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 - **FR-2** Authenticated users can fetch one active agent by slug. A missing or inactive agent returns 404.
 - **FR-3** System prompts are never exposed through the API.
 - **FR-4** For a user with `target_language == "en"`, the list and detail payloads substitute `name`, `tagline`, `description`, `best_for`, `capabilities`, `suggested_questions` with their `_en` counterparts when those are non-empty. Otherwise the FR values are returned.
-- **FR-5** `POST start/` creates a new `Conversation` owned by the caller (title `"<agent.name>, new session"`, or `"<agent.name>, nouvelle session"` when `ui_language` is `fr`, `context="agent:<slug>"`) and an `AgentRun` linking user, agent and conversation. It returns 201.
+- **FR-5** `POST start/` creates a new `Conversation` owned by the caller (title `"<agent.name>, new session"`, or `"<agent.name>, nouvelle session"` when `ui_language` is `fr`, `context="agent:<slug>"`) and an `AgentRun` linking user, agent and conversation. It returns 201. The first message of the session then becomes its title, as in a chat (its first 50 characters).
 - **FR-6** `GET runs/` returns the caller's 20 most recent runs for that agent, each with the message count of its conversation, computed with a single aggregate query.
 - **FR-7** At chat time, an agent's persona replaces the mode prompt: `system_prompt_en` for EN learners when non-empty, else `system_prompt`. The block instruction is added at request time for FR and EN alike by `compose_system_prompt` (see [assistant.md](assistant.md) FR-6).
 - **FR-8** Agent rows store the persona only. `strip_block_instruction(prompt)` removes the legacy marker `<!-- structured-payloads:v1 -->` together with one of the two frozen wordings once written behind it, and keeps any text before and after it. A prompt whose text after the marker is not a known wording (edited by hand) is returned unchanged. Migration `0005` does the same to both prompt fields with its own frozen copy, and the composer applies it again as a guard.
@@ -121,8 +121,7 @@ Migrations:
 
 - `pages/AgentRun.jsx` does not render `Message.blocks`, so blocks emitted in agent runs are not shown on that page.
 - The seeded personas no longer teach the legacy ` ```quiz ` fence (grammar-coach and exam-coach now ask for a `quiz` block). Rows already in a database keep the old wording until `seed_agents` runs again; the frontend still parses old ` ```quiz ` messages.
-- `Conversation.context = "agent:<slug>"` is read only by `assistant/corrections.py`, to keep agent runs out of the chat corrections. The agent is chosen per request from `agent_slug`, so a client could switch agents mid-conversation.
+- `Conversation.context = "agent:<slug>"` is read only by `assistant/corrections.py`, to keep agent runs out of the chat corrections, and by `assistant/engine.py`, to title a session by its first message. The agent is chosen per request from `agent_slug`, so a client could switch agents mid-conversation.
 - `Agent.mode` and `output_shape` have no backend effect (the frontend passes `mode` to chat; `output_shape` is display only).
-- The start-run conversation title is always French.
 - The `seed_agents` help text and docstring say "8" agents. The seed defines 9.
 - There are no view-level tests for list, detail and start.

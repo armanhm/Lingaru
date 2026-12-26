@@ -1,20 +1,20 @@
 """The conversation history one chat turn sends to the model (#79).
 
-Web chat, voice chat and the Telegram bot all build it here. The model gets
-the newest messages that fit ``CHAT_HISTORY_MAX_TOKENS`` (approximate tokens,
-characters / 4), oldest first, and the conversation's rolling summary when it
-has one; the summary counts toward the budget. A tutor's reply is sent with one
-line for each card or quiz it had (``blocks.cards_note``), which counts too, so
-the model knows what it gave; ``blocks.drop_card_notes`` takes such lines out of
-a reply that copies them. Messages the summary covers
-are never sent again. The newest learner message is always sent, even when it
-alone is over the budget.
+The chat engine (``engine.py``) builds it here for every turn, on the web and on
+Telegram; the summary's refresh reads the same window. The model gets the newest
+messages that fit ``CHAT_HISTORY_MAX_TOKENS`` (approximate tokens, characters / 4),
+oldest first, and the conversation's rolling summary when it has one; the summary
+counts toward the budget. A tutor's reply is sent with one line for each card or
+quiz it had (``blocks.cards_note``), which counts too, so the model knows what it
+gave; ``blocks.drop_card_notes`` takes such lines out of a reply that copies them.
+Messages the summary covers are never sent again. The newest learner message is
+always sent, even when it alone is over the budget.
 
-The caller puts ``summary`` in the system prompt (``compose_system_prompt``'s
-``summary``, or ``summary_section`` for the bot), so the model reads it as
-the earlier part of the conversation. Only the newest rows are read, a page at
-a time (one query unless the window holds more than ``PAGE_ROWS`` messages),
-so a turn costs the same in a long conversation as in a short one.
+The engine puts ``summary`` in the system prompt (``compose_system_prompt``'s
+``summary``), so the model reads it as the earlier part of the conversation.
+Only the newest rows are read, a page at a time (one query unless the window
+holds more than ``PAGE_ROWS`` messages), so a turn costs the same in a long
+conversation as in a short one.
 This module only reads; it never logs message text.
 """
 

@@ -75,7 +75,7 @@ class TestChatPhoto:
     """Test that photo messages in /chat mode trigger image queries."""
 
     @pytest.mark.asyncio
-    @patch("apps.bot.handlers.chat.create_llm_router")
+    @patch("apps.assistant.engine.create_llm_router")
     async def test_photo_message_calls_vision_and_replies(self, mock_factory):
         """Photo in chat triggers Gemini Vision and replies with analysis."""
         # Start a chat first to get conversation_id and user_id
@@ -116,7 +116,7 @@ class TestChatPhoto:
         assert any("Interdit" in t for t in reply_texts)
 
     @pytest.mark.asyncio
-    @patch("apps.bot.handlers.chat.create_llm_router")
+    @patch("apps.assistant.engine.create_llm_router")
     async def test_photo_saves_image_query(self, mock_factory):
         """Photo handler saves an ImageQuery record."""
         start_update = MagicMock(spec=Update)
@@ -161,7 +161,7 @@ class TestChatPhoto:
         assert result == ConversationHandler.END
 
     @pytest.mark.asyncio
-    @patch("apps.bot.handlers.chat.create_llm_router")
+    @patch("apps.assistant.engine.create_llm_router")
     async def test_photo_vision_error_handled(self, mock_factory):
         """Vision API error is handled gracefully."""
         start_update = MagicMock(spec=Update)
@@ -193,7 +193,7 @@ class TestChatVoice:
 
     @pytest.mark.asyncio
     @patch("apps.bot.handlers.chat.get_or_create_audio")
-    @patch("apps.bot.handlers.chat.create_llm_router")
+    @patch("apps.assistant.engine.create_llm_router")
     @patch("apps.bot.handlers.chat.GroqWhisperProvider")
     async def test_voice_message_full_pipeline(
         self,
@@ -288,7 +288,7 @@ class TestChatVoice:
 
     @pytest.mark.asyncio
     @patch("apps.bot.handlers.chat.get_or_create_audio")
-    @patch("apps.bot.handlers.chat.create_llm_router")
+    @patch("apps.assistant.engine.create_llm_router")
     @patch("apps.bot.handlers.chat.GroqWhisperProvider")
     async def test_voice_saves_messages(
         self,
@@ -353,7 +353,7 @@ class TestChatVoice:
 
     @pytest.mark.asyncio
     @patch("apps.bot.handlers.chat.get_or_create_audio")
-    @patch("apps.bot.handlers.chat.create_llm_router")
+    @patch("apps.assistant.engine.create_llm_router")
     @patch("apps.bot.handlers.chat.GroqWhisperProvider")
     async def test_voice_tts_failure_still_sends_text(
         self,

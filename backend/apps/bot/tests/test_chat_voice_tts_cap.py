@@ -24,7 +24,7 @@ def _learner_and_conversation():
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.asyncio
 @patch("apps.bot.handlers.chat.get_or_create_audio")
-@patch("apps.bot.handlers.chat.create_llm_router")
+@patch("apps.assistant.engine.create_llm_router")
 @patch("apps.bot.handlers.chat.GroqWhisperProvider")
 async def test_a_long_reply_is_spoken_up_to_the_cap(mock_stt_cls, mock_router, mock_tts, settings):
     settings.TTS_MAX_CHARS = 100

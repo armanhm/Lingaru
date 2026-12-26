@@ -32,11 +32,11 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 | FR-12 | `/quiz [topic]` picks a random `Lesson` with at least one `Question` that is not `conjugation` (so not the conjugation drills, one lesson of hundreds of such prompts), optionally filtered by `topic.name_en` or `topic.name_fr` containing the argument (case-insensitive). It creates a `QuizSession` with `total_questions` set to the lesson's question count, asks every question in random order, records each answer as a `QuizAnswer`, and on the last answer completes the session with `score` = number of correct answers. |
 | FR-13 | Quiz answers are correct when `strip().lower()` matches the stored `correct_answer`. MCQ prompts list the correct answer and `wrong_answers` in shuffled order. |
 | FR-14 | `/cancel` during a quiz completes the session with its current score and clears the state. |
-| FR-15 | `/chat` creates an `assistant.Conversation` (`title="Telegram chat"`, `context="telegram"`). Inside the conversation: text messages call the LLM with the bounded history and rolling summary of `apps/assistant/history.py` (as on the web, see the assistant spec FR-5 and FR-16) and the `conversation` system prompt for the user's `target_language`; photos call the vision model with the `image_query` prompt and save an `ImageQuery`; voice messages are transcribed, answered and returned as both a TTS voice note and text. User and assistant turns are saved as `Message` rows. `/endchat` ends the conversation. |
-| FR-16 | LLM replies sent to Telegram have any fenced structured `blocks` payload removed (`assistant.blocks.extract_blocks`). |
-| FR-17 | If the LLM fails in `/chat`, the bot replies with a "temporarily unavailable" message and the conversation stays open. |
+| FR-15 | `/chat` creates an `assistant.Conversation` (`title="Telegram chat"`, `context="telegram"`). Inside it, text messages, photos and voice messages are turns of the chat engine (`apps/assistant/engine.py`, assistant spec FR-18), with the learner's notes, and their documents for text and voice. Notes are read and never saved, and messages are not checked for mistakes. A photo also saves an `ImageQuery` and is stored as `[Image] <caption>` or `[Image uploaded]`; a voice message is transcribed, answered and returned as both a TTS voice note and text. A recording without words is answered "I couldn't hear any words. Please try again." with no AI call. The learner's 5th message gives the points of assistant spec FR-11. `/endchat` ends the conversation. |
+| FR-16 | Cards are not asked for on Telegram (`Turn.cards` is false), and one the model sends anyway is neither sent, spoken nor stored. |
+| FR-17 | If the reply fails in `/chat` (an empty one included), nothing is stored, the bot replies with a "temporarily unavailable" message and the conversation stays open. If the conversation is deleted while the AI is answering, nothing is stored, the bot replies "Chat session lost. Use /chat to start a new one." and the chat ends. |
 | FR-18 | `/dictation` sends a TTS clip of a random vocabulary `example_sentence` and grades the typed reply by word-level accuracy. It is correct when accuracy is 0.9 or higher. `/cancel` aborts. |
-| FR-19 | `/agents` lists active agents ordered by `order`, `name`, with inline buttons (`callback_data = "agent:<slug>"`, 2 per row). Tapping a button asks for input. The next text message is run through the LLM with `agent.system_prompt`, and the reply is sent in chunks of 3800 characters or less. An LLM failure is replied as "Agent failed: <ExceptionClass>". `/cancel` aborts. The list, buttons and prompt show the agent name without `agent.emoji` (the app shows no default emoji). |
+| FR-19 | `/agents` lists active agents ordered by `order`, `name`, with inline buttons (`callback_data = "agent:<slug>"`, 2 per row). Tapping a button asks for input. The next text message is answered by the chat engine outside a conversation, with the agent's persona in the user's `target_language` (`system_prompt_en` for English when set) and without notes or documents; nothing is stored, and the reply is sent in chunks of 4096 characters or less. An LLM failure is replied as "Agent failed: <ExceptionClass>". `/cancel` aborts. The list, buttons and prompt show the agent name without `agent.emoji` (the app shows no default emoji). |
 | FR-20 | `/help` and `/upload` return static text. |
 
 ## 3. Data model
@@ -53,7 +53,7 @@ The bot owns no tables. The fields it depends on:
 | `gamification` | `get_or_create_stats`, `get_level`, `UserBadge` | |
 | `discover.DiscoverCard` | `type`, `title`, `content_json`, `source_url`, `generated_at` | |
 | `assistant.Conversation` / `Message` / `ImageQuery` | | `Message.provider`, `tokens_used` are stored for assistant turns |
-| `agents.Agent` | `slug`, `name`, `emoji`, `tagline`, `description`, `system_prompt`, `is_active`, `order` | |
+| `agents.Agent` | `slug`, `name`, `emoji`, `tagline`, `description`, `system_prompt`, `system_prompt_en`, `is_active`, `order` | |
 
 Conversation state is kept in PTB `context.user_data`, in memory and not persisted:
 
@@ -70,16 +70,16 @@ Conversation state is kept in PTB `context.user_data`, in memory and not persist
 |---|---|---|---|
 | `/start` | `start_command` | Command | text |
 | `/help` | `help_command` | Command | text |
-| `/word` | `word_command` | Command | Markdown text + audio |
-| `/news` | `news_command` | Command | Markdown text (link preview on) |
-| `/daily` | `daily_command` | Command | Markdown text |
+| `/word` | `word_command` | Command | HTML text + audio |
+| `/news` | `news_command` | Command | HTML text (link preview on) |
+| `/daily` | `daily_command` | Command | HTML text |
 | `/stats` | `stats_command` | Command | text |
 | `/upload` | `upload_command` | Command | text |
-| `/agents` | `agents_command` | Command | Markdown + inline keyboard |
+| `/agents` | `agents_command` | Command | HTML + inline keyboard |
 | callback `^agent:` → text | `agent_picked` → `agent_run` | Conversation (state `ASK_INPUT=1`) | text chunks |
 | `/quiz [topic]` → text | `quiz_start` → `quiz_answer` | Conversation (state `ANSWERING=0`), fallback `/cancel` | text |
 | `/chat` → text, photo, voice | `chat_start` → `chat_message`, `chat_photo`, `chat_voice` | Conversation (state `CHATTING=0`), fallback `/endchat` | text, voice |
-| `/dictation` → text | `dictation_command` → `dictation_answer` | Conversation (state `WAITING_FOR_ANSWER=0`), fallback `/cancel` | text + audio, Markdown |
+| `/dictation` → text | `dictation_command` → `dictation_answer` | Conversation (state `WAITING_FOR_ANSWER=0`), fallback `/cancel` | text + audio, HTML |
 
 ## 5. Business rules & invariants
 
@@ -88,8 +88,8 @@ Conversation state is kept in PTB `context.user_data`, in memory and not persist
 - **Sync thread:** ORM calls from handlers use `apps.bot.threads.db_sync_to_async(func)(...)` (asgiref's `sync_to_async` over `db_worker`), never `sync_to_async` directly, so the shared thread drops a dead or expired connection (`DB_CONN_MAX_AGE`) before and after each call. `apps/bot/tests/test_threads.py` enforces it.
 - **Quiz grading:** case-insensitive exact string match (FR-13). The session `score` is recomputed from `QuizAnswer.is_correct` on completion.
 - **Dictation:** pass threshold is accuracy ≥ 0.9. The feedback text comes from `services.stt.scoring.generate_feedback`.
-- **Telegram limits:** messages are at most 4096 characters. The agents flow chunks at 3800.
-- **XP:** the bot awards no XP directly. Quiz sessions completed in the bot count toward `/stats` aggregates.
+- **Telegram limits:** messages are at most 4096 characters. Longer replies are sent in several (`handlers/common.py`).
+- **XP:** the bot awards no XP directly; the chat engine gives the points of a conversation (FR-15). Quiz sessions completed in the bot count toward `/stats` aggregates.
 
 ## 6. Background jobs
 
@@ -101,8 +101,8 @@ Conversation state is kept in PTB `context.user_data`, in memory and not persist
 
 - `python-telegram-bot` 21.
 - `asgiref.sync.sync_to_async`.
-- `services.llm.factory.create_llm_router`: the AI pool (`chat` job; `vision` job for images, Gemini models only).
-- `services.llm.prompts.get_system_prompt`.
+- `apps.assistant.engine`: the turns of `/chat` and `/agents`, through the AI pool (`chat` job; `vision` job for images, Gemini models only).
+- `apps.assistant.pictures.keeping_picture`: the `ImageQuery` of a photo.
 - `services.stt.groq_whisper.GroqWhisperProvider`.
 - `services.stt.scoring`.
 - `services.tts.service.get_or_create_audio`: Gemini TTS with gTTS fallback, cached in `media.AudioClip`.
@@ -112,11 +112,11 @@ Conversation state is kept in PTB `context.user_data`, in memory and not persist
 
 | # | Deviation |
 |---|---|
-| D-1 | `quiz_start` reads `lesson.topic.name_en` inside the coroutine without `select_related`, which can raise `SynchronousOnlyOperation`. |
-| D-2 | In `chat.py`, `router.generate`, `router.generate_with_image` and `GroqWhisperProvider.transcribe` run on the event loop instead of through `sync_to_async`. |
+| D-1 | Resolved (#70): `/quiz` loads its lesson with `select_related("topic")`. |
+| D-2 | Resolved (#70): in `chat.py` the AI call and the transcription run with `asyncio.to_thread`, not on the event loop. |
 | D-3 | Resolved (#90, #80): `/word`, `/dictation`, `/quiz` and `/news` pick content in `User.target_language`; `/word` and `/dictation` voice it in the item's language, and `/chat` voice messages use the `target_language` for STT and TTS. |
-| D-4 | Markdown v1 replies do not escape dynamic text. Daily, word and dictation use `**...**`, which is not v1 bold. |
-| D-5 | `/chat` does not chunk replies longer than 4096 characters. |
+| D-4 | Resolved (#70): formatted replies are HTML, and dynamic text is escaped. |
+| D-5 | Resolved (#70): `/chat` sends a reply longer than 4096 characters in several messages. |
 | D-6 | Resolved (#99): `/news` picks at random among live, unseen cards first and records what it sent. |
 | D-7 | There is no in-bot flow to attach a Telegram account to an existing web account. `/start` creates a separate account. The web Settings copy implies linking. Intent needs a decision. |
 | D-8 | Resolved (#117): the unread `quiz_score` and the unused `username` argument of `get_or_create_telegram_user` were removed. |

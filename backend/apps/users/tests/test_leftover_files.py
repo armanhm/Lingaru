@@ -17,8 +17,9 @@ from django.test import Client
 from PIL import Image
 from rest_framework.test import APIClient
 
+from apps.assistant.engine import Picture, Turn, prepare, send
 from apps.assistant.models import Conversation, ImageQuery
-from apps.bot.handlers.chat import _save_image_query
+from apps.bot.handlers.chat import _store
 from apps.core.retention import delete_files
 from apps.documents.models import Document
 from apps.media.models import AudioClip, PronunciationAttempt
@@ -280,7 +281,10 @@ def send_on_the_web(user):
 
 def send_in_the_bot(user):
     chat = Conversation.objects.create(user_id=user.pk)
-    return _save_image_query(user, chat, picture(), "", "a menu")
+    photo = Picture(picture(), "image/jpeg")
+    turn = Turn(user, chat, said="[Image uploaded]", asked="", picture=photo, cards=False)
+    prepared = prepare(turn)
+    return _store(prepared, send(prepared))
 
 
 @pytest.fixture
@@ -329,13 +333,14 @@ def test_a_picture_whose_turn_is_not_stored_leaves_no_file(user, vision, monkeyp
     assert default_storage.listdir("image_queries")[1] == []
 
 
-def test_a_picture_whose_commit_fails_leaves_no_file(user, vision, monkeypatch):
+@pytest.mark.parametrize("send", [send_on_the_web, send_in_the_bot])
+def test_a_picture_whose_commit_fails_leaves_no_file(user, vision, monkeypatch, send):
     def fail():
         raise OperationalError("database is locked")
 
     with monkeypatch.context() as broken, pytest.raises(OperationalError):
         broken.setattr(connection, "commit", fail)
-        send_on_the_web(user)
+        send(user)
     assert not ImageQuery.objects.exists()
     assert default_storage.listdir("image_queries")[1] == []
 

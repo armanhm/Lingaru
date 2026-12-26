@@ -5,8 +5,9 @@ Conversation flow:
   1. /agents              → shows list with inline-keyboard "Run" buttons.
   2. user taps a button   → bot asks for input: "Send me text to run
                             <agent> on."
-  3. user replies with text → bot calls services.llm with the agent's
-                            system prompt and replies with the result.
+  3. user replies with text → the chat engine answers with the agent's
+                            persona, in the language the user learns.
+                            Nothing is stored.
   4. user can /cancel at any step.
 
 This is intentionally lightweight, for full multi-turn chat the user
@@ -28,9 +29,11 @@ from telegram.ext import (
 )
 
 from apps.agents.models import Agent
+from apps.assistant.engine import EmptyReply, Turn, prepare, send
 from apps.bot.handlers.common import HTML, esc, reply_long
+from apps.bot.handlers.start import get_or_create_telegram_user
 from apps.bot.threads import db_sync_to_async, db_worker
-from services.llm.factory import create_llm_router
+from apps.users.models import User
 
 logger = logging.getLogger(__name__)
 
@@ -46,27 +49,24 @@ def _get_agent_by_slug(slug: str) -> Agent | None:
 
 
 @db_worker
-def _run_agent_sync(agent: Agent, user_text: str) -> str:
-    """Synchronous wrapper around the LLM call so we can dispatch with
-    `db_sync_to_async`. Returns the LLM's text reply (or a friendly error).
-
-    The web app renders structured blocks (audio, vocab cards, quizzes)
-    that the agent prompt may include in a fenced ```blocks segment.
-    Telegram can't render those, so we strip the fence and only send
-    the prose. The blocks are simply discarded for now, when we want
-    bot-side block rendering, this is the place to map them onto
-    Telegram primitives (reply_audio, formatted markdown, etc.).
+def _run_agent_sync(agent: Agent, user_text: str, *, user: User) -> str:
+    """The agent's reply to one message (or a friendly error), run with
+    `asyncio.to_thread`. The message is asked outside a chat, so the engine
+    reads no row for it, neither notes nor documents go along, and nothing
+    is stored. Telegram can't show cards, so none are asked for.
     """
-    from apps.assistant.blocks import extract_blocks
-
+    turn = Turn(
+        user=user,
+        conversation=None,
+        said=user_text,
+        agent=agent,
+        cards=False,
+        knows_learner=False,
+    )
     try:
-        router = create_llm_router("chat", "live")
-        response = router.generate(
-            messages=[{"role": "user", "content": user_text}],
-            system_prompt=agent.system_prompt,
-        )
-        prose, _blocks = extract_blocks(response.content or "")
-        return prose.strip() or "(empty response)"
+        return send(prepare(turn)).prose.strip()
+    except EmptyReply:
+        return "(empty response)"
     except Exception as exc:
         logger.warning("Agent %s LLM call failed: %s", agent.slug, type(exc).__name__)
         return f"Agent failed: {exc.__class__.__name__}. Try again later."
@@ -140,10 +140,16 @@ async def agent_run(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
         await update.message.reply_text("Please send the text to process.")
         return ASK_INPUT
 
+    tg_user = update.effective_user
+    user, _ = await db_sync_to_async(get_or_create_telegram_user)(
+        telegram_id=tg_user.id,
+        first_name=tg_user.first_name or "",
+    )
+
     await update.message.chat.send_action("typing")
     # The LLM call runs on a worker thread, not the event loop; the pool's
     # call-log write there is why _run_agent_sync is a db_worker.
-    reply = await asyncio.to_thread(_run_agent_sync, agent, user_text)
+    reply = await asyncio.to_thread(_run_agent_sync, agent, user_text, user=user)
 
     await reply_long(update.message, reply or "(no response)")
 

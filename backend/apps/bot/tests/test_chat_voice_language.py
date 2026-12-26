@@ -31,7 +31,7 @@ def _voice_update():
 @pytest.mark.asyncio
 @pytest.mark.parametrize("learner", ["fr", "en"])
 @patch("apps.bot.handlers.chat.get_or_create_audio")
-@patch("apps.bot.handlers.chat.create_llm_router")
+@patch("apps.assistant.engine.create_llm_router")
 @patch("apps.bot.handlers.chat.GroqWhisperProvider")
 async def test_chat_voice_uses_the_learners_language(mock_stt_cls, mock_router, mock_tts, learner):
     user, conversation = await sync_to_async(_learner_and_conversation)(learner)

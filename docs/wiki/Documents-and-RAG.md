@@ -15,7 +15,7 @@ flowchart LR
       C --> M[GeminiEmbedder.embed_batch<br/>gemini-embedding-2, 768 dims, 100 per call]
       M --> K[(DocumentChunk.embedding<br/>JSON list of floats)]
     end
-    subgraph Retrieve ["Chat turn (ChatView, mode=conversation, no agent)"]
+    subgraph Retrieve ["Chat turn (chat engine, mode=conversation, no agent, no picture)"]
       Q[user message] --> QE[embed_query]
       K --> R[cosine similarity in Python<br/>top 5, min 0.3]
       QE --> R
@@ -56,7 +56,7 @@ flowchart LR
 
 ### Retrieval in chat
 
-`services/rag/context.py::retrieve_context_for_query(user_id, query)` is called by `ChatView` only when `mode == "conversation"` and **no agent** is selected:
+`services/rag/context.py::retrieve_context_for_query(user_id, query)` is called by the chat engine (`apps/assistant/engine.py`), for typed and spoken messages on the web and on Telegram, only when `mode == "conversation"`, **no agent** is selected and no picture was sent:
 
 1. If the user has no processed chunks with embeddings, return `None`. No API call is made.
 2. Embed the query (`embed_query`). On failure, log an error and return `None`.
@@ -64,7 +64,7 @@ flowchart LR
 4. `services/rag/retriever.py::rank_chunks`: pure-Python cosine similarity. Keep chunks with similarity ≥ `RAG_MIN_SIMILARITY`, sort descending, take the top `RAG_TOP_K`.
 5. Format the excerpts and return them, or `None` if nothing qualifies.
 
-`ChatView` passes the excerpts to `compose_system_prompt`, which adds them as a delimited documents section after the tutor prompt and the block instruction and before the agentic footer, and sets `rag_used=True`. Nothing else in the prompt is replaced. Any exception in retrieval is caught and the prompt is composed without documents.
+The engine passes the excerpts to `compose_system_prompt`, which adds them as a delimited documents section after the tutor prompt and the block instruction and before the agentic footer, and sets `rag_used=True`. Nothing else in the prompt is replaced. Any exception in retrieval is caught and the prompt is composed without documents.
 
 ### Other endpoints
 

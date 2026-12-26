@@ -238,6 +238,16 @@ class TestSend:
         assert reply.prose == ""
         assert [block["french"] for block in reply.blocks] == ["la clé"]
 
+    def test_a_place_without_cards_gets_the_text_only(self, router):
+        router.generate.return_value = answer(CARD_REPLY)
+        reply = send(prepared_for(cards=False))
+        assert (reply.prose, reply.blocks) == ("Voici votre clé.", [])
+
+    def test_cards_alone_are_no_reply_where_they_cannot_be_shown(self, router):
+        router.generate.return_value = answer(CARD_REPLY.removeprefix("Voici votre clé.\n\n"))
+        with pytest.raises(EmptyReply):
+            send(prepared_for(cards=False))
+
     def test_the_error_of_the_ai_is_raised_as_it_is(self, router):
         router.generate.side_effect = TimeoutError("too slow")
         with pytest.raises(TimeoutError):

@@ -197,7 +197,7 @@ class TestBotChat:
         router = MagicMock()
         router.generate.return_value = REPLY
         context = make_context()
-        with patch("apps.bot.handlers.chat.create_llm_router", return_value=router):
+        with patch("apps.assistant.engine.create_llm_router", return_value=router):
             await chat_start(make_update("/chat"), context)
 
             @sync_to_async

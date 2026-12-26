@@ -8,6 +8,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 - text chat, voice chat and image query endpoints
 - conversation history endpoints
 - system-prompt composition per turn
+- the engine that answers a turn (`engine.py`)
 - the system prompt composer (`system_prompt.py`, `prompt_parts.py`)
 - the structured **block protocol** (`blocks.py`)
 
@@ -17,7 +18,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 - memory ([memory.md](memory.md))
 - retrieval ([documents-rag.md](documents-rag.md))
 - STT and TTS internals ([media-audio.md](media-audio.md))
-- Telegram bot handlers (`apps/bot`), which reuse the models and `extract_blocks`
+- Telegram bot handlers (`apps/bot`), which take their turns with the engine (FR-18); see [telegram-bot.md](telegram-bot.md)
 
 ## 2. Requirements
 
@@ -26,27 +27,29 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 - **FR-2** A `conversation_id` that does not exist or belongs to another user yields 404.
 - **FR-3** A new conversation is titled with the first 50 chars of the message (plus `...` if truncated).
 - **FR-4** Nothing is persisted before the reply. After a successful call the new conversation, the user message and the assistant message are persisted in one transaction, the assistant message with `provider`, `tokens_used` and `blocks`.
-- **FR-5** The LLM receives `build_history(conversation)` (`apps/assistant/history.py`, shared by web chat, voice chat and the bot): the newest messages, oldest first, as `{role, content}`, within `CHAT_HISTORY_MAX_TOKENS` (6000 approximate tokens, characters / 4, the rolling summary included). The newest learner message is always sent. Messages the summary covers are never sent again; a window cut by the budget starts on a learner message.
-- **FR-6** `compose_system_prompt(user, mode=, agent=, documents=, learner_context=, summary=, mention=)` (`apps/assistant/system_prompt.py`) builds the system prompt at request time from these parts, in this fixed order (`PART_ORDER`), joined by a blank line. Each part is optional and appears at most once:
+- **FR-5** The LLM receives `build_history(conversation, new_message=...)` (`apps/assistant/history.py`), which the engine (FR-18) calls for every turn, in every place: the newest messages, oldest first, as `{role, content}`, within `CHAT_HISTORY_MAX_TOKENS` (6000 approximate tokens, characters / 4, the rolling summary included). The new learner message is always sent. A reply that had cards is sent with one short line for each. Messages the summary covers are never sent again; a window cut by the budget starts on a learner message.
+- **FR-6** `compose_system_prompt(user, mode=, agent=, documents=, learner_context=, summary=, mention=, cards=, picture=)` (`apps/assistant/system_prompt.py`) builds the system prompt at request time from these parts, in this fixed order (`PART_ORDER`), joined by a blank line. Each part is optional and appears at most once:
   1. Learner context: if `LINGARU_MEMORY_ENABLED` and `assemble_user_context` is non-empty; cut on a line end to `CHAT_LEARNER_CONTEXT_MAX_TOKENS` (600).
-  2. Base: the active agent's persona (`system_prompt_en` for `target_language == "en"` when non-empty, else `system_prompt`, with a known legacy `structured-payloads:v1` copy removed), else `get_system_prompt(target_language, mode)`.
-  3. Block instruction (`BLOCK_INSTRUCTION[lang]`): on agent turns and for `user.mode == "agentic"`.
-  4. Documents: if `mode == "conversation"`, no agent is active and RAG returns excerpts, a section with the excerpts between `<documents>` tags; whole excerpts, most relevant first, within `CHAT_DOCUMENTS_MAX_TOKENS` (1600).
-  5. Agentic footer (`AGENTIC_FOOTER[lang]`): if `user.mode == "agentic"`.
-  6. Summary: the conversation's rolling summary between `<summary>` tags, under "Earlier in this conversation", after the rules so the messages read as its continuation.
-  7. Mention: the instruction of the turn's @-mention (FR-17), last because it is about the newest message only.
+  2. Base: the active agent's persona (`system_prompt_en` for `target_language == "en"` when non-empty, else `system_prompt`, with a known legacy `structured-payloads:v1` copy removed), else `get_system_prompt(target_language, mode)`, or the `image_query` prompt for a picture in a plain conversation.
+  3. Picture (`PICTURE_INSTRUCTION[lang]`): for a picture sent in any other mode, which keeps its own base.
+  4. Block instruction (`BLOCK_INSTRUCTION[lang]`): on agent turns and for `user.mode == "agentic"`, where cards can be shown.
+  5. Documents: if `mode == "conversation"`, no agent is active, no picture was sent and RAG returns excerpts, a section with the excerpts between `<documents>` tags; whole excerpts, most relevant first, within `CHAT_DOCUMENTS_MAX_TOKENS` (1600).
+  6. Agentic footer (`AGENTIC_FOOTER[lang]`): if `user.mode == "agentic"`, where cards can be shown.
+  7. Summary: the conversation's rolling summary between `<summary>` tags, under "Earlier in this conversation", after the rules so the messages read as its continuation.
+  8. Mention: the instruction of the turn's @-mention (FR-17), last because it is about the newest message only.
 - **FR-7** RAG and memory-assembly failures never fail the turn. They are logged and skipped.
 - **FR-8** If both LLM providers fail, the endpoint returns 503 with a generic message and stores nothing (text, voice and image alike). Ask and the agent page remove the bubble, put the text back in the field with the focus, and say so in the UI language; a picture is attached again in the chat it was for. A text whose page was left before the answer comes back when that page opens again, unless its turn was stored, and is never sent by itself. The same send repeated with its `send_key` is stored once, and nothing that runs after the turn is stored fails its reply.
 - **FR-9** The reply is passed through `extract_blocks`. The stored `content` is the prose with block fences removed, and `blocks` is the validated list.
-- **FR-10** When memory is enabled, post-turn extraction runs after the assistant message is saved. A saved note is returned as `memory_saved`. Extraction failure never fails the turn.
-- **FR-11** When a conversation reaches exactly 5 user messages, the user gets 15 XP (`activity_type="ai_conversation"`, `source_id="conversation_<id>"`) and the day is marked (`record_activity`).
+- **FR-10** When memory is enabled, post-turn extraction runs after the assistant message of a typed web message is saved, and nowhere else. A saved note is returned as `memory_saved`. Extraction failure never fails the turn.
+- **FR-11** When a conversation reaches exactly 5 user messages, the user gets 15 XP (`activity_type="ai_conversation"`, `source_id="conversation_<id>"`) and the day is marked (`record_activity`), whether the messages are typed, spoken or pictures, on the web or on Telegram.
+- **FR-18** `apps/assistant/engine.py` answers every turn, for the web chat, agents, voice, pictures and Telegram, in three steps: `prepare` (history and system prompt), `send` (the AI call and the cards of its reply) and `store` (the whole turn in one transaction, then the summary and the points). A reply with nothing to read or use is a failed one. The place says what it can do in the `Turn`: whether it shows cards, and whether the learner's notes and documents may be read.
 
 **Voice**
-- **FR-12** Voice chat transcribes the uploaded audio, then runs a turn with `compose_system_prompt(user, mode=mode)` (so agentic users get the block instruction and the footer; no agent, RAG or memory), parses blocks, and synthesises the prose to audio. A TTS failure yields `ai_response_audio_url: null`, not an error. An STT or LLM failure yields 503, a recording without words 422, and neither stores anything; the page keeps a recording that was not understood, in the chat it was for, until it is sent again or discarded, or the page is left.
+- **FR-12** Voice chat transcribes the uploaded audio, then runs a turn (FR-18) in the `mode` the page sent, with the learner's notes and documents as in the typed chat and no agent, and synthesises the prose to audio. A TTS failure yields `ai_response_audio_url: null`, not an error. An STT or LLM failure yields 503, a recording without words 422, and neither stores anything; the page keeps a recording that was not understood, in the chat it was for, until it is sent again or discarded, or the page is left.
 - **FR-13** Voice chat applies the same 5-message XP rule as FR-11.
 
 **Image**
-- **FR-14** Image query sends the image and the optional question to the vision model with the `image_query` prompt. It stores an `ImageQuery` and two messages (`[Image uploaded] <question>` or `[Image uploaded for analysis]`, then the reply). A vision failure yields 503.
+- **FR-14** Image query runs a turn (FR-18) with the image, the optional question and the `mode` the page sent, on the vision model: the `image_query` prompt in a plain conversation, the role's own otherwise. The earlier messages go along as text, and the learner's notes, but no documents. It stores an `ImageQuery` and two messages (`[Image uploaded] <question>` or `[Image uploaded for analysis]`, then the reply). A vision failure yields 503.
 
 **History**
 - **FR-15** Users can list their conversations (paginated, with `message_count`, the newest activity first) and fetch one conversation a page of messages at a time, newest page first.
@@ -63,7 +66,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 | `id` | BigAutoField | |
 | `user` | FK `users.User`, CASCADE | related_name `conversations` |
 | `title` | CharField(300) | |
-| `context` | CharField(200), null/blank | `agent:<slug>` for agent runs; otherwise null |
+| `context` | CharField(200), null/blank | `agent:<slug>` for agent runs, `telegram` for the bot's chats; otherwise null |
 | `created_at` | DateTimeField auto_now_add | |
 | `summary` | TextField, blank, default `""` | rolling recap of the part not sent (FR-16) |
 | `summary_through` | PositiveBigIntegerField, null | id of the last message the summary covers |
@@ -133,7 +136,7 @@ Request (JSON):
 |---|---|---|
 | `audio` | file | yes |
 | `conversation_id` | int \| null | no |
-| `mode` | enum `conversation` | no |
+| `mode` | the modes of `chat/` | no (default `conversation`) |
 | `send_key` | string, at most 64 characters | no |
 
 200: `{transcription, ai_response_text, blocks, ai_response_audio_url (absolute URL or null), conversation_id, provider, tokens_used}`.
@@ -148,10 +151,11 @@ Errors:
 |---|---|---|
 | `image` | image file (Pillow-validated) | yes |
 | `question` | string, may be blank | no |
+| `mode` | the modes of `chat/` | no (default `conversation`) |
 | `send_key` | string, at most 64 characters | no |
 | `conversation_id` | int \| null | no |
 
-200: `{image_query_id, ai_response, conversation_id, provider, tokens_used}`.
+200: `{image_query_id, ai_response, blocks, conversation_id, provider, tokens_used}`.
 Errors: 404 when the conversation is not found; 503 `{"detail": "AI vision service is temporarily unavailable. Please try again."}`.
 
 ### `GET sends/<key>/`
@@ -232,9 +236,9 @@ Widget config keys honoured by the frontend: `news.topic`, `grammar_topic.slug`.
 **Legacy format:** ` ```quiz ` fences (`{title, section?, questions:[{question, options, correct, explanation}]}`) are not parsed by the backend. They remain in `content` and are rendered by `frontend/src/components/QuizBlock.jsx`, in the AI's order: the page reads them from the text on every render, and no mixed order could be saved.
 
 ### 5.3 Other rules
-- XP: 15 XP once per conversation, when the user-message count is exactly 5 (text and voice).
+- XP: 15 XP once per conversation, when the user-message count is exactly 5 (typed, spoken or pictures).
 - Titles (voice and image in the learner's `ui_language`, English when it is null; `apps/assistant/titles.py`):
-  - Text: first 50 chars + `...`.
+  - Text: first 50 chars + `...`. An agent's session takes its first message the same way.
   - Voice: `Voice: <first 40 chars>` (+`...` if longer); French `Voix : ...`.
   - Image: `Image: <question[:40]>` or `Image query`; French `Image : ...` or `Question sur une image`.
 
@@ -257,10 +261,9 @@ None. All work is synchronous inside the request. TTS in voice chat and memory e
 
 ## 8. Deviations / open questions
 
-- Voice chat uses the learner's `target_language` for STT and TTS (#80). It does not apply agents, RAG or memory.
-- Image query does not use history, agents, memory or the footer, and does not run `extract_blocks`.
+- Voice chat uses the learner's `target_language` for STT and TTS (#80). Voice and image requests carry no agent.
 - The history budget counts approximate tokens (characters / 4). A conversation first summarised after it grew long keeps a recap of only the newest part of what is not sent.
-- Blocks are stripped from `content`, so later turns do not see what was rendered.
+- Blocks are stripped from `content`; later turns see one short line for each (FR-5), not the card itself.
 - The block-parsing fallbacks (strategies 2-3) are heuristic. Open question: are they still needed once prompts reliably emit the ` ```blocks ` fence?
-- Text, voice, image and bot entry points each compose prompts independently, and the XP logic is duplicated. Open question: consolidate into one turn service?
-- Memory extraction adds a synchronous second LLM call per turn when enabled.
+- Resolved (#84): one engine composes the prompts and gives the points of every entry point (FR-18).
+- Memory extraction adds a synchronous second LLM call to a typed message that may ask to remember something.

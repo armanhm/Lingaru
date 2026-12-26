@@ -10,7 +10,6 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.core.practice.chat_recording import undo_chat_correction
-from apps.core.uploads import create_with_file, drop_files
 from services.memory import is_memory_enabled, maybe_extract_note
 from services.stt.groq_whisper import GroqWhisperProvider
 from services.tts.service import get_or_create_audio, speakable
@@ -18,7 +17,8 @@ from services.tts.service import get_or_create_audio, speakable
 from .corrections import public_corrections, should_check
 from .engine import Picture, ReplyFailed, Turn, prepare, run_turn, send, store
 from .mentions import MENTION_MODES, without_mentions
-from .models import Conversation, ImageQuery, Message
+from .models import Conversation, Message
+from .pictures import keeping_picture
 from .send_once import remember_turn, send_once, send_state
 from .serializers import (
     ChatRequestSerializer,
@@ -193,40 +193,27 @@ class ImageQueryView(APIView):
 
         image_query = None
 
-        def keep_picture(user_message, reply):
-            nonlocal image_query
-            image_query = create_with_file(
-                ImageQuery,
-                user=request.user,
-                conversation=conversation,
-                image_file=image_file,
-                question=question,
-                ai_response=reply.content,
-            )
-            remember_turn(request, user_message, reply, image_query_id=image_query.pk)
-
         try:
-            _, user_message, reply = run_turn(turn, also=keep_picture)
+            with keeping_picture() as keep:
+
+                def keep_picture(user_message, reply):
+                    nonlocal image_query
+                    image_query = keep(
+                        user=request.user,
+                        conversation=conversation,
+                        image_file=image_file,
+                        question=question,
+                        ai_response=reply.content,
+                    )
+                    remember_turn(request, user_message, reply, image_query_id=image_query.pk)
+
+                _, user_message, reply = run_turn(turn, also=keep_picture)
         except ReplyFailed:
             return Response(
                 {"detail": "AI vision service is temporarily unavailable. Please try again."},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
-        except Exception:
-            if image_query is not None:
-                self._drop_lost_picture(image_query)
-            raise
         return Response(self.answer(request, user_message, reply, image_query_id=image_query.pk))
-
-    def _drop_lost_picture(self, image_query):
-        """Delete the file of a picture whose row went with a turn that was not stored. Never
-        raises: the caller is passing on the error that happened. Looked up by the file's name,
-        which is its own; SQLite gives a lost row's id to the next one."""
-        try:
-            if not ImageQuery.objects.filter(image_file=image_query.image_file.name).exists():
-                drop_files(image_query)
-        except Exception as exc:
-            logger.warning("Dropping a lost picture failed: %s", type(exc).__name__)
 
     def answer(self, request, user_message, reply, *, image_query_id):
         return {

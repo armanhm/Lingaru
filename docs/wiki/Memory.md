@@ -133,5 +133,5 @@ Both are registered in Django admin.
 
 - The Sentry spans (`memory.assemble`, `memory.extract`) from the design spec are not implemented.
 - The pre-filter knows English and French only. It is skipped for learners whose native language is another one, but an English or French speaker who asks in a third language gets no note.
-- Memory is only wired into `ChatView`. Voice chat, image queries and the Telegram bot do not use it.
+- Notes are read for every chat (the chat engine: typed, spoken, pictures, Telegram's `/chat`), but saved from messages typed on the web only.
 - The extractor has its own JSON parser, although the design called for reusing the blocks salvage helper.

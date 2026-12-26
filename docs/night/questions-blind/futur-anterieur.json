@@ -1,0 +1,88 @@
+[
+ {
+  "type": "fill_blank",
+  "prompt": "Dans deux ans, nous _____ (rembourser, au futur antérieur) notre prêt."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Quand j'_____ (trouver, au futur antérieur) un appartement, je t'enverrai l'adresse."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Aussitôt que le médecin _____ (examiner, au futur antérieur) ta radio, il t'appellera."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Quelle action se termine en premier ? « Quand Samir aura réparé la douche, il repeindra la cuisine. »",
+  "options": [
+   "La peinture de la cuisine",
+   "La réparation de la douche",
+   "Les deux en même temps",
+   "On ne peut pas le savoir"
+  ]
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis la bonne forme : « D'ici vendredi prochain, les déménageurs _____ toute la maison. »",
+  "options": [
+   "seront vidé",
+   "avaient vidé",
+   "aient vidé",
+   "auront vidé"
+  ]
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Dès que tu _____ (se lever, au futur antérieur, avec son pronom), Hugo, tu ouvriras les volets."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Après que les candidates _____ (sortir, au futur antérieur), le jury discutera des résultats."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Une fois que vous _____ (remplir, au futur antérieur) le formulaire, vous le déposerez au guichet 3."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis la bonne forme : « Dans une heure, Elsa _____ à Marseille. »",
+  "options": [
+   "sera arrivée",
+   "aura arrivé",
+   "sera arriver",
+   "sera arrivé"
+  ]
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis la bonne forme : « Quand les invités auront mangé le dessert, je _____ le café. »",
+  "options": [
+   "servais",
+   "viens de servir",
+   "servirai",
+   "servirais"
+  ]
+ },
+ {
+  "type": "error_detect",
+  "prompt": "Trouve l'erreur : « Dès que le bébé aura né, j'enverrai un message à toute la famille. »"
+ },
+ {
+  "type": "transform",
+  "prompt": "Mets le verbe au futur antérieur : « Avant minuit, nous rendrons les clés. »"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Mes cousins ne sont toujours pas là : ils _____ (se tromper, au futur antérieur, avec son pronom) de route."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Que veut dire « Il y a de la lumière chez Rachid : il sera revenu plus tôt que prévu » ?",
+  "options": [
+   "Rachid est probablement revenu plus tôt que prévu.",
+   "Rachid reviendra bientôt, plus tôt que prévu.",
+   "Rachid a promis de revenir plus tôt que prévu.",
+   "Rachid regrette d'être revenu plus tôt que prévu."
+  ]
+ }
+]

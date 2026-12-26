@@ -21,7 +21,7 @@
   },
   {
     "type": "fill_blank",
-    "prompt": "Le patron veut que nous _____ (finir) ce projet cette semaine.",
+    "prompt": "Le patron veut que nous _____ (finir, un mot) ce projet cette semaine.",
     "correct_answer": "finissions",
     "explanation": "Après « vouloir que », tu mets le subjonctif : avec « nous », finir donne « que nous finissions ».",
     "difficulty": 1
@@ -41,7 +41,7 @@
   },
   {
     "type": "fill_blank",
-    "prompt": "La directrice demande que tout le monde _____ (lire) le règlement.",
+    "prompt": "La directrice demande que tout le monde _____ (lire, un mot) le règlement.",
     "correct_answer": "lise",
     "explanation": "« Demander que » exprime une volonté : tu mets le subjonctif de lire, « que tout le monde lise ».",
     "difficulty": 2

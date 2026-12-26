@@ -1,8 +1,7 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { Navigate, useLocation, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../contexts/AuthContext";
-import { useSky } from "../contexts/SkyContext";
 import { useToast } from "../contexts/ToastContext";
 import client from "../api/client";
 import { Button, Dialog, Input, Select, Switch, cx } from "../components/ui";
@@ -15,18 +14,18 @@ import {
   Stepper,
   SETTINGS_FIELD,
 } from "../components/patterns/settings";
-import ModePicker from "../components/settings/ModePicker";
 import InterestsGroup from "../components/settings/InterestsGroup";
 import { useAccountForm } from "../components/settings/useAccountForm";
 import { useDataDownload } from "../components/settings/useDataDownload";
-import { ThemePicker } from "../components/settings/ThemePicker";
 import { cardsADay } from "../lib/flashcardWork";
 import { NCLC_TARGETS, targetBand } from "../lib/tcf";
-import { useMenuGlass } from "../hooks/useMenuGlass";
-import { setSavedMenuPosition, useSavedMenuPosition } from "../hooks/useMenuPosition";
-import { MENU_POSITIONS } from "../lib/menuPosition";
+import AppearanceSection from "./settings/AppearanceSection";
 import MemorySection from "./settings/MemorySection";
+import ModeSection from "./settings/ModeSection";
 import SecuritySection from "./settings/SecuritySection";
+import { LEVELS } from "./settings/levels";
+import { useMenuPlace } from "./settings/useMenuPlace";
+import { useModeForm } from "./settings/useModeForm";
 import { usePasswordForm } from "./settings/usePasswordForm";
 
 // Each language named in itself, marked with its language for screen readers.
@@ -34,10 +33,6 @@ const UI_LANGUAGE_OPTIONS = [
   { value: "en", label: "English", lang: "en" },
   { value: "fr", label: "Français", lang: "fr" },
 ];
-
-// The CEFR levels (levels.* in the locales); the mode's level also offers
-// "unsure".
-const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
 
 // The new flashcards a day the server accepts (SRS_NEW_PER_DAY_CHOICES).
 const NEW_WORDS = [0, 5, 10, 20];
@@ -101,7 +96,6 @@ function timezoneOptions(current) {
 
 export default function Settings() {
   const { user, refreshUser } = useAuth();
-  const { theme, setTheme, sceneTime, setSceneTime } = useSky();
   const { showToast } = useToast();
   const { t, i18n } = useTranslation();
   const { section } = useParams();
@@ -109,13 +103,14 @@ export default function Settings() {
 
   // Every field that waits for a Save button, in all sections: saving one
   // section never resets what is typed in another.
-  const { form, saved, edit, editPref, markSaved } = useAccountForm(user);
+  const account = useAccountForm(user);
+  const { form, saved, edit, editPref, markSaved } = account;
   const { username, email, dailyGoal, targetLevel, city, timezone, tcfTarget, tcfDate } = form;
-  const { mode, proficiency, prefs, correctChat } = form;
+  const { prefs, correctChat } = form;
+  const mode = useModeForm(account);
 
   const [profileSaving, setProfileSaving] = useState(false);
   const [cityError, setCityError] = useState(null);
-  const [modeSaving, setModeSaving] = useState(false);
   const [prefsSaving, setPrefsSaving] = useState(false);
 
   // The language to learn is changed in a dialog, never edited here.
@@ -132,13 +127,7 @@ export default function Settings() {
     i18n.language?.split("-")[0] ||
     "en";
 
-  // Where the glass menu sits on a wide screen (hooks/useMenuPosition.js).
-  const menuPosition = useSavedMenuPosition();
-  const [clearGlass, setClearGlass] = useMenuGlass();
-  // A save in flight: a second choice waits for it. The radios stay enabled,
-  // so keyboard focus never drops to the page.
-  const menuSaving = useRef(false);
-
+  const menu = useMenuPlace();
   const password = usePasswordForm();
   // The learner's data as a file: one download for its group and the delete dialog.
   const download = useDataDownload();
@@ -176,20 +165,6 @@ export default function Settings() {
       showToast(detail, "error");
     } finally {
       setProfileSaving(false);
-    }
-  };
-
-  const handleModeSave = async () => {
-    setModeSaving(true);
-    try {
-      await client.patch("/users/me/", { mode, proficiency_level: proficiency });
-      markSaved({ mode, proficiency });
-      await refreshUser();
-      showToast(t(`modes.${mode}.title`), "success");
-    } catch {
-      showToast(t("settings.mode.errorToast"), "error");
-    } finally {
-      setModeSaving(false);
     }
   };
 
@@ -268,25 +243,6 @@ export default function Settings() {
     }
   };
 
-  // The menu moves the moment the learner chooses; only the place is sent
-  // (the server merges preferences, so nothing else is touched, never unsaved
-  // edits from Learning), and it is put back if the save fails.
-  const handleMenuPosition = async (next) => {
-    const before = menuPosition;
-    if (next === before || menuSaving.current) return;
-    menuSaving.current = true;
-    setSavedMenuPosition(next);
-    try {
-      await client.patch("/users/me/", { preferences: { menu_position: next } });
-      refreshUser?.()?.catch?.(() => {});
-    } catch {
-      setSavedMenuPosition(before);
-      showToast(t("settings.menu.position.errorToast"), "error");
-    } finally {
-      menuSaving.current = false;
-    }
-  };
-
   // Old links named the tab in a query or a hash (/settings?tab=memory,
   // /settings#memory): they open the section's own address. An unknown
   // section is the list.
@@ -337,45 +293,7 @@ export default function Settings() {
   const renderSection = (key) => {
     switch (key) {
       case "appearance":
-        return (
-          <>
-            {/* The choice of theme is a block of its own under the group's title. */}
-            <SettingsGroup title={t("settings.sky.title")} description={t("settings.sky.description")}>
-              <div className="space-y-3 py-4">
-                <ThemePicker
-                  value={theme}
-                  onChange={setTheme}
-                  sceneTime={sceneTime}
-                  onSceneTimeChange={setSceneTime}
-                />
-                <p className="m-0 text-small text-fg-2">{t("settings.sky.weatherNote")}</p>
-                {!user?.city && <p className="m-0 text-small text-fg-2">{t("settings.sky.addCity")}</p>}
-              </div>
-            </SettingsGroup>
-
-            {/* Where the menu sits; phones keep it at the bottom. */}
-            <SettingsGroup title={t("settings.menu.title")}>
-              <SettingsRow
-                label={t("settings.menu.position.label")}
-                hint={t("settings.menu.position.hint")}
-                control={
-                  <Segmented
-                    label={t("settings.menu.position.label")}
-                    options={MENU_POSITIONS.map((value) => ({ value, label: t(`settings.menu.position.${value}`) }))}
-                    value={menuPosition}
-                    onChange={handleMenuPosition}
-                  />
-                }
-              />
-              <SettingsRow
-                label={t("settings.menu.clearGlass.label")}
-                hint={t("settings.menu.clearGlass.hint")}
-                htmlFor="menu-clear-glass"
-                control={<Switch id="menu-clear-glass" checked={clearGlass} onCheckedChange={setClearGlass} />}
-              />
-            </SettingsGroup>
-          </>
-        );
+        return <AppearanceSection menu={menu} />;
 
       case "learning":
         return (
@@ -463,33 +381,7 @@ export default function Settings() {
         return <MemorySection />;
 
       case "mode":
-        return (
-          <>
-            <SettingsGroup title={t("settings.mode.title")} description={t("settings.mode.description")}>
-              <div className="py-4">
-                <ModePicker mode={mode} onSelect={(v) => edit("mode", v)} />
-              </div>
-            </SettingsGroup>
-
-            <SettingsGroup title={t("settings.mode.currentLevelTitle")} description={t("settings.mode.currentLevelDescription")}>
-              <div className="flex flex-col gap-4 py-4 sm:flex-row sm:items-center sm:justify-between">
-                <Select
-                  value={proficiency}
-                  onChange={(e) => edit("proficiency", e.target.value)}
-                  aria-label={t("settings.mode.currentLevelTitle")}
-                  wrapperClassName={SETTINGS_FIELD}
-                >
-                  {[...LEVELS, "unsure"].map((level) => (
-                    <option key={level} value={level}>{t(`levels.${level}`)}</option>
-                  ))}
-                </Select>
-                <Button onClick={handleModeSave} disabled={modeSaving} className="self-end sm:self-auto">
-                  {modeSaving ? t("common.saving") : t("settings.mode.saveButton")}
-                </Button>
-              </div>
-            </SettingsGroup>
-          </>
-        );
+        return <ModeSection form={mode} />;
 
       default:
         // Profile: the account form (interests a block inside it), then the

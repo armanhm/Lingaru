@@ -176,7 +176,7 @@ def test_the_chat_saves_and_returns_the_same_mixed_quiz():
     content = "Un quiz.\n```blocks\n" + json.dumps(_quiz(*questions)) + "\n```"
     router = MagicMock()
     router.generate.return_value = LLMResponse(content=content, provider="x", tokens_used=1)
-    with patch("apps.assistant.views.create_llm_router", return_value=router):
+    with patch("apps.assistant.engine.create_llm_router", return_value=router):
         reply = client.post(
             "/api/assistant/chat/", {"message": "Un quiz", "mode": "conversation"}, format="json"
         )
@@ -195,7 +195,7 @@ def test_the_chat_keeps_a_quiz_its_reply_talks_about():
     content = "Indice : la réponse est B.\n```blocks\n" + json.dumps(quiz) + "\n```"
     router = MagicMock()
     router.generate.return_value = LLMResponse(content=content, provider="x", tokens_used=1)
-    with patch("apps.assistant.views.create_llm_router", return_value=router):
+    with patch("apps.assistant.engine.create_llm_router", return_value=router):
         reply = client.post(
             "/api/assistant/chat/", {"message": "Un quiz", "mode": "conversation"}, format="json"
         )

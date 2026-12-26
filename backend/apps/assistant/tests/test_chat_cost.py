@@ -36,7 +36,7 @@ def long_conversation(user):
 def chat_router():
     router = MagicMock()
     router.generate.return_value = REPLY
-    with patch("apps.assistant.views.create_llm_router", return_value=router):
+    with patch("apps.assistant.engine.create_llm_router", return_value=router):
         yield router
 
 

@@ -14,7 +14,7 @@ from tests.factories import UserFactory
 @pytest.mark.django_db
 @pytest.mark.parametrize("learner", ["fr", "en"])
 @patch("apps.assistant.views.get_or_create_audio")
-@patch("apps.assistant.views.create_llm_router")
+@patch("apps.assistant.engine.create_llm_router")
 @patch("apps.assistant.views.GroqWhisperProvider")
 def test_voice_chat_uses_the_learners_language(mock_stt_cls, mock_router, mock_tts, learner):
     stt = MagicMock()

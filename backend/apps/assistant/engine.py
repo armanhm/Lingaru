@@ -1,0 +1,230 @@
+"""One turn of the tutor, whatever place the learner talks to it from (#84).
+
+A turn has three steps: ``prepare`` (what the model is told: the instructions and the
+history), ``send`` (the AI call) and ``store`` (both messages in one transaction, then the
+summary and the points). ``run_turn`` does all three. ``send`` reads no row of the turn from
+the database, so a caller may run it on another thread than the other two.
+
+The caller finds the conversation, turns speech and pictures into a ``Turn``, and makes its
+own answer from the stored messages. Nothing here logs what the learner or the model wrote.
+"""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+from django.db import transaction
+
+from services.llm.factory import create_llm_router
+from services.memory import assemble_user_context, is_memory_enabled
+from services.rag.context import retrieve_context_for_query
+
+from .blocks import drop_card_notes, extract_blocks, mix_quizzes
+from .history import ChatHistory, build_history, with_cards
+from .models import Conversation, Message
+from .summary import queue_summary_if_due
+from .system_prompt import compose_system_prompt
+from .tasks import queue_check
+from .titles import message_title
+
+if TYPE_CHECKING:
+    from apps.agents.models import Agent
+    from apps.users.models import User
+
+logger = logging.getLogger(__name__)
+
+
+class ReplyFailed(Exception):
+    """The AI gave no reply, and nothing was stored. Its text is the error's type only."""
+
+
+@dataclass(frozen=True)
+class Picture:
+    data: bytes
+    mime_type: str
+
+
+@dataclass(frozen=True)
+class Turn:
+    """What the learner said, and what the place they said it in can do."""
+
+    user: User
+    # None: asked outside a chat. There is no history then, and nothing to store.
+    conversation: Conversation | None
+    said: str  # what is stored as the learner's message
+    asked: str | None = None  # what the model reads instead ("" for a picture alone)
+    mode: str = "conversation"
+    agent: Agent | None = None
+    mention: str | None = None
+    picture: Picture | None = None
+    cards: bool = True  # the place can show cards
+    knows_learner: bool = True  # their notes and documents may be read
+
+
+@dataclass(frozen=True)
+class Prepared:
+    turn: Turn
+    history: ChatHistory
+    system_prompt: str
+    rag_used: bool
+
+
+@dataclass(frozen=True)
+class Reply:
+    prose: str
+    blocks: list[dict]
+    provider: str
+    tokens_used: int
+
+
+def prepare(turn: Turn) -> Prepared:
+    """The instructions and the history of one turn. The notes or the documents that cannot be
+    read are left out."""
+    asked = turn.said if turn.asked is None else turn.asked
+    history = build_history(turn.conversation or Conversation(), new_message=asked)
+    documents = _documents(turn, asked)
+    system_prompt = compose_system_prompt(
+        turn.user,
+        mode=turn.mode,
+        agent=turn.agent,
+        documents=documents,
+        learner_context=_notes(turn),
+        summary=history.summary,
+        mention=turn.mention,
+        cards=turn.cards,
+        picture=turn.picture is not None,
+    )
+    return Prepared(turn, history, system_prompt, rag_used=bool(documents))
+
+
+def _documents(turn: Turn, asked: str) -> str | None:
+    """Excerpts of the learner's documents, in a plain conversation only: an agent, a scene
+    and a picture have a focused brief of their own."""
+    if (
+        not turn.knows_learner
+        or turn.mode != "conversation"
+        or turn.agent is not None
+        or turn.picture is not None
+    ):
+        return None
+    try:
+        return retrieve_context_for_query(user_id=turn.user.pk, query=asked)
+    except Exception as exc:
+        # The type only: an embedding error can quote the query it was given.
+        logger.warning("Reading the documents for a chat failed: %s", type(exc).__name__)
+        return None
+
+
+def _notes(turn: Turn) -> str:
+    """The LEARNER CONTEXT block, when memory is on."""
+    if not turn.knows_learner or not is_memory_enabled():
+        return ""
+    try:
+        return assemble_user_context(turn.user)
+    except Exception as exc:
+        logger.warning("Reading the learner's notes for a chat failed: %s", type(exc).__name__)
+        return ""
+
+
+def send(prepared: Prepared) -> Reply:
+    """The AI's reply, its cards apart from its text. Raises what the AI pool raises."""
+    asked = {"messages": prepared.history.messages, "system_prompt": prepared.system_prompt}
+    picture = prepared.turn.picture
+    if picture is None:
+        response = create_llm_router("chat", "live").generate(**asked)
+    else:
+        response = create_llm_router("vision", "live").generate_with_image(
+            image_data=picture.data, image_mime_type=picture.mime_type, **asked
+        )
+    prose, blocks = extract_blocks(response.content)
+    return Reply(
+        prose=drop_card_notes(prose),
+        blocks=mix_quizzes(blocks, prose),
+        provider=response.provider,
+        tokens_used=response.tokens_used,
+    )
+
+
+def store(
+    prepared: Prepared,
+    reply: Reply,
+    *,
+    check: bool = False,
+    also: Callable[[Message, Message], None] | None = None,
+) -> tuple[Message, Message]:
+    """Store the whole turn together: the conversation when it is new, the learner's message
+    and the reply. ``check`` has the learner's message checked for mistakes in the background.
+    ``also`` is called with both messages as the last step of the transaction; when it raises,
+    nothing is stored. The summary and the points come after, and never raise."""
+    turn = prepared.turn
+    conversation = turn.conversation
+    if conversation is None:
+        raise ValueError("A turn outside a conversation cannot be stored.")
+    with transaction.atomic():
+        if conversation.pk is None:
+            conversation.save()
+        _name_agent_session(conversation, turn.said)
+        user_message = Message.objects.create(
+            conversation=conversation,
+            role="user",
+            content=turn.said,
+            correction_status="pending" if check else "",
+        )
+        if check:
+            queue_check(user_message)
+        reply_message = Message.objects.create(
+            conversation=conversation,
+            role="assistant",
+            content=reply.prose,
+            blocks=reply.blocks,
+            provider=reply.provider,
+            tokens_used=reply.tokens_used,
+        )
+        if also is not None:
+            also(user_message, reply_message)
+    # The reply is sized as the next turn sends it, its cards named.
+    queue_summary_if_due(conversation, prepared.history, with_cards(reply.prose, reply.blocks))
+    _reward_conversation(turn.user, conversation)
+    return user_message, reply_message
+
+
+def run_turn(
+    turn: Turn,
+    *,
+    check: bool = False,
+    also: Callable[[Message, Message], None] | None = None,
+) -> tuple[Prepared, Message, Message]:
+    """All three steps. Raises ReplyFailed when the AI gives no reply; an error of ``store``
+    is raised as it is."""
+    prepared = prepare(turn)
+    try:
+        reply = send(prepared)
+    except Exception as exc:
+        logger.error("The AI's reply in a chat failed: %s", type(exc).__name__)
+        raise ReplyFailed(type(exc).__name__) from None
+    return prepared, *store(prepared, reply, check=check, also=also)
+
+
+def _name_agent_session(conversation: Conversation, said: str) -> None:
+    """An agent's session takes its first message as its title, as a chat does."""
+    if not (conversation.context or "").startswith("agent:") or conversation.messages.exists():
+        return
+    conversation.title = message_title(said)
+    conversation.save(update_fields=["title"])
+
+
+def _reward_conversation(user, conversation) -> None:
+    """XP once, at the learner's 5th message of a conversation. Never raises: the turn is
+    stored by now, and nothing after that may fail its reply (#84)."""
+    from apps.gamification.constants import XPActivity
+    from apps.gamification.services import Award, record_activity
+
+    try:
+        if Message.objects.filter(conversation=conversation, role="user").count() != 5:
+            return
+        record_activity(user, Award(XPActivity.AI_CONVERSATION, f"conversation_{conversation.id}"))
+    except Exception as exc:
+        logger.warning("Conversation XP failed: %s", type(exc).__name__)

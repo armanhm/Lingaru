@@ -69,14 +69,18 @@ class ImageQueryRequestSerializer(serializers.Serializer):
     image = serializers.ImageField()
     question = serializers.CharField(required=False, default="", allow_blank=True)
     conversation_id = serializers.IntegerField(required=False, allow_null=True)
+    # A page from before sends none.
+    mode = serializers.ChoiceField(
+        choices=ChatRequestSerializer.MODE_CHOICES, default="conversation"
+    )
 
 
 class VoiceChatRequestSerializer(serializers.Serializer):
     audio = RecordingField()
     conversation_id = serializers.IntegerField(required=False, allow_null=True)
+    # A page from before sends "conversation" only.
     mode = serializers.ChoiceField(
-        choices=[("conversation", "Conversation")],
-        default="conversation",
+        choices=ChatRequestSerializer.MODE_CHOICES, default="conversation"
     )
 
 

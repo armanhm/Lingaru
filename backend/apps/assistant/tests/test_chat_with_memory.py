@@ -41,7 +41,7 @@ def test_flag_off_does_not_inject_or_extract(authed_client, user):
     fake_router.generate.return_value = _llm("Bonjour!")
 
     with (
-        mock.patch("apps.assistant.views.create_llm_router", return_value=fake_router),
+        mock.patch("apps.assistant.engine.create_llm_router", return_value=fake_router),
         mock.patch("services.memory.extractor.create_llm_router") as fake_extractor_router,
     ):
         response = authed_client.post(
@@ -74,7 +74,7 @@ def test_flag_on_injects_context_into_system_prompt(authed_client, user):
     fake_extract_router.generate.return_value = _llm('{"remember": false}')
 
     with (
-        mock.patch("apps.assistant.views.create_llm_router", return_value=fake_chat_router),
+        mock.patch("apps.assistant.engine.create_llm_router", return_value=fake_chat_router),
         mock.patch("services.memory.extractor.create_llm_router", return_value=fake_extract_router),
     ):
         response = authed_client.post(
@@ -102,7 +102,7 @@ def test_extractor_creates_note_returns_memory_saved(authed_client, user):
     )
 
     with (
-        mock.patch("apps.assistant.views.create_llm_router", return_value=fake_chat_router),
+        mock.patch("apps.assistant.engine.create_llm_router", return_value=fake_chat_router),
         mock.patch("services.memory.extractor.create_llm_router", return_value=fake_extract_router),
     ):
         response = authed_client.post(
@@ -130,7 +130,7 @@ def test_extractor_failure_does_not_break_chat(authed_client, user):
     fake_chat_router.generate.return_value = _llm("Reply intact.")
 
     with (
-        mock.patch("apps.assistant.views.create_llm_router", return_value=fake_chat_router),
+        mock.patch("apps.assistant.engine.create_llm_router", return_value=fake_chat_router),
         mock.patch(
             "services.memory.extractor.create_llm_router",
             side_effect=RuntimeError("disaster"),
@@ -160,10 +160,10 @@ def test_assembler_failure_does_not_break_chat(authed_client, user):
 
     with (
         mock.patch(
-            "apps.assistant.views.assemble_user_context",
+            "apps.assistant.engine.assemble_user_context",
             side_effect=RuntimeError("assembler died"),
         ),
-        mock.patch("apps.assistant.views.create_llm_router", return_value=fake_chat_router),
+        mock.patch("apps.assistant.engine.create_llm_router", return_value=fake_chat_router),
         mock.patch("services.memory.extractor.create_llm_router", return_value=fake_extract_router),
     ):
         response = authed_client.post(
@@ -191,9 +191,9 @@ def test_memory_context_survives_rag_template_replacement(authed_client, user):
     fake_extract_router.generate.return_value = _llm('{"remember": false}')
 
     with (
-        mock.patch("apps.assistant.views.create_llm_router", return_value=fake_chat_router),
+        mock.patch("apps.assistant.engine.create_llm_router", return_value=fake_chat_router),
         mock.patch(
-            "apps.assistant.views.retrieve_context_for_query",
+            "apps.assistant.engine.retrieve_context_for_query",
             return_value="Document excerpt about French verbs",
         ),
         mock.patch("services.memory.extractor.create_llm_router", return_value=fake_extract_router),
@@ -224,7 +224,7 @@ def test_turn_without_memory_intent_makes_one_model_call(authed_client, user):
     fake_chat_router.generate.return_value = _llm("Bonjour !")
 
     with (
-        mock.patch("apps.assistant.views.create_llm_router", return_value=fake_chat_router),
+        mock.patch("apps.assistant.engine.create_llm_router", return_value=fake_chat_router),
         mock.patch("services.memory.extractor.create_llm_router") as extractor_factory,
     ):
         response = authed_client.post(

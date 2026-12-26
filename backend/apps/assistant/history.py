@@ -43,12 +43,13 @@ def sent_rows(rows) -> list[tuple[int, str, str]]:
     """(pk, role, text as the model is sent it) for each message of the ``rows`` queryset,
     in its order, in one query."""
     return [
-        (pk, role, _with_cards(content, blocks) if role == "assistant" else content)
+        (pk, role, with_cards(content, blocks) if role == "assistant" else content)
         for pk, role, content, blocks in rows.values_list("pk", "role", "content", "blocks")
     ]
 
 
-def _with_cards(content: str, blocks) -> str:
+def with_cards(content: str, blocks) -> str:
+    """A tutor's reply as the model is sent it: its text, then a line for each card."""
     return "\n".join(part for part in (content, cards_note(blocks)) if part)
 
 

@@ -12,7 +12,7 @@ from django.contrib import admin
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.core.management import CommandError, call_command
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError, OperationalError, connection, transaction
 from django.test import Client
 from PIL import Image
 from rest_framework.test import APIClient
@@ -287,7 +287,7 @@ def send_in_the_bot(user):
 def vision(monkeypatch):
     answer = SimpleNamespace(content="a menu", provider="none", tokens_used=1)
     router = SimpleNamespace(generate_with_image=lambda **kwargs: answer)
-    monkeypatch.setattr("apps.assistant.views.create_llm_router", lambda *a, **kw: router)
+    monkeypatch.setattr("apps.assistant.engine.create_llm_router", lambda *a, **kw: router)
     return router
 
 
@@ -311,6 +311,32 @@ def test_a_picture_whose_row_is_refused_leaves_no_file(user, vision, monkeypatch
     monkeypatch.setattr(ImageQuery, "save", refuse)
     with pytest.raises(IntegrityError):
         send(user)
+    assert default_storage.listdir("image_queries")[1] == []
+
+
+def test_a_picture_whose_turn_is_not_stored_leaves_no_file(user, vision, monkeypatch):
+    """Its row was saved, and went again with the rest of the turn."""
+
+    def fail(*args, **kwargs):
+        assert ImageQuery.objects.exists()
+        assert default_storage.listdir("image_queries")[1]
+        raise IntegrityError
+
+    monkeypatch.setattr("apps.assistant.views.remember_turn", fail)
+    with pytest.raises(IntegrityError):
+        send_on_the_web(user)
+    assert not ImageQuery.objects.exists()
+    assert default_storage.listdir("image_queries")[1] == []
+
+
+def test_a_picture_whose_commit_fails_leaves_no_file(user, vision, monkeypatch):
+    def fail():
+        raise OperationalError("database is locked")
+
+    with monkeypatch.context() as broken, pytest.raises(OperationalError):
+        broken.setattr(connection, "commit", fail)
+        send_on_the_web(user)
+    assert not ImageQuery.objects.exists()
     assert default_storage.listdir("image_queries")[1] == []
 
 

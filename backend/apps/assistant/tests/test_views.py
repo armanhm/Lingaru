@@ -32,7 +32,7 @@ def mock_llm_response():
 
 @pytest.mark.django_db
 class TestChatView:
-    @patch("apps.assistant.views.create_llm_router")
+    @patch("apps.assistant.engine.create_llm_router")
     def test_chat_creates_new_conversation(
         self,
         mock_factory,
@@ -57,7 +57,7 @@ class TestChatView:
         assert Conversation.objects.count() == 1
         assert Message.objects.count() == 2  # user + assistant
 
-    @patch("apps.assistant.views.create_llm_router")
+    @patch("apps.assistant.engine.create_llm_router")
     def test_chat_appends_agentic_footer_only_for_agentic_users(
         self,
         mock_factory,
@@ -95,7 +95,7 @@ class TestChatView:
         assert "feature_widget" in sys_prompt_agentic
         assert "action" in sys_prompt_agentic
 
-    @patch("apps.assistant.views.create_llm_router")
+    @patch("apps.assistant.engine.create_llm_router")
     def test_chat_extracts_blocks_from_fenced_reply(
         self,
         mock_factory,
@@ -140,7 +140,7 @@ class TestChatView:
         assert assistant_msg.content == "Voici la conjugaison."
         assert len(assistant_msg.blocks) == 2
 
-    @patch("apps.assistant.views.create_llm_router")
+    @patch("apps.assistant.engine.create_llm_router")
     def test_chat_continues_existing_conversation(
         self,
         mock_factory,
@@ -185,7 +185,7 @@ class TestChatView:
         messages = call_args[1]["messages"] if "messages" in call_args[1] else call_args[0][0]
         assert len(messages) == 3  # 2 prior + 1 new user message
 
-    @patch("apps.assistant.views.create_llm_router")
+    @patch("apps.assistant.engine.create_llm_router")
     def test_chat_grammar_correction_mode(
         self,
         mock_factory,
@@ -214,7 +214,7 @@ class TestChatView:
         )
         assert "correct" in system_prompt.lower() or "Correct" in system_prompt
 
-    @patch("apps.assistant.views.create_llm_router")
+    @patch("apps.assistant.engine.create_llm_router")
     def test_chat_llm_error_returns_503(
         self,
         mock_factory,
@@ -241,7 +241,7 @@ class TestChatView:
         )
         assert response.status_code == 401
 
-    @patch("apps.assistant.views.create_llm_router")
+    @patch("apps.assistant.engine.create_llm_router")
     def test_chat_invalid_conversation_id(
         self,
         mock_factory,
@@ -258,7 +258,7 @@ class TestChatView:
         )
         assert response.status_code == 404
 
-    @patch("apps.assistant.views.create_llm_router")
+    @patch("apps.assistant.engine.create_llm_router")
     def test_chat_other_users_conversation(
         self,
         mock_factory,
@@ -364,7 +364,7 @@ class TestConversationDetailView:
 
 @pytest.mark.django_db
 class TestChatPool:
-    @patch("apps.assistant.views.create_llm_router")
+    @patch("apps.assistant.engine.create_llm_router")
     def test_chat_asks_for_chat_live(self, mock_factory, authenticated_client, mock_llm_response):
         mock_factory.return_value.generate.return_value = mock_llm_response
 
@@ -376,7 +376,7 @@ class TestChatPool:
 
         mock_factory.assert_called_once_with("chat", "live")
 
-    @patch("apps.assistant.views.create_llm_router")
+    @patch("apps.assistant.engine.create_llm_router")
     def test_chat_reply_when_pool_is_exhausted(self, mock_factory, authenticated_client):
         from services.llm.pool import PoolExhausted
 

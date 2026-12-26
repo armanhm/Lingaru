@@ -1,7 +1,9 @@
-"""The titles the app gives to a conversation that no typed message begins, in the
-language of the learner's interface. Titles already stored stay as they are."""
+"""The titles of conversations: the first message, or what the app writes when no typed
+message begins one, in the language of the learner's interface. Titles already stored stay as
+they are."""
 
 EXCERPT = 40
+MESSAGE_EXCERPT = 50
 
 # "voice" and "image" begin with what was said or asked; "picture" has no question.
 # The French colon has its no-break space.
@@ -19,6 +21,10 @@ TITLES = {
         "picture": "Question sur une image",
     },
 }
+
+
+def message_title(said: str) -> str:
+    return said[:MESSAGE_EXCERPT] + ("..." if len(said) > MESSAGE_EXCERPT else "")
 
 
 def _title(user, kind: str, text: str = "") -> str:

@@ -91,7 +91,7 @@ class TestImageQueryAPI(TestCase):
         self.client.force_authenticate(user=self.user)
         self.url = "/api/assistant/image-query/"
 
-    @patch("apps.assistant.views.create_llm_router")
+    @patch("apps.assistant.engine.create_llm_router")
     def test_image_query_success(self, mock_create_router):
         """Upload image, get AI analysis back."""
         mock_router = MagicMock()
@@ -119,7 +119,7 @@ class TestImageQueryAPI(TestCase):
         self.assertEqual(query.user, self.user)
         self.assertIn("Sortie", query.ai_response)
 
-    @patch("apps.assistant.views.create_llm_router")
+    @patch("apps.assistant.engine.create_llm_router")
     def test_image_query_with_existing_conversation(self, mock_create_router):
         """Image query linked to an existing conversation."""
         mock_router = MagicMock()
@@ -147,7 +147,7 @@ class TestImageQueryAPI(TestCase):
         response = self.client.post(self.url, {}, format="multipart")
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
-    @patch("apps.assistant.views.create_llm_router")
+    @patch("apps.assistant.engine.create_llm_router")
     def test_image_query_no_question(self, mock_create_router):
         """Image without question text still works (pure image analysis)."""
         mock_router = MagicMock()
@@ -167,7 +167,7 @@ class TestImageQueryAPI(TestCase):
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
-    @patch("apps.assistant.views.create_llm_router")
+    @patch("apps.assistant.engine.create_llm_router")
     def test_image_query_asks_for_vision_live(self, mock_create_router):
         mock_create_router.return_value.generate_with_image.return_value = LLMResponse(
             content="Sortie", provider="gemini", tokens_used=5
@@ -177,7 +177,7 @@ class TestImageQueryAPI(TestCase):
 
         mock_create_router.assert_called_once_with("vision", "live")
 
-    @patch("apps.assistant.views.create_llm_router")
+    @patch("apps.assistant.engine.create_llm_router")
     def test_image_query_llm_failure_returns_503(self, mock_create_router):
         """LLM failure returns 503."""
         mock_router = MagicMock()

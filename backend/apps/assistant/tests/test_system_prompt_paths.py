@@ -7,7 +7,7 @@ composed prompt: every path keeps every part, once, in the fixed order.
 Text chat (with and without RAG, with and without the learner context,
 plain and agentic users, every seeded agent in both languages) and voice
 chat. No real AI call: the chat router, retrieval and the memory helpers
-are mocked at the view.
+are mocked where the engine and the views read them.
 """
 
 from unittest import mock
@@ -72,9 +72,9 @@ def _chat_prompt(user, *, rag=None, learner="", memory=False, **body):
     payload = {"message": "Explique le subjonctif", "mode": "conversation", **body}
     with (
         override_settings(LINGARU_MEMORY_ENABLED=memory),
-        mock.patch("apps.assistant.views.create_llm_router", return_value=router),
-        mock.patch("apps.assistant.views.retrieve_context_for_query", return_value=rag),
-        mock.patch("apps.assistant.views.assemble_user_context", return_value=learner),
+        mock.patch("apps.assistant.engine.create_llm_router", return_value=router),
+        mock.patch("apps.assistant.engine.retrieve_context_for_query", return_value=rag),
+        mock.patch("apps.assistant.engine.assemble_user_context", return_value=learner),
         mock.patch("apps.assistant.views.maybe_extract_note", return_value=None),
     ):
         response = _client(user).post("/api/assistant/chat/", payload, format="json")
@@ -90,7 +90,7 @@ def _voice_prompt(user):
     clip.audio_file.url = "/media/audio/x.mp3"
     audio = SimpleUploadedFile("v.webm", b"fake", content_type="audio/webm")
     with (
-        mock.patch("apps.assistant.views.create_llm_router", return_value=router),
+        mock.patch("apps.assistant.engine.create_llm_router", return_value=router),
         mock.patch("apps.assistant.views.GroqWhisperProvider", return_value=stt),
         mock.patch("apps.assistant.views.get_or_create_audio", return_value=clip),
     ):

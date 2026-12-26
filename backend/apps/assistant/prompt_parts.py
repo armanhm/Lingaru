@@ -1,11 +1,13 @@
 """The fixed text parts of the chat system prompt (#78).
 
 ``apps.assistant.system_prompt.compose_system_prompt`` puts these together
-at request time; nothing here is stored in the database. Three parts:
+at request time; nothing here is stored in the database:
 
 - the block instruction: the schema of the ```blocks fence (cards, quiz),
   per language, sent on agent turns and to agentic users;
 - the documents section: the learner's retrieved excerpts, delimited;
+- the picture instruction: for a picture sent to a scene or an agent, which
+  keep their own prompt;
 - the agentic footer: the ``action`` and ``feature_widget`` blocks, per
   language, sent to agentic users.
 
@@ -108,6 +110,16 @@ Rules:
 - Skip the fence entirely if the reply is purely conversational."""
 
 BLOCK_INSTRUCTION = {"fr": _FR_BLOCK_INSTRUCTION, "en": _EN_BLOCK_INSTRUCTION}
+
+# --- picture -----------------------------------------------------------------
+
+PICTURE_INSTRUCTION = {
+    language: (
+        "The learner sent a picture with this message. Look at it, use what it "
+        f"shows, and stay in your role. Answer in {name}."
+    )
+    for language, name in (("fr", "French"), ("en", "English"))
+}
 
 # --- documents section -------------------------------------------------------
 

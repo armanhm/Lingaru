@@ -33,6 +33,7 @@ def test_part_order_is_fixed_and_documented():
     assert PART_ORDER == (
         "learner_context",
         "base",
+        "picture",
         "block_instruction",
         "documents",
         "agentic_footer",
@@ -57,6 +58,7 @@ def test_no_optional_part_gives_the_mode_prompt():
 def test_all_parts_in_order_joined_by_a_blank_line(language):
     user = _user(language, "agentic")
     given = {
+        "picture": True,
         "documents": EXCERPTS,
         "learner_context": LEARNER,
         "summary": "Recap.",

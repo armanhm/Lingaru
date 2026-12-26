@@ -46,7 +46,7 @@ def ai():
     router.generate.return_value = reply
     router.generate_with_image.return_value = reply
     with (
-        patch("apps.assistant.views.create_llm_router", return_value=router),
+        patch("apps.assistant.engine.create_llm_router", return_value=router),
         patch("apps.assistant.views.GroqWhisperProvider") as ear,
         patch("apps.assistant.views.get_or_create_audio") as voice,
     ):
@@ -158,7 +158,7 @@ class TestWhatTheLearnerSaid:
     ):
         down(ai)
         with (
-            patch("apps.assistant.views.queue_check") as queue,
+            patch("apps.assistant.engine.queue_check") as queue,
             django_capture_on_commit_callbacks(execute=True),
         ):
             send(client, "text")
@@ -232,7 +232,7 @@ class TestTheSameSendAgain:
 
     def test_a_worker_that_ends_once_the_turn_is_stored_leaves_one_turn(self, client, ai, path):
         with (
-            patch("apps.assistant.views._reward_conversation", side_effect=SystemExit(1)),
+            patch("apps.assistant.engine._reward_conversation", side_effect=SystemExit(1)),
             patch.object(ImageQueryView, "answer", side_effect=SystemExit(1)),
             pytest.raises(SystemExit),
         ):

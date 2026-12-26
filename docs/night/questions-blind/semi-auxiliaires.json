@@ -1,0 +1,74 @@
+[
+ {
+  "type": "fill_blank",
+  "prompt": "Nous _____ (venir, au présent) de signer le bail de l'appartement."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Ne me dérange pas : je suis en train _____ remplir un formulaire."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Elle _____ (faire, au présent) garder ses enfants par une voisine."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Que veut dire « Nadia fait livrer ses courses » ?",
+  "options": [
+   "Nadia livre des courses, c'est son métier.",
+   "Nadia vient de faire ses courses.",
+   "Nadia va faire ses courses à pied.",
+   "Quelqu'un apporte ses courses à Nadia."
+  ]
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Que fais-tu ici, Julie ? Tu es _____ (censé) être en réunion !"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Attention, ne _____ (laisser, à l'impératif, avec « vous ») pas brûler le riz !"
+ },
+ {
+  "type": "mcq",
+  "prompt": "Quelle phrase dit que l'avion n'a pas encore décollé ?",
+  "options": [
+   "L'avion vient de décoller.",
+   "L'avion est sur le point de décoller.",
+   "L'avion a déjà décollé.",
+   "L'avion venait de décoller."
+  ]
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis la bonne forme : « Quand tu as téléphoné, j'_____ de prendre ma douche. »",
+  "options": [
+   "étais en train",
+   "ai été en train",
+   "avais en train",
+   "étais au train"
+  ]
+ },
+ {
+  "type": "error_detect",
+  "prompt": "Trouve l'erreur : « Nous avons fait réparé le chauffage avant l'hiver. »"
+ },
+ {
+  "type": "transform",
+  "prompt": "Utilise « venir de » au présent, pour une action toute récente : « Les résultats arrivent. »"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Les élèves préparent l'examen : leur professeur _____ fait lire un article chaque jour. (pronom : à ses élèves)"
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis la suite : « L'infirmière a fait boire un verre d'eau _____. »",
+  "options": [
+   "le patient",
+   "vers le patient",
+   "au patient",
+   "dans le patient"
+  ]
+ }
+]

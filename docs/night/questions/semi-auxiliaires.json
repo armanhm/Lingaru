@@ -1,0 +1,110 @@
+[
+  {
+    "type": "fill_blank",
+    "prompt": "Nous _____ (venir, au présent) de signer le bail de l'appartement.",
+    "correct_answer": "venons",
+    "explanation": "« Venir de » + infinitif exprime un passé tout récent : tu conjugues venir au présent, « nous venons ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Ne me dérange pas : je suis en train _____ remplir un formulaire.",
+    "correct_answer": "de",
+    "explanation": "Pour une action en cours, tu dis « être en train de » + infinitif.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Elle _____ (faire, au présent) garder ses enfants par une voisine.",
+    "correct_answer": "fait",
+    "explanation": "C'est la voisine qui garde les enfants : tu mets « faire » + infinitif, « elle fait garder ».",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Que veut dire « Nadia fait livrer ses courses » ?",
+    "options": [
+      "Nadia livre des courses, c'est son métier.",
+      "Nadia vient de faire ses courses.",
+      "Nadia va faire ses courses à pied.",
+      "Quelqu'un apporte ses courses à Nadia."
+    ],
+    "correct_answer": "Quelqu'un apporte ses courses à Nadia.",
+    "explanation": "« Faire » + infinitif : l'action est faite par une autre personne. Tu comprends que Nadia demande la livraison, mais ne livre rien.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Que fais-tu ici, Julie ? Tu es _____ (censé) être en réunion !",
+    "correct_answer": "censée",
+    "explanation": "« Être censé » dit ce que l'on attend de toi. « Censé » s'accorde comme un adjectif, ici avec « Julie ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Attention, ne _____ (laisser, à l'impératif, avec « vous ») pas brûler le riz !",
+    "correct_answer": "laissez",
+    "explanation": "« Laisser » + infinitif veut dire « ne pas empêcher ». À l'impératif avec « vous », tu écris « laissez ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Quelle phrase dit que l'avion n'a pas encore décollé ?",
+    "options": [
+      "L'avion vient de décoller.",
+      "L'avion est sur le point de décoller.",
+      "L'avion a déjà décollé.",
+      "L'avion venait de décoller."
+    ],
+    "correct_answer": "L'avion est sur le point de décoller.",
+    "explanation": "« Être sur le point de » annonce une action imminente. « Vient de décoller » est le piège : l'avion est déjà parti.",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la bonne forme : « Quand tu as téléphoné, j'_____ de prendre ma douche. »",
+    "options": [
+      "étais en train",
+      "ai été en train",
+      "avais en train",
+      "étais au train"
+    ],
+    "correct_answer": "étais en train",
+    "explanation": "L'action était en cours : tu mets « être en train de » à l'imparfait, jamais au passé composé.",
+    "difficulty": 2
+  },
+  {
+    "type": "error_detect",
+    "prompt": "Trouve l'erreur : « Nous avons fait réparé le chauffage avant l'hiver. »",
+    "correct_answer": "réparé",
+    "explanation": "Après « faire », le deuxième verbe reste à l'infinitif : tu écris « nous avons fait réparer ».",
+    "difficulty": 2
+  },
+  {
+    "type": "transform",
+    "prompt": "Utilise « venir de » au présent, pour une action toute récente : « Les résultats arrivent. »",
+    "correct_answer": "Les résultats viennent d'arriver.",
+    "explanation": "Tu conjugues venir avec « les résultats », et « de » devient « d' » devant la voyelle de « arriver ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Les élèves préparent l'examen : leur professeur _____ fait lire un article chaque jour. (pronom : à ses élèves)",
+    "correct_answer": "leur",
+    "explanation": "Le verbe lire a déjà un COD, « un article » : la personne qui lit prend « à », donc tu mets le pronom « leur ».",
+    "difficulty": 3
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la suite : « L'infirmière a fait boire un verre d'eau _____. »",
+    "options": [
+      "le patient",
+      "vers le patient",
+      "au patient",
+      "dans le patient"
+    ],
+    "correct_answer": "au patient",
+    "explanation": "« Boire » a déjà un COD, « un verre d'eau » : la personne qui boit prend « à », et à + le donne « au ». Sans autre COD, tu dirais « faire boire le patient ».",
+    "difficulty": 3
+  }
+]

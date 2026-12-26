@@ -82,7 +82,7 @@
   },
   {
     "type": "fill_blank",
-    "prompt": "Hier, il pleuvait ; aujourd'hui, c'est _____ : il y a une tempête ! (comparatif irrégulier de « mauvais », un mot)",
+    "prompt": "Hier, il pleuvait ; aujourd'hui, c'est _____ : il y a une tempête ! (comparatif irrégulier de « mauvais », quatre lettres)",
     "correct_answer": "pire",
     "explanation": "« Mauvais » a un comparatif irrégulier : tu dis « pire », sans « plus » devant.",
     "difficulty": 2

@@ -161,7 +161,7 @@ def _todays_article_id(user):
 
 
 class NewsListView(APIView):
-    """List news articles: real news first, then the magazine. Optional ?topic=politics filter."""
+    """List news articles in the order of order_news. Optional ?topic=politics filter."""
 
     permission_classes = (permissions.IsAuthenticated,)
 

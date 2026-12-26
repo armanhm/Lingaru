@@ -3,6 +3,7 @@
 import json
 from datetime import timedelta
 from io import StringIO
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
@@ -173,17 +174,23 @@ def test_clearing_the_news_keeps_the_articles():
 
 
 @pytest.mark.django_db
-def test_real_news_comes_before_the_magazine_whatever_the_dates():
+def test_unread_news_leads_then_unread_magazine_articles_then_what_was_read():
     user = UserFactory()
     old = _news("Older than the load", generated_at=timezone.now() - timedelta(days=5))
     _seed()
-    new = _news("Newer than the load")
-    UserDiscoverHistory.objects.create(user=user, card=new)  # read news still leads
+    read_news = _news("Read, and newer than the load")
+    kept = [_card(entry["slug"]) for entry in ENTRIES[:3]]
+    read = [card for card in DiscoverCard.objects.exclude(pk=old.pk) if card not in kept]
+    UserDiscoverHistory.objects.bulk_create(
+        UserDiscoverHistory(user=user, card=card) for card in read
+    )
 
     articles = _articles(user)
 
-    assert [a["id"] for a in articles[:2]] == [old.pk, new.pk]
-    assert [a["is_magazine"] for a in articles] == [False] * 2 + [True] * 22
+    assert articles[0]["id"] == old.pk
+    assert {a["id"] for a in articles[1:4]} == {card.pk for card in kept}
+    assert articles[4]["id"] == read_news.pk
+    assert all(a["is_magazine"] for a in articles[5:])
 
 
 @pytest.mark.django_db
@@ -267,7 +274,22 @@ def test_the_magazine_costs_the_list_no_query():
 
 @pytest.mark.django_db
 def test_generate_more_still_fetches_when_the_magazine_is_there():
-    from apps.discover.news_fetcher import _existing_source_urls
-
     _seed()
-    assert _existing_source_urls(["https://example.org/a", None]) == set()
+    client = APIClient()
+    user = UserFactory()
+    client.force_authenticate(user=user)
+    link = "https://example.org/a"
+    feed = SimpleNamespace(
+        bozo=False, entries=[{"link": link, "title": "Un titre", "summary": "Un texte."}]
+    )
+    adapted = {"title": "Un titre simple", "article_fr": "Un texte.", "article_en": "A text."}
+    with (
+        patch("feedparser.parse", return_value=feed),
+        patch("apps.discover.news_fetcher.adapt_news_for_learners", return_value=adapted),
+    ):
+        response = client.post("/api/news/generate/", {"topic": "culture"}, format="json")
+
+    assert response.status_code == 201
+    assert [card["is_magazine"] for card in response.data["cards"]] == [False]
+    card = DiscoverCard.objects.get(source_url=link)
+    assert _articles(user)[0]["id"] == card.pk

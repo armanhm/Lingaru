@@ -76,6 +76,7 @@ const todaySession = (now) => ({
     id: 9,
     topic: "culture",
     title: "Une bibliothèque ouverte toute la nuit",
+    is_magazine: false,
     article_fr: "À Lyon, une bibliothèque de quartier reste ouverte jusqu'à deux heures du matin pendant l'hiver.",
     article_en: "In Lyon, a neighbourhood library stays open until two in the morning during the winter.",
     key_vocabulary: [{ fr: "un quartier", en: "a neighbourhood" }],

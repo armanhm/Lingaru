@@ -2,7 +2,7 @@
   "_meta": {
     "language": "fr",
     "title": "Lingaru: Journal magazine articles (FR)",
-    "description": "Timeless background articles for the News page, written by AI for Lingaru: one per topic at A2, B1, B2 and C1. Loaded as news cards that never expire by seed_journal_fr. Not news: no recent events, no office holders, no figures that change every year. The order of the entries is the order of the list."
+    "description": "Timeless background articles for the News page, written by AI for Lingaru: one per topic at A2, B1, B2 and C1. Loaded as news cards that never expire by seed_journal_fr. Not news: no recent events, no office holders, no figures that change every year. Entries go by level, then by topic."
   },
   "entries": [
     {

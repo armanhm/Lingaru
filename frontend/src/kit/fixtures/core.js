@@ -19,6 +19,7 @@ export const TODAY_FR = {
     id: 9,
     topic: "culture",
     title: "Une bibliothèque ouverte toute la nuit",
+    is_magazine: false,
     article_fr:
       "À Lyon, une bibliothèque de quartier reste ouverte jusqu'à deux heures du matin pendant l'hiver. " +
       "Les étudiants viennent y réviser au chaud, et des familles passent après le dîner pour emprunter des livres.\n\n" +

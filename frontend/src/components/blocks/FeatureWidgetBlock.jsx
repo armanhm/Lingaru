@@ -76,7 +76,7 @@ function WidgetCard({ title, ctaTo, ctaLabel, children }) {
 
 // ── News ─────────────────────────────────────────────────────
 function NewsWidget({ config, title }) {
-  // Pulls one fresh news article from /api/news/ (or, without fresh news, a
+  // Pulls one fresh news article from /api/news/ (or, without unread news, a
   // magazine article, which says that an AI wrote it). Optional config.topic
   // narrows by topic. The agent sets this when the user says "show me
   // news about politics", it's a hint, not a hard filter.

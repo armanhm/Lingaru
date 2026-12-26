@@ -88,7 +88,7 @@ Each topic produces up to 3 lessons, ordered 10, 20, 30:
 }
 ```
 
-- Every `french` and every `fr` occurs word for word in `article_fr`. No other keys, no en or em dash. The order of the entries is the order of the News list.
+- Every `french` and every `fr` occurs word for word in `article_fr`. No other keys, no en or em dash. Entries go by level, then by topic: articles loaded in one run keep this order in the News list within their level; one added later comes before them.
 
 ### `data/dictionary_seed_fr.csv`
 

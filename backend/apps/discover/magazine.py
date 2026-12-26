@@ -3,7 +3,7 @@
 They fill every topic when the RSS articles have expired. Each is a French news card without
 an expiry date or a source, written by AI for Lingaru, and carries its slug in
 content_json["magazine_slug"]: the slug finds the card again (seed_journal_fr) and tells it
-from real news. Real news always comes first; the magazine is what is left to read.
+from real news. Unread news comes first, then unread magazine articles, then what was read.
 """
 
 import re
@@ -41,8 +41,8 @@ def is_magazine(card) -> bool:
 
 
 def order_news(cards, level: str):
-    """Real news first, unseen first, the newest first; then the magazine, unseen first and
-    nearest the learner's level first, in the order of the file.
+    """Unseen before seen; in each, real news (the newest first), then the magazine (nearest
+    the learner's level first, then the latest loaded; one load keeps the file's order).
 
     `cards` carries the `seen` annotation."""
     at = CEFR.index(level)
@@ -54,7 +54,7 @@ def order_news(cards, level: str):
             When(MAGAZINE, then=Value(1)), default=Value(0), output_field=IntegerField()
         ),
         level_gap=Case(*gaps, default=Value(0), output_field=IntegerField()),
-    ).order_by("from_magazine", "seen", "level_gap", "-generated_at", "pk")
+    ).order_by("seen", "from_magazine", "level_gap", "-generated_at", "pk")
 
 
 def nearest_level(cards, level: str):

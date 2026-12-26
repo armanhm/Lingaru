@@ -136,13 +136,13 @@ RSS articles expire after 7 days, so without a fetch the News page would be empt
 
 - **What makes one:** `content_json["magazine_slug"]`. It has no expiry date, no source and no `source_url`. `MAGAZINE` and `REAL_NEWS` are the two filters, `is_magazine(card)` the check.
 - **Loading again** changes nothing, or updates a changed text in place: the card keeps its id and what learners have seen. RSS cards are never touched. An article taken out of the file stays in the database; the command names it.
-- **Order:** real news always comes first. Then the magazine: unread first, nearest the learner's level first, the topics in turn.
-- **Label:** "Background" after the topic in the list, "Background article, written by AI for Lingaru" on the article, in place of the source and the day. The chat widget and the bot say it too.
+- **Order:** unread news, then unread magazine articles, then what was read (news before the magazine again). Magazine articles go by level, nearest the learner's first, the topics in turn. The chat widget (the first of the list) and the bot's `/news` follow the same order.
+- **Label:** "Background" after the topic in the list, "Background article, written by AI for Lingaru" on the article, in place of the source and the day. The daily session (under the title), the chat widget and the bot say it too.
 - **Daily session and `/news`:** a fresh article wins; a magazine article near the learner's level is the fallback.
 
 ### News reading
 
-- `GET /api/news/?topic=` lists non-expired news cards in the user's language, real news then the magazine, unseen first in each, 24 per page, together with topic counts.
+- `GET /api/news/?topic=` lists non-expired news cards in the user's language, unseen first, real news before the magazine, 24 per page, together with topic counts.
 - `GET /api/news/<id>/` returns the full article and marks it seen (no XP).
 - On the frontend, News (`/news`) is a Library page on the sky (the header holds the title, the level and the French topic chips, over the newsprint front page), and an article (`/news/:id`) is a Reading page whose marked words offer Look it up and Save to flashcards ([Frontend Design System](Frontend-Design-System.md)).
 

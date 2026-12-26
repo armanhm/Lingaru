@@ -17,7 +17,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import get_resolver
 from django.utils import timezone
 
-from apps.agents.models import Agent
+from apps.agents.models import Agent, CoachRound, CoachSession
 from apps.assistant.models import Conversation, Message
 from apps.content.models import Lesson, Question, Topic, Vocabulary
 from apps.core.models import DailySession, FollowUp, PracticeAnswer, ReviewSession
@@ -25,7 +25,13 @@ from apps.core.sessions.builder import session_date
 from apps.discover.models import DiscoverCard
 from apps.documents.models import Document
 from apps.exam_prep.models import ExamExercise, ExamResponse, ExamSession
-from apps.grammar.models import GrammarCategory, GrammarDrillItem, GrammarSession, GrammarTopic
+from apps.grammar.models import (
+    GrammarAnswer,
+    GrammarCategory,
+    GrammarDrillItem,
+    GrammarSession,
+    GrammarTopic,
+)
 from apps.media.models import AudioClip, PronunciationAttempt
 from apps.memory.models import MemoryNote
 from apps.my_notes.models import MyNote
@@ -98,6 +104,18 @@ def world():
         category=category, title="G", slug="g", cefr_level="B1", explanation="x"
     )
     drill = GrammarDrillItem.objects.create(topic=grammar, prompt="?", correct_answer="a")
+    # The grammar coach answers 404 to everything while its agent is not there.
+    Agent.objects.create(slug="grammar-coach", name="Coach", system_prompt="x")
+    led = Conversation.objects.create(user=user, title="led")
+    led_drill = GrammarSession.objects.create(
+        user=user, topic=grammar, total=1, items=[{"id": drill.pk, "options": []}]
+    )
+    CoachRound.objects.create(
+        coach=CoachSession.objects.create(conversation=led, topic=grammar), session=led_drill
+    )
+    GrammarAnswer.objects.create(
+        session=led_drill, drill_item=drill, user_answer="b", is_correct=False
+    )
     exercise = ExamExercise.objects.create(
         section="CE",
         cefr_level="B1",
@@ -138,6 +156,7 @@ def world():
             session=exam, exercise=exercise, question_index=0, user_answer="a"
         ).pk,
         "chat": chat.pk,
+        "led": led.pk,
         "message": Message.objects.create(conversation=chat, role="user", content="x").pk,
         "document": Document.objects.create(user=user, title="d", file_type="txt").pk,
         "quiz": QuizSession.objects.create(user=user, lesson=lesson, total_questions=1).pk,
@@ -176,6 +195,7 @@ def world():
 # The row a path's id names, by the start of the path; the longest start wins.
 ROWS = {
     "api/agents/": "agent",
+    "api/agents/coach/": "led",
     "api/assistant/conversations/": "chat",
     "api/assistant/messages/": "message",
     "api/content/lessons/": "lesson",
@@ -257,6 +277,9 @@ def test_a_body_that_is_no_object(send, world, method, path, body):
 
 
 BODIES = {
+    "/api/agents/coach/": {"topic": "g"},
+    "/api/agents/coach/<led>/topic/": {"topic": "g"},
+    "/api/agents/coach/<led>/reason/": {"item_id": "<drill>"},
     "/api/assistant/chat/": {
         "message": "Bonjour",
         "conversation_id": "<chat>",
@@ -417,7 +440,7 @@ def test_every_endpoint_that_reads_a_body_is_in_bodies():
     """The endpoints that read no body, or a file, are the only ones left out."""
     nothing_to_read = re.compile(
         r"complete|start/$|resume|pause|regrade|interact|add-to-srs|generate-quiz"
-        r"|upload|image-query|voice-chat|transcribe|pronunciation"
+        r"|/round/$|upload|image-query|voice-chat|transcribe|pronunciation"
     )
     # PUT and PATCH of one address read the same fields: one of them is enough.
     tested = {

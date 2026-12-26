@@ -519,12 +519,15 @@ def test_two_starts_and_two_rounds_at_once_are_one_each(api, user, topic):
 
     def post(path, data=None):
         response = client_of(user).post(path, data, format="json")
-        return response.status_code, response.json()["conversation_id"]
+        return response.status_code, response.json().get("conversation_id")
 
     started = _at_once(lambda: post(URL, {"topic": "etre"}))
-    assert sorted(code for code, _ in started) == [200, 201]
-    assert len({pk for _, pk in started}) == 1
-    rounds = _at_once(lambda: post(f"{URL}{started[0][1]}/round/"))
+    # 409: the second press came while the explanation was being written.
+    codes = sorted(code for code, _ in started)
+    assert codes in ([200, 201], [201, 409])
+    pk = Conversation.objects.get().pk
+    assert {found for _, found in started} <= {pk, None}
+    rounds = _at_once(lambda: post(f"{URL}{pk}/round/"))
     assert sorted(code for code, _ in rounds) == [200, 201]
     assert CoachSession.objects.count() == CoachRound.objects.count() == 1
     assert Message.objects.count() == 2

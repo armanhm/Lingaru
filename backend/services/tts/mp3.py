@@ -21,6 +21,11 @@ def voice_samples(wav: bytes) -> PCM:
     return pcm
 
 
+def starts_as_mp3(data: bytes) -> bool:
+    """Whether a file of ours can be MP3: it starts with a frame, without tags before it."""
+    return len(data) >= 2 and data[0] == 0xFF and data[1] & 0xE6 == 0xE2
+
+
 def wav_to_mp3(wav: bytes) -> bytes:
     """The clip as MP3, at its own sample rate.
 

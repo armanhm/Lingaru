@@ -190,3 +190,77 @@ def test_the_noise_of_an_unrepaired_clip_is_not_encoded(media):
     _run("--apply")
 
     assert _files(media)["a.mp3"] == wav_to_mp3(WAV)
+
+
+BAD_MP3 = pytest.mark.parametrize("bad", [b"", b"junk" * 500], ids=["empty", "junk"])
+ROW_ON = pytest.mark.parametrize("row_on", ["audio/a.wav", "audio/a.mp3"], ids=["wav", "mp3"])
+
+
+@BAD_MP3
+@ROW_ON
+def test_the_good_sound_replaces_a_bad_mp3_beside_it(media, bad, row_on):
+    """What a power cut may leave: the MP3 is there by name only."""
+    (media / "audio/a.wav").write_bytes(WAV)
+    (media / "audio/a.mp3").write_bytes(bad)
+    _clip("mot", row_on)
+
+    _run("--apply")
+
+    assert _files(media) == {"a.mp3": wav_to_mp3(WAV)} and _names() == ["audio/a.mp3"]
+
+
+@BAD_MP3
+@ROW_ON
+@pytest.mark.parametrize("step", ["wav_to_mp3", "write_atomically"])
+def test_without_a_new_mp3_the_clip_is_on_its_wav(media, bad, row_on, step):
+    (media / "audio/a.wav").write_bytes(WAV)
+    (media / "audio/a.mp3").write_bytes(bad)
+    _clip("mot", row_on)
+
+    with patch.object(compress_tts_clips, step, side_effect=OSError("full")):
+        assert "compressed=0 missing=0 errors=1" in _run("--apply")
+
+    assert _files(media)["a.wav"] == WAV and _names() == ["audio/a.wav"]
+    _run("--apply")
+    assert _files(media) == {"a.mp3": wav_to_mp3(WAV)} and _names() == ["audio/a.mp3"]
+
+
+def test_a_clip_is_not_moved_to_a_wav_that_is_no_sound(media):
+    (media / "audio/a.wav").write_bytes(b"not a sound")
+    (media / "audio/a.mp3").write_bytes(wav_to_mp3(WAV))
+    _clip("mot", "audio/a.mp3")
+
+    assert "errors=1 leftovers=1" in _run("--apply")
+
+    assert _names() == ["audio/a.mp3"]
+    assert _files(media) == {"a.wav": b"not a sound", "a.mp3": wav_to_mp3(WAV)}
+
+
+def test_a_clip_whose_mp3_is_gone_gets_it_again_from_the_wav(media):
+    (media / "audio/a.wav").write_bytes(WAV)
+    _clip("mot", "audio/a.mp3")
+
+    assert "leftovers=1" in _run("--apply")
+
+    assert _files(media) == {"a.mp3": wav_to_mp3(WAV)} and _names() == ["audio/a.mp3"]
+
+
+@BAD_MP3
+def test_a_row_without_its_wav_is_not_moved_to_a_bad_mp3(media, bad):
+    (media / "audio/a.mp3").write_bytes(bad)
+    _clip("mot", "audio/a.wav")
+
+    assert "compressed=0 missing=1" in _run("--apply")
+
+    assert _names() == ["audio/a.wav"]
+
+
+def test_the_dry_run_leaves_a_bad_mp3_and_its_row(media):
+    (media / "audio/a.wav").write_bytes(WAV)
+    (media / "audio/a.mp3").write_bytes(b"")
+    _clip("mot", "audio/a.mp3")
+    before = _files(media)
+
+    assert "errors=0 leftovers=1 wav=48 kB mp3=8 kB" in _run()
+
+    assert _files(media) == before and _names() == ["audio/a.mp3"]

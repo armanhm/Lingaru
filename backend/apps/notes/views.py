@@ -1,4 +1,5 @@
 import logging
+from functools import partial
 
 from django.db import transaction
 from django.db.models import Count
@@ -9,35 +10,90 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.content.models import Lesson, Question, Topic, Vocabulary
+from apps.core.grading import normalize
 from apps.progress.models import SRSCard
+from apps.progress.services import SavedWord, save_words
 from services.llm.factory import create_llm_router
 from services.llm.json_reply import JsonReplyError, parse_json_reply
 
+from .bank_fr import split_english
 from .constants import OUR_NOTES_LESSON_TITLE, OUR_NOTES_TOPIC_NAME
-from .models import Note
+from .models import Note, NoteWord
 from .serializers import NoteDetailSerializer, NoteListSerializer
 
 logger = logging.getLogger(__name__)
 
+# The longest meaning or example an SRSCard holds.
+_CARD_TEXT = 300
 
-def _get_or_create_our_notes_topic() -> Topic:
-    """Return the shared Topic that holds every lesson built from Our Notes."""
-    topic, _ = Topic.objects.get_or_create(
-        name_en=OUR_NOTES_TOPIC_NAME,
-        language="en",
-        defaults={
-            "name_fr": OUR_NOTES_TOPIC_NAME,
-            "description": "Vocabulary imported from Our Notes.",
-            "icon": "",
-            "order": 9999,
-            "difficulty_level": 1,
-        },
+# How the assistant and the quiz begin, in the language of the note.
+_TUTOR = {
+    "en": "You are an English vocabulary tutor helping a learner study a single study note. ",
+    "fr": (
+        "You are a French vocabulary tutor helping a learner study a single study note. "
+        "Answer in simple French, or in English when the question is in English. Never use a "
+        "long dash. "
+    ),
+}
+_QUIZ_MAKER = {
+    "en": "You are a quiz generator for English vocabulary. ",
+    "fr": (
+        "You are a quiz generator for French vocabulary, for adults at levels B1 to C1. "
+        "Write the questions, the choices and the explanations in French. Never use a long "
+        "dash. "
+    ),
+}
+
+
+def _card_word(row: NoteWord) -> SavedWord:
+    """A French word as a card holds it; one without English is explained in French."""
+    definition, english = split_english(row.definition)
+    return SavedWord(row.word, (english or definition)[:_CARD_TEXT], row.example[:_CARD_TEXT])
+
+
+def _words_block(language: str, rows) -> str:
+    """The words of a note as the assistant and the quiz maker read them, one per line."""
+    lines = []
+    for row in rows:
+        definition, english = row.definition, ""
+        if language == "fr":
+            definition, english = split_english(definition)
+        parts = [row.word]
+        if definition:
+            parts.append(f"definition: {definition}")
+        if english:
+            parts.append(f"English: {english}")
+        if row.example:
+            parts.append(f"example: {row.example}")
+        lines.append("- " + "; ".join(parts))
+    return "\n".join(lines)
+
+
+def _get_or_create_our_notes_topic(language: str = "en") -> Topic:
+    """The shared Topic of a language that holds every lesson built from Our Notes.
+
+    Nothing in the database keeps it single: when two requests made one each at the same
+    moment, the first stands.
+    """
+    topic = (
+        Topic.objects.filter(name_en=OUR_NOTES_TOPIC_NAME, language=language).order_by("id").first()
     )
-    return topic
+    return topic or Topic.objects.create(
+        name_en=OUR_NOTES_TOPIC_NAME,
+        language=language,
+        name_fr="Nos notes" if language == "fr" else OUR_NOTES_TOPIC_NAME,
+        description="Vocabulary imported from Our Notes.",
+        icon="",
+        order=9999,
+        difficulty_level=1,
+    )
 
 
 def _get_or_create_our_notes_lesson() -> Lesson:
-    """Return the shared Lesson used as a container for note-imported Vocabulary."""
+    """The shared Lesson that holds the Vocabulary of the English notes.
+
+    The words of a French note need none: they become the learner's own cards.
+    """
     topic = _get_or_create_our_notes_topic()
     lesson, _ = Lesson.objects.get_or_create(
         title=OUR_NOTES_LESSON_TITLE,
@@ -95,21 +151,11 @@ class NoteAskView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        words = list(note.words.all())
-        word_lines = []
-        for w in words:
-            parts = [w.word]
-            if w.definition:
-                parts.append(f"definition: {w.definition}")
-            if w.example:
-                parts.append(f"example: {w.example}")
-            word_lines.append("; ".join(parts))
-        words_block = "\n".join(f"- {line}" for line in word_lines) or "(no words)"
+        words_block = _words_block(note.language, note.words.all()) or "(no words)"
 
         title_line = f"Title: {note.title}\n" if note.title else ""
         system_prompt = (
-            "You are an English vocabulary tutor helping a learner study a "
-            "single study note. The note contains a list of words, with "
+            f"{_TUTOR[note.language]}The note contains a list of words, with "
             "optional definitions and examples. Answer the learner's "
             "question using ONLY the words in this note as context. If the "
             "question is unrelated to the note's words, gently steer back. "
@@ -146,8 +192,14 @@ class NoteAddToSrsView(APIView):
             is_active=True,
         )
 
-        lesson = _get_or_create_our_notes_lesson()
         note_words = list(note.words.all())
+        if note.language == "fr":
+            # The learner's own cards: rows in the shared vocabulary would turn up in the
+            # games, on the map and as the word of the day.
+            created_count = save_words(request.user, [_card_word(w) for w in note_words])
+            return Response({"created": created_count, "existing": len(note_words) - created_count})
+
+        lesson = _get_or_create_our_notes_lesson()
 
         with transaction.atomic():
             # Bulk version of a Vocabulary get_or_create plus an SRSCard
@@ -218,18 +270,10 @@ class NoteGenerateQuizView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        word_lines = []
-        for w in words:
-            parts = [w.word]
-            if w.definition:
-                parts.append(f"definition: {w.definition}")
-            if w.example:
-                parts.append(f"example: {w.example}")
-            word_lines.append("; ".join(parts))
-        words_block = "\n".join(f"- {line}" for line in word_lines)
+        words_block = _words_block(note.language, words)
 
         system_prompt = (
-            "You are a quiz generator for English vocabulary. Generate "
+            f"{_QUIZ_MAKER[note.language]}Generate "
             "between 5 and 10 multiple-choice questions covering the words "
             "in the provided note. Each question must have exactly 4 "
             "choices (one correct, three plausible distractors). Return "
@@ -245,7 +289,9 @@ class NoteGenerateQuizView(APIView):
         )
 
         try:
-            router = create_llm_router("light", "live", check=_is_quiz)
+            router = create_llm_router(
+                "light", "live", check=partial(_is_quiz, language=note.language)
+            )
             llm_response = router.generate(
                 messages=[{"role": "user", "content": user_message}],
                 system_prompt=system_prompt,
@@ -258,7 +304,7 @@ class NoteGenerateQuizView(APIView):
             )
 
         try:
-            questions_data = _parse_quiz_json(llm_response.content)
+            questions_data = _parse_quiz_json(llm_response.content, note.language)
         except ValueError as exc:
             # The reply can echo the learner's note: its length and the error type only.
             logger.error(
@@ -272,17 +318,21 @@ class NoteGenerateQuizView(APIView):
                 status=status.HTTP_502_BAD_GATEWAY,
             )
 
-        topic = _get_or_create_our_notes_topic()
+        topic = _get_or_create_our_notes_topic(note.language)
+        # An English note is known by its number, a French one by its title.
+        title = f"Quiz: Note {note.note_number}"
+        if note.language == "fr" and note.title:
+            title = f"Quiz : {note.title}"
 
         with transaction.atomic():
             lesson = Lesson.objects.create(
                 topic=topic,
                 type="vocab",
-                title=f"Quiz: Note {note.note_number}",
+                title=title,
                 content={"note_id": note.id, "note_number": note.note_number},
                 order=0,
                 difficulty=1,
-                language="en",
+                language=note.language,
             )
             for item in questions_data:
                 Question.objects.create(
@@ -290,10 +340,10 @@ class NoteGenerateQuizView(APIView):
                     type="mcq",
                     prompt=item["prompt"],
                     correct_answer=item["correct_answer"],
-                    wrong_answers=_strings(item.get("wrong_answers")),
+                    wrong_answers=_wrong_answers(item, note.language),
                     explanation=_text(item.get("explanation")),
                     difficulty=1,
-                    language="en",
+                    language=note.language,
                     source="llm",
                 )
 
@@ -303,20 +353,21 @@ class NoteGenerateQuizView(APIView):
         )
 
 
-def _is_quiz(text: str) -> bool:
+def _is_quiz(text: str, language: str = "en") -> bool:
     """The pool's check on a reply: _parse_quiz_json can read it."""
     try:
-        _parse_quiz_json(text)
+        _parse_quiz_json(text, language)
     except ValueError:
         return False
     return True
 
 
-def _parse_quiz_json(raw: str) -> list[dict]:
+def _parse_quiz_json(raw: str, language: str = "en") -> list[dict]:
     """The MCQ objects in a model reply: a JSON array, read by parse_json_reply.
 
     Items that are not objects with a non-empty prompt and correct answer
-    (strings) are dropped. Raises ValueError (JsonReplyError) when no
+    (strings) are dropped, and in a French quiz those that leave nothing to
+    choose from: no wrong answer. Raises ValueError (JsonReplyError) when no
     question is left.
     """
     questions = [
@@ -325,10 +376,21 @@ def _parse_quiz_json(raw: str) -> list[dict]:
         if isinstance(item, dict)
         and _text(item.get("prompt"))
         and _text(item.get("correct_answer"))
+        and (language != "fr" or _wrong_answers(item, language))
     ]
     if not questions:
         raise JsonReplyError("the reply holds no quiz question")
     return questions
+
+
+def _wrong_answers(item: dict, language: str) -> list[str]:
+    """The wrong answers to save. In a French quiz one that is blank, or the right answer
+    again but for case and final punctuation, is none."""
+    answers = _strings(item.get("wrong_answers"))
+    if language != "fr":
+        return answers
+    right = normalize(item["correct_answer"])
+    return [answer for answer in answers if normalize(answer) not in ("", right)]
 
 
 def _text(value) -> str:

@@ -4,7 +4,8 @@ import { useTranslation } from "react-i18next";
 import { listNotes, getNote, generateNoteQuiz } from "../api/notes";
 import { useAuth } from "../contexts/AuthContext";
 import { useRetryFocus } from "../hooks/useRetryFocus";
-import { Button, Example, GLASS_FOCUS, cx } from "../components/ui";
+import { noteName, notesLanguage } from "../components/notes/noteName";
+import { Example, GLASS_FOCUS, cx } from "../components/ui";
 import { Expandable, PageState } from "../components/patterns";
 import { SETTINGS_ITEM_CHOSEN, SETTINGS_ITEM_HOVER } from "../components/patterns/settings/styles";
 import {
@@ -24,8 +25,8 @@ import {
  * the card move between notes (the card flies off, except under reduced
  * motion); Shuffle opens another at random; the list under the card jumps
  * to any note. Each move replaces the address, so the address opens the same
- * note again. Our notes are in English: a learner of French is told they are
- * coming.
+ * note again. An English note is called by its number, a French one by its
+ * title (noteName).
  */
 
 const SWIPE_THRESHOLD = 80; // px to commit a swipe
@@ -64,7 +65,7 @@ export default function OurNotesReview() {
   const { t, i18n } = useTranslation();
   const lineId = useId();
   const jumpId = useId();
-  const isEn = user?.target_language === "en";
+  const language = notesLanguage(user);
   const dateLocale = i18n.language?.startsWith("fr") ? "fr-FR" : "en-US";
 
   const [notes, setNotes] = useState(null);
@@ -102,7 +103,6 @@ export default function OurNotesReview() {
   }, []);
 
   useEffect(() => {
-    if (!isEn) return undefined;
     let live = true;
     listNotes()
       .then((res) => {
@@ -118,7 +118,7 @@ export default function OurNotesReview() {
     return () => {
       live = false;
     };
-  }, [isEn, listAttempt]);
+  }, [language, listAttempt]);
 
   // The note in the address (the first when it is not in the list), or the
   // one picked at random when the address has none.
@@ -307,19 +307,7 @@ export default function OurNotesReview() {
   /* ── renders ── */
   // The bar stays in every state, so Leave (and Escape) is always there.
   let body;
-  if (!isEn) {
-    body = (
-      <PageState
-        kind="empty"
-        message={t("ourNotes.comingSoonForFrench")}
-        action={
-          <Button asChild variant="secondary">
-            <Link to="/settings/profile">{t("nav.settings")}</Link>
-          </Button>
-        }
-      />
-    );
-  } else if (listFailed) {
+  if (listFailed) {
     body = <PageState kind="error" message={t("ourNotes.error")} onRetry={retryList} messageRef={listMessageRef} />;
   } else if (notes === null) {
     body = <PageState kind="loading" className="py-16 text-center" />;
@@ -327,7 +315,9 @@ export default function OurNotesReview() {
     body = <PageState kind="empty" message={t("ourNotes.empty")} />;
   } else {
     const date = formatDay(head.date, dateLocale);
-    const title = head.title?.trim();
+    const name = noteName(head, language, t);
+    // The title is a quiet line where it is not the name itself.
+    const title = name.lang ? "" : head.title?.trim();
 
     const tx = exiting ? exiting.x : dx;
     const rotate = tx * 0.04;
@@ -343,7 +333,7 @@ export default function OurNotesReview() {
       content = <PageState kind="loading" on="panel" />;
     } else {
       content = (
-        <ul lang="en" className="m-0 list-none space-y-5 p-0 text-left">
+        <ul lang={language} className="m-0 list-none space-y-5 p-0 text-left">
           {words.map((w) => (
             <li key={w.id ?? w.word}>
               <p className="m-0 text-body text-fg [overflow-wrap:anywhere]">
@@ -355,9 +345,14 @@ export default function OurNotesReview() {
                   </>
                 )}
               </p>
+              {w.english && (
+                <p lang="en" className="m-0 text-small text-fg-2">
+                  {w.english}
+                </p>
+              )}
               {w.example && (
                 <div className="mt-1 pl-4">
-                  <Example text={w.example} lang="en" />
+                  <Example text={w.example} lang={language} />
                 </div>
               )}
             </li>
@@ -388,8 +383,8 @@ export default function OurNotesReview() {
             cursor: notes.length > 1 ? "grab" : "default",
           }}
         >
-          <h2 id={lineId} className="m-0 text-h3 text-fg">
-            {t("ourNotes.detail.noteHeader", { number: numberOf(head) })}
+          <h2 id={lineId} lang={name.lang} className="m-0 text-h3 text-fg">
+            {name.text}
           </h2>
           {(date || title) && (
             <p className="m-0 mt-1 text-small text-fg-2">
@@ -464,10 +459,12 @@ export default function OurNotesReview() {
             listProps={{ "aria-labelledby": jumpId, className: "m-0 flex list-none flex-wrap gap-1 p-0" }}
             renderItem={(note, { index, hidden }) => {
               const current = index === activeIndex;
+              const label = noteName(note, language, t);
               return (
                 <li key={note.id} hidden={hidden}>
                   <button
                     type="button"
+                    lang={label.lang}
                     aria-current={current ? "true" : undefined}
                     onClick={() => jump(index)}
                     className={cx(
@@ -477,7 +474,7 @@ export default function OurNotesReview() {
                       GLASS_FOCUS,
                     )}
                   >
-                    {t("ourNotes.detail.noteHeader", { number: numberOf(note) })}
+                    {label.text}
                   </button>
                 </li>
               );

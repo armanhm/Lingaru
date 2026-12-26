@@ -7,6 +7,7 @@ from django.utils.text import slugify
 
 from apps.content.models import Topic, Vocabulary
 from apps.grammar.models import GrammarTopic
+from apps.notes.constants import course_only
 
 from .lemmas import normalize_lemma
 from .models import MapPoint, Trap
@@ -39,7 +40,7 @@ def _read_csv(path: Path) -> list[tuple[int, str]]:
 
 def _build_themes() -> dict[int, MapPoint]:
     themes = {}
-    for topic in Topic.objects.filter(language="fr").order_by("order", "id"):
+    for topic in course_only(Topic.objects.filter(language="fr")).order_by("order", "id"):
         key = f"theme:{slugify(topic.name_en)}"
         point, _ = MapPoint.objects.update_or_create(
             key=key,

@@ -16,6 +16,7 @@ flowchart LR
       DC[dictionary_seed_fr.csv]
       CJ[conjugations_fr.json]
       SN[structured_notes.json]
+      NF[notes_fr.json]
     end
     subgraph py [Python-literal seeds]
       L1[seed_content / seed_demo_data / seed_extended_content / seed_content_en]
@@ -29,6 +30,7 @@ flowchart LR
     CJ -- seed_conjugations_fr --> X
     CJ -- seed_conjugations --> C
     SN -- import_notes --> N[(notes: Note, NoteWord)]
+    NF -- load_notes_fr --> N
     L1 --> C
     L2 --> O[(exam exercises, questions, agents, badges)]
 ```
@@ -67,6 +69,7 @@ The JSON is reviewed in git, re-seeding costs nothing, and no LLM runs at seed t
 | `exam_reading_listening_fr.json` | 36 exercises, 126 questions | `{_meta, exercises[{slug, section, cefr_level, title, text_fr or passage_fr, text_en up to B1 in reading, questions[{prompt, options, correct_answer, explanation}]}]}` | `load_exam_reading_listening` | `content.practice_slug` | `exam_prep.ExamExercise` (practice and short test) |
 | `exam/tcf/<ce\|co>_<level>.json` | 12 files, 234 questions | `{section, cefr_level, items[{bank_id, checked, checked_hash once checked, title, text_fr or passage_fr, questions[{prompt, options, correct_answer, explanation}]}]}` | `load_exam_tcf_bank` (see [The TCF question bank](#the-tcf-question-bank)) | `bank_id` | `exam_prep.ExamExercise` (exam only) |
 | `structured_notes.json` | 80 notes, 1275 words | `{notes[{note_number, date, title, words[{word, definition, example}]}]}` | `import_notes` | `("en", note_number)` | `notes.Note` + `NoteWord` |
+| `notes_fr.json` | 40 notes, 590 words | `{notes[{note_number, title, words[{word, definition, english, example}]}]}` | `load_notes_fr` | `("fr", note_number)`, then the word | `notes.Note` + `NoteWord` |
 
 ### Locating `data/`
 
@@ -107,7 +110,7 @@ Run each command with `python manage.py <cmd>`, or `docker compose exec django p
 | 9 | `seed_content_en` then `seed_questions_en` | EN content. Run before anyone uses Our Notes add-to-srs or quiz, because those create an EN "Our Notes" topic and `seed_content_en` would then skip. |
 | 10 | `seed_grammar_booster_fr` | Grammar lessons and drills, all from the JSON |
 | 11 | `seed_exam_exercises` then `seed_exam_all_levels` | Exam content |
-| 12 | `import_notes` | Our Notes library |
+| 12 | `import_notes` then `load_notes_fr` | Our Notes library, English and French |
 | 13 | `seed_discover_trivia_fr` then `seed_journal_fr` | Trivia bank and the magazine articles of the News page |
 | 14 | `generate_feed` | First Discover cards; needs Vocabulary, GrammarRule and the trivia bank |
 | 15 | `fetch_news --max 10` (or `seed_news`) | First news cards (network + LLM) |
@@ -127,7 +130,7 @@ After that, Celery beat keeps the Discover feed and news fresh. See [Discover an
 | trivia | `discover.TriviaTemplate` |
 | journal | `discover.DiscoverCard` (magazine articles) |
 | dictionary CSV | `dictionary.DictionaryCache(kind="lookup", source="seed")` |
-| structured notes | `notes.Note`, `notes.NoteWord` |
+| structured notes, French notes | `notes.Note`, `notes.NoteWord` |
 
 For the per-model detail, see [Content and Lessons](Content-and-Lessons.md), [Grammar Booster](Grammar-Booster.md), [Discover and News](Discover-and-News.md), [Dictionary and Conjugator](Dictionary-and-Conjugator.md) and [Notes and My Notes](Notes-and-My-Notes.md).
 
@@ -158,7 +161,8 @@ Edit the bank and re-run its loader:
 | Exam speaking and writing | `load_exam_speaking_writing` (updates changed exercises by itself) |
 | Exam reading and listening | `load_exam_reading_listening` (the same), then `warm_exam_audio` for new passages |
 | Grammar | `seed_grammar_booster_fr --force` (drills alone need no `--force`) |
-| Notes | `import_notes` (always replaces words) |
+| Notes, English | `import_notes` (always replaces words) |
+| Notes, French | `load_notes_fr` (`--dry-run` first; keeps ids) |
 
 Keep keys stable. Renaming a slug creates a new row and leaves the old one in place.
 

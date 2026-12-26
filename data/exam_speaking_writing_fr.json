@@ -510,7 +510,7 @@
       "prompt_en": "You had lunch in a restaurant in Geneva. Write a review for a website: say what you ate, what you liked and what you liked less. Then say whether you recommend this restaurant and explain why.",
       "word_limit": 90,
       "time_limit_seconds": 600,
-      "rubric": "A2 level: a review of about 70 to 90 words: the meal, one thing liked, one liked less, then a recommendation with a reason (parce que). Uses the passé composé for the meal, c'était or il y avait for the place, and varied simple adjectives (bon, cher, bruyant) with mais and et. An opinion without any reason, or adjectives limited to bon and bien, is a weak answer."
+      "rubric": "A2 level: a review of about 70 to 90 words: the meal, one thing liked, one liked less, then a recommendation with a reason (parce que). Uses the passé composé for the meal, c'était or il y avait for impressions, and varied simple adjectives (bon, cher, bruyant) with mais and et. An opinion without any reason, or adjectives limited to bon and bien, is a weak answer."
     },
     {
       "slug": "ee-a2-cadeau-de-ma-tante",
@@ -536,7 +536,7 @@
       "prompt_en": "You ordered a lamp from a website. It arrived broken and nobody answered your first message. Write a new email to customer service: go over the facts, explain the problem, ask for a specific solution and say what you will do if you receive no answer.",
       "word_limit": 140,
       "time_limit_seconds": 900,
-      "rubric": "B1 level: a complaint of about 110 to 140 words with a greeting and a formal closing. Facts in a clear order in the past tenses, one precise request (a refund or a new lamp) and says what will follow without an answer, for example with si and the present, then the future. Firm but polite, with forms such as je vous demande de or pourriez-vous. Links ideas with pourtant, donc, c'est pourquoi. Anger without a request, or an insulting tone, lowers the task score."
+      "rubric": "B1 level: a complaint of about 110 to 140 words with a greeting and a formal closing. Facts in a clear order in the past tenses, one precise request (for example a refund or a new lamp) and says what will follow without an answer, for example with si and the present, then the future. Firm but polite, with forms such as je vous demande de or pourriez-vous. Links ideas with pourtant, donc, c'est pourquoi. Anger without a request, or an insulting tone, lowers the task score."
     },
     {
       "slug": "ee-b1-merci-a-un-inconnu",
@@ -571,8 +571,8 @@
       "title": "Un métier peu connu",
       "instructions_fr": "Écrivez un article pour un magazine.",
       "instructions_en": "Write an article for a magazine.",
-      "prompt_fr": "Le magazine de votre école de langue prépare un numéro sur les métiers peu connus. Écrivez un article, avec un titre, pour présenter une personne, réelle ou inventée, qui exerce un de ces métiers : décrivez son travail, dites comment cette personne a choisi son métier et parlez de ce qui lui plaît et des difficultés.",
-      "prompt_en": "Your language school's magazine is preparing an issue on little-known jobs. Write an article, with a title, to present a person, real or invented, who does one of these jobs: describe their work, say how this person chose their job and talk about what they enjoy and about the difficulties.",
+      "prompt_fr": "Le magazine de votre école de langue prépare un numéro spécial sur les métiers peu connus. Écrivez un article, avec un titre, pour présenter une personne, réelle ou inventée, qui exerce un de ces métiers : décrivez son travail, dites comment cette personne a choisi son métier et parlez de ce qui lui plaît et des difficultés qu'elle rencontre.",
+      "prompt_en": "Your language school's magazine is preparing a special issue on little-known jobs. Write an article, with a title, to present a person, real or invented, who does one of these jobs: describe their work, say how this person chose their job and talk about what they enjoy and about the difficulties they meet.",
       "word_limit": 150,
       "time_limit_seconds": 900,
       "rubric": "B1 level: an article of about 120 to 150 words with a title. Describes the work concretely in the present tense, tells in the past tenses how the person came to it, and gives something enjoyable and something difficult. Relative pronouns (qui, que, où) and precise words for the job are valued. Quoting the person is a plus, not required. A list of facts without links between them is a weak answer."
@@ -636,8 +636,8 @@
       "title": "Une erreur utile",
       "instructions_fr": "Racontez une erreur et tirez-en une leçon.",
       "instructions_en": "Tell the story of a mistake and draw a lesson from it.",
-      "prompt_fr": "Un blog sur la vie professionnelle publie des récits d'erreurs qui ont été utiles. Racontez une erreur, réelle ou inventée, commise au travail ou pendant des études : présentez la situation, racontez ce qui s'est passé, analysez les causes de l'erreur et dites ce que vous feriez autrement aujourd'hui.",
-      "prompt_en": "A blog about working life publishes accounts of mistakes that proved useful. Tell the story of a mistake, real or invented, made at work or during studies: present the situation, tell what happened, analyse the causes of the mistake and say what you would do differently today.",
+      "prompt_fr": "Un blog sur la vie professionnelle publie des récits d'erreurs qui ont été utiles. Racontez une erreur, réelle ou inventée, commise au travail ou pendant vos études : présentez la situation, racontez ce qui s'est passé, analysez les causes de l'erreur et dites ce que vous feriez autrement aujourd'hui.",
+      "prompt_en": "A blog about working life publishes accounts of mistakes that proved useful. Tell the story of a mistake, real or invented, made at work or during your studies: present the situation, tell what happened, analyse the causes of the mistake and say what you would do differently today.",
       "word_limit": 200,
       "time_limit_seconds": 1200,
       "rubric": "B2 level: a blog post of about 160 to 200 words that tells and then analyses. Good control of the past tenses, with plus-que-parfait where an earlier event explains the mistake, and the conditional for what would be done differently. The causes are explained (faute de, à force de, parce que), not only named. First person, careful style. A story without analysis, however well told, covers only half the task."

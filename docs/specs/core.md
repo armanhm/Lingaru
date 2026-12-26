@@ -32,7 +32,7 @@ Model `MapPoint` (table `core_map_points`).
 
 `build_map()` in `map_builder.py`, run by `python manage.py build_map`. It reads French content only (`language="fr"`).
 
-- **Themes**: one per French `Topic`. Key `theme:<slugified English name>`. Level comes from the topic difficulty (1 to 5 maps to A1 to C1).
+- **Themes**: one per French `Topic`, except the one that holds the quizzes made from Our Notes. Key `theme:<slugified English name>`. Level comes from the topic difficulty (1 to 5 maps to A1 to C1).
 - **Grammar**: one per active French `GrammarTopic`. Key `grammar:<slug>`. Level comes from the grammar topic.
 - **Words**: one per lemma, from French `Vocabulary` rows and from `data/dictionary_seed_fr.csv` (lemma and rank columns). A word takes the lowest topic level it appears in and the best (smallest) frequency rank. A word links to every theme it appears in.
 

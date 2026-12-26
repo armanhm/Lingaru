@@ -6,6 +6,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from . import mini_games
+from .constants import XPActivity
 from .models import Badge, UserBadge, UserStats, XPTransaction
 from .serializers import (
     AnnouncedSerializer,
@@ -15,7 +16,7 @@ from .serializers import (
     UserStatsSerializer,
     XPTransactionSerializer,
 )
-from .services import award_xp, get_or_create_stats, safe_check_streak
+from .services import Award, get_or_create_stats, record_activity
 from .trend import weekly_report
 
 
@@ -128,7 +129,6 @@ class MiniGameScoreView(APIView):
     permission_classes = (permissions.IsAuthenticated,)
 
     VALID_GAMES = mini_games.GAMES
-    XP_PER_CORRECT = 2
 
     def post(self, request):
         game = request.data.get("game", "")
@@ -142,14 +142,10 @@ class MiniGameScoreView(APIView):
             mini_games.save_last_result(request.user, game, score, total, moves)
             if score <= 0:
                 return Response({"xp_earned": 0})
-            xp = score * self.XP_PER_CORRECT
-            stats, txn, new_badges = award_xp(
-                request.user,
-                activity_type=f"mini_game_{game}",
-                xp_amount=xp,
+            recorded = record_activity(
+                request.user, Award(XPActivity.MINI_GAME, kind=game, times=score)
             )
-            safe_check_streak(request.user)
-        return Response({"xp_earned": xp, "total_xp": stats.total_xp})
+        return Response({"xp_earned": recorded.xp, "total_xp": recorded.total_xp})
 
 
 class MiniGameResultsView(APIView):

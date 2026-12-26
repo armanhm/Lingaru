@@ -5,8 +5,8 @@ from .models import MemoryExtractionLog, MemoryNote
 
 @admin.register(MemoryNote)
 class MemoryNoteAdmin(admin.ModelAdmin):
-    list_display = ("id", "user", "category", "source", "is_active", "updated_at")
-    list_filter = ("category", "source", "is_active")
+    list_display = ("id", "user", "category", "source", "language", "is_active", "updated_at")
+    list_filter = ("language", "category", "source", "is_active")
     search_fields = ("content", "user__username", "user__email")
     autocomplete_fields = ("user",)
     readonly_fields = ("created_at", "updated_at")

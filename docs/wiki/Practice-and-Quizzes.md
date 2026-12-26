@@ -23,10 +23,8 @@ sequenceDiagram
         P-->>U: {is_correct, correct_answer, explanation, user_answer}
     end
     U->>P: POST quiz/{id}/complete/
-    P->>G: award_xp(quiz_correct = 5 x correct)
-    P->>G: award_xp(quiz_perfect = 25) if all correct
-    P->>G: safe_check_streak()
-    P-->>U: {id, lesson_title, score, total_questions, started_at, completed_at}
+    P->>G: record_activity(quiz_correct = 5 x correct, quiz_perfect = 25 if all correct)
+    P-->>U: {id, lesson_title, score, total_questions, started_at, completed_at, xp_earned}
 ```
 
 ## Key concepts
@@ -68,11 +66,10 @@ sequenceDiagram
 
 1. Loads the user's session (404) and rejects already-completed ones (400).
 2. `score` = count of correct answers; sets `completed_at`.
-3. Awards XP through `apps.gamification.services.award_xp` with `source_id = "quiz_session_<id>"`:
+3. Awards XP and marks the day through `apps.gamification.services.record_activity` with `source_id = "quiz_session_<id>"`:
    - `quiz_correct`: 5 XP per correct answer (if any).
    - `quiz_perfect`: 25 XP bonus when every question was answered correctly.
-4. Calls `safe_check_streak()`.
-5. Returns the session summary.
+4. Returns the session summary.
 
 Completing a quiz does not create a `LessonCompletion`; the frontend calls `POST /api/progress/lessons/{id}/complete/` separately. See [Progress, SRS and Conjugation](Progress-SRS-and-Conjugation.md).
 
@@ -92,21 +89,17 @@ Both cascade-delete with the user, lesson or question.
 
 ## Configuration
 
-None specific. XP amounts are hard-coded in `apps/practice/views.py` (see [Gamification](Gamification.md)).
+None specific. XP amounts are in `XPActivity` (see [Gamification](Gamification.md)).
 
 ## Working on it
 
 - **Tests:** `pytest apps/practice` (models, serializers, views, `test_answer_matching.py` for the matcher).
 - **Changing grading:** `answers_match` in `apps/core/grading.py` is pure and shared with conjugation, exam, Telegram and Today checks; add cases to `apps/practice/tests/test_answer_matching.py` and `apps/core/tests/test_grading_callers.py` first.
-- **Changing XP:** amounts live in `QuizCompleteView`; keep the `ACTIVITY_LABELS` in `apps/gamification/serializers.py` in sync.
+- **Changing XP:** the amounts are in `XPActivity` (`apps/gamification/constants.py`).
 
 ## Known gaps
 
-- The answer endpoint does not check that the question belongs to the session's lesson, so a session's score can exceed `total_questions`.
-- Quiz start and random-lesson are not filtered by `target_language`.
-- Completing the same session twice concurrently can award XP twice (no lock or conditional update).
 - Two concurrent answers to the same question can raise a database error instead of the `400` response.
 - Accent-insensitive and one-typo matching also apply to conjugation and gender questions, where the accent or letter is the point.
 - The practice quiz grades typed answers leniently (`check_quiz_answer`; a picked choice must be the right one) while conjugation drills, exam questions and the Telegram quiz grade exactly (`Strictness` in `apps/core/grading.py`).
 - Quiz completion and lesson completion are separate concepts and separate calls; the lesson-completion score is reported by the client.
-- `QuizStartView` runs three queries (`exists`, `count`, list) where one would do.

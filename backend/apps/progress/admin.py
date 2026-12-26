@@ -16,7 +16,7 @@ class SRSCardAdmin(admin.ModelAdmin):
         "next_review_at",
         "repetitions",
     )
-    list_filter = ("user",)
+    list_filter = ("language", "user")
     raw_id_fields = ("user", "vocabulary")
 
 
@@ -39,8 +39,9 @@ class MistakeEntryAdmin(admin.ModelAdmin):
         "correct_answer",
         "mistake_type",
         "source",
+        "language",
         "created_at",
         "reviewed",
     )
-    list_filter = ("mistake_type", "source", "reviewed")
+    list_filter = ("language", "mistake_type", "source", "reviewed")
     raw_id_fields = ("user", "question", "vocabulary")

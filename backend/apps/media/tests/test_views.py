@@ -89,11 +89,10 @@ class TestTTSView:
 
 @pytest.mark.django_db
 class TestPronunciationCheckView:
-    @patch("apps.media.views.award_xp")
-    @patch("apps.media.views.safe_check_streak")
+    @patch("apps.media.views.record_activity")
     @patch("apps.media.views.GroqWhisperProvider")
     def test_pronunciation_check_success(
-        self, MockSTT, mock_streak, mock_xp, authenticated_client,
+        self, MockSTT, mock_record, authenticated_client,
     ):
         mock_stt_instance = MagicMock()
         mock_stt_instance.transcribe.return_value = MagicMock(
@@ -116,14 +115,12 @@ class TestPronunciationCheckView:
         assert response.data["accuracy_score"] == 1.0
         assert "feedback" in response.data
         assert PronunciationAttempt.objects.count() == 1
-        mock_xp.assert_called_once()
-        mock_streak.assert_called_once()
+        mock_record.assert_called_once()
 
-    @patch("apps.media.views.award_xp")
-    @patch("apps.media.views.safe_check_streak")
+    @patch("apps.media.views.record_activity")
     @patch("apps.media.views.GroqWhisperProvider")
     def test_pronunciation_partial_match(
-        self, MockSTT, mock_streak, mock_xp, authenticated_client,
+        self, MockSTT, mock_record, authenticated_client,
     ):
         mock_stt_instance = MagicMock()
         mock_stt_instance.transcribe.return_value = MagicMock(
@@ -241,11 +238,7 @@ def course_clip(sample_vocab_with_sentence):
 
 @pytest.mark.django_db
 class TestDictationCheckView:
-    @patch("apps.media.views.award_xp")
-    @patch("apps.media.views.safe_check_streak")
-    def test_check_dictation_correct(
-        self, mock_streak, mock_xp, authenticated_client, course_clip
-    ):
+    def test_check_dictation_correct(self, authenticated_client, course_clip):
         response = authenticated_client.post(
             "/api/media/dictation/check/",
             {"audio_clip_id": course_clip.id, "user_text": "Bonjour le monde"},
@@ -256,13 +249,9 @@ class TestDictationCheckView:
         assert response.data["correct"] is True
         assert response.data["accuracy"] == 1.0
         assert response.data["expected"] == "Bonjour le monde"
-        mock_xp.assert_called_once()
+        assert response.data["xp_earned"] == 15
 
-    @patch("apps.media.views.award_xp")
-    @patch("apps.media.views.safe_check_streak")
-    def test_check_dictation_incorrect(
-        self, mock_streak, mock_xp, authenticated_client, course_clip
-    ):
+    def test_check_dictation_incorrect(self, authenticated_client, course_clip):
         response = authenticated_client.post(
             "/api/media/dictation/check/",
             {"audio_clip_id": course_clip.id, "user_text": "Au revoir"},

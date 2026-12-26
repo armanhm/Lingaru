@@ -1,23 +1,52 @@
-"""Gamification constants, XP values, level thresholds, badge definitions."""
+"""Gamification constants: what earns XP, level thresholds, badge definitions."""
 
-# XP values per activity type
-XP_VALUES = {
-    "vocab_lesson": 10,
-    "grammar_lesson": 15,
-    "reading_text": 20,
-    "quiz_correct": 5,
-    "quiz_perfect": 25,
-    "writing_practice": 20,
-    "ai_conversation": 15,
-    "srs_review": 10,
-    "daily_streak": 5,  # multiplied by streak_days, capped at 50
-    "word_of_day": 3,
-    "dictation": 15,
-    "conjugation_drill": 10,
-    "pronunciation": 5,
-}
+from django.db import models
 
-DAILY_STREAK_CAP = 50
+
+class XPActivity(models.TextChoices):
+    """What earns XP: the stored activity type, the XP for one, and its name in the history.
+
+    The last three are families. They are stored with their kind (`of`): `mini_game_<game>`,
+    `grammar_<mode>`, `exam_<section>_<mode>`. What a perfect grammar session adds and what a
+    mock exam earns are rules of those apps.
+
+    A new activity needs its name in the locales too (`gamification.activities`).
+    """
+
+    QUIZ_CORRECT = "quiz_correct", 5, "Quiz, correct answer"
+    QUIZ_PERFECT = "quiz_perfect", 25, "Quiz, perfect score"
+    LESSON_COMPLETE = "lesson_complete", 50, "Lesson completed"
+    SRS_REVIEW = "srs_review", 10, "SRS card reviewed"
+    CONJUGATION_DRILL = "conjugation_drill", 10, "Conjugation drill"
+    DICTATION = "dictation", 15, "Dictation exercise"
+    PRONUNCIATION = "pronunciation", 5, "Pronunciation exercise"
+    AI_CONVERSATION = "ai_conversation", 15, "AI conversation"
+    DISCOVER_INTERACT = "discover_interact", 3, "Discover card"
+    MINI_GAME = "mini_game", 2, "Mini game"
+    GRAMMAR = "grammar", 3, "Grammar"
+    EXAM = "exam", 15, "Exam"
+
+    def __new__(cls, value, xp):
+        activity = str.__new__(cls, value)
+        activity._value_ = value
+        activity.xp = xp
+        return activity
+
+    def of(self, kind: str) -> str:
+        """The stored type of one kind of a family."""
+        return f"{self.value}_{kind}"
+
+
+def activity_label(activity_type: str) -> str:
+    """The English name of a stored activity type; the page has its own translations."""
+    for activity in XPActivity:
+        if activity_type == activity.value:
+            return activity.label
+        if activity_type.startswith(activity.of("")):
+            kind = activity_type.removeprefix(activity.of("")).replace("_", " ")
+            return f"{activity.label}, {kind}"
+    return activity_type.replace("_", " ").title()
+
 
 # Level thresholds, (min_xp, level_name)
 LEVEL_THRESHOLDS = [

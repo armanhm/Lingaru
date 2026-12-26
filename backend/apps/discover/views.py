@@ -1,4 +1,4 @@
-from django.db import models
+from django.db import models, transaction
 from django.db.models import BooleanField, Case, Exists, OuterRef, Value, When
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -10,7 +10,8 @@ from rest_framework.views import APIView
 from apps.core.models import DailySession
 from apps.core.sessions.builder import session_date
 from apps.core.sessions.selection import learner_level
-from apps.gamification.services import award_xp, safe_check_streak
+from apps.gamification.constants import XPActivity
+from apps.gamification.services import Award, record_activity
 
 from .cards import generate_learner_cards
 from .magazine import order_news
@@ -103,6 +104,8 @@ class GenerateMoreView(APIView):
 class InteractView(APIView):
     permission_classes = (permissions.IsAuthenticated,)
 
+    # One transaction: a card is marked as opened together with its XP, or not at all.
+    @transaction.atomic
     def post(self, request, card_id):
         card = get_object_or_404(DiscoverCard, pk=card_id, language=request.user.target_language)
 
@@ -116,7 +119,7 @@ class InteractView(APIView):
             return Response(
                 {
                     "already_interacted": True,
-                    "xp_awarded": 0,
+                    "xp_earned": 0,
                 }
             )
 
@@ -124,20 +127,13 @@ class InteractView(APIView):
             history.interacted = True
             history.save()
 
-        # Award 3 XP for interacting with a discover card
-        stats, txn, new_badges = award_xp(
-            user=request.user,
-            activity_type="discover_interact",
-            xp_amount=3,
-            source_id=str(card.pk),
-        )
-        safe_check_streak(request.user)
+        recorded = record_activity(request.user, Award(XPActivity.DISCOVER_INTERACT, str(card.pk)))
 
         return Response(
             {
                 "already_interacted": False,
-                "xp_awarded": 3,
-                "total_xp": stats.total_xp,
+                "xp_earned": recorded.xp,
+                "total_xp": recorded.total_xp,
             }
         )
 

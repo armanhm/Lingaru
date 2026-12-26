@@ -18,7 +18,7 @@ flowchart LR
     M -->|GET mistakes| J[Mistake journal]
     L[Lesson finished] -->|POST lessons/id/complete| LC[LessonCompletion]
     LC -->|GET topics/id| TP[Topic progress]
-    S & LC & CJ[conjugation correct] --> XP[gamification.award_xp]
+    S & LC & CJ[conjugation correct] --> XP[gamification.record_activity]
 ```
 
 ## Key concepts
@@ -133,7 +133,7 @@ Conjugation data is stored as `content.Question` rows with `type="conjugation"` 
 
 ## Configuration
 
-None. XP amounts are hard-coded in `apps/progress/views.py`.
+None. XP amounts are in `XPActivity` (`apps/gamification/constants.py`).
 
 ## Working on it
 

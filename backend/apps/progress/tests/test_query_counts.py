@@ -31,8 +31,8 @@ def test_repeat_lesson_completion_does_not_load_the_topic(setup, django_assert_n
     client, user, _, lessons = setup
     LessonCompletion.objects.create(user=user, lesson=lessons[1], score=9, total_questions=10)
 
-    # lesson, existing completion, next lesson
-    with django_assert_num_queries(3):
+    # lesson, existing completion (in its transaction: 2 more), next lesson
+    with django_assert_num_queries(5):
         response = client.post(
             f"/api/progress/lessons/{lessons[1].id}/complete/",
             {"score": 5, "total_questions": 10},

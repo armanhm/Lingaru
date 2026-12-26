@@ -577,7 +577,6 @@ TABLES = (
             "level",
             "current_streak",
             "longest_streak",
-            "streak_freeze_available",
             "last_active_date",
         ),
         left_out={"id": _INTERNAL},

@@ -85,7 +85,7 @@ The `language` value only reaches gTTS as `lang`. Gemini TTS takes no language p
    | below 0.5 | "Let's try again." |
 
    Below 0.95 the message includes the expected text and what was heard.
-5. Save a `PronunciationAttempt` (with the audio file), award **5 XP** (`pronunciation`), run `safe_check_streak`.
+5. Save a `PronunciationAttempt` (with the audio file), award **5 XP** (`pronunciation`, once per phrase and day) and mark the day (`record_activity`).
 6. Return `{id, expected_text, transcription, accuracy_score, feedback, created_at}`.
 
 ### Dictation
@@ -93,7 +93,7 @@ The `language` value only reaches gTTS as `lang`. Gemini TTS takes no language p
 | Step | Behaviour |
 |---|---|
 | `GET dictation/start/` | Picks a random `Vocabulary` with a non-empty `example_sentence` and returns `{sentence_id, audio_clip}`, where `audio_clip` is a serialized `AudioClip` with an absolute `audio_url`. Returns 404 if there are no sentences. |
-| `POST dictation/check/` `{audio_clip_id, user_text (≤ 2000)}` | Scores `user_text` against the clip text. `correct = accuracy >= 0.9`. Awards **15 XP** (`dictation`) and runs `safe_check_streak`. Returns `{correct, expected, user_text, accuracy, feedback}`. Returns 404 for an id that is not the clip of a course sentence (`apps/media/dictation.py`). |
+| `POST dictation/check/` `{audio_clip_id, user_text (≤ 2000)}` | Scores `user_text` against the clip text. `correct = accuracy >= 0.9`. Awards **15 XP** (`dictation`, once per clip and day) and marks the day (`record_activity`). Returns `{correct, expected, user_text, accuracy, feedback, xp_earned}` (`xp_earned` is 0 when the clip was done before that day). Returns 404 for an id that is not the clip of a course sentence (`apps/media/dictation.py`). |
 
 ### `POST /api/media/tts/`
 
@@ -137,10 +137,7 @@ Request `{text (≤ `TTS_MAX_CHARS`, default 1000, non-blank after strip), langu
 
 ## Known gaps
 
-- XP awards for pronunciation (5) and dictation (15) are not idempotent: every call awards again.
-- `TTSView` has no error handling. An unsupported `language` (gTTS `ValueError`) or a provider failure returns 500. Concurrent first requests for the same text can hit the unique constraint.
-- A unique index on a free `TextField` is fragile for long texts (for example long voice-chat replies). A hash key column would be safer.
-- Gemini TTS output is uncompressed WAV (about 48 KB/s). Voice chat synthesises the entire reply with no length cap.
+- Gemini TTS output is uncompressed WAV (about 48 KB/s).
 - `AudioClip.PROVIDER_CHOICES` does not list `gemini_tts`.
 - The Gemini TTS model is a preview model.
 - Provider calls have no explicit timeouts, and TTS and STT run synchronously in the request.

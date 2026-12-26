@@ -132,7 +132,7 @@ class SessionTopicSerializer(serializers.ModelSerializer):
 
 class StartSessionSerializer(serializers.Serializer):
     topic_id = serializers.IntegerField(required=False, allow_null=True)
-    mode = serializers.ChoiceField(choices=["drill", "diagnostic"], default="drill")
+    mode = serializers.ChoiceField(choices=GrammarSession.MODE_CHOICES, default="drill")
 
 
 class SubmitAnswerSerializer(serializers.Serializer):

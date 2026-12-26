@@ -214,7 +214,7 @@ class TestAnswerPath:
 
     def test_an_award(self, user, django_assert_num_queries):
         award_xp(user, "quiz_correct", 5)
-        with django_assert_num_queries(16):
+        with django_assert_num_queries(15):
             award_xp(user, "quiz_correct", 5, source_id="quiz_session_1")
 
     def test_the_first_practice_of_a_day(self, user, django_assert_num_queries):

@@ -1,3 +1,4 @@
+from django.db import transaction
 from django.db.models import Count, Q
 from django.utils import timezone
 from rest_framework import generics, permissions, status
@@ -10,7 +11,8 @@ from apps.core.grading import check_quiz_answer
 from apps.core.sampling import random_row
 from apps.core.skills import quiz_skill
 from apps.core.tagging import points_for_question
-from apps.gamification.services import award_xp, safe_check_streak
+from apps.gamification.constants import XPActivity
+from apps.gamification.services import Award, record_activity, safe_check_streak
 from apps.notes.constants import course_only, french_note_id
 
 from .models import QuizAnswer, QuizSession
@@ -168,43 +170,27 @@ class QuizCompleteView(APIView):
 
         correct_count = session.answers.filter(is_correct=True).count()
         completed_at = timezone.now()
-        # Conditional update so only one of two concurrent requests completes the session.
-        claimed = QuizSession.objects.filter(pk=session.pk, completed_at__isnull=True).update(
-            score=correct_count, completed_at=completed_at
-        )
-        if claimed != 1:
-            return Response(
-                {"detail": "This quiz is already completed."},
-                status=status.HTTP_400_BAD_REQUEST,
+        source = f"quiz_session_{session.id}"
+        awards = [Award(XPActivity.QUIZ_CORRECT, source, times=correct_count)]
+        if correct_count == session.total_questions and session.total_questions > 0:
+            awards.append(Award(XPActivity.QUIZ_PERFECT, source))
+
+        # Completed together with its XP, or not at all: it can be completed only once.
+        with transaction.atomic():
+            # Conditional update so only one of two concurrent requests completes the session.
+            claimed = QuizSession.objects.filter(pk=session.pk, completed_at__isnull=True).update(
+                score=correct_count, completed_at=completed_at
             )
+            if claimed != 1:
+                return Response(
+                    {"detail": "This quiz is already completed."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            recorded = record_activity(request.user, *awards)
         session.score = correct_count
         session.completed_at = completed_at
 
-        # --- Gamification: award XP ---
-        source = f"quiz_session_{session.id}"
-
-        # XP per correct answer
-        if correct_count > 0:
-            award_xp(
-                request.user,
-                activity_type="quiz_correct",
-                xp_amount=correct_count * 5,
-                source_id=source,
-            )
-
-        # Perfect score bonus
-        if correct_count == session.total_questions and session.total_questions > 0:
-            award_xp(
-                request.user,
-                activity_type="quiz_perfect",
-                xp_amount=25,
-                source_id=source,
-            )
-
-        # Update streak
-        safe_check_streak(request.user)
-
-        return Response(QuizCompleteSerializer(session).data)
+        return Response({**QuizCompleteSerializer(session).data, "xp_earned": recorded.xp})
 
 
 class RandomQuizLessonView(APIView):

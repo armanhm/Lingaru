@@ -29,7 +29,8 @@
 
 - **Language scoping.** Every content model has a `language` field. Querysets for user-facing content filter on `request.user.target_language`. LLM prompts are looked up per language via `services/llm/prompts.get_system_prompt(language, mode)`; never index `SYSTEM_PROMPTS` directly.
 - **Ownership scoping.** Anything user-owned is fetched through `request.user` (for example `Model.objects.filter(user=request.user)`), never by bare primary key.
-- **XP and streaks** go through `apps/gamification/services.py` (`award_xp`, streak helpers). Do not write `UserStats` directly.
+- **Admin lists** of a model with a `language` show it and filter by it (`backend/tests/test_admin_language.py`).
+- **XP and streaks** go through `apps/gamification/services.py` (`record_activity`). Do not write `UserStats` directly.
 - **SRS.** When a flashcard comes back is decided in `apps/progress/scheduling.py` (FSRS), applied by `schedule` (`apps/progress/services.py`). The words and traps a session asks about use the same model (`apps/core/learner/state.py`). SM-2, for the other map points and grammar topics, lives in `apps/core/sm2.py`. Which cards a learner sees today is decided only in `apps/progress/daily.py`: never count due cards yourself.
 - **Time.** Store UTC (`timezone.now()`); the frontend formats for display.
 - **Queries.** Use `select_related` / `prefetch_related` for anything rendered in a list; add an index for any new hot filter.

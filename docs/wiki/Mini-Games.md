@@ -72,7 +72,7 @@ The cards show at once; the hosts and the results fill in when they arrive. The 
 
 - On `done`, each page calls `submitMiniGameScore(game, score, total)` → `POST /api/gamification/mini-game/score/`. `score` and `total` must be whole numbers (7.0 is, 7.5 is not), the score from 0 and the total from 1, both at most 1000, or the request is refused (400). Match Pairs also sends `moves` (its `finish` gets them from the board and `useMiniGame` forwards them only when given), a whole number from 1 to 1000. The last result and the XP are saved in one transaction.
 - Every accepted round, a score of 0 included, becomes the game's **last result** (`MiniGameResult`, one row per learner, target language and game, replaced each time; a score over the total, which Match Pairs' bonus allows, is kept as the total). `GET /api/gamification/mini-game/results/` returns `{results: {<game>: {score, total, moves, played_at}}}` (`moves` null but for Match Pairs) for the learner's current target language, only the games played, in one query.
-- The backend awards **2 XP per score point** (`XP_PER_CORRECT = 2`) and records an XP transaction of type `mini_game_<game>`. A score of 0 or less returns `{xp_earned: 0}`.
+- The backend awards **2 XP per score point** (`XPActivity.MINI_GAME`) and records an XP transaction of type `mini_game_<game>`. A score of 0 or less returns `{xp_earned: 0}`.
 - The backend allows these `game` values (`MiniGameScoreView.VALID_GAMES`): `word_scramble`, `match_pairs`, `gender_snap`, `speed_round`, `missing_letter`, `listening_challenge`.
 - Match Pairs score = `pairs + max(0, pairs + 4 - moves)`: a base score plus up to 4 bonus points for finishing in few moves.
 - `useMiniGame` sends the score once, at the end (a timer running out sends the answers given so far, the real score); a failure says so in a toast. The end card (`GameResults` on `ExerciseEnd`) shows the counts, the XP earned and each answer of the round; Again asks for new words and starts a new round in place, with no reload.
@@ -154,7 +154,7 @@ One small table, `MiniGameResult` (`gamification_mini_game_results`, migration `
 | `single_word` | Only single-word entries |
 | `gendered` | Only nouns with a gender |
 
-When `count=1` the response is a bare object; otherwise it is an array. Completion writes an XP transaction through `award_xp()` in the gamification app.
+When `count=1` the response is a bare object; otherwise it is an array. Completion writes an XP transaction through `record_activity()` in the gamification app.
 
 ## Configuration
 

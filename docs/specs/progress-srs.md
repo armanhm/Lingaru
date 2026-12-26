@@ -342,7 +342,7 @@ The words and traps that a session, a review or a follow-up asks about use the s
 | Correct conjugation check | `conjugation_drill` | 10 | `conjugation_<question_id>` |
 | First lesson completion | `lesson_complete` | 50 | `lesson_<lesson_id>` |
 
-Each of these also calls `safe_check_streak`. Expected invariant: one award per distinct source; today only lesson completion honours it (by awarding only when the row is created).
+Each of these goes through `record_activity`, which also marks the day. One award per distinct source.
 
 ### Conjugation answer comparison
 
@@ -365,7 +365,7 @@ No Celery tasks. Management commands:
 |------------|-----|
 | `fsrs` (Python package) | The memory model |
 | `apps.content` | `Vocabulary`, `Question`, `Lesson`, `Topic` |
-| `apps.gamification.services` | `award_xp`, `safe_check_streak` |
+| `apps.gamification.services` | `record_activity`, `safe_check_streak` |
 | `apps.gamification.trend` | `MASTERED_STABILITY_DAYS` |
 | Callers of `record_mistake` | `apps.practice` |
 | Other creators of `SRSCard` | `apps.notes` (send-to-flashcards; French notes through `save_words`); the frontend's Save to flashcards on a word card (article, lesson) through `srs/cards/` |

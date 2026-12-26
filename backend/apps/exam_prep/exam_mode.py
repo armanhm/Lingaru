@@ -9,6 +9,7 @@ from apps.core.sampling import mixed_for
 from apps.exam_prep.levels import LEVEL_ORDER, attempt_weight, higher_level
 from apps.exam_prep.models import ExamExercise, ExamProgress, ExamSession
 from apps.exam_prep.scoring import XP_EXAM_MOCK_COMPLETE, XP_EXAM_PERFECT, score_to_cefr
+from apps.gamification.constants import XPActivity
 
 # Four texts of four questions: with fewer, a reading test often spanned three levels only.
 SHORT_TEST_MAX_QUESTIONS = 16
@@ -526,12 +527,15 @@ def record_progress(session: ExamSession, pct: float, level: str) -> None:
 
 
 def award_exam_xp(session: ExamSession, xp: int) -> int:
-    """Award a completed exam session's XP once; the XP given, 0 when it was already."""
+    """Award a completed exam session's XP once; the XP given, 0 when it was already.
+
+    award_xp and not record_activity: finishing marks no day, each answer marked its own.
+    """
     from apps.gamification.services import award_xp
 
     _, txn, _ = award_xp(
         session.user,
-        activity_type=f"exam_{session.section}_{session.mode}",
+        activity_type=XPActivity.EXAM.of(f"{session.section}_{session.mode}"),
         xp_amount=xp,
         source_id=f"exam_session_{session.id}",
     )

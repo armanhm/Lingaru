@@ -9,7 +9,16 @@ from tests.factories import UserFactory
 
 User = get_user_model()
 
-PROFILE_FIELDS = ("target_language", "mode", "proficiency_level", "ui_language", "preferences")
+PROFILE_FIELDS = (
+    "target_language",
+    "mode",
+    "proficiency_level",
+    "ui_language",
+    "preferences",
+    "timezone",
+    "tcf_target_nclc",
+    "tcf_exam_date",
+)
 
 
 def _fieldset_fields(model_admin):

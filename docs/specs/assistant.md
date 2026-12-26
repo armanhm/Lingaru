@@ -39,7 +39,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 - **FR-8** If both LLM providers fail, the endpoint returns 503 with a generic message and stores nothing (text, voice and image alike). Ask and the agent page remove the bubble, put the text back in the field with the focus, and say so in the UI language; a picture is attached again in the chat it was for. A text whose page was left before the answer comes back when that page opens again, unless its turn was stored, and is never sent by itself. The same send repeated with its `send_key` is stored once, and nothing that runs after the turn is stored fails its reply.
 - **FR-9** The reply is passed through `extract_blocks`. The stored `content` is the prose with block fences removed, and `blocks` is the validated list.
 - **FR-10** When memory is enabled, post-turn extraction runs after the assistant message is saved. A saved note is returned as `memory_saved`. Extraction failure never fails the turn.
-- **FR-11** When a conversation reaches exactly 5 user messages, the user gets 15 XP (`activity_type="ai_conversation"`, `source_id="conversation_<id>"`) and `safe_check_streak` runs.
+- **FR-11** When a conversation reaches exactly 5 user messages, the user gets 15 XP (`activity_type="ai_conversation"`, `source_id="conversation_<id>"`) and the day is marked (`record_activity`).
 
 **Voice**
 - **FR-12** Voice chat transcribes the uploaded audio, then runs a turn with `compose_system_prompt(user, mode=mode)` (so agentic users get the block instruction and the footer; no agent, RAG or memory), parses blocks, and synthesises the prose to audio. A TTS failure yields `ai_response_audio_url: null`, not an error. An STT or LLM failure yields 503, a recording without words 422, and neither stores anything; the page keeps a recording that was not understood, in the chat it was for, until it is sent again or discarded, or the page is left.
@@ -252,7 +252,7 @@ None. All work is synchronous inside the request. TTS in voice chat and memory e
 | `services.stt.groq_whisper.GroqWhisperProvider` | voice transcription |
 | `services.tts.service.get_or_create_audio` | voice reply audio |
 | `apps.agents.models.Agent` | agent prompt lookup |
-| `apps.gamification.services` | `award_xp`, `safe_check_streak` |
+| `apps.gamification.services` | `record_activity` |
 | `apps.assistant.system_prompt`, `apps.assistant.prompt_parts`, `apps.assistant.blocks` | prompt composition, block parsing |
 
 ## 8. Deviations / open questions

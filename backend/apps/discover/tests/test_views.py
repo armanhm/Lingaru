@@ -181,7 +181,7 @@ class TestInteractEndpoint:
         resp = auth_client.post(f"/api/discover/cards/{sample_cards[0].pk}/interact/")
         assert resp.status_code == 200
         data = resp.json()
-        assert data["xp_awarded"] == 3
+        assert data["xp_earned"] == 3
 
         # History created
         history = UserDiscoverHistory.objects.get(user=user, card=sample_cards[0])
@@ -190,10 +190,10 @@ class TestInteractEndpoint:
     def test_interact_idempotent_no_double_xp(self, auth_client, user, sample_cards):
         url = f"/api/discover/cards/{sample_cards[0].pk}/interact/"
         resp1 = auth_client.post(url)
-        assert resp1.json()["xp_awarded"] == 3
+        assert resp1.json()["xp_earned"] == 3
 
         resp2 = auth_client.post(url)
-        assert resp2.json()["xp_awarded"] == 0
+        assert resp2.json()["xp_earned"] == 0
         assert resp2.json()["already_interacted"] is True
 
     def test_interact_nonexistent_card_returns_404(self, auth_client):

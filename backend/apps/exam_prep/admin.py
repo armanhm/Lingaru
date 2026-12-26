@@ -8,6 +8,7 @@ class ExamExerciseAdmin(admin.ModelAdmin):
     list_display = (
         "title",
         "section",
+        "language",
         "cefr_level",
         "bank_id",
         "checked",
@@ -15,6 +16,7 @@ class ExamExerciseAdmin(admin.ModelAdmin):
         "order",
     )
     list_filter = (
+        "language",
         "section",
         "cefr_level",
         "checked",

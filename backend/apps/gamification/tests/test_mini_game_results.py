@@ -128,7 +128,7 @@ class TestSavingTheLastResult:
         def broken(*args, **kwargs):
             raise RuntimeError("down")
 
-        monkeypatch.setattr(views, "award_xp", broken)
+        monkeypatch.setattr(views, "record_activity", broken)
         user = UserFactory()
         client = _client(user)
         client.raise_request_exception = False

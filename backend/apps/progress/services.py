@@ -16,6 +16,7 @@ from apps.content.models import Question, Vocabulary
 from apps.core.activity import day_of, day_start
 from apps.core.attempts import safe_forget_attempt
 from apps.core.sm2 import PASS_QUALITY
+from apps.gamification.constants import XPActivity
 from apps.notes.constants import OUR_NOTES_LESSON_TITLE, OUR_NOTES_TOPIC_NAME
 from apps.users.constants import SRS_TARGET_CHOICES, SRS_TARGET_DEFAULT
 
@@ -47,7 +48,7 @@ def mistakes_in_language(language: str) -> Q:
 
 # A flashcard review earns its XP once per card per session day, also after an undo. The
 # awards tell the reviews of a week (#87): they go back further than ReviewLog.
-SRS_REVIEW_ACTIVITY = "srs_review"
+SRS_REVIEW_ACTIVITY = XPActivity.SRS_REVIEW.value
 # The core's name for the attempts flashcards record.
 FLASHCARD_SOURCE = "flashcard"
 # Reads back the key srs_review_source_id writes: change both together.

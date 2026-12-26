@@ -28,7 +28,7 @@ flowchart LR
 |---|---|
 | Telegram user | `update.effective_user`; its numeric `id` is stored on `User.telegram_id` |
 | Command handler | One-shot command (`/word`, `/news`, ...) registered with `CommandHandler` |
-| Conversation | Multi-step flow (`/quiz`, `/chat`, `/dictation`, agents) built with PTB `ConversationHandler`; per-chat state lives in `context.user_data` (in memory, lost on restart) |
+| Conversation | Multi-step flow (`/quiz`, `/chat`, `/dictation`, agents) built with PTB `ConversationHandler`; the state lives in `context.user_data` (in memory, lost on restart), which is one for all the Telegram chats of a person |
 | Agent | A row in `apps.agents.Agent` (system prompt + metadata) that the bot can run once on a piece of text |
 
 ## How it works
@@ -95,11 +95,11 @@ sequenceDiagram
 
 | Input | What happens |
 |---|---|
-| `/chat` | Creates `assistant.Conversation(title="Telegram chat", context="telegram")`; stores `conversation_id` and `user_id` in `user_data` |
+| `/chat` | Creates `assistant.Conversation(title="Telegram chat", context="telegram")`; keeps `conversation_id` and `user_id` in `user_data["open_chats"]`, by Telegram chat id: a group and the private chat each go on with their own conversation |
 | Text | One turn of the chat engine, then the reply. |
 | Photo | Downloads the largest size, then one turn with the picture. Stored as `[Image] <caption>` or `[Image uploaded]`, with an `ImageQuery`. |
 | Voice | Downloads the OGG, transcribes it with `GroqWhisperProvider` in the user's target language, echoes "I heard: ...", then one turn, and replies with a TTS voice note and the text. A recording without words is answered "I couldn't hear any words. Please try again.", and nothing is stored. |
-| `/endchat` | Clears the state |
+| `/endchat` | Forgets the open conversation of this Telegram chat only |
 
 The turns are those of the web chat (`apps/assistant/engine.py`, see [AI Assistant](AI-Assistant.md#one-turn-enginepy)):
 

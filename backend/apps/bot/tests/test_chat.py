@@ -22,6 +22,7 @@ def make_update(text, user_id=123, first_name="Test", username="testuser"):
     update.effective_user.id = user_id
     update.effective_user.first_name = first_name
     update.effective_user.username = username
+    update.effective_chat.id = user_id
     update.message = MagicMock(spec=TGMessage)
     update.message.text = text
     update.message.reply_text = AsyncMock()
@@ -52,7 +53,7 @@ class TestChatStart:
         update.message.reply_text.assert_called_once()
         call_text = update.message.reply_text.call_args[0][0]
         assert "conversation" in call_text.lower() or "chat" in call_text.lower()
-        assert "conversation_id" in context.user_data
+        assert context.user_data["open_chats"][123]["conversation_id"]
 
 
 @pytest.mark.django_db(transaction=True)
@@ -115,7 +116,7 @@ class TestChatEnd:
         result = await chat_end(update2, context)
 
         assert result == ConversationHandler.END
-        assert "conversation_id" not in context.user_data
+        assert context.user_data["open_chats"] == {}
 
 
 @pytest.mark.django_db(transaction=True)

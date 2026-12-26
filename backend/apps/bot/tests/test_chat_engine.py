@@ -12,8 +12,15 @@ from telegram.ext import ConversationHandler
 from apps.assistant.blocks import cards_note
 from apps.assistant.models import Conversation, ImageQuery, Message
 from apps.assistant.prompt_parts import AGENTIC_FOOTER, BLOCK_INSTRUCTION
-from apps.bot.handlers.chat import CHATTING, chat_message, chat_photo, chat_voice
-from apps.bot.tests.helpers import make_context, make_update, sent_texts
+from apps.bot.handlers.chat import (
+    CHATTING,
+    chat_end,
+    chat_message,
+    chat_photo,
+    chat_start,
+    chat_voice,
+)
+from apps.bot.tests.helpers import make_context, make_update, open_chat, sent_texts
 from apps.gamification.models import XPTransaction
 from apps.memory.models import MemoryExtractionLog, MemoryNote
 from apps.users.models import User
@@ -33,6 +40,9 @@ SORRY = {
     "voice": "Sorry, the AI assistant is temporarily unavailable.",
 }
 LOST = "Chat session lost. Use /chat to start a new one."
+NO_CHAT = "No active chat. Use /chat to start one."
+IN_PRIVATE = {"chat_type": Chat.PRIVATE, "chat_id": 4242}
+IN_GROUP = {"chat_type": Chat.GROUP, "chat_id": -1001}
 EXCERPT = '[Excerpt 1 from "Cahier"]:\nLe subjonctif suit « il faut que ».'
 CARD = {"type": "vocab_card", "french": "la clé", "english": "the key"}
 FENCE = '```blocks\n[{"type": "vocab_card", "french": "la clé", "english": "the key"}]\n```'
@@ -95,7 +105,12 @@ async def say(kind, chat, said=SAID, **sent):
     """One message of the learner: the state the handler gives, and the texts of the bot.
     ``sent`` says from which account (``user_id``) and where (``chat_type``)."""
     context = make_context()
-    context.user_data.update(conversation_id=chat.pk, user_id=chat.user_id)
+    open_chat(context, chat.pk, chat.user_id)
+    return await say_in(context, kind, said, **sent)
+
+
+async def say_in(context, kind, said, **sent):
+    """One message of the learner, in the chats that ``context`` holds."""
     update = make_update(said, **sent)
     update.message.caption = said
     file = MagicMock(download_as_bytearray=AsyncMock(return_value=bytearray(b"bytes")))
@@ -322,4 +337,50 @@ async def test_an_open_chat_follows_the_linked_telegram_account(
 
 async def test_an_open_chat_goes_on_for_the_account_that_is_linked(router, learner, chat):
     await User.objects.filter(pk=learner.pk).aupdate(telegram_id=5353)
-    assert (await say("text", chat, user_id=5353))[0] == CHATTING
+    assert (await say("text", chat, user_id=5353, chat_id=4242))[0] == CHATTING
+
+
+async def two_chats():
+    """/chat in a group, then in private, with one message in each."""
+    context = make_context()
+    for place, said in [(IN_GROUP, "Bonjour le groupe"), (IN_PRIVATE, "Bonjour en privé")]:
+        assert await chat_start(make_update("/chat", **place), context) == CHATTING
+        assert (await say_in(context, "text", said, **place))[0] == CHATTING
+    return context
+
+
+@pytest.mark.parametrize("kind", KINDS)
+async def test_each_telegram_chat_goes_on_with_its_own_conversation(router, learner, kind):
+    context = await two_chats()
+    for place, earlier in [(IN_GROUP, "Bonjour le groupe"), (IN_PRIVATE, "Bonjour en privé")]:
+        assert (await say_in(context, kind, SAID, **place))[0] == CHATTING
+        assert [m["content"] for m in asked(router, kind)["messages"]] == [
+            earlier,
+            "D'accord.",
+            SAID,
+        ]
+    group, private = [c async for c in Conversation.objects.order_by("pk")]
+    for conversation in (group, private):
+        assert await conversation.messages.acount() == 4
+
+
+@pytest.mark.parametrize(("ended", "other"), [(IN_GROUP, IN_PRIVATE), (IN_PRIVATE, IN_GROUP)])
+async def test_the_end_of_one_chat_leaves_the_other(router, learner, ended, other):
+    context = await two_chats()
+    assert await chat_end(make_update("/endchat", **ended), context) == ConversationHandler.END
+    router.generate.reset_mock()
+    assert await say_in(context, "text", SAID, **ended) == (ConversationHandler.END, [NO_CHAT])
+    router.generate.assert_not_called()
+    assert (await say_in(context, "text", SAID, **other))[0] == CHATTING
+
+
+@pytest.mark.parametrize("kind", KINDS)
+async def test_a_chat_that_was_not_started_has_no_conversation(router, learner, kind):
+    context = make_context()
+    await chat_start(make_update("/chat", **IN_PRIVATE), context)
+    assert await say_in(context, kind, SAID, **IN_GROUP) == (ConversationHandler.END, [NO_CHAT])
+    assert await stored() == ([], 0)
+
+
+async def test_the_end_of_a_chat_that_is_not_open(learner):
+    assert await chat_end(make_update("/endchat"), make_context()) == ConversationHandler.END

@@ -38,14 +38,20 @@ def _create_conversation(user):
     )
 
 
-def _get_conversation(context, telegram_id):
+def _open_chats(context) -> dict:
+    """The open conversation of each Telegram chat, by chat id. ``user_data`` is one for all
+    the chats of a person, in private and in groups."""
+    return context.user_data.setdefault("open_chats", {})
+
+
+def _get_conversation(open_chat, telegram_id):
     """The learner's conversation with its user, or None when either is gone or the account is
     not linked to this Telegram account (sync ORM call)."""
     return (
         Conversation.objects.select_related("user")
         .filter(
-            pk=context.user_data["conversation_id"],
-            user_id=context.user_data.get("user_id"),
+            pk=open_chat["conversation_id"],
+            user_id=open_chat["user_id"],
             user__telegram_id=telegram_id,
         )
         .first()
@@ -104,8 +110,10 @@ async def chat_start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
 
     conversation = await db_sync_to_async(_create_conversation)(user)
 
-    context.user_data["conversation_id"] = conversation.id
-    context.user_data["user_id"] = user.id
+    _open_chats(context)[update.effective_chat.id] = {
+        "conversation_id": conversation.id,
+        "user_id": user.id,
+    }
 
     await update.message.reply_text(
         "AI chat started! Send me messages in French and I'll help you practice.\n"
@@ -118,10 +126,11 @@ async def chat_start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
 
 async def _open_conversation(update, context) -> Conversation | None:
     """The conversation this message belongs to. None: the learner was told there is none."""
-    if not context.user_data.get("conversation_id"):
+    open_chat = _open_chats(context).get(update.effective_chat.id)
+    if open_chat is None:
         await update.message.reply_text("No active chat. Use /chat to start one.")
         return None
-    conversation = await db_sync_to_async(_get_conversation)(context, update.effective_user.id)
+    conversation = await db_sync_to_async(_get_conversation)(open_chat, update.effective_user.id)
     if conversation is None:
         await update.message.reply_text(CHAT_LOST)
     return conversation
@@ -258,9 +267,8 @@ async def chat_voice(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
 
 
 async def chat_end(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
-    """Handle /endchat, end the AI conversation."""
-    context.user_data.pop("conversation_id", None)
-    context.user_data.pop("user_id", None)
+    """Handle /endchat, end the AI conversation of this Telegram chat."""
+    _open_chats(context).pop(update.effective_chat.id, None)
     await update.message.reply_text("Chat ended. Use /chat to start a new conversation!")
     return ConversationHandler.END
 

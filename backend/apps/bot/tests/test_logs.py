@@ -13,7 +13,7 @@ from apps.bot.bot import _log_handler_error
 from apps.bot.handlers.agents import _run_agent_sync
 from apps.bot.handlers.chat import CHATTING, chat_message, chat_photo, chat_voice
 from apps.bot.handlers.word import word_command
-from apps.bot.tests.helpers import make_context, make_update
+from apps.bot.tests.helpers import make_context, make_update, open_chat
 from services.stt.base import STTResult
 from tests.factories import UserFactory
 
@@ -59,7 +59,7 @@ def _update():
 async def test_a_chat_error_is_logged_by_type(handler, broken, caplog):
     user, conversation = await sync_to_async(_learner_and_conversation)()
     context = make_context()
-    context.user_data.update(conversation_id=conversation.id, user_id=user.id)
+    open_chat(context, conversation.id, user.id)
     heard = STTResult(transcription=SECRET, provider="groq_whisper", language="fr")
     caplog.set_level(logging.DEBUG)
     with (

@@ -8,7 +8,7 @@ from asgiref.sync import sync_to_async
 
 from apps.assistant.models import Conversation
 from apps.bot.handlers.chat import CHATTING, chat_voice
-from apps.bot.tests.helpers import make_context, make_update
+from apps.bot.tests.helpers import make_context, make_update, open_chat
 from services.llm.base import LLMResponse
 from services.stt.base import STTResult
 from tests.factories import UserFactory
@@ -43,7 +43,7 @@ async def test_a_long_reply_is_spoken_up_to_the_cap(mock_stt_cls, mock_router, m
     file_obj.download_as_bytearray = AsyncMock(return_value=bytearray(b"ogg"))
     update.message.voice.get_file = AsyncMock(return_value=file_obj)
     context = make_context()
-    context.user_data.update(conversation_id=conversation.id, user_id=user.id)
+    open_chat(context, conversation.id, user.id, chat_id=6262)
 
     with patch("builtins.open", MagicMock()):
         assert await chat_voice(update, context) == CHATTING

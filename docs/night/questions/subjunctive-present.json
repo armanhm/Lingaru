@@ -1,0 +1,110 @@
+[
+  {
+    "type": "fill_blank",
+    "prompt": "Il faut que vous _____ (remplir, un mot) ce formulaire.",
+    "correct_answer": "remplissiez",
+    "explanation": "« Il faut que » exprime une nécessité, donc tu mets le subjonctif : « ils remplissent » donne « que vous remplissiez ».",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la bonne forme : « Je pense que ce quartier _____ très calme. »",
+    "options": [
+      "soit",
+      "sois",
+      "est",
+      "être"
+    ],
+    "correct_answer": "est",
+    "explanation": "À la forme affirmative, « je pense que » demande l'indicatif : « est ». Tu n'emploies pas le subjonctif « soit » ici.",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la bonne forme : « C'est dommage que tu ne _____ pas venir samedi. »",
+    "options": [
+      "peux",
+      "pourras",
+      "pouvais",
+      "puisses"
+    ],
+    "correct_answer": "puisses",
+    "explanation": "« C'est dommage que » exprime une émotion : tu mets le subjonctif de pouvoir, « que tu puisses », même si le fait est réel.",
+    "difficulty": 1
+  },
+  {
+    "type": "error_detect",
+    "prompt": "Trouve l'erreur : « Je sais que vous soyez très occupés cette semaine. »",
+    "correct_answer": "soyez",
+    "explanation": "« Je sais que » présente un fait comme vrai : tu mets l'indicatif, « vous êtes ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Je veux que vous _____ (aller) voir ce spectacle : il est magnifique !",
+    "correct_answer": "alliez",
+    "explanation": "« Je veux que » exprime une volonté : tu mets le subjonctif. Aller est irrégulier, mais avec « vous » tu dis « alliez ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Je doute qu'ils _____ (savoir, un mot) la vérité.",
+    "correct_answer": "sachent",
+    "explanation": "« Je doute que » exprime un doute : tu mets le subjonctif. Savoir est irrégulier : « qu'ils sachent ».",
+    "difficulty": 2
+  },
+  {
+    "type": "transform",
+    "prompt": "Relie les deux parties : « J'aimerais + tu choisis le restaurant. »",
+    "correct_answer": "J'aimerais que tu choisisses le restaurant.",
+    "explanation": "« J'aimerais que » exprime une volonté : tu mets le subjonctif, et « tu choisis » devient « que tu choisisses ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la bonne forme : « Je veux _____ mon appartement cette année. »",
+    "options": [
+      "que je vende",
+      "vendre",
+      "de vendre",
+      "que je vends"
+    ],
+    "correct_answer": "vendre",
+    "explanation": "La même personne veut et vend : tu mets l'infinitif. « Que je vende » est le piège : il faut deux sujets différents pour employer « que ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Il est possible que nous _____ (avoir, un mot) besoin d'un visa pour ce voyage.",
+    "correct_answer": "ayons",
+    "explanation": "« Il est possible que » exprime un doute : tu mets le subjonctif d'avoir, « que nous ayons », sans i après le y.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "C'est dommage que tes parents ne _____ (vouloir, un mot) pas déménager.",
+    "correct_answer": "veuillent",
+    "explanation": "« C'est dommage que » exprime une émotion : tu mets le subjonctif. Vouloir est irrégulier : « qu'ils veuillent ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Dans quelle phrase mets-tu le subjonctif ?",
+    "options": [
+      "Je crois que tu _____ (avoir) raison.",
+      "Il est vrai que la vie _____ (être) chère ici.",
+      "Je doute que le colis _____ (arriver) demain.",
+      "Je sais que vous _____ (avoir) froid."
+    ],
+    "correct_answer": "Je doute que le colis _____ (arriver) demain.",
+    "explanation": "« Je doute que » exprime un doute et déclenche le subjonctif. Après « je crois que », « il est vrai que » et « je sais que », tu mets l'indicatif.",
+    "difficulty": 3
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Il est important que vous _____ (vérifier, un mot) votre adresse avant de payer.",
+    "correct_answer": "vérifiiez",
+    "explanation": "« Il est important que » demande le subjonctif : au radical « vérifi- », tu ajoutes « -iez », donc tu écris deux i.",
+    "difficulty": 3
+  }
+]

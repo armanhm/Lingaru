@@ -1,0 +1,110 @@
+[
+  {
+    "type": "fill_blank",
+    "prompt": "Le bus est _____ rapide que le métro : il met dix minutes de plus. (infériorité)",
+    "correct_answer": "moins",
+    "explanation": "Le bus met plus de temps : pour l'infériorité, tu mets « moins » devant l'adjectif « rapide ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Ma cuisine est plus claire _____ la tienne.",
+    "correct_answer": "que",
+    "explanation": "Après « plus » + adjectif, tu introduis le deuxième élément de la comparaison par « que ».",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis le mot : « Ici, il y a plus _____ touristes en été qu'en hiver. »",
+    "options": [
+      "que",
+      "des",
+      "de",
+      "les"
+    ],
+    "correct_answer": "de",
+    "explanation": "Devant un nom comme « touristes », tu dis « plus de », sans article. « Des » est le piège du pluriel.",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la bonne forme : « C'est l'exercice _____ difficile du livre. »",
+    "options": [
+      "la plus",
+      "plus",
+      "les plus",
+      "le plus"
+    ],
+    "correct_answer": "le plus",
+    "explanation": "« Du livre » montre un superlatif : tu répètes l'article devant « plus », au masculin singulier comme « exercice ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Je gagne _____ que mon collègue : nous avons le même salaire. (égalité)",
+    "correct_answer": "autant",
+    "explanation": "Avec un verbe comme « gagner », tu exprimes l'égalité par « autant que ». « Aussi » va devant un adjectif ou un adverbe.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "De nos trois vendeuses, Inès est _____ plus rapide. (article)",
+    "correct_answer": "la",
+    "explanation": "Tu compares Inès à tout le groupe : c'est un superlatif, et l'article s'accorde au féminin singulier, « la plus rapide ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la bonne forme : « Goûte ce fromage : il a un _____ goût que l'autre. »",
+    "options": [
+      "mieux",
+      "meilleur",
+      "meilleure",
+      "plus bon"
+    ],
+    "correct_answer": "meilleur",
+    "explanation": "« Goût » est un nom masculin : tu as besoin de l'adjectif « meilleur ». « Mieux » est un adverbe : il va avec un verbe.",
+    "difficulty": 2
+  },
+  {
+    "type": "error_detect",
+    "prompt": "Trouve l'erreur : « Mon frère cuisine meilleur que moi. »",
+    "correct_answer": "meilleur",
+    "explanation": "« Cuisine » est ici un verbe : tu mets l'adverbe « mieux », pas l'adjectif « meilleur ».",
+    "difficulty": 2
+  },
+  {
+    "type": "transform",
+    "prompt": "Compare avec « aussi... que », en commençant par « Julie » : « Paul est patient. Julie est patiente. »",
+    "correct_answer": "Julie est aussi patiente que Paul.",
+    "explanation": "Pour l'égalité avec un adjectif, tu dis « aussi... que ». L'adjectif s'accorde avec le sujet, « Julie ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Hier, il pleuvait ; aujourd'hui, c'est _____ : il y a une tempête ! (comparatif irrégulier de « mauvais », quatre lettres)",
+    "correct_answer": "pire",
+    "explanation": "« Mauvais » a un comparatif irrégulier : tu dis « pire », sans « plus » devant.",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis le mot : « Je n'ai pas la _____ idée de son âge. »",
+    "options": [
+      "moins",
+      "plus petit",
+      "moindre",
+      "pire"
+    ],
+    "correct_answer": "moindre",
+    "explanation": "« Moindre » est le superlatif de « petit » pour une chose abstraite comme « idée ». Tu ne mets pas « moins » seul devant un nom.",
+    "difficulty": 3
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "De ces trois montres, c'est la dorée qui coûte _____ moins. (article)",
+    "correct_answer": "le",
+    "explanation": "« Moins » porte sur le verbe « coûte », pas sur un nom : l'article du superlatif reste « le ». N'écris pas « la », même si tu parles d'une montre.",
+    "difficulty": 3
+  }
+]

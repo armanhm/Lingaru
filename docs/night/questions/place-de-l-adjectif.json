@@ -1,0 +1,116 @@
+[
+  {
+    "type": "fill_blank",
+    "prompt": "Mets l'adjectif à sa place habituelle : « un restaurant (japonais) », c'est un _____.",
+    "correct_answer": "restaurant japonais",
+    "explanation": "Tu places les adjectifs de nationalité après le nom, sans majuscule : « un restaurant japonais ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Mets l'adjectif à sa place habituelle : « un jardin (grand) », c'est un _____.",
+    "correct_answer": "grand jardin",
+    "explanation": "« Grand » parle de la taille et fait partie des adjectifs courts que tu mets avant le nom.",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis l'expression correcte : « Le chat est sorti par une _____. »",
+    "options": [
+      "ouverte fenêtre",
+      "fenêtre ouvert",
+      "ouvert fenêtre",
+      "fenêtre ouverte"
+    ],
+    "correct_answer": "fenêtre ouverte",
+    "explanation": "« Ouverte » vient du participe passé d'ouvrir : tu le places après le nom et tu l'accordes au féminin avec « fenêtre ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Mets l'adjectif à sa place habituelle : « l'étage (premier) », c'est le _____.",
+    "correct_answer": "premier étage",
+    "explanation": "« Premier » donne un ordre, comme « deuxième » : tu le places avant le nom.",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Quelle phrase parle du prix ?",
+    "options": [
+      "Mon cher voisin est parti en vacances.",
+      "Nous avons dormi dans un hôtel cher.",
+      "Mes chers collègues, bonjour !",
+      "Voici une lettre de ma chère tante."
+    ],
+    "correct_answer": "Nous avons dormi dans un hôtel cher.",
+    "explanation": "Après le nom, « cher » parle du prix. Avant le nom, tu exprimes de l'affection ou de la politesse.",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Nous sommes en mai. Quelle expression désigne le mois d'avril de cette année ?",
+    "options": [
+      "le dernier mois de l'année",
+      "le mois dernier",
+      "le mois ancien",
+      "le mois final"
+    ],
+    "correct_answer": "le mois dernier",
+    "explanation": "Après « mois », « dernier » veut dire « juste avant maintenant ». Avant le nom, tu parles de la fin d'une série : « le dernier mois de l'année ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Mets les deux adjectifs à leur place habituelle : « des chaussures (italiennes, belles) », ce sont de _____.",
+    "correct_answer": "belles chaussures italiennes",
+    "explanation": "« Belles » exprime la beauté et va avant le nom ; tu mets « italiennes », une nationalité, après.",
+    "difficulty": 2
+  },
+  {
+    "type": "transform",
+    "prompt": "Ajoute l'adjectif « vieux », à la bonne forme et à sa place habituelle : « C'est une maison. »",
+    "correct_answer": "C'est une vieille maison.",
+    "explanation": "« Vieux » parle de l'âge : tu le mets avant le nom, et il devient « vieille » au féminin.",
+    "difficulty": 2
+  },
+  {
+    "type": "error_detect",
+    "prompt": "Trouve l'adjectif mal placé : « J'ai acheté une rouge lampe pour mon petit salon. »",
+    "correct_answer": "rouge",
+    "explanation": "Tu places les adjectifs de couleur après le nom : « une lampe rouge ». « Petit » est à sa place, avant « salon ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis l'expression correcte : « Pour commencer, prends _____. »",
+    "options": [
+      "un livre facile à lire",
+      "un facile à lire livre",
+      "un facile livre à lire",
+      "un à lire livre facile"
+    ],
+    "correct_answer": "un livre facile à lire",
+    "explanation": "L'adjectif « facile » a un complément, « à lire » : tu mets tout le groupe après le nom, sans le couper.",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Ton cousin mesure deux mètres. Quelle phrase parle seulement de sa taille ?",
+    "options": [
+      "C'est un grand homme.",
+      "C'est un homme large.",
+      "C'est un homme grand.",
+      "C'est un grand ami."
+    ],
+    "correct_answer": "C'est un homme grand.",
+    "explanation": "Après « homme », « grand » parle de la taille. « Un grand homme » est le piège : tu parles alors d'une personne importante.",
+    "difficulty": 3
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Ce mois-ci, je n'ai eu qu'un _____ de repos, pas deux. (mets « jour » et « seul » dans le bon ordre)",
+    "correct_answer": "seul jour",
+    "explanation": "Avant le nom, « seul » veut dire « unique » : tu as eu un jour, pas deux. Après le nom, il veut dire « sans compagnie ».",
+    "difficulty": 3
+  }
+]

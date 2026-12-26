@@ -1,0 +1,116 @@
+[
+  {
+    "type": "mcq",
+    "prompt": "Choisis le mot : « Les valises sont dans la voiture : _____ est en ordre. »",
+    "options": [
+      "tous",
+      "toute",
+      "toutes",
+      "tout"
+    ],
+    "correct_answer": "tout",
+    "explanation": "Le verbe « est » est au singulier et le mot veut dire « toutes les choses » : tu mets le pronom neutre « tout », invariable.",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis le mot : « Dans cette résidence, _____ locataire a une place de parking. »",
+    "options": [
+      "chacun",
+      "chaque",
+      "chaques",
+      "tous"
+    ],
+    "correct_answer": "chaque",
+    "explanation": "Devant un nom singulier, « locataire », tu mets « chaque », toujours sans -s. « Chacun » est un pronom : il s'emploie sans nom.",
+    "difficulty": 1
+  },
+  {
+    "type": "error_detect",
+    "prompt": "Trouve l'erreur : « Nous avons visité plusieures villes cette année. »",
+    "correct_answer": "plusieures",
+    "explanation": "« Plusieurs » est invariable : tu n'ajoutes jamais de -e, même avec un nom féminin comme « villes ».",
+    "difficulty": 1
+  },
+  {
+    "type": "transform",
+    "prompt": "Remplace « chaque » par « tous les » ou « toutes les » : « Chaque semaine, je téléphone à ma mère. »",
+    "correct_answer": "Toutes les semaines, je téléphone à ma mère.",
+    "explanation": "« Semaine » est féminin et tu passes au pluriel : « toutes les semaines » dit la fréquence, comme « chaque semaine ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "J'ai quatre cousines, et _____ a choisi un métier différent. (pronom de « chaque », un mot)",
+    "correct_answer": "chacune",
+    "explanation": "Il n'y a pas de nom après : tu mets le pronom, au féminin comme « cousines », et le verbe reste au singulier.",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis le mot : « Parmi ces chaises, _____ sont cassées. »",
+    "options": [
+      "quelques-unes",
+      "quelques",
+      "quelques-uns",
+      "chacune"
+    ],
+    "correct_answer": "quelques-unes",
+    "explanation": "Il n'y a pas de nom après : tu mets le pronom, au féminin comme « chaises ». « Quelques » doit être suivi d'un nom.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Parmi les clientes, _____ (certain) préfèrent payer en ligne.",
+    "correct_answer": "certaines",
+    "explanation": "« Certain » est ici un pronom pluriel : tu l'accordes au féminin avec « les clientes ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "J'ai appelé trois hôtels, mais _____ n'a de chambre libre. (zéro hôtel, cinq lettres)",
+    "correct_answer": "aucun",
+    "explanation": "« Aucun » s'emploie avec « ne » et reste au singulier : tu parles de zéro hôtel, un nom masculin.",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis le mot : « Ces chaussures ne me plaisent pas. Vous en avez _____ ? »",
+    "options": [
+      "des autres",
+      "autres",
+      "d'autres",
+      "les autres"
+    ],
+    "correct_answer": "d'autres",
+    "explanation": "Au pluriel, « une autre » devient « d'autres ». « Des autres » est le piège : tu ne l'emploies pas pour dire « d'autres modèles ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Nous avons les _____ (même) horaires que vous.",
+    "correct_answer": "mêmes",
+    "explanation": "Devant un nom, « même » est un adjectif : tu l'accordes au pluriel avec « horaires ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Sa fille est _____ (tout) émue : elle va chanter devant l'école. (= très ; règle classique)",
+    "correct_answer": "tout",
+    "explanation": "« Tout » veut dire ici « très ». Devant un adjectif féminin qui commence par une voyelle, comme « émue », la règle classique le laisse invariable ; tu écris « toute » devant une consonne.",
+    "difficulty": 3
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis l'expression : « Vous pouvez choisir _____ plat : ils sont tous au même prix. »",
+    "options": [
+      "n'importe lequel",
+      "n'importe quoi",
+      "n'importe qui",
+      "n'importe quel"
+    ],
+    "correct_answer": "n'importe quel",
+    "explanation": "Devant un nom, « plat », tu mets « n'importe quel ». « N'importe lequel » est un pronom : il remplace le nom.",
+    "difficulty": 3
+  }
+]

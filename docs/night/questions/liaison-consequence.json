@@ -1,0 +1,110 @@
+[
+  {
+    "type": "mcq",
+    "prompt": "Choisis le mot : « Mon téléphone n'a plus de batterie, _____ je ne peux pas t'appeler. »",
+    "options": [
+      "donc",
+      "car",
+      "parce que",
+      "pourtant"
+    ],
+    "correct_answer": "donc",
+    "explanation": "Ne pas pouvoir appeler est le résultat : tu mets « donc ». « Car » et « parce que » donneraient une cause.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Elle parle si vite _____ je ne comprends rien.",
+    "correct_answer": "que",
+    "explanation": "« Si » annonce l'intensité et « que » annonce le résultat : tu dis « si vite que ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Le loyer était trop cher. C'est _____ nous avons déménagé. (conséquence, un mot)",
+    "correct_answer": "pourquoi",
+    "explanation": "« C'est pourquoi » présente le résultat de la phrase d'avant : le loyer trop cher explique ton départ.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "J'ai raté mon train, du _____ j'ai pris un taxi. (conséquence, à l'oral)",
+    "correct_answer": "coup",
+    "explanation": "« Du coup » annonce un résultat. Tu l'entends beaucoup à l'oral, mais tu l'évites à l'écrit formel.",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la bonne forme : « Le bus n'est pas passé, si bien que nous _____ à pied. »",
+    "options": [
+      "soyons rentrés",
+      "sommes rentrés",
+      "ayons rentré",
+      "être rentrés"
+    ],
+    "correct_answer": "sommes rentrés",
+    "explanation": "« Si bien que » présente un fait réel : tu mets l'indicatif, « nous sommes rentrés », pas le subjonctif « soyons ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "J'ai tellement _____ réunions cette semaine que je n'ai pas le temps de déjeuner.",
+    "correct_answer": "de",
+    "explanation": "Devant un nom comme « réunions », tu dis « tellement de », sans article, même au pluriel.",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis le mot : « Elle nage _____ bien qu'elle a gagné la course. »",
+    "options": [
+      "tellement de",
+      "tant",
+      "tant de",
+      "si"
+    ],
+    "correct_answer": "si",
+    "explanation": "« Bien » est un adverbe : tu mets « si » devant. « Tant » s'emploie avec un verbe, et « tant de » avec un nom.",
+    "difficulty": 2
+  },
+  {
+    "type": "transform",
+    "prompt": "Relie les deux phrases avec « si... que » : « La valise est lourde. Je ne peux pas la porter. »",
+    "correct_answer": "La valise est si lourde que je ne peux pas la porter.",
+    "explanation": "Tu mets « si » devant l'adjectif « lourde » et « que » devant le résultat.",
+    "difficulty": 2
+  },
+  {
+    "type": "error_detect",
+    "prompt": "Trouve l'erreur : « Mon sac est tellement petit que mon ordinateur n'y tienne pas. »",
+    "correct_answer": "tienne",
+    "explanation": "Après « tellement... que », la conséquence est un fait : tu mets l'indicatif, « n'y tient pas ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Vous n'avez pas payé la facture ; en _____, votre ligne sera coupée. (résultat, registre formel)",
+    "correct_answer": "conséquence",
+    "explanation": "« En conséquence » annonce un résultat dans un courrier formel, comme « par conséquent ». À l'oral, tu dirais « donc ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la bonne forme : « Parle plus fort, de sorte que tout le monde te _____. » (c'est le but)",
+    "options": [
+      "comprenne",
+      "comprend",
+      "comprendra",
+      "comprenait"
+    ],
+    "correct_answer": "comprenne",
+    "explanation": "Ici, « de sorte que » exprime un but, comme « pour que » : tu mets le subjonctif. L'indicatif « comprend » présenterait un résultat réel.",
+    "difficulty": 3
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "La salle est petite, de sorte que nous ne _____ (pouvoir, au présent) pas inviter tout le monde. (c'est le résultat réel, pas le but)",
+    "correct_answer": "pouvons",
+    "explanation": "« De sorte que » présente ici un résultat réel : tu mets l'indicatif, « pouvons ». Le subjonctif « puissions » exprimerait un but.",
+    "difficulty": 3
+  }
+]

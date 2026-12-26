@@ -1,0 +1,110 @@
+[
+  {
+    "type": "fill_blank",
+    "prompt": "Mes parents sont contents que je _____ (vivre) près de chez eux maintenant.",
+    "correct_answer": "vive",
+    "explanation": "« Être content que » exprime une émotion : tu mets le subjonctif de vivre, « que je vive ».",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la bonne forme : « Il est neuf heures. Elle est surprise que nous _____ déjà prêts. »",
+    "options": [
+      "sommes",
+      "soyons",
+      "serons",
+      "étions"
+    ],
+    "correct_answer": "soyons",
+    "explanation": "« Être surpris que » exprime une émotion : tu mets le subjonctif, « que nous soyons ». « Sommes » est le piège, car le fait est réel.",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la bonne forme : « J'ai peur _____ mon train. »",
+    "options": [
+      "que je rate",
+      "à rater",
+      "de rater",
+      "rater"
+    ],
+    "correct_answer": "de rater",
+    "explanation": "La même personne a peur et rate le train : tu mets « de » + infinitif. « Que je rate » est le piège : tu gardes « que » pour deux sujets différents.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Nous sommes ravis que vous _____ (aimer, un mot) votre nouveau quartier.",
+    "correct_answer": "aimiez",
+    "explanation": "« Être ravi que » demande le subjonctif : avec « vous », tu dis « que vous aimiez ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Je me réjouis que vous _____ (venir) à notre fête samedi prochain.",
+    "correct_answer": "veniez",
+    "explanation": "« Se réjouir que » exprime une émotion : tu mets le subjonctif, et venir donne « que vous veniez ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "J'ai honte que mon frère _____ (mentir, un mot) toujours à ses amis.",
+    "correct_answer": "mente",
+    "explanation": "Après « avoir honte que », tu mets le subjonctif : « ils mentent » donne « qu'il mente ».",
+    "difficulty": 2
+  },
+  {
+    "type": "transform",
+    "prompt": "Relie les deux phrases avec « de » + infinitif : « Je suis désolé. Je suis en retard. »",
+    "correct_answer": "Je suis désolé d'être en retard.",
+    "explanation": "Le sujet est le même, « je » : tu mets « de » + infinitif, et « d' » devant la voyelle de « être ».",
+    "difficulty": 2
+  },
+  {
+    "type": "error_detect",
+    "prompt": "Trouve l'erreur : « Je suis fière que ma sœur a son propre magasin. »",
+    "correct_answer": "a",
+    "explanation": "« Être fier que » exprime une émotion : tu mets le subjonctif, « que ma sœur ait ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la bonne forme : « Elle regrette que son fils ne lui _____ plus. »",
+    "options": [
+      "écrit",
+      "écrira",
+      "écrivait",
+      "écrive"
+    ],
+    "correct_answer": "écrive",
+    "explanation": "« Regretter que » demande le subjonctif : « qu'il écrive ». « Écrit » est à l'indicatif : tu ne l'emploies pas ici, même si le fait est réel.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Je crains que nous ne _____ (devoir) annuler notre voyage le mois prochain.",
+    "correct_answer": "devions",
+    "explanation": "« Craindre que » demande le subjonctif : « que nous devions ». Le « ne » explétif n'est pas négatif : tu crains l'annulation.",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Tu as besoin de ton colis demain, mais la livraison est souvent lente. Que dis-tu ?",
+    "options": [
+      "J'ai peur que le colis n'arrive pas demain.",
+      "J'ai peur que le colis arrive demain.",
+      "J'ai peur que le colis n'arrive demain.",
+      "J'ai peur que le colis n'arrivera pas demain."
+    ],
+    "correct_answer": "J'ai peur que le colis n'arrive pas demain.",
+    "explanation": "Tu crains l'absence du colis : il te faut la vraie négation « ne... pas » et le subjonctif. Avec « n' » seul, tu aurais peur de son arrivée.",
+    "difficulty": 3
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Je suis étonné que Léa _____ (oublier) notre rendez-vous d'hier.",
+    "correct_answer": "ait oublié",
+    "explanation": "« Être étonné que » demande le subjonctif et le fait est passé, « hier » : tu mets le subjonctif passé, « ait oublié ».",
+    "difficulty": 3
+  }
+]

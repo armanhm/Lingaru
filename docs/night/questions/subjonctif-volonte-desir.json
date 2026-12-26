@@ -1,0 +1,110 @@
+[
+  {
+    "type": "fill_blank",
+    "prompt": "Je voudrais que tu _____ (venir) avec moi à la mairie demain.",
+    "correct_answer": "viennes",
+    "explanation": "« Vouloir que » demande le subjonctif quand les sujets sont différents : venir donne « que tu viennes ».",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la bonne forme : « J'aime mieux que vous _____ avant la nuit. »",
+    "options": [
+      "rentrez",
+      "rentriez",
+      "rentrerez",
+      "rentrer"
+    ],
+    "correct_answer": "rentriez",
+    "explanation": "« Aimer mieux que » exprime une préférence : tu mets le subjonctif, « que vous rentriez ». « Rentrez » est le présent de l'indicatif.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Le patron veut que nous _____ (finir, un mot) ce projet cette semaine.",
+    "correct_answer": "finissions",
+    "explanation": "Après « vouloir que », tu mets le subjonctif : avec « nous », finir donne « que nous finissions ».",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la bonne forme : « J'espère que le voyage _____ agréable demain. »",
+    "options": [
+      "soit",
+      "être",
+      "sera",
+      "sois"
+    ],
+    "correct_answer": "sera",
+    "explanation": "« Espérer que » est l'exception : tu mets l'indicatif, ici le futur à cause de « demain ». « Soit » irait avec « souhaiter que ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "La directrice demande que tout le monde _____ (lire, un mot) le règlement.",
+    "correct_answer": "lise",
+    "explanation": "« Demander que » exprime une volonté : tu mets le subjonctif de lire, « que tout le monde lise ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Nos clients désirent que nous leur _____ (vendre) des produits de la région.",
+    "correct_answer": "vendions",
+    "explanation": "« Désirer que » demande le subjonctif, dans un registre soutenu : avec « nous », tu ajoutes « -ions ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la bonne forme : « Après son congé, elle souhaite _____ à temps partiel. » (c'est elle qui travaille)",
+    "options": [
+      "qu'elle travaille",
+      "à travailler",
+      "travaille",
+      "travailler"
+    ],
+    "correct_answer": "travailler",
+    "explanation": "La même personne souhaite et travaille : tu mets l'infinitif. « Qu'elle travaille » parlerait d'une autre personne.",
+    "difficulty": 2
+  },
+  {
+    "type": "transform",
+    "prompt": "Relie les deux parties : « Le médecin préfère + vous dormez davantage. »",
+    "correct_answer": "Le médecin préfère que vous dormiez davantage.",
+    "explanation": "Après « préférer que », tu mets le subjonctif : « vous dormez » devient « que vous dormiez ».",
+    "difficulty": 2
+  },
+  {
+    "type": "error_detect",
+    "prompt": "Trouve l'erreur : « La loi interdit qu'on conduit sans permis. »",
+    "correct_answer": "conduit",
+    "explanation": "« Interdire que » demande le subjonctif : tu dis « qu'on conduise ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la bonne forme : « Je vais demander au serveur _____ l'addition. »",
+    "options": [
+      "d'apporter",
+      "apporter",
+      "à apporter",
+      "pour apporter"
+    ],
+    "correct_answer": "d'apporter",
+    "explanation": "Quand tu nommes la personne, « au serveur », tu dis « demander à quelqu'un de » + infinitif. « À apporter » est le piège : « à » va avec la personne.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Nous souhaitons que vous nous _____ (dire) la date de votre arrivée.",
+    "correct_answer": "disiez",
+    "explanation": "« Souhaiter que » demande le subjonctif : dire donne « que vous disiez ». Tu gardes « dites » pour l'indicatif.",
+    "difficulty": 3
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Le règlement défend qu'on _____ (boire) dans la bibliothèque.",
+    "correct_answer": "boive",
+    "explanation": "« Défendre que » veut dire ici « interdire que » : tu mets le subjonctif, et boire donne « qu'on boive ».",
+    "difficulty": 3
+  }
+]

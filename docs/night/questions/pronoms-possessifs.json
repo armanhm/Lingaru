@@ -1,0 +1,110 @@
+[
+  {
+    "type": "fill_blank",
+    "prompt": "Mes enfants sont en vacances. Et vous, madame, où sont _____ ? (pronom possessif, avec l'article)",
+    "correct_answer": "les vôtres",
+    "explanation": "Tu remplaces « vos enfants », au pluriel : « les vôtres », avec un accent circonflexe et un -s.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Ton café est froid ? _____ est encore chaud, j'en bois une gorgée. (= mon café ; pronom possessif, avec l'article)",
+    "correct_answer": "le mien",
+    "explanation": "Tu remplaces « mon café », masculin singulier : « le mien ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Ils ont leurs habitudes et nous avons _____. (pronom possessif, avec l'article)",
+    "correct_answer": "les nôtres",
+    "explanation": "Tu remplaces « nos habitudes », au pluriel : « les nôtres », la même forme au masculin et au féminin.",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis : « Voici _____ adresse, nous habitons au numéro 12. »",
+    "options": [
+      "la nôtre",
+      "le nôtre",
+      "les nôtres",
+      "notre"
+    ],
+    "correct_answer": "notre",
+    "explanation": "Devant un nom, tu mets l'adjectif « notre », sans accent. « La nôtre », avec un accent, remplace le nom.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Ma réunion est finie, Paul. Quand commence _____ ? (= ta réunion ; pronom possessif, avec l'article)",
+    "correct_answer": "la tienne",
+    "explanation": "Tu remplaces « ta réunion », féminin singulier : « la tienne ». Paul est un homme, mais tu accordes avec la réunion.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Mon ordinateur est en panne, alors Lucie me prête _____. (= son ordinateur ; pronom possessif, avec l'article)",
+    "correct_answer": "le sien",
+    "explanation": "« Ordinateur » est masculin : tu dis « le sien », même si le possesseur est Lucie.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "J'ai rangé mes affaires, mais mes fils n'ont pas encore rangé _____. (= leurs affaires ; pronom possessif, avec l'article)",
+    "correct_answer": "les leurs",
+    "explanation": "Pour plusieurs possesseurs et un nom pluriel, tu dis « les leurs », avec un -s. « Les siennes » irait avec un seul possesseur.",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis : « Ta recette est très différente _____. »",
+    "options": [
+      "du mien",
+      "de la mienne",
+      "de mienne",
+      "de le mien"
+    ],
+    "correct_answer": "de la mienne",
+    "explanation": "« Recette » est féminin : tu dis « de la mienne », sans contraction. « Du mien » irait avec un nom masculin.",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Quelle phrase dit la même chose que « Ces gants sont à elle » ?",
+    "options": [
+      "Ces gants sont les siennes.",
+      "Ces gants sont les leurs.",
+      "Ces gants sont les siens.",
+      "Ces gants sont le sien."
+    ],
+    "correct_answer": "Ces gants sont les siens.",
+    "explanation": "Tu accordes avec « ces gants », masculin pluriel. « Les siennes » est le piège : le possesseur est une femme, mais cela ne change rien.",
+    "difficulty": 2
+  },
+  {
+    "type": "transform",
+    "prompt": "Remplace « de mon projet » par « de » + un pronom possessif : « Il parle de son projet et je parle de mon projet. »",
+    "correct_answer": "Il parle de son projet et je parle du mien.",
+    "explanation": "« Mon projet » devient « le mien », et « de » + « le » se contracte : tu dis « du mien ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "« Nadia a vendu sa moto, alors Paul lui a prêté la sienne. » À qui est la moto prêtée ?",
+    "options": [
+      "À Paul",
+      "À Nadia",
+      "À Paul et à Nadia",
+      "À un ami de Paul"
+    ],
+    "correct_answer": "À Paul",
+    "explanation": "« La sienne » reprend « sa moto », ici la moto de Paul : Nadia n'a plus la sienne. Le féminin vient de « moto », pas de Nadia.",
+    "difficulty": 3
+  },
+  {
+    "type": "error_detect",
+    "prompt": "Trouve l'erreur : « Nos enfants sont en vacances, mais les leur ont encore école. »",
+    "correct_answer": "leur",
+    "explanation": "Après « les », le pronom possessif prend un -s : « les leurs ». C'est le pronom COI « leur » qui n'en prend jamais.",
+    "difficulty": 3
+  }
+]

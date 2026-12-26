@@ -32,10 +32,9 @@ def test_the_file_is_valid():
     assert validate_bank(_bank()) == []
 
 
-def test_five_speaking_exercises_a_level_and_five_writing_ones_where_there_was_one():
+def test_five_speaking_and_five_writing_exercises_at_each_level():
     counts = Counter((ex["section"], ex["cefr_level"]) for ex in _bank()["exercises"])
-    speaking = {("EO", level): 5 for level in LEVEL_ORDER}
-    assert counts == {**speaking, ("EE", "A1"): 5, ("EE", "C1"): 5, ("EE", "C2"): 5}
+    assert counts == {(section, level): 5 for section in ("EO", "EE") for level in LEVEL_ORDER}
 
 
 def test_the_learner_is_addressed_as_vous():
@@ -137,7 +136,7 @@ def _rows():
 
 @pytest.mark.django_db
 def test_the_loader_makes_practice_exercises_in_the_order_of_the_file():
-    assert "45 created, 0 updated, 0 unchanged" in _run()
+    assert "60 created, 0 updated, 0 unchanged" in _run()
     rows = _rows()
     voice, text = rows["eo-a1-nouvelle-voisine"], rows["ee-c1-lettre-ouverte"]
     entries = {ex["slug"]: ex for ex in _bank()["exercises"]}
@@ -164,7 +163,7 @@ def test_a_second_run_writes_nothing(django_assert_num_queries):
     before = list(ExamExercise.objects.order_by("id").values())
     # The rows and the transaction's savepoint, no write.
     with django_assert_num_queries(3):
-        assert "0 created, 0 updated, 45 unchanged" in _run()
+        assert "0 created, 0 updated, 60 unchanged" in _run()
     assert list(ExamExercise.objects.order_by("id").values()) == before
 
 
@@ -190,7 +189,7 @@ def test_a_changed_text_keeps_the_id_and_the_learners_answers(tmp_path):
     entry = next(ex for ex in data["exercises"] if ex["slug"] == "eo-a1-boulangerie")
     entry["title"] = "Chez le boulanger"
     entry["rubric"] += " Be fair."
-    assert "0 created, 1 updated, 44 unchanged" in _run(_write(tmp_path, data))
+    assert "0 created, 1 updated, 59 unchanged" in _run(_write(tmp_path, data))
     row.refresh_from_db()
     assert row.title == "Chez le boulanger"
     assert row.content["rubric"].endswith("Be fair.")
@@ -219,7 +218,7 @@ def test_other_exercises_are_never_touched(tmp_path):
 @pytest.mark.django_db
 def test_a_dry_run_says_what_would_change_and_writes_nothing(tmp_path):
     out = _run(None, "--dry-run")
-    assert "Dry run" in out and "45 created" in out
+    assert "Dry run" in out and "60 created" in out
     assert not ExamExercise.objects.exists()
 
 
@@ -239,7 +238,7 @@ def test_nothing_is_loaded_from_a_file_with_one_problem(tmp_path):
 def test_a_fresh_database_gets_them_with_the_other_levels():
     call_command("seed_exam_all_levels", stdout=StringIO())
     ours = ExamExercise.objects.filter(content__has_key=SLUG_KEY)
-    assert ours.count() == 45
+    assert ours.count() == 60
 
 
 @pytest.mark.django_db

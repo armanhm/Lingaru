@@ -150,7 +150,7 @@ Each topic produces up to 3 lessons, ordered 10, 20, 30:
 }
 ```
 
-- Practice exercises: five for speaking at each level, five for writing at A1, C1 and C2. Prompts address the learner with "vous", like the real exams.
+- Practice exercises: at each level five for speaking and five for writing. Prompts address the learner with "vous", like the real exams.
 - `validate_bank` in `practice_bank.py` rejects the whole file on one problem: other keys, sizes and times out of the range of the level, French typography, a long dash or an emoji in any text.
 - Each one becomes an `ExamExercise` without a `bank_id`, so practice lists it and exam mode never draws it.
 

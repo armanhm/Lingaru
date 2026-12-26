@@ -1,0 +1,74 @@
+[
+ {
+  "type": "fill_blank",
+  "prompt": "Tu peux adopter ce chien, pourvu que tu le _____ (sortir) matin et soir."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "J'emporte un livre au cas où le train _____ (avoir) du retard."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Faute _____ trouver un taxi, ils sont rentrés à pied."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis l'expression : « Vous pouvez vous garer ici _____ vous ayez une carte de résident. »",
+  "options": [
+   "à condition que",
+   "si",
+   "au cas où",
+   "à condition de"
+  ]
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Pour peu qu'on _____ (être) patient, on obtient une réponse."
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "À supposer que ton père _____ (obtenir) ce prêt, quand pourrait-il acheter la maison ?"
+ },
+ {
+  "type": "fill_blank",
+  "prompt": "Vous recevrez votre carte demain, à moins qu'il n'y _____ (avoir) un problème."
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis l'expression : « _____ recevoir une réponse avant midi, j'annulerai la commande. »",
+  "options": [
+   "À moins que",
+   "Au cas où",
+   "Si",
+   "À moins de"
+  ]
+ },
+ {
+  "type": "error_detect",
+  "prompt": "Trouve l'erreur : « Prends ta clé au cas où je sois absent ce soir. »"
+ },
+ {
+  "type": "transform",
+  "prompt": "Remplace « si » par « à condition que » : « Je viendrai si tu me conduis. »"
+ },
+ {
+  "type": "mcq",
+  "prompt": "Choisis la bonne forme : « Le prix change selon que tu _____ en semaine ou le week-end. »",
+  "options": [
+   "partes",
+   "partirais",
+   "pars",
+   "partir"
+  ]
+ },
+ {
+  "type": "mcq",
+  "prompt": "Que veut dire « Pour peu qu'il fasse soleil, la terrasse est pleine » ?",
+  "options": [
+   "Même sans soleil, la terrasse est pleine.",
+   "Un peu de soleil suffit pour que la terrasse soit pleine.",
+   "Il y a trop peu de soleil pour remplir la terrasse.",
+   "La terrasse est pleine, sauf quand il fait soleil."
+  ]
+ }
+]

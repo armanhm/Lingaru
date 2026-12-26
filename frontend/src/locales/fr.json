@@ -2055,7 +2055,7 @@
       "noteShort": "{{earned}}/{{total}}",
       "noteSr": "{{earned}} sur {{total}} obtenus",
       "earned": "Obtenu le {{date}}",
-      "more_one": "Encore {{n}} à obtenir.",
+      "more_one": "Encore un à obtenir.",
       "more_other": "Encore {{n}} à obtenir.",
       "seeAll": "Voir les {{n}}",
       "showFewer": "En voir moins"

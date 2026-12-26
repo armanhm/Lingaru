@@ -18,3 +18,6 @@ export function onNewBadges(listener) {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
+
+// An exam from its start screen to its review (App.jsx); not training.
+export const isExamPath = (pathname) => /^\/exam-prep\/[^/]+\/exam\//i.test(pathname);

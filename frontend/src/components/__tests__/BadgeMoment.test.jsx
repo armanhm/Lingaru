@@ -4,7 +4,8 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, useNavigate } from "react-router-dom";
 import i18n from "../../i18n";
 import { ToastProvider } from "../../contexts/ToastContext";
-import { tellNewBadges } from "../../lib/newBadges";
+import { isExamPath, tellNewBadges } from "../../lib/newBadges";
+import { shellRoutes } from "../../test/routeTable";
 
 const api = vi.hoisted(() => ({ getNewBadges: vi.fn(), markBadgesAnnounced: vi.fn() }));
 const auth = vi.hoisted(() => ({ user: null }));
@@ -193,6 +194,12 @@ describe("BadgeMoment", () => {
 
   describe("an exam", () => {
     const EXAM = "/exam-prep/CE/exam/91";
+
+    it("is told by its address: the app's own exam pages, and no other", () => {
+      const paths = shellRoutes().map((r) => r.path);
+      const exam = paths.filter((path) => isExamPath(`/${path}`));
+      expect(exam.sort()).toEqual(["exam-prep/:section/exam/:sessionId", "exam-prep/:section/exam/start"]);
+    });
 
     it("holds the message until the learner has left, then shows all in one", async () => {
       await start();

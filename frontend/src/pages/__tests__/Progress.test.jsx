@@ -615,7 +615,7 @@ describe("Progress: the marks", () => {
     });
     renderPage();
     await label();
-    expect(screen.getByText(/Encore une à obtenir\./)).toBeInTheDocument();
+    expect(screen.getByText(/Encore un à obtenir\./)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Voir les six" })).toBeInTheDocument();
   });
 

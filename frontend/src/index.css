@@ -599,7 +599,8 @@
    from the bottom, about 3.75rem tall, and a small gap). The scroll area
    runs on behind the menu and its content ends with this much padding, so
    the last of a page can scroll above the menu. Page-local bottom UI is
-   lifted by it: fixed bars and toasts sit at bottom: var(--menu-clearance),
+   lifted by it: fixed bars sit at bottom: var(--menu-clearance), toasts too but
+   never under 1rem from the edge,
    sticky composers at calc(var(--menu-clearance) + 1rem).
    --menu-clearance-left is the room on the left, none while the menu is at
    the bottom; the scroll area keeps it as padding (Layout.jsx). */

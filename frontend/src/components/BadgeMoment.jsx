@@ -6,7 +6,7 @@ import { getNewBadges, markBadgesAnnounced } from "../api/gamification";
 import { useAuth } from "../contexts/AuthContext";
 import { TOAST_CARD, ToastClose, useToast } from "../contexts/ToastContext";
 import { badgeKey, markWord } from "../lib/marks";
-import { onNewBadges } from "../lib/newBadges";
+import { isExamPath, onNewBadges } from "../lib/newBadges";
 import { tokenOwner } from "../lib/tokenOwner";
 import { GLASS_FOCUS, MarkWord, cx } from "./ui";
 
@@ -27,8 +27,6 @@ import { GLASS_FOCUS, MarkWord, cx } from "./ui";
 
 const READING_MS = 8000;
 const MOST_MARKS = 3;
-// An exam from its start screen to its review (App.jsx); not training.
-const EXAM = /^\/exam-prep\/[^/]+\/exam\//i;
 
 const watchTab = (changed) => {
   document.addEventListener("visibilitychange", changed);
@@ -60,7 +58,7 @@ export default function BadgeMoment() {
 
 function Moment({ userId, cardSlot, statusSlot }) {
   const { t, i18n } = useTranslation();
-  const inExam = EXAM.test(useLocation().pathname);
+  const inExam = isExamPath(useLocation().pathname);
   const visible = useSyncExternalStore(watchTab, tabIsVisible);
   const [{ open, waiting }, dispatch] = useReducer(reduce, { open: [], waiting: [] });
   const announced = useRef(new Set());

@@ -242,6 +242,7 @@ class MistakeListView(generics.ListAPIView):
             MistakeEntry.objects.filter(user=self.request.user)
             .filter(mistakes_in_language(self.request.user.target_language))
             .select_related("question")
+            .order_by("-created_at", "-id")
         )
 
         # Optional filters

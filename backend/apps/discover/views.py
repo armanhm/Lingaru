@@ -62,7 +62,7 @@ class FeedView(APIView):
         qs = _annotate_user_history(qs, request.user)
 
         # Order: unseen first, then by generated_at descending
-        qs = qs.order_by("seen", "-generated_at")
+        qs = qs.order_by("seen", "-generated_at", "-id")
 
         paginator = FeedPagination()
         page = paginator.paginate_queryset(qs, request)
@@ -183,7 +183,7 @@ class NewsListView(APIView):
 
         # Topics + counts for the filter chips: the same live articles as the list.
         topic_counts = list(
-            live.values("topic").annotate(count=models.Count("id")).order_by("-count")
+            live.values("topic").annotate(count=models.Count("id")).order_by("-count", "topic")
         )
 
         return paginator.get_paginated_response(

@@ -1098,4 +1098,5 @@ class SessionHistoryView(APIView):
         ).exclude(kind=ExamSession.TRAINING)
         if section:
             qs = qs.filter(section=section)
-        return Response(SessionHistorySerializer(qs[:20], many=True).data)
+        qs = qs.order_by("-started_at", "-id")[:20]
+        return Response(SessionHistorySerializer(qs, many=True).data)

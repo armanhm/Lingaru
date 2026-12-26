@@ -74,6 +74,6 @@ class AgentRunsView(APIView):
             AgentRun.objects.filter(user=request.user, agent=agent)
             .select_related("conversation")
             .annotate(message_count_annotated=Count("conversation__messages"))
-            .order_by("-started_at")[:20]
+            .order_by("-started_at", "-id")[:20]
         )
         return Response(AgentRunSerializer(runs, many=True).data)

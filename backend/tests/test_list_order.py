@@ -1,7 +1,9 @@
-"""Lists that count related rows keep their order (#116).
+"""Lists keep one order (#116).
 
-Django drops Meta.ordering from a query that groups by an aggregate, so each of these views
-orders its list itself. The rows are made out of order: by id alone these tests fail.
+Django drops Meta.ordering from a query that groups by an aggregate, so a view that counts
+related rows orders its list itself; the rows are made out of order, and by id alone those
+tests fail. A list that is paged or cut ends its order with a unique key: rows of the same
+moment then never show twice, or not at all, from one page to the next.
 """
 
 from datetime import date, timedelta
@@ -9,9 +11,19 @@ from datetime import date, timedelta
 import pytest
 from django.utils import timezone
 
-from apps.documents.models import Document
+from apps.agents.models import Agent, AgentRun
+from apps.assistant.models import Conversation
+from apps.content.models import Lesson, Topic
+from apps.discover.models import DiscoverCard
+from apps.documents.models import Document, DocumentChunk
+from apps.exam_prep.models import ExamSession
+from apps.gamification.models import UserStats, XPTransaction
 from apps.grammar.models import GrammarCategory, GrammarTopic
 from apps.notes.models import Note
+from apps.practice.models import QuizSession
+from apps.progress.models import MistakeEntry
+
+from .factories import UserFactory
 
 
 @pytest.fixture
@@ -85,3 +97,126 @@ def test_the_first_topic_to_start_is_the_first_of_the_list(client):
         )
 
     assert client.get("/api/grammar/hub/").data["recommended_topic"]["slug"] == "t1"
+
+
+NOW = timezone.now()
+
+
+def _lesson():
+    topic = Topic.objects.create(name_fr="T", name_en="T", order=1, difficulty_level=1)
+    return Lesson.objects.create(topic=topic, type="vocab", title="L", order=1, difficulty=1)
+
+
+def _many(model, count, moment, **fields):
+    """`count` rows of one moment; their ids, the newest row first."""
+    ids = [model.objects.create(**fields).pk for _ in range(count)]
+    model.objects.update(**{moment: NOW})
+    return ids[::-1]
+
+
+def _conversations(user):
+    return _many(Conversation, 21, "created_at", user=user, title="c")
+
+
+def _documents(user):
+    return _many(Document, 21, "uploaded_at", user=user, title="d", file_type="txt")
+
+
+def _quizzes(user):
+    fields = {"user": user, "lesson": _lesson(), "total_questions": 1}
+    return _many(QuizSession, 21, "started_at", **fields)
+
+
+def _mistakes(user):
+    fields = {"user_answer": "a", "correct_answer": "b", "mistake_type": "grammar"}
+    return _many(MistakeEntry, 21, "created_at", user=user, language="fr", **fields)
+
+
+def _xp(user):
+    fields = {"activity_type": "quiz_correct", "xp_amount": 5}
+    return _many(XPTransaction, 21, "created_at", user=user, **fields)
+
+
+def _cards(user):
+    return _many(DiscoverCard, 21, "generated_at", type="word", title="w", language="fr")
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("path", "make"),
+    [
+        ("/api/assistant/conversations/", _conversations),
+        ("/api/documents/", _documents),
+        ("/api/practice/quiz/history/", _quizzes),
+        ("/api/progress/mistakes/", _mistakes),
+        ("/api/gamification/history/", _xp),
+        ("/api/discover/feed/", _cards),
+    ],
+)
+def test_rows_of_one_moment_keep_one_order_over_the_pages(client, user, path, make):
+    made = make(user)
+
+    pages = [client.get(path, {"page": page}).data["results"] for page in (1, 2)]
+
+    assert [len(rows) for rows in pages] == [20, 1]
+    assert [row["id"] for rows in pages for row in rows] == made
+
+
+@pytest.mark.django_db
+def test_news_of_one_moment_keeps_one_order_over_the_pages(client):
+    made = _many(DiscoverCard, 25, "generated_at", type="news", title="n", language="fr")
+
+    pages = [client.get("/api/news/", {"page": page}).data["results"] for page in (1, 2)]
+
+    assert [row["id"] for page in pages for row in page["articles"]] == made[::-1]
+
+
+@pytest.mark.django_db
+def test_topics_with_as_many_articles_come_in_the_order_of_their_names(client):
+    for topic in ("tech", "culture", "sports"):
+        DiscoverCard.objects.create(type="news", title="n", language="fr", topic=topic)
+
+    rows = client.get("/api/news/").data["results"]["topics"]
+
+    assert [row["topic"] for row in rows] == ["culture", "sports", "tech"]
+
+
+@pytest.mark.django_db
+def test_learners_with_the_same_xp_keep_one_order_over_the_pages(client):
+    learners = [UserFactory() for _ in range(51)]
+    for learner in reversed(learners):
+        UserStats.objects.update_or_create(user=learner, defaults={"total_xp": 10})
+
+    pages = [client.get("/api/gamification/leaderboard/", {"page": p}).data for p in (1, 2)]
+
+    names = [row["username"] for page in pages for row in page["results"]]
+    assert names == [learner.username for learner in learners]
+
+
+@pytest.mark.django_db
+def test_chunks_with_the_same_place_keep_one_order(client, user):
+    document = Document.objects.create(user=user, title="d", file_type="txt")
+    made = [
+        DocumentChunk.objects.create(document=document, content="x", chunk_index=place).pk
+        for place in (1, 0, 0)
+    ]
+
+    rows = client.get(f"/api/documents/{document.pk}/chunks/").data["results"]
+
+    assert [row["id"] for row in rows] == [made[1], made[2], made[0]]
+
+
+@pytest.mark.django_db
+def test_the_lists_cut_at_twenty_keep_the_same_rows(client, user):
+    done = {"section": "CE", "completed_at": NOW, "language": "fr"}
+    sessions = _many(ExamSession, 21, "started_at", user=user, **done)
+    agent = Agent.objects.create(slug="made-up", name="A", system_prompt="x")
+    chats = [Conversation.objects.create(user=user, title="c") for _ in range(21)]
+    runs = [AgentRun.objects.create(user=user, agent=agent, conversation=c).pk for c in chats]
+    AgentRun.objects.update(started_at=NOW)
+
+    exams = client.get("/api/exam-prep/sessions/history/").data
+    talks = client.get("/api/agents/made-up/runs/").data
+
+    assert [row["id"] for row in exams] == sessions[:20]
+    assert [row["id"] for row in talks] == runs[::-1][:20]

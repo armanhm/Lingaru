@@ -99,4 +99,4 @@ class DocumentChunkListView(generics.ListAPIView):
     def get_queryset(self):
         # Through the document: an id no row can have is then an empty list, not an error.
         document = Document.objects.filter(pk=self.kwargs["document_id"], user=self.request.user)
-        return DocumentChunk.objects.filter(document__in=document)
+        return DocumentChunk.objects.filter(document__in=document).order_by("chunk_index", "id")

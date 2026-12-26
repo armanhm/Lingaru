@@ -41,7 +41,7 @@ class TopicListView(generics.ListAPIView):
                     distinct=True,
                 ),
             )
-            .order_by("order")
+            .order_by("order", "id")
         )
 
 

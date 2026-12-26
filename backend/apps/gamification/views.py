@@ -43,11 +43,11 @@ class BadgesView(APIView):
                 user=request.user,
             )
             .select_related("badge")
-            .order_by("-earned_at")
+            .order_by("-earned_at", "-id")
         )
 
         earned_ids = set(earned_qs.values_list("badge_id", flat=True))
-        available_qs = Badge.objects.exclude(id__in=earned_ids)
+        available_qs = Badge.objects.exclude(id__in=earned_ids).order_by("id")
         context = {
             "stats": get_or_create_stats(request.user),
             "user": request.user,
@@ -92,7 +92,6 @@ class AnnouncedBadgesView(APIView):
 
 class LeaderboardPagination(PageNumberPagination):
     page_size = 50
-    max_page_size = 50
 
 
 class LeaderboardView(APIView):
@@ -116,7 +115,7 @@ class HistoryView(APIView):
     permission_classes = (permissions.IsAuthenticated,)
 
     def get(self, request):
-        qs = XPTransaction.objects.filter(user=request.user)
+        qs = XPTransaction.objects.filter(user=request.user).order_by("-created_at", "-id")
         paginator = HistoryPagination()
         page = paginator.paginate_queryset(qs, request)
         serializer = XPTransactionSerializer(page, many=True)

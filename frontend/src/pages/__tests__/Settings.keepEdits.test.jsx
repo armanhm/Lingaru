@@ -257,6 +257,19 @@ describe("Settings: leaving a section and coming back", () => {
     if (section === "security") expect(screen.getByLabelText(SEC.currentPassword)).toHaveValue("");
   });
 
+  it("the interface language that is being saved shows as chosen, and waits", async () => {
+    let answer;
+    server.patch.mockImplementationOnce((_, body) => new Promise((ok) => (answer = () => ok(save(body)))));
+    const user = await renderAt("/settings/profile");
+    await user.click(screen.getByRole("radio", { name: "Français" }));
+    await user.click(screen.getByRole("link", { name: fr.settings.tabs.mode }));
+    await user.click(screen.getByRole("link", { name: fr.settings.tabs.profile }));
+    expect(screen.getByRole("radio", { name: "Français" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "Français" })).toBeDisabled();
+    await act(async () => answer());
+    await waitFor(() => expect(screen.getByRole("radio", { name: "Français" })).toBeEnabled());
+  });
+
   it("Learning and Games are one save: it shows in both while it runs", async () => {
     let answer;
     server.patch.mockImplementationOnce((_, body) => new Promise((ok) => (answer = () => ok(save(body)))));
@@ -389,6 +402,31 @@ it("Settings: security says whether Telegram is linked", async () => {
   await changedElsewhere({ telegram_id: 4242 });
   expect(within(group).getByText("4242").tagName).toBe("CODE");
   expect(within(group).getByText(S.security.telegramLinked)).toBeInTheDocument();
+});
+
+describe("Settings: saved, but the account cannot be read again", () => {
+  it.each([
+    ["learning", S.prefs.save, S.prefs.savedToast],
+    ["games", S.prefs.save, S.prefs.savedToast],
+    ["mode", S.mode.saveButton, en.modes.general.title],
+  ])("%s says that it was saved", async (section, button, toast) => {
+    const user = await renderAt(`/settings/${section}`);
+    server.get.mockRejectedValueOnce(new Error("offline"));
+    await savedAndRead(user, button);
+    expect(showToast.mock.calls).toEqual([[toast, "success"]]);
+    expect(screen.getByRole("button", { name: button })).toBeEnabled();
+  });
+
+  it("the interface language says so too, and stays as chosen", async () => {
+    const user = await renderAt("/settings/profile");
+    server.get.mockRejectedValueOnce(new Error("offline"));
+    await user.click(screen.getByRole("radio", { name: "Français" }));
+    await waitFor(() => expect(showToast).toHaveBeenCalledTimes(1));
+    expect(showToast.mock.calls[0][1]).toBe("success");
+    expect(screen.getByRole("radio", { name: "Français" })).toBeChecked();
+    expect(screen.getByLabelText(fr.settings.profile.username)).toBeInTheDocument();
+    expect(server.user.ui_language).toBe("fr");
+  });
 });
 
 describe("Settings: what was not edited follows the account", () => {

@@ -19,7 +19,7 @@ export function usePrefsForm({ form, edit, editPref, markSaved }) {
       // so a stale tab never sends back an old menu_position or today_widgets.
       await client.patch("/users/me/", { preferences: prefs, correct_chat_messages: correctChat });
       markSaved({ prefs, correctChat });
-      await refreshUser();
+      await refreshUser()?.catch?.(() => {}); // saved, whether or not it can be read again
       showToast(t("settings.prefs.savedToast"), "success");
     } catch {
       showToast(t("settings.prefs.errorToast"), "error");

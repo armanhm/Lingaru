@@ -25,10 +25,10 @@ test("the topic and lesson resolvers read the first topic and its first lesson",
   const api = {
     get: async (path) => {
       seen.push(path);
-      if (path === "/content/topics/") return { results: [{ id: 7 }] };
+      if (path === "/content/topics/") return [{ id: 7 }];
       if (path === "/content/topics/7/") return { id: 7, lessons: [{ id: 42 }] };
-      if (path === "/grammar/topics/") return { results: [{ slug: "passe-compose" }] };
-      if (path === "/news/") return { results: { articles: [{ id: 9 }], topics: [] } };
+      if (path === "/grammar/topics/") return [{ slug: "passe-compose" }];
+      if (path === "/news/") return { count: 1, results: [{ id: 9 }], topics: [] };
       throw new Error(path);
     },
   };
@@ -37,7 +37,8 @@ test("the topic and lesson resolvers read the first topic and its first lesson",
 });
 
 test("a topic list with no lessons skips the lesson route", async () => {
-  const api = { get: async (p) => (p === "/content/topics/" ? [{ id: 1 }] : { lessons: [] }) };
+  const answers = { "/content/topics/": [{ id: 1 }], "/content/topics/1/": { lessons: [] }, "/grammar/topics/": [], "/news/": { results: [] } };
+  const api = { get: async (path) => answers[path] };
   const { resolved, skipped } = await resolveDetailRoutes(api);
   assert.deepEqual(skipped.map((s) => s.name), ["lesson", "grammar-topic", "news-article"]);
   assert.equal(resolved.length, 3);

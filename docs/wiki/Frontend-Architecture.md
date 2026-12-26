@@ -107,6 +107,7 @@ Every authenticated route is nested under `/` → `<ProtectedRoute><Layout/></Pr
 - `components/Layout.jsx` renders the sky backdrop, the page and the floating glass menu (`components/shell/GlassMenu.jsx`), with five places: Today, Practice, Read, Ask and You. There is no sidebar. See [Frontend Design System](Frontend-Design-System.md#the-sky-look).
 - A page declares its surface at its route with `<Surface>` (`components/shell/Surface.jsx`): plain for the page sheet, `sky` for the sky, `sky focus` for an exercise (header, menu and scroll fades step aside), `sky fill` for a chat (fills the scroll area). It replaces the old `REDESIGNED` and `onGlassSheet` path lists and the Layout's `fullHeight`. `focus` and `fill` reach the Layout through `ShellChromeProvider` in a layout effect, so nothing flashes. See [Page patterns](Frontend-Design-System.md#page-patterns).
 - Settings has a section in the URL: `/settings` is the section list on a phone (the first section on a wide screen), and `/settings/:section` opens one.
+- `Assistant.jsx` keeps the mode or scene and which drawer is open. In `pages/assistant/`: `useConversation.js` is the open chat and the list of chats, `useSending.js` what is sent in it (text, picture, recording) and what comes back when that fails, and `AssistantComposer.jsx` holds the draft, the "@" being typed, the picture and the microphone, so that writing never renders the messages (`__tests__/Assistant.renders.test.jsx` counts them). The hooks reach the draft only through the composer's `ref`.
 - `Settings.jsx` only chooses the section; each is `pages/settings/<Name>Section.jsx`. Only the chosen section is mounted, so what must still be there after a visit to another section (unsaved edits, an error, a save in flight) lives in that section's hook beside it (`useProfileForm`, `useLanguageSwitch`, `useInterfaceLanguage`, `usePrefsForm` for Learning and Games, `usePasswordForm`, `useModeForm`, `useMenuPlace`), which `Settings.jsx` calls and hands to the section. Memory keeps its own state.
 - The fields of Settings that wait for a Save button live in `components/settings/useAccountForm.js`, for all sections. When the user is read again (after any save), a field without an edit takes the new value and an edit stays. What saves at once (theme, menu, interface language) is not in it and always follows its own source.
 - Settings, Appearance, has "Menu position": Bottom (the default), Top or Left. It is saved as `preferences.menu_position` and moves the menu at once. It applies from the `lg` breakpoint only; on a phone the menu stays at the bottom. `hooks/useMenuPosition.js` puts `data-menu` on `<html>`, and the room the menu takes follows it in `index.css`. Left is `components/shell/SideMenu.jsx`, with the pages of a place in a panel beside it (`components/shell/SidePanel.jsx`) and the state of both in `hooks/useSideMenu.js`: the panel belongs to the page it was opened on, so any other page closes it. "Clear glass" under it is `hooks/useMenuGlass.js`. See [Frontend Design System](Frontend-Design-System.md#the-sky-look).
@@ -184,7 +185,7 @@ Client-side storage keys, excluding session credentials:
 
 ### Agentic chat rendering
 
-1. `Assistant.jsx` POSTs `/assistant/chat/` with `{message, mode, conversation_id}`.
+1. The Assistant (`pages/assistant/useSending.js`) POSTs `/assistant/chat/` with `{message, mode, conversation_id}`.
    - `@agent` mentions such as `@vocab` or `@conjugate`: the message goes as it was written, with the key of the last one as `mention`. The server gives that turn its mode and its instruction.
 2. Reply prose is split by `splitChatMessage()` (`components/QuizBlock.jsx`). Fenced quiz segments go to `QuizBlock`; the rest goes through `ReactMarkdown`.
 3. `reply.blocks[]` goes to `MessageBlocks`, a registry keyed by `block.type`. Unknown types render nothing.
@@ -250,6 +251,5 @@ npx playwright test   # visual snapshots of /login and /register (needs a build)
 ## Known gaps
 
 - No data-fetching or cache layer: each page keeps its own loading, error and data state.
-- `Assistant.jsx` (about 900 lines) is a monolith that should be split further.
 - Several preferences in Settings (for example `quiz_difficulty`, `autoplay_audio`, `dictation_rounds`) have no consumer.
 - Assistant: the "Translate" composer button has no action.

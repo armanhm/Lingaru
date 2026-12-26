@@ -107,7 +107,7 @@ All endpoints require `IsAuthenticated`.
 
 | Method | Path | Request | Response |
 |---|---|---|---|
-| GET | `/api/my-notes/?q=&kind=&tag=&favorite=&language=` | n/a | 200 `[{id, title, kind, tags, language, is_favorite, is_public, updated_at, body_preview}]` (`body_preview` is the first 140 characters; bold, italic, struck or code text that the cut leaves open is closed) |
+| GET | `/api/my-notes/?q=&kind=&tag=&favorite=&language=` | n/a | 200 `[{id, title, kind, tags, language, is_favorite, is_public, updated_at, body_preview}]` (`body_preview` is the first 140 characters; bold and italic written with `*`, struck and code text that the cut leaves open on the last line shown is closed) |
 | POST | `/api/my-notes/` | `{title, kind?, body_markdown?, tags?, language?, is_favorite?, is_public?}` | 201 MyNoteDetail; 400 validation |
 | GET | `/api/my-notes/<pk>/` | n/a | 200 MyNoteDetail; 404 |
 | PUT / PATCH | `/api/my-notes/<pk>/` | partial or full MyNoteDetail | 200; 400; 404 |

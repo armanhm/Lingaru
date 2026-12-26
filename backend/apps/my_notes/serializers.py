@@ -9,20 +9,32 @@ MAX_TAG_LENGTH = 40
 PREVIEW_LENGTH = 140
 
 _MARKS = re.compile(r"\*{1,3}|~~|`+")
+# A single * opens italic only where a word starts: not in "5*3", "(*)" or "mot*,".
+_BEFORE_ITALIC = " \t([{«“‘\"'’~"
+_CLOSING = ")]},;:!?»”"
 
 
 def _preview(text):
-    """The start of a note. Bold, italic, struck or code text that the cut leaves open is closed."""
+    """The start of a note. On its last line, bold and italic written with *, struck
+    and code text that the cut leaves open is closed."""
     if len(text) <= PREVIEW_LENGTH:
         return text
     cut = text[:PREVIEW_LENGTH].rstrip("*~` \n")
     line = cut[cut.rfind("\n") + 1 :]
     still_open = []
     for match in _MARKS.finditer(line):
-        mark = match.group()
-        if mark in still_open:
-            del still_open[still_open.index(mark) :]
-        elif not line[match.end()].isspace():
+        mark, before, after = match.group(), line[: match.start()][-1:], line[match.end()]
+        if still_open and still_open[-1][0] == "`" and mark != still_open[-1]:
+            continue  # inside code every other mark is plain text
+        # The mark itself, or a run that closes several at once: "**bien *que***".
+        closes = [
+            i for i in range(len(still_open)) if mark in (still_open[i], "".join(still_open[i:]))
+        ]
+        if closes:
+            del still_open[closes[0] :]
+        elif mark == "*" and (before not in _BEFORE_ITALIC or after in _CLOSING):
+            continue
+        elif not after.isspace():
             still_open.append(mark)
     return cut + "".join(reversed(still_open))
 

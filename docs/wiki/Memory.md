@@ -1,6 +1,6 @@
 # Memory
 
-> Gives the assistant continuity across conversations. Before each text-chat turn it prepends a compact **LEARNER CONTEXT** block: profile, goals, recent mistakes, weakest grammar topics, this week's activity, and the user's notes. After each turn it can detect "remember that..." requests and save them as notes. Users manage their notes in **Settings > Memory**.
+> Gives the assistant continuity across conversations. Before each turn of every chat (typed, spoken, a picture, Telegram's `/chat` in a private chat) the chat engine puts first in the prompt a compact **LEARNER CONTEXT** block: profile, goals, recent mistakes, weakest grammar topics, this week's activity, and the user's notes. After a message typed on the web it can detect "remember that..." requests and save them as notes. Users manage their notes in **Settings > Memory**.
 
 **Code:** `backend/apps/memory/`, `backend/services/memory/` · **Spec:** [specs/memory.md](../specs/memory.md) · Design history: `docs/superpowers/specs/2026-05-17-assistant-memory-layer-design.md`
 
@@ -8,10 +8,10 @@
 
 ```mermaid
 flowchart TB
-    subgraph Chat turn ["ChatView (only when LINGARU_MEMORY_ENABLED)"]
+    subgraph Chat turn ["Chat engine, every chat (only when LINGARU_MEMORY_ENABLED)"]
       A["assemble_user_context(user)"] -->|prepend| P[system prompt]
       P --> L[LLM reply]
-      L --> X["maybe_extract_note(user, msg, reply)"]
+      L -->|"typed on the web (ChatView)"| X["maybe_extract_note(user, msg, reply)"]
       X --> F{"asks to remember?<br/>(keyword pre-filter)"}
     end
     subgraph Reads
@@ -60,7 +60,7 @@ Sections are built in this order. Each runs in its own `try/except`, and a faili
 
 **Cache (#87).** Sections 2 to 6 are cached for 60 s (`CONTEXT_CACHE_SECONDS`) under `memory:context:sections:<user id>:<language>`, stamped with the learner's context version (`memory:context:version:<user id>`). Every `MemoryNote` and `MistakeEntry` save or delete bumps the version while `LINGARU_MEMORY_ENABLED` is on (`apps/memory/signals.py`, again on commit; not for the rows an account deletion cascades to), so a new note or mistake shows on the next turn. The profile line reads only the user row already loaded and is rebuilt every call, so a profile or language change shows at once. Lesson, mock exam, review and grammar counts may lag by up to a minute. A cold call runs 6 queries (7 when the learner has review awards this week: notes of every kind in one query, mistakes, grammar topics, lessons, mock exams, review awards and their cards); a warm call runs none. A block with a failed section is not cached, and a cache outage falls back to building the block.
 
-Output: `"## LEARNER CONTEXT\n\n" + sections joined by blank lines`. If there are no sections it returns `""`, and the caller skips injection. `ChatView` prepends the block after the RAG step, so the block survives when RAG replaces the prompt.
+Output: `"## LEARNER CONTEXT\n\n" + sections joined by blank lines`. If there are no sections it returns `""`, and the caller skips injection. The chat engine (`apps/assistant/engine.py`) reads the block for every chat, and `compose_system_prompt` puts it before all other parts of the prompt.
 
 Example:
 ```
@@ -133,5 +133,5 @@ Both are registered in Django admin.
 
 - The Sentry spans (`memory.assemble`, `memory.extract`) from the design spec are not implemented.
 - The pre-filter knows English and French only. It is skipped for learners whose native language is another one, but an English or French speaker who asks in a third language gets no note.
-- Notes are read for every chat (the chat engine: typed, spoken, pictures, Telegram's `/chat`), but saved from messages typed on the web only.
+- Notes are read for every chat (the chat engine: typed, spoken, pictures, Telegram's `/chat` in a private chat), but saved from messages typed on the web only.
 - The extractor has its own JSON parser, although the design called for reusing the blocks salvage helper.

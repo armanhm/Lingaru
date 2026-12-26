@@ -48,9 +48,9 @@ flowchart LR
   - email `<username>@telegram.local`
   - `first_name` copied from Telegram
   - an unusable password
-- `/start`, `/chat`, `/quiz`, `/stats` and an agent's answer (`/agents`) call this function.
+- `/start`, `/chat`, `/quiz`, `/stats`, `/word`, `/news`, `/dictation` and an agent's answer (`/agents`) call this function.
 - `/daily` only looks the user up. If no user is found, it asks the person to `/start` first.
-- The web Settings page shows the linked `telegram_id` when one is set.
+- The web Settings page shows the linked `telegram_id` when one is set. It is read-only there; an admin can set it.
 
 ### Commands
 
@@ -104,6 +104,8 @@ sequenceDiagram
 The turns are those of the web chat (`apps/assistant/engine.py`, see [AI Assistant](AI-Assistant.md#one-turn-enginepy)):
 
 - **What the tutor knows:** the earlier messages with their rolling summary, the learner's notes (when `LINGARU_MEMORY_ENABLED` is on), and for text and voice their documents.
+- **In a group** the tutor answers without notes and documents: they are read in a private chat only.
+- **Whose chat it is:** an open chat belongs to the Telegram account that is linked to the learner now. For another one the bot replies "Chat session lost. Use /chat to start a new one." and the chat ends.
 - **Notes are read, never saved:** Telegram has no "undo" for a note.
 - **No cards:** Telegram cannot show them. They are not asked for, and one that comes anyway is dropped.
 - **Points:** the learner's 5th message of a conversation gives the same XP as on the web.
@@ -166,13 +168,14 @@ The bot owns no models. It reads and writes:
   3. Register the command in `create_bot_application()` and add it to `HELP_TEXT`.
 - **Gotchas:**
   - Never touch a lazy FK or evaluate a queryset directly inside a coroutine. Django raises `SynchronousOnlyOperation`. Use `select_related` inside the sync helper, or build the reply text there.
-  - Blocking SDK calls (LLM, STT) must go through `asyncio.to_thread`, in a function marked `@db_worker` when it reaches the database (the AI pool writes its call log). Otherwise they stall every chat.
+  - Blocking SDK calls (LLM, STT) must go through `asyncio.to_thread`, in a function marked `@db_worker` when it reaches the database (the AI pool writes its call log). Otherwise they block the event loop.
   - Formatted replies use `parse_mode=HTML`. Escape dynamic text with `esc()` (`handlers/common.py`), or Telegram refuses the message.
   - `context.user_data` is in memory only, so a bot restart drops any in-flight quiz or chat.
 
 ## Known gaps
 
 - `/start` always creates a separate Telegram-only account. There is no in-bot flow to attach Telegram to an existing web account.
+- The bot handles one update after the other, so a slow AI reply holds up the other learners. The document search of a `/chat` turn runs in the bot's database thread, so it holds up the other database calls as well.
 - The README bot section lists only `/start /quiz /word /daily /stats`.
 
 Related: [Discover and News](Discover-and-News.md), [Content Data Pipeline](Content-Data-Pipeline.md).

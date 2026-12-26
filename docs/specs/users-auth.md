@@ -17,7 +17,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 | FR-3 | An inactive account cannot obtain tokens. If its password is correct, login returns `401` with an "awaiting admin approval" `detail` message (DRF error code `pending_approval`). |
 | FR-4 | An active account obtains an access/refresh JWT pair by posting `username` and `password` to the login endpoint. |
 | FR-5 | A refresh token can be exchanged for a new access token and a new refresh token (rotation). |
-| FR-6 | An authenticated user can read their profile and update their profile fields. `id`, `date_joined` and `is_staff` are read-only. |
+| FR-6 | An authenticated user can read their profile and update their profile fields. `id`, `first_name`, `telegram_id`, `date_joined`, `is_staff`, `city_lat` and `city_lon` are read-only: a request that names one still succeeds and does not change it. |
 | FR-7 | An authenticated user can change their password by supplying the correct current password and a new password of at least 8 characters. |
 | FR-8 | Staff can approve (activate) or suspend (deactivate) accounts in bulk from Django admin. Suspension never applies to the acting admin. Pending accounts are listed first. |
 | FR-9 | `target_language` defaults to `fr` and is one of `LANGUAGE_CHOICES`. All content APIs scope their results by it (see [content spec](content.md)). |
@@ -32,7 +32,7 @@ Inherited fields (`username`, `password`, `first_name`, `last_name`, `is_staff`,
 | Field | Type | Constraints / default | Notes |
 |-------|------|-----------------------|-------|
 | `email` | `EmailField` | unique | Overrides the non-unique base field. |
-| `telegram_id` | `BigIntegerField` | unique, nullable | Telegram user id used by the bot. |
+| `telegram_id` | `BigIntegerField` | unique, nullable | Telegram user id used by the bot. Set by the bot or an admin, read-only in the profile. |
 | `native_language` | `CharField(10)` | default `"en"` | Free text code. |
 | `target_level` | `CharField(2)` | choices A1, A2, B1, B2, C1, C2; default `B2` | Goal level. |
 | `daily_goal_minutes` | `PositiveIntegerField` | default 15 | |

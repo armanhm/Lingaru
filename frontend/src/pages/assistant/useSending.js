@@ -208,7 +208,7 @@ export default function useSending({ chat, arrival, composerRef, mode, scenario,
     setRecordings((prev) => prev.filter((r) => r.id !== kept.id));
   }, []);
 
-  // `spokenIn` is the mode it was recorded in: one that waited keeps it.
+  // `spokenIn` is the mode or scene chosen when Stop is pressed: one that waited keeps it.
   const sendRecording = useCallback(async (blob, spokenIn = sendMode) => {
     // Read now: the chat shown may have changed since Stop was pressed.
     const chatId = shownIdRef.current;

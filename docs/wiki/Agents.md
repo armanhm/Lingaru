@@ -112,10 +112,8 @@ Agent prompt selection in chat is covered by `apps/assistant/tests/test_chat_lan
 
 ## Known gaps
 
-- `system_prompt_en` does not get the structured-blocks instruction, so EN learners rarely receive cards from agents.
-- `pages/AgentRun.jsx` does not render `Message.blocks` (see [Agentic Blocks](Agentic-Blocks.md)).
+- The block instruction for learners of English offers no `vocab_card` and no `expression`, as those cards show their French field first. Their agents give audio, conjugation tables and quizzes only.
 - Some FR prompts (grammar-coach, exam-coach) describe both the legacy ` ```quiz ` fence and `quiz` blocks.
 - `Conversation.context` (`agent:<slug>`) is read only to keep agent runs out of the chat corrections and to title a session by its first message. The agent is chosen per request from `agent_slug`, not from the conversation.
 - There are no view tests for list, detail and start (only perf and serializer tests).
 - The `seed_agents` docstring and help text say "8 starter agents". The seed has 9.
-- The blocks instruction is stored inside DB prompts rather than composed at request time, so changing its wording needs a data migration.

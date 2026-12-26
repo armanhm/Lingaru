@@ -55,9 +55,9 @@ A `Turn` says who speaks (`user`, `conversation`), what is stored (`said`), what
 2. **`send`** asks the AI pool, live: the `chat` job, or the `vision` job for a picture. It takes the cards out of the text, and the card lines the model copied from the history. In a place without cards they are dropped. A reply with nothing left to read or use raises `EmptyReply`.
 3. **`store`** saves the conversation when it is new, the learner's message and the reply in one transaction. The place can add its own last step to it (`also`). After the commit come the summary, if due, and the points at the 5th message; neither can fail the reply.
 
-`run_turn` does all three, for voice and pictures on the web; `ChatView` calls them one by one, as it answers whether documents were read. The Telegram bot calls them one by one too: `prepare` and `store` on its database thread, `send` on a thread of its own, so that a slow reply holds nobody up. A reply that fails stores nothing, in every place.
+`run_turn` does all three, for voice and pictures on the web; `ChatView` calls them one by one, as it answers whether documents were read. The Telegram bot calls them one by one too: `prepare` and `store` on its database thread, `send` on a thread of its own, so that no database connection waits for the AI. It handles one update after the other, so a slow reply does hold up the other learners. A reply that fails stores nothing, in every place.
 
-The history sent to the model names the cards and quizzes a reply had, in one short line each (`blocks.cards_note`), so the tutor knows what it gave.
+The history sent to the model names the cards and quizzes a reply had, in one short line each (`blocks.cards_note`), so the tutor knows what it gave; the line of an inline widget or a button says which widget or page (`[card: feature_widget, news]`, `[card: action, /grammar]`). When the history sent holds such a line, the prompt says what it is (part 8 below). A stored message with no text and no card is not sent.
 
 ### Text chat turn (`ChatView.post`)
 
@@ -113,12 +113,13 @@ How the system prompt is assembled: `compose_system_prompt` (`apps/assistant/sys
 |---|---|---|
 | 1. learner context | memory flag on and context non-empty | the LEARNER CONTEXT block |
 | 2. base | always | the agent's persona (EN persona for EN learners when set) or `get_system_prompt(user.target_language, mode)`; a picture in a plain conversation has the `image_query` prompt |
-| 3. picture | a picture sent in another mode | what to do with it while staying in the role, per language |
+| 3. picture | a picture sent in another mode | what to do with it while staying in the role; in a scene or with an agent also the language to answer in |
 | 4. block instruction | the place shows cards, and an agent is active or `user.mode == "agentic"` | the ```blocks schema, per language |
 | 5. documents | `mode == "conversation"`, no agent, no picture, RAG returned excerpts | the excerpts between `<documents>` tags |
 | 6. agentic footer | the place shows cards, and `user.mode == "agentic"` | `action` routes, `feature_widget` keys, rules, per language |
 | 7. summary | the conversation has a rolling summary | the recap between `<summary>` tags |
-| 8. mention | the message calls an @-mention | that mention's instruction, per language, for this message only |
+| 8. card lines | the history sent holds a line that names a card | that the app added such lines and the model never writes one; with part 4 or 6, that a card is given with the blocks fence |
+| 9. mention | the message calls an @-mention | that mention's instruction, per language, for this message only |
 
 Error handling:
 - An unknown or foreign `conversation_id` returns **404**.

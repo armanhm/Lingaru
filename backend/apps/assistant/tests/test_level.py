@@ -1,0 +1,335 @@
+"""The French tutor speaks at the learner's level, knows what they missed lately and does not
+repeat the corrections under their message (#127)."""
+
+import re
+from datetime import timedelta
+from unittest.mock import patch
+
+import pytest
+from django.utils import timezone
+
+from apps.agents.models import Agent
+from apps.assistant.engine import Picture, Turn, prepare
+from apps.assistant.level import (
+    automatic_level,
+    corrections_section,
+    level_section,
+    own_text,
+    points_section,
+    talks,
+    turn_level,
+)
+from apps.assistant.mentions import MENTION_MODES, mention_section
+from apps.assistant.models import Conversation
+from apps.assistant.serializers import ChatRequestSerializer
+from apps.core.models import LearnerPointState, LearnerProfile, MapPoint
+from services.llm.prompts import SYSTEM_PROMPTS
+
+FIRST = (
+    "The learner's level is {level}. This goes before any other level named in these instructions."
+)
+A1 = (
+    "Write very short French sentences in the present tense, with everyday words. Put the "
+    "English of a hard word in brackets after it. Explain a rule in English."
+)
+A2 = (
+    "Write short French sentences. Use the present, the passé composé and the near future. Now "
+    "and then put the English of a hard word in brackets. Explain a rule in simple French "
+    "first, then in English."
+)
+B1 = (
+    "Write French with the usual tenses and common linking words. Explain a hard word in simple "
+    "French, not in English."
+)
+B2 = (
+    "Write French with all the usual tenses, the subjunctive and some idioms. Explain only rare "
+    "words."
+)
+C = (
+    "Write natural French, with nuance and the right register. Explain a word only when the "
+    "learner asks."
+)
+OWN_TEXT = (
+    "The text the learner gives you keeps its own level: only your explanations follow this one."
+)
+SHOWN_UNDER = (
+    "The app checks the learner's message and shows the corrections under it. Do not repeat "
+    "them: answer what the learner said. Explain a mistake, in one sentence, only when it hides "
+    "the meaning or is one of the points above. When the learner asks to be corrected, correct "
+    "everything."
+)
+NOTHING_UNDER = (
+    "Nothing else corrects this message. You may name one mistake, the one that matters most, "
+    "in one sentence. When the learner asks to be corrected, correct everything."
+)
+MISSED = "Points the learner missed lately: l'accord du participe passé."
+PICTURE = Picture(data=b"pixels", mime_type="image/png")
+SCENES = [mode for mode in SYSTEM_PROMPTS["fr"] if mode.startswith("roleplay_")]
+
+
+# --- the texts -------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("level", "text"), [("A1", A1), ("A2", A2), ("B1", B1), ("B2", B2), ("C1", C), ("C2", C)]
+)
+def test_what_each_level_means(level, text):
+    first = FIRST.format(level=level)
+    assert level_section(level, own_text=False) == f"{first} {text}"
+    assert level_section(level, own_text=True) == f"{first} {text} {OWN_TEXT}"
+
+
+def test_the_points_are_named():
+    assert points_section(["l'accord du participe passé", "depuis ou pendant"]) == (
+        "Points the learner missed lately: l'accord du participe passé; depuis ou pendant. Use "
+        "them when the subject allows. Do not say that you do, and do not turn the chat into a "
+        "quiz."
+    )
+    assert points_section([]) == ""
+
+
+def test_who_corrects():
+    assert corrections_section(shown_under=True) == SHOWN_UNDER
+    assert corrections_section(shown_under=False) == NOTHING_UNDER
+
+
+# --- the level -------------------------------------------------------------------
+
+
+@pytest.mark.django_db
+def test_the_automatic_level_is_the_one_of_the_daily_session(user):
+    user.proficiency_level = "A2"
+    assert automatic_level(user) == turn_level(user, None) == "A2"
+    LearnerProfile.objects.create(user=user, level_offset=1)
+    assert automatic_level(user) == turn_level(user, Conversation(user=user)) == "B1"
+
+
+# --- who gets which part -----------------------------------------------------------
+
+
+@pytest.fixture
+def learner(user):
+    """At A2, so that no part can pass for the level used when it cannot be read."""
+    user.proficiency_level = "A2"
+    user.save(update_fields=["proficiency_level"])
+    point = MapPoint.objects.create(
+        kind="grammar", key="grammar:accord", label_fr="l'accord du participe passé"
+    )
+    LearnerPointState.objects.create(
+        user=user,
+        point=point,
+        attempts=2,
+        mistake_weight=2.0,
+        last_mistake_at=timezone.now() - timedelta(days=1),
+    )
+    return user
+
+
+def turn(user, **given):
+    return Turn(**{"user": user, "conversation": None, "said": "Bonjour", **given})
+
+
+def agent(slug="coach", mode="conversation"):
+    return Agent(
+        slug=slug,
+        name="Coach",
+        mode=mode,
+        system_prompt="Tu es Coach Lumen, au niveau B1-B2.",
+        system_prompt_en="You are Coach Lumen.",
+    )
+
+
+def parts_of(prompt):
+    """(level, own text, points, corrections) as the model reads them."""
+    corrections = "shown under" if SHOWN_UNDER in prompt else ""
+    corrections += "nothing under" if NOTHING_UNDER in prompt else ""
+    return (
+        f"{FIRST.format(level='A2')} {A2}" in prompt,
+        OWN_TEXT in prompt,
+        MISSED in prompt,
+        corrections or None,
+    )
+
+
+TALK = {
+    "conversation": {},
+    "scene": {"mode": "roleplay_hotel"},
+    "without cards, as in Telegram": {"cards": False},
+    "a picture in a scene": {"mode": "roleplay_hotel", "picture": PICTURE},
+}
+LEVEL_ONLY = {
+    "a picture in a conversation": {"picture": PICTURE},
+    "grammar_explanation": {"mode": "grammar_explanation"},
+    **{
+        f"@{key}": {"mode": mode, "mention": key}
+        for key, mode in MENTION_MODES.items()
+        if key not in ("translate", "correct")
+    },
+    "an agent": {"agent": agent()},
+    "an agent in Telegram": {"agent": agent(), "cards": False, "knows_learner": False},
+    "a picture for an agent": {"agent": agent(), "picture": PICTURE},
+    "@vocab to the editor": {
+        "agent": agent("writing-editor", "grammar_correction"),
+        "mention": "vocab",
+    },
+}
+OWN = {
+    "grammar_correction": {"mode": "grammar_correction"},
+    "a picture to correct": {"mode": "grammar_correction", "picture": PICTURE},
+    "@correct": {"mode": "grammar_correction", "mention": "correct"},
+    "@translate": {"mention": "translate"},
+    "the editor": {"agent": agent("writing-editor", "grammar_correction")},
+    "the translator": {"agent": agent("translation-lab")},
+    "the translator in Telegram": {
+        "agent": agent("translation-lab"),
+        "cards": False,
+        "knows_learner": False,
+    },
+}
+
+
+@pytest.mark.django_db
+class TestWhoGetsWhat:
+    @pytest.mark.parametrize("mode", ["conversation", *SCENES])
+    def test_a_checked_message_has_its_corrections_under_it(self, learner, mode):
+        asked = turn(learner, mode=mode, checked=True)
+        assert talks(asked)
+        assert parts_of(prepare(asked).system_prompt) == (True, False, True, "shown under")
+
+    @pytest.mark.parametrize("given", TALK.values(), ids=TALK)
+    def test_nothing_shows_under_any_other_talk(self, learner, given):
+        asked = turn(learner, **given)
+        assert talks(asked)
+        assert parts_of(prepare(asked).system_prompt) == (True, False, True, "nothing under")
+
+    @pytest.mark.parametrize("given", LEVEL_ONLY.values(), ids=LEVEL_ONLY)
+    def test_a_tool_has_the_level_alone(self, learner, given):
+        asked = turn(learner, **given)
+        assert not talks(asked)
+        assert not own_text(asked)
+        assert parts_of(prepare(asked).system_prompt) == (True, False, False, None)
+
+    @pytest.mark.parametrize("given", OWN.values(), ids=OWN)
+    def test_the_learners_own_text_keeps_its_level(self, learner, given):
+        asked = turn(learner, **given)
+        assert not talks(asked)
+        assert own_text(asked)
+        assert parts_of(prepare(asked).system_prompt) == (True, True, False, None)
+
+    def test_a_group_does_not_read_what_the_learner_missed(self, learner):
+        with patch("apps.assistant.engine.missed_points") as read:
+            prompt = prepare(turn(learner, cards=False, knows_learner=False)).system_prompt
+        assert parts_of(prompt) == (True, False, False, "nothing under")
+        read.assert_not_called()
+
+    def test_points_need_no_memory(self, learner, settings):
+        settings.LINGARU_MEMORY_ENABLED = False
+        assert MISSED in prepare(turn(learner)).system_prompt
+
+    def test_every_mode_of_the_page_has_its_row(self):
+        assert {mode for mode, _ in ChatRequestSerializer.MODE_CHOICES} <= {
+            "conversation",
+            "grammar_correction",
+            "grammar_explanation",
+            *SCENES,
+        }
+
+    @pytest.mark.parametrize(
+        "given", [*TALK.values(), *LEVEL_ONLY.values(), *OWN.values(), {"checked": True}]
+    )
+    def test_a_learner_of_english_gets_none(self, learner, given):
+        learner.target_language = "en"
+        with (
+            patch("apps.assistant.level.effective_level") as level,
+            patch("apps.assistant.engine.missed_points") as points,
+        ):
+            prompt = prepare(turn(learner, **given)).system_prompt
+        for text in ("The learner's level is", "missed lately", "under it", "Nothing else corr"):
+            assert text not in prompt
+        level.assert_not_called()
+        points.assert_not_called()
+
+
+@pytest.mark.django_db
+class TestWhatCannotBeRead:
+    def test_the_level(self, learner, caplog):
+        with patch("apps.assistant.level.effective_level", side_effect=RuntimeError("secret")):
+            prompt = prepare(turn(learner)).system_prompt
+        assert f"{FIRST.format(level='B1')} {B1}" in prompt
+        assert MISSED in prompt
+        assert "RuntimeError" in caplog.text
+        assert "secret" not in caplog.text
+
+    def test_the_points(self, learner, caplog):
+        with patch("apps.assistant.engine.missed_points", side_effect=RuntimeError("secret")):
+            prompt = prepare(turn(learner)).system_prompt
+        assert parts_of(prompt) == (True, False, False, "nothing under")
+        assert "RuntimeError" in caplog.text
+        assert "secret" not in caplog.text
+
+
+# --- English stays as it was -------------------------------------------------------
+
+EN_CLAIRE = (
+    "You are Claire, a warm and patient English tutor. You help the learner improve their "
+    "English through natural conversation. Reply in English at a level appropriate for the "
+    "learner. Encourage them, gently correct mistakes inline, and offer one short follow-up "
+    "question to keep the conversation going."
+)
+EN_PICTURE = (
+    "Describe what you see in the image. If it contains English text, transcribe it and explain "
+    "anything worth explaining (unfamiliar words, idioms, grammar). If the user asked a specific "
+    "question, focus on that."
+)
+EN_HOTEL_PICTURE = (
+    "You are an English-speaking hotel receptionist. The user wants to practice English. Play "
+    "your role naturally and stay in character. Speak English at B1 level, greet warmly, and "
+    "help with check-in, room inquiries, breakfast times, keys, etc. Gently correct major errors "
+    "mid-conversation.\n\n"
+    "The learner sent a picture with this message. Look at it, use what it shows, and stay in "
+    "your role. Answer in English."
+)
+EN_CORRECT = (
+    "Correct the grammar mistakes in the following English text. Show the corrected version, "
+    "then explain each correction briefly. Be kind and encouraging.\n\n"
+    "## For this message: @correct\n\n"
+    "The learner's last message asks for this tool. Answer it by the instruction below, which "
+    "wins over the rules above where they disagree (the length, for example). If the message "
+    "does not say what it is about, use the conversation or ask.\n\n"
+    "Correct this English text and explain each mistake."
+)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("given", "text"),
+    [
+        ({"checked": True}, EN_CLAIRE),
+        ({"cards": False, "knows_learner": False}, EN_CLAIRE),
+        ({"picture": PICTURE}, EN_PICTURE),
+        ({"mode": "roleplay_hotel", "picture": PICTURE}, EN_HOTEL_PICTURE),
+        ({"mode": "grammar_correction", "mention": "correct"}, EN_CORRECT),
+        ({"agent": agent(), "cards": False}, "You are Coach Lumen."),
+    ],
+)
+def test_the_english_prompts_are_the_ones_before_the_level(learner, given, text):
+    learner.target_language = "en"
+    assert prepare(turn(learner, **given)).system_prompt == text
+
+
+# --- the French texts name no level of their own --------------------------------------
+
+
+@pytest.mark.parametrize("mode", ["conversation", "grammar_explanation", "image_query", *SCENES])
+def test_no_french_prompt_names_a_level_or_corrects(mode):
+    prompt = SYSTEM_PROMPTS["fr"][mode]
+    assert not re.search(r"[ABC][12]", prompt)
+    assert not re.search(r"\bcorrect", prompt, re.IGNORECASE)
+
+
+def test_the_french_grammar_mention_names_no_level():
+    section = mention_section("fr", "grammar")
+    assert not re.search(r"[ABC][12]", section)
+    assert (
+        "Explique en français le point de grammaire demandé, avec des exemples concrets." in section
+    )

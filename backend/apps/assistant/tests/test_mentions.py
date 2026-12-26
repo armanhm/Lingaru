@@ -16,6 +16,7 @@ from apps.assistant.mentions import (
     without_mentions,
 )
 from apps.assistant.models import Conversation, Message
+from apps.assistant.tests.tutor_prompt import with_tutor_parts
 from services.llm.base import LLMResponse
 from services.llm.prompts import SYSTEM_PROMPTS, get_system_prompt
 
@@ -232,7 +233,9 @@ class TestAMentionTurn:
         first = send(client, "@conjugate aller", mention="conjugate")
         send(client, "Et venir ?", conversation_id=first.data["conversation_id"])
         prompt, messages = sent(ai)
-        assert prompt == get_system_prompt("fr", "conversation")
+        assert prompt == with_tutor_parts(
+            get_system_prompt("fr", "conversation"), shown_under=False
+        )
         assert [m["content"] for m in messages] == ["@conjugate aller", "Voilà.", "Et venir ?"]
 
     @pytest.mark.parametrize("asked", [{}, {"check_mistakes": True}])
@@ -268,7 +271,7 @@ class TestOtherTurns:
     def test_no_key_is_an_ordinary_message(self, client, ai, extra):
         send(client, TEXT, **extra)
         prompt, messages = sent(ai)
-        assert prompt == get_system_prompt("fr", "conversation")
+        assert prompt == with_tutor_parts(get_system_prompt("fr", "conversation"), shown_under=True)
         assert messages == [{"role": "user", "content": TEXT}]
 
     def test_a_page_from_before_the_update_still_works(self, client, ai):
@@ -278,5 +281,7 @@ class TestOtherTurns:
         assert res.status_code == 200
         assert res.data["corrections_pending"] is False
         prompt, messages = sent(ai)
-        assert prompt == get_system_prompt("fr", "conversation")
+        assert prompt == with_tutor_parts(
+            get_system_prompt("fr", "conversation"), shown_under=False
+        )
         assert messages == [{"role": "user", "content": old}]

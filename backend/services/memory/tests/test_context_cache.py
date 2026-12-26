@@ -17,9 +17,10 @@ from services.memory.context import CONTEXT_CACHE_SECONDS, assemble_user_context
 
 User = get_user_model()
 
-# One query per source: notes (all kinds at once), mistakes, grammar topics,
-# lessons, mock exams, review awards.
-COLD_QUERIES = 6
+# One query per source: notes (all kinds at once), grammar topics, lessons, mock exams,
+# review awards. For a learner of English also mistakes: the French tutor gets the points
+# themselves instead, from the chat engine (#127).
+COLD_QUERIES = 5
 
 
 @pytest.fixture(autouse=True)
@@ -42,6 +43,15 @@ def learner(db):
         MemoryNote.objects.create(user=user, content=content, category=category)
     _mistake(user, "gender")
     return user
+
+
+@pytest.fixture
+def learner_of_english(learner):
+    learner.target_language = "en"
+    learner.save(update_fields=["target_language"])
+    MemoryNote.objects.filter(user=learner).update(language="en")
+    MistakeEntry.objects.filter(user=learner).update(language="en")
+    return learner
 
 
 def _mistake(user, kind):
@@ -68,6 +78,20 @@ def test_a_cold_call_queries_each_source_once_and_a_warm_call_none(
         warm = assemble_user_context(learner)
 
     assert warm == cold
+    for fact in ("Pass the TCF in June", "Short examples", "Speaks Spanish"):
+        assert fact in cold
+    assert "Recent mistakes" not in cold and "gender" not in cold
+
+
+@pytest.mark.django_db
+def test_a_learner_of_english_has_their_mistakes_counted(
+    learner_of_english, django_assert_num_queries
+):
+    with django_assert_num_queries(COLD_QUERIES + 1):
+        cold = assemble_user_context(learner_of_english)
+    with django_assert_num_queries(0):
+        assert assemble_user_context(learner_of_english) == cold
+
     for fact in ("Pass the TCF in June", "Short examples", "Speaks Spanish", "gender (1x)"):
         assert fact in cold
 
@@ -100,12 +124,12 @@ def test_an_edited_or_removed_note_shows_on_the_next_turn(learner):
 
 
 @pytest.mark.django_db
-def test_a_new_mistake_shows_on_the_next_turn(learner):
-    assemble_user_context(learner)
+def test_a_new_mistake_shows_on_the_next_turn(learner_of_english):
+    assemble_user_context(learner_of_english)
 
-    _mistake(learner, "agreement")
+    _mistake(learner_of_english, "agreement")
 
-    assert "agreement (1x)" in assemble_user_context(learner)
+    assert "agreement (1x)" in assemble_user_context(learner_of_english)
 
 
 @pytest.mark.django_db

@@ -17,16 +17,19 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from django.db import transaction
+from django.utils import timezone
 
+from apps.core.learner.ranking import missed_points
 from services.llm.factory import create_llm_router
 from services.memory import assemble_user_context, is_memory_enabled
 from services.rag.context import retrieve_context_for_query
 
 from .blocks import drop_card_notes, extract_blocks, mix_quizzes
 from .history import ChatHistory, build_history, with_cards
+from .level import corrections_section, level_section, own_text, points_section, talks, turn_level
 from .models import Conversation, Message
 from .summary import queue_summary_if_due
-from .system_prompt import compose_system_prompt
+from .system_prompt import compose_system_prompt, prompt_language
 from .tasks import queue_check
 from .titles import message_title
 
@@ -69,7 +72,10 @@ class Turn:
     mention: str | None = None
     picture: Picture | None = None
     cards: bool = True  # the place can show cards
-    knows_learner: bool = True  # their notes and documents may be read
+    # Their notes, their documents and the points they missed may be read. Their level always is.
+    knows_learner: bool = True
+    # The message is checked for mistakes in the background, and the corrections show under it.
+    checked: bool = False
 
 
 @dataclass(frozen=True)
@@ -89,8 +95,8 @@ class Reply:
 
 
 def prepare(turn: Turn) -> Prepared:
-    """The instructions and the history of one turn. The notes or the documents that cannot be
-    read are left out."""
+    """The instructions and the history of one turn. The notes, the documents or the points
+    that cannot be read are left out."""
     asked = turn.said if turn.asked is None else turn.asked
     history = build_history(turn.conversation or Conversation(), new_message=asked)
     documents = _documents(turn, asked)
@@ -105,6 +111,7 @@ def prepare(turn: Turn) -> Prepared:
         cards=turn.cards,
         picture=turn.picture is not None,
         card_lines=history.card_lines,
+        **_level_parts(turn),
     )
     return Prepared(turn, history, system_prompt, rag_used=bool(documents))
 
@@ -138,6 +145,31 @@ def _notes(turn: Turn) -> str:
         return ""
 
 
+def _level_parts(turn: Turn) -> dict[str, str]:
+    """The level of the turn and, in a talk, what the learner missed lately and who corrects
+    (#127). A learner of English has none of them."""
+    if prompt_language(turn.user) != "fr":
+        return {}
+    level = turn_level(turn.user, turn.conversation)
+    parts = {"level": level_section(level, own_text=own_text(turn))}
+    if talks(turn):
+        parts["points"] = _points(turn)
+        parts["corrections"] = corrections_section(shown_under=turn.checked)
+    return parts
+
+
+def _points(turn: Turn) -> str:
+    """What the learner missed lately, by name: not where others read the answer."""
+    if not turn.knows_learner:
+        return ""
+    try:
+        points = missed_points(turn.user, timezone.now())
+    except Exception as exc:
+        logger.warning("Reading the missed points for a chat failed: %s", type(exc).__name__)
+        return ""
+    return points_section([point.label_fr for point in points])
+
+
 def send(prepared: Prepared) -> Reply:
     """The AI's reply, its cards apart from its text, without card lines it copied from the
     history. Where cards cannot be shown they are dropped, so that the history never names one
@@ -169,11 +201,10 @@ def store(
     prepared: Prepared,
     reply: Reply,
     *,
-    check: bool = False,
     also: Callable[[Message, Message], None] | None = None,
 ) -> tuple[Message, Message]:
     """Store the whole turn together: the conversation when it is new, the learner's message
-    and the reply. ``check`` has the learner's message checked for mistakes in the background.
+    and the reply. The message of a ``checked`` turn is checked for mistakes in the background.
     ``also`` is called with both messages as the last step of the transaction; when it raises,
     nothing is stored. The summary and the points come after, and never raise."""
     turn = prepared.turn
@@ -188,9 +219,9 @@ def store(
             conversation=conversation,
             role="user",
             content=turn.said,
-            correction_status="pending" if check else "",
+            correction_status="pending" if turn.checked else "",
         )
-        if check:
+        if turn.checked:
             queue_check(user_message)
         reply_message = Message.objects.create(
             conversation=conversation,
@@ -211,7 +242,6 @@ def store(
 def run_turn(
     turn: Turn,
     *,
-    check: bool = False,
     also: Callable[[Message, Message], None] | None = None,
 ) -> tuple[Prepared, Message, Message]:
     """All three steps. Raises ReplyFailed when the AI gives no reply; an error of ``store``
@@ -222,7 +252,7 @@ def run_turn(
     except Exception as exc:
         logger.error("The AI's reply in a chat failed: %s", type(exc).__name__)
         raise ReplyFailed(type(exc).__name__) from None
-    return prepared, *store(prepared, reply, check=check, also=also)
+    return prepared, *store(prepared, reply, also=also)
 
 
 def _name_agent_session(conversation: Conversation, said: str) -> None:

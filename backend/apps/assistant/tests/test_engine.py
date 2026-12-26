@@ -29,6 +29,7 @@ from apps.assistant.engine import (
 from apps.assistant.history import ChatHistory
 from apps.assistant.models import Conversation, ImageQuery, Message
 from apps.assistant.prompt_parts import AGENTIC_FOOTER, BLOCK_INSTRUCTION
+from apps.assistant.tests.tutor_prompt import with_tutor_parts
 from apps.gamification.models import XPTransaction
 from services.llm.base import LLMResponse
 from services.llm.prompts import get_system_prompt
@@ -132,7 +133,9 @@ class TestPrepare:
 
     def test_neither_where_the_learner_is_not_known(self, user, notes, documents):
         prepared = prepare(turn(user, knows_learner=False))
-        assert prepared.system_prompt == get_system_prompt("fr", "conversation")
+        assert prepared.system_prompt == with_tutor_parts(
+            get_system_prompt("fr", "conversation"), shown_under=False
+        )
         notes.assert_not_called()
         documents.assert_not_called()
 
@@ -154,19 +157,21 @@ class TestPrepare:
         for part in (BLOCK_INSTRUCTION[language], AGENTIC_FOOTER[language]):
             assert part in with_cards
             assert part not in without
-        assert without in ("Tu es Coach Lumen.", "You are Coach Lumen.")
+        persona = {"fr": "Tu es Coach Lumen.", "en": "You are Coach Lumen."}[language]
+        assert without == with_tutor_parts(persona, language)
 
     @pytest.mark.parametrize("language", ["fr", "en"])
     def test_a_picture_in_a_plain_chat_has_the_picture_prompt(self, user, language):
         user.target_language = language
         prompt = prepare(turn(user, picture=PICTURE)).system_prompt
-        assert prompt == get_system_prompt(language, "image_query")
+        assert prompt == with_tutor_parts(get_system_prompt(language, "image_query"), language)
 
     @pytest.mark.parametrize("language", ["fr", "en"])
     def test_a_picture_in_a_role_play_keeps_the_role(self, user, language):
         user.target_language = language
         prompt = prepare(turn(user, picture=PICTURE, mode="roleplay_hotel")).system_prompt
-        assert prompt == f"{get_system_prompt(language, 'roleplay_hotel')}\n\n{LOOK[language]}"
+        scene = f"{get_system_prompt(language, 'roleplay_hotel')}\n\n{LOOK[language]}"
+        assert prompt == with_tutor_parts(scene, language, shown_under=False)
 
     def test_a_picture_for_an_agent_keeps_the_persona(self, user, coach):
         prompt = prepare(turn(user, picture=PICTURE, agent=coach)).system_prompt
@@ -305,7 +310,7 @@ class TestStore:
     @pytest.mark.parametrize("check", [True, False])
     def test_a_message_to_check_is_pending_and_queued(self, user, chat, check):
         with patch("apps.assistant.engine.queue_check") as queue:
-            said, _ = store(prepare(turn(user, conversation=chat)), REPLY, check=check)
+            said, _ = store(prepare(turn(user, conversation=chat, checked=check)), REPLY)
         assert said.correction_status == ("pending" if check else "")
         assert [call.args for call in queue.call_args_list] == ([(said,)] if check else [])
 
@@ -370,7 +375,7 @@ class TestStore:
 class TestRunTurn:
     def test_all_three_steps(self, user, chat, router):
         also = MagicMock()
-        prepared, said, reply = run_turn(turn(user, conversation=chat), check=True, also=also)
+        prepared, said, reply = run_turn(turn(user, conversation=chat, checked=True), also=also)
         assert prepared.turn.conversation == chat
         assert (said.content, reply.content) == ("Bonjour", "D'accord.")
         assert said.correction_status == "pending"
@@ -434,7 +439,9 @@ class TestVoice:
     def test_a_scene_answers_in_its_role(self, client, router, speech):
         assert speak(client, mode="roleplay_hotel").status_code == 200
         prompt = router.generate.call_args.kwargs["system_prompt"]
-        assert prompt == get_system_prompt("fr", "roleplay_hotel")
+        assert prompt == with_tutor_parts(
+            get_system_prompt("fr", "roleplay_hotel"), shown_under=False
+        )
 
     def test_without_a_mode_it_is_a_conversation(self, client, router, speech, notes, documents):
         assert speak(client).status_code == 200
@@ -480,7 +487,8 @@ class TestPicture:
     def test_a_scene_keeps_its_role(self, client, router):
         assert show(client, mode="roleplay_hotel").status_code == 200
         prompt = router.generate_with_image.call_args.kwargs["system_prompt"]
-        assert prompt == f"{get_system_prompt('fr', 'roleplay_hotel')}\n\n{LOOK['fr']}"
+        scene = f"{get_system_prompt('fr', 'roleplay_hotel')}\n\n{LOOK['fr']}"
+        assert prompt == with_tutor_parts(scene, shown_under=False)
 
     def test_an_unknown_mode_is_refused(self, client, router):
         assert show(client, mode="nonsense").status_code == 400

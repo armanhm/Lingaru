@@ -20,8 +20,10 @@ from rest_framework.test import APIClient
 
 from apps.agents.models import Agent
 from apps.agents.prompts import BLOCK_FENCE_INSTRUCTION_MARK, LEGACY_BLOCK_INSTRUCTION
+from apps.assistant.level import corrections_section, level_section
 from apps.assistant.prompt_parts import AGENTIC_FOOTER, BLOCK_INSTRUCTION, DOCUMENTS_HEADING
 from apps.assistant.system_prompt import compose_system_prompt
+from apps.assistant.tests.tutor_prompt import with_tutor_parts
 from apps.users.models import User
 from services.llm.base import LLMResponse
 from services.llm.prompts import get_system_prompt
@@ -37,6 +39,16 @@ def _router(reply="Une réponse."):
     router = mock.Mock()
     router.generate.return_value = LLMResponse(content=reply, provider="gemini", tokens_used=1)
     return router
+
+
+def _tutor(language, *, shown_under):
+    """The parts that a learner of French at B1 has in a talk (#127)."""
+    if language != "fr":
+        return {}
+    return {
+        "level": level_section("B1", own_text=False),
+        "corrections": corrections_section(shown_under=shown_under),
+    }
 
 
 def _client(user):
@@ -107,7 +119,9 @@ def _voice_prompt(user):
 @pytest.mark.parametrize("language", ["fr", "en"])
 def test_plain_chat_sends_the_mode_prompt(make_user, language):
     user = make_user(language)
-    assert _chat_prompt(user) == get_system_prompt(language, "conversation")
+    assert _chat_prompt(user) == with_tutor_parts(
+        get_system_prompt(language, "conversation"), language, shown_under=True
+    )
 
 
 @pytest.mark.parametrize("language", ["fr", "en"])
@@ -117,7 +131,9 @@ def test_plain_chat_with_rag_keeps_the_tutor_prompt_and_adds_the_documents(make_
     assert prompt.startswith(get_system_prompt(language, "conversation"))
     assert prompt.count(RAG_TEXT) == 1
     assert prompt.count(DOCUMENTS_HEADING) == 1
-    assert prompt == compose_system_prompt(user, documents=RAG_TEXT)
+    assert prompt == compose_system_prompt(
+        user, documents=RAG_TEXT, **_tutor(language, shown_under=True)
+    )
 
 
 @pytest.mark.parametrize("language", ["fr", "en"])
@@ -168,7 +184,9 @@ def test_other_modes_send_their_own_prompt_without_rag(make_user):
 def test_learner_context_is_prepended(make_user):
     user = make_user("fr")
     prompt = _chat_prompt(user, memory=True, learner=LEARNER)
-    assert prompt == f"{LEARNER}\n\n{get_system_prompt('fr', 'conversation')}"
+    assert prompt == with_tutor_parts(
+        f"{LEARNER}\n\n{get_system_prompt('fr', 'conversation')}", shown_under=True
+    )
 
 
 def test_every_part_survives_together_in_order(make_user):
@@ -200,7 +218,9 @@ def test_every_fr_agent_sends_persona_then_block_instruction_once(make_user, see
     assert len(seeded_agents) == 9
     for agent in seeded_agents:
         prompt = _chat_prompt(user, rag=RAG_TEXT, agent_slug=agent.slug)
-        assert prompt == f"{agent.system_prompt}\n\n{BLOCKS['fr']}", agent.slug
+        own_text = agent.slug in ("writing-editor", "translation-lab")
+        persona = with_tutor_parts(agent.system_prompt, own_text=own_text)
+        assert prompt == f"{persona}\n\n{BLOCKS['fr']}", agent.slug
         assert BLOCK_FENCE_INSTRUCTION_MARK not in prompt, agent.slug
         # An agent keeps its own focused brief: no retrieval on agent turns.
         assert RAG_TEXT not in prompt, agent.slug
@@ -219,6 +239,8 @@ def test_agentic_user_with_an_agent_gets_persona_blocks_footer(make_user, seeded
     user = make_user(language, "agentic")
     for agent in seeded_agents:
         persona = agent.system_prompt_en if language == "en" else agent.system_prompt
+        own_text = agent.slug in ("writing-editor", "translation-lab")
+        persona = with_tutor_parts(persona, language, own_text=own_text)
         prompt = _chat_prompt(user, agent_slug=agent.slug)
         assert prompt == f"{persona}\n\n{BLOCKS[language]}\n\n{FOOTER[language]}", agent.slug
 
@@ -240,7 +262,7 @@ def test_a_row_with_the_old_baked_instruction_sends_it_once(make_user, seeded_ag
     )
     agent.save(update_fields=["system_prompt"])
     prompt = _chat_prompt(make_user("fr"), agent_slug=agent.slug)
-    assert prompt == f"{persona}\n\n{BLOCKS['fr']}"
+    assert prompt == f"{with_tutor_parts(persona)}\n\n{BLOCKS['fr']}"
 
 
 # --- voice chat ------------------------------------------------------------------
@@ -249,14 +271,16 @@ def test_a_row_with_the_old_baked_instruction_sends_it_once(make_user, seeded_ag
 @pytest.mark.parametrize("language", ["fr", "en"])
 def test_voice_chat_sends_the_mode_prompt(make_user, language):
     user = make_user(language)
-    assert _voice_prompt(user) == get_system_prompt(language, "conversation")
+    assert _voice_prompt(user) == with_tutor_parts(
+        get_system_prompt(language, "conversation"), language, shown_under=False
+    )
 
 
 @pytest.mark.parametrize("language", ["fr", "en"])
 def test_voice_chat_agentic_has_blocks_and_footer_once(make_user, language):
     user = make_user(language, "agentic")
     prompt = _voice_prompt(user)
-    assert prompt == compose_system_prompt(user)
+    assert prompt == compose_system_prompt(user, **_tutor(language, shown_under=False))
     assert prompt.startswith(get_system_prompt(language, "conversation"))
     assert prompt.count(BLOCKS[language]) == 1
     assert prompt.count(FOOTER[language]) == 1

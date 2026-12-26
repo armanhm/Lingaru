@@ -11,6 +11,7 @@ from telegram.ext import ConversationHandler
 
 from apps.agents.models import Agent
 from apps.assistant.models import Conversation, Message
+from apps.assistant.tests.tutor_prompt import with_tutor_parts
 from apps.bot.handlers.agents import (
     _list_active_agents,
     _run_agent_sync,
@@ -202,13 +203,13 @@ class TestRunAgentSync:
         mock_create_router.assert_called_once_with("chat", "live")
 
     @patch("apps.assistant.engine.create_llm_router")
-    def test_it_reads_no_rows(
+    def test_it_reads_the_learners_level_and_nothing_else(
         self, mock_create_router, sample_agents, learner, settings, django_assert_num_queries
     ):
-        """It runs beside the bot's database thread."""
+        """It runs beside the bot's database thread. The level is one row (#127)."""
         settings.LINGARU_MEMORY_ENABLED = True
         mock_create_router.return_value.generate.return_value = MagicMock(content="ok")
-        with django_assert_num_queries(0):
+        with django_assert_num_queries(1):
             assert _run_agent_sync(sample_agents[0], "input text", user=learner) == "ok"
 
     @patch("apps.assistant.engine.create_llm_router")
@@ -249,9 +250,10 @@ class TestAgentOnTheEngine:
             system_prompt_en="You correct English grammar."
         )
         assert await self._ask(tg_update, tg_context) == "Done."
-        # The persona alone: no cards, which Telegram cannot show.
+        # The persona and the level alone: no cards, which Telegram cannot show.
         router.generate.assert_called_once_with(
-            messages=[{"role": "user", "content": "Je suis aller"}], system_prompt=persona
+            messages=[{"role": "user", "content": "Je suis aller"}],
+            system_prompt=with_tutor_parts(persona, language),
         )
 
     @pytest.mark.asyncio

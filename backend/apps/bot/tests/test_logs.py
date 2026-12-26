@@ -72,7 +72,7 @@ async def test_a_chat_error_is_logged_by_type(handler, broken, caplog):
 
 @pytest.mark.django_db(transaction=True)
 def test_an_agent_error_is_logged_by_type(caplog):
-    agent = SimpleNamespace(slug="grammar-coach", system_prompt="Help.")
+    agent = SimpleNamespace(slug="grammar-coach", system_prompt="Help.", mode="grammar_explanation")
     learner = UserFactory.build()
     caplog.set_level(logging.DEBUG)
     with patch("apps.assistant.engine.create_llm_router", side_effect=ECHO):

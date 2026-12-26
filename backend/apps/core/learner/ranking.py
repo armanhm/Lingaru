@@ -96,15 +96,29 @@ def score_state(state, now: datetime, recent: set[int] = frozenset()) -> tuple[f
     return score, reason
 
 
-def _recurring(user, now: datetime) -> list[Target]:
-    states = (
-        LearnerPointState.objects.filter(user=user, attempts__gt=0)
-        .filter(
-            Q(point__kind__in=("word", "grammar")) | Q(point__kind="trap", point__trap__active=True)
-        )
-        .exclude(cooldown_until__gt=now)
-        .select_related("point", "user")
+def _practised(user):
+    """The learner's states of the words, grammar points and active traps they answered."""
+    return LearnerPointState.objects.filter(user=user, attempts__gt=0).filter(
+        Q(point__kind__in=("word", "grammar")) | Q(point__kind="trap", point__trap__active=True)
     )
+
+
+def missed_points(user, now: datetime) -> list[MapPoint]:
+    """The points the learner missed lately, heaviest first, for the tutor of the chat (#127).
+    A cooldown keeps a point out of the daily session, not out of here."""
+    # A stored weight only falls with time, so a lighter one cannot count today.
+    states = _practised(user).filter(mistake_weight__gte=CAME_BACK_MIN_WEIGHT)
+    weighed = [
+        (current_mistake_weight(state, now), state.point)
+        for state in states.select_related("point")
+    ]
+    missed = [(weight, point) for weight, point in weighed if weight >= CAME_BACK_MIN_WEIGHT]
+    missed.sort(key=lambda m: (-m[0], m[1].key))
+    return [point for _, point in missed[:MAX_RECURRING]]
+
+
+def _recurring(user, now: datetime) -> list[Target]:
+    states = _practised(user).exclude(cooldown_until__gt=now).select_related("point", "user")
     recent = _recent_target_ids(user, now)
     scored = []
     for state in states:

@@ -6,7 +6,13 @@ from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
-from apps.core.learner.ranking import Target, new_trap, rank_targets, score_state
+from apps.core.learner.ranking import (
+    Target,
+    missed_points,
+    new_trap,
+    rank_targets,
+    score_state,
+)
 from apps.core.models import DailySession, LearnerPointState, MapPoint, Trap
 from apps.core.sessions.builder import _target_steps
 
@@ -236,3 +242,59 @@ def test_new_trap_reads_a_fixed_number_of_queries(user):
     with CaptureQueriesContext(connection) as ctx:
         new_trap(user, NOW, "B2", "s")
     assert len(ctx) <= 2
+
+
+# --- missed_points: what the tutor of the chat is told (#127) ---------------------------
+
+
+def _missed(user, point, weight, days=0, **kw):
+    return _state(
+        user, point, mistake_weight=weight, last_mistake_at=NOW - timedelta(days=days), **kw
+    )
+
+
+def test_missed_points_come_heaviest_first_then_by_key_three_at_most(user):
+    light, heavy, b, a = _point("light"), _point("z-heavy", kind="word"), _point("b"), _point("a")
+    _missed(user, light, 1.0)
+    _missed(user, b, 2.0)
+    _missed(user, a, 2.0)
+    _missed(user, heavy, 3.0)
+    assert missed_points(user, NOW) == [heavy, a, b]
+
+
+def test_a_missed_point_weighs_what_it_weighs_today(user):
+    old, new = _point("a-old"), _point("z-new")
+    _missed(user, old, 3.0, days=28)  # 0.75 today
+    _missed(user, new, 1.0)
+    assert missed_points(user, NOW) == [new, old]
+
+
+def test_a_point_missed_too_long_ago_is_left_out(user):
+    edge, gone = _point("edge"), _point("gone")
+    _missed(user, edge, 1.0, days=14)  # exactly CAME_BACK_MIN_WEIGHT
+    _missed(user, gone, 1.0, days=15)
+    _state(user, _point("due"), due_at=NOW - timedelta(days=9))
+    assert missed_points(user, NOW) == [edge]
+
+
+def test_a_missed_point_is_named_during_its_cooldown(user):
+    point = _point("cool")
+    _missed(user, point, 1.0, cooldown_until=NOW + timedelta(days=5))
+    assert missed_points(user, NOW) == [point]
+
+
+def test_missed_points_are_words_grammar_and_active_traps_of_this_learner(user):
+    trap, gone = _trap("actuellement"), _trap("gone", active=False)
+    _missed(user, trap.point, 1.0)
+    _missed(user, gone.point, 3.0)
+    _missed(user, _point("theme", kind="theme"), 3.0)
+    other = get_user_model().objects.create_user("other", "other@example.com", "x")
+    _missed(other, _point("not-mine"), 3.0)
+    assert missed_points(user, NOW) == [trap.point]
+
+
+def test_missed_points_take_one_query(user, django_assert_num_queries):
+    for n in range(5):
+        _missed(user, _point(f"p{n}"), 1.0)
+    with django_assert_num_queries(1):
+        assert [p.label_fr for p in missed_points(user, NOW)] == ["p0", "p1", "p2"]

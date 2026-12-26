@@ -43,6 +43,9 @@ def test_part_order_is_fixed_and_documented():
         "learner_context",
         "base",
         "picture",
+        "level",
+        "points",
+        "corrections",
         "block_instruction",
         "documents",
         "agentic_footer",
@@ -111,6 +114,9 @@ def test_all_parts_in_order_joined_by_a_blank_line(language):
         "summary": "Recap.",
         "card_lines": True,
         "mention": "vocab",
+        "level": "The level.",
+        "points": "The points.",
+        "corrections": "The corrections.",
     }
     prompt = compose_system_prompt(user, agent=_agent(en="You are Coach Lumen."), **given)
     parts = prompt_parts(user, agent=_agent(en="You are Coach Lumen."), **given)

@@ -72,7 +72,7 @@ class ChatView(APIView):
         )
 
         # A typed message that qualifies is checked in the background once it is stored.
-        check = should_check(
+        checked = should_check(
             request.user,
             text=user_message,
             mode=mode,
@@ -93,6 +93,7 @@ class ChatView(APIView):
                 mode=mode,
                 agent=self._agent(agent_slug),
                 mention=mention,
+                checked=checked,
             )
         )
         rag_used = prepared.rag_used
@@ -107,7 +108,6 @@ class ChatView(APIView):
         user_msg, assistant_message = store(
             prepared,
             reply,
-            check=check,
             also=lambda *messages: remember_turn(request, *messages, rag_used=rag_used),
         )
 

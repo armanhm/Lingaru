@@ -52,8 +52,8 @@ def _get_agent_by_slug(slug: str) -> Agent | None:
 def _run_agent_sync(agent: Agent, user_text: str, *, user: User) -> str:
     """The agent's reply to one message (or a friendly error), run with
     `asyncio.to_thread`. The message is asked outside a chat, so the engine
-    reads no row for it, neither notes nor documents go along, and nothing
-    is stored. Telegram can't show cards, so none are asked for.
+    reads the learner's level for it and no other row, neither notes nor
+    documents go along, and nothing is stored. Telegram can't show cards, so none are asked for.
     """
     turn = Turn(
         user=user,

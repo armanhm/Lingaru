@@ -245,7 +245,11 @@ def _fetch_goal_notes(user, notes) -> str:
 
 
 def _fetch_recent_mistakes(user, notes) -> str:
-    """Top 3 mistake types from the last 7 days, grouped by type."""
+    """Top 3 mistake types from the last 7 days, grouped by type. For learners of English
+    only: the French tutor is told the points themselves by the chat engine (#127)."""
+    if user.target_language == "fr":
+        return ""
+
     from collections import Counter
 
     from apps.progress.models import MistakeEntry

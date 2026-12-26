@@ -12,6 +12,7 @@ from telegram.ext import ConversationHandler
 from apps.assistant.blocks import cards_note
 from apps.assistant.models import Conversation, ImageQuery, Message
 from apps.assistant.prompt_parts import AGENTIC_FOOTER, BLOCK_INSTRUCTION
+from apps.assistant.tests.tutor_prompt import with_tutor_parts
 from apps.bot.handlers.chat import (
     CHATTING,
     chat_end,
@@ -181,7 +182,9 @@ async def test_outside_a_private_chat_the_tutor_has_no_notes_and_no_documents(
     state, texts = await say(kind, chat, chat_type=where)
     assert (state, texts[-1]) == (CHATTING, "D'accord.")
     mode = "image_query" if kind == "photo" else "conversation"
-    assert asked(router, kind)["system_prompt"] == get_system_prompt("fr", mode)
+    assert asked(router, kind)["system_prompt"] == with_tutor_parts(
+        get_system_prompt("fr", mode), shown_under=None if kind == "photo" else False
+    )
     documents.assert_not_called()
 
 
@@ -203,7 +206,9 @@ async def test_cards_are_not_asked_for(router, learner, chat, kind):
     await say(kind, chat)
     mode = "image_query" if kind == "photo" else "conversation"
     prompt = asked(router, kind)["system_prompt"]
-    assert prompt == get_system_prompt("fr", mode)
+    assert prompt == with_tutor_parts(
+        get_system_prompt("fr", mode), shown_under=None if kind == "photo" else False
+    )
     assert BLOCK_INSTRUCTION["fr"] not in prompt
     assert AGENTIC_FOOTER["fr"] not in prompt
 

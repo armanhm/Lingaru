@@ -141,7 +141,8 @@ def test_context_lessons_reviews_mistakes_and_topics_read_only_the_learners_lang
     learner, other
 ):
     """Lessons, SRS reviews, mistakes and weakest topics in the other language stay
-    out of the learner context; a chat correction (no question) stays in."""
+    out of the learner context; a chat correction (no question) stays in. Mistakes are
+    counted for a learner of English only (#127)."""
     from django.utils import timezone
 
     from apps.gamification.models import XPTransaction
@@ -186,12 +187,11 @@ def test_context_lessons_reviews_mistakes_and_topics_read_only_the_learners_lang
 
     assert "1 lesson completed" in out
     assert "1 SRS review" in out and "SRS reviews" not in out
-    assert (
-        "gender (1x)" in out
-        and "other (1x)" in out
-        and "spelling" not in out
-        and "preposition" not in out
-    )
+    assert "spelling" not in out and "preposition" not in out
+    if learner == "en":
+        assert "gender (1x)" in out and "other (1x)" in out
+    else:
+        assert "Recent mistakes" not in out
     assert "Own topic" in out and "Other topic" not in out
 
 

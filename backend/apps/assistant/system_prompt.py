@@ -12,17 +12,21 @@ order is fixed:
 3. ``picture``: what to do with a picture sent in any other mode or to an
    agent, which keep their own ``base``. A scene and an agent are told the
    language to answer in, the grammar modes are not.
-4. ``block_instruction``: the ```blocks schema, on agent turns and for
+4. ``level``, ``points``, ``corrections`` (``level.py``, #127): the level the
+   tutor speaks at, what the learner missed lately, and whether corrections
+   show under the message. For learners of French; the engine says which of
+   the three a turn has.
+5. ``block_instruction``: the ```blocks schema, on agent turns and for
    agentic users, where cards can be shown.
-5. ``documents``: the learner's retrieved excerpts, in a delimited section.
-6. ``agentic_footer``: the ``action`` and ``feature_widget`` blocks, for
+6. ``documents``: the learner's retrieved excerpts, in a delimited section.
+7. ``agentic_footer``: the ``action`` and ``feature_widget`` blocks, for
    agentic users, where cards can be shown.
-7. ``summary``: the rolling summary of the earlier part of a long
+8. ``summary``: the rolling summary of the earlier part of a long
    conversation (#79), after the rules, so the model reads it right before
    the messages that continue it.
-8. ``card_lines``: what the lines naming cards in the history are, when it
-   holds one. It names the blocks fence only when part 4 or 6 applies.
-9. ``mention``: the instruction of the turn's @-mention (``mentions.py``,
+9. ``card_lines``: what the lines naming cards in the history are, when it
+   holds one. It names the blocks fence only when part 5 or 7 applies.
+10. ``mention``: the instruction of the turn's @-mention (``mentions.py``,
    #106), last, as it is about the learner's last message only.
 
 The learner context and the excerpts are capped here (#79):
@@ -32,8 +36,9 @@ The learner context and the excerpts are capped here (#79):
 A part already in the persona (exact text, or for the block instruction
 and the footer, their heading) is not added again.
 
-The caller fetches the learner context and the excerpts (with its own
-failure handling); this module only assembles text and never logs it.
+The caller fetches the learner context, the excerpts, the level and the
+points (with its own failure handling); this module only assembles text and
+never logs it.
 """
 
 from __future__ import annotations
@@ -60,6 +65,9 @@ PART_ORDER = (
     "learner_context",
     "base",
     "picture",
+    "level",
+    "points",
+    "corrections",
     "block_instruction",
     "documents",
     "agentic_footer",
@@ -107,6 +115,9 @@ def prompt_parts(
     cards: bool = True,
     picture: bool = False,
     card_lines: bool = False,
+    level: str = "",
+    points: str = "",
+    corrections: str = "",
 ) -> dict[str, str]:
     """Every part of the prompt by name, in ``PART_ORDER``; absent parts are ''."""
     language = prompt_language(user)
@@ -130,6 +141,9 @@ def prompt_parts(
         "picture": picture_section(language, in_the_language=speaks_the_language)
         if picture and in_role
         else "",
+        "level": level,
+        "points": points,
+        "corrections": corrections,
         "block_instruction": block_instruction,
         "documents": documents_section(documents) if documents else "",
         "agentic_footer": agentic_footer,
@@ -153,6 +167,9 @@ def compose_system_prompt(
     cards: bool = True,
     picture: bool = False,
     card_lines: bool = False,
+    level: str = "",
+    points: str = "",
+    corrections: str = "",
 ) -> str:
     """The system prompt for one chat turn of ``user``.
 
@@ -162,7 +179,8 @@ def compose_system_prompt(
     ``summary`` the conversation's rolling summary or '', ``mention`` the key
     of the turn's @-mention or None, ``cards`` whether the place shows cards,
     ``picture`` whether the learner sent one with the message, ``card_lines``
-    whether the history names cards.
+    whether the history names cards, ``level``, ``points`` and ``corrections``
+    the texts of ``level.py`` or ''.
     Parts are joined by a blank line. A part is not added again when its
     exact text is already in the prompt, and the block instruction or the
     footer is not added when its heading (first line) is already in the
@@ -181,6 +199,9 @@ def compose_system_prompt(
         cards=cards,
         picture=picture,
         card_lines=card_lines,
+        level=level,
+        points=points,
+        corrections=corrections,
     )
     composed = ""
     for name in PART_ORDER:

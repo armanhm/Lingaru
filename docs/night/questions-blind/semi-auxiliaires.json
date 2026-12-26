@@ -59,7 +59,7 @@
  },
  {
   "type": "fill_blank",
-  "prompt": "Les élèves préparent l'examen : leur professeur _____ fait lire un article chaque jour. (pronom : à ses élèves)"
+  "prompt": "Les élèves préparent l'examen : la professeure _____ fait lire un article chaque jour. (pronom : à ses élèves)"
  },
  {
   "type": "mcq",

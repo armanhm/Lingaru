@@ -89,7 +89,7 @@
   },
   {
     "type": "fill_blank",
-    "prompt": "Les élèves préparent l'examen : leur professeur _____ fait lire un article chaque jour. (pronom : à ses élèves)",
+    "prompt": "Les élèves préparent l'examen : la professeure _____ fait lire un article chaque jour. (pronom : à ses élèves)",
     "correct_answer": "leur",
     "explanation": "Le verbe lire a déjà un COD, « un article » : la personne qui lit prend « à », donc tu mets le pronom « leur ».",
     "difficulty": 3

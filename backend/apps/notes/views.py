@@ -1,4 +1,5 @@
 import logging
+from functools import partial
 
 from django.db import transaction
 from django.db.models import Count
@@ -9,6 +10,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.content.models import Lesson, Question, Topic, Vocabulary
+from apps.core.grading import normalize
 from apps.progress.models import SRSCard
 from apps.progress.services import SavedWord, save_words
 from services.llm.factory import create_llm_router
@@ -37,7 +39,8 @@ _QUIZ_MAKER = {
     "en": "You are a quiz generator for English vocabulary. ",
     "fr": (
         "You are a quiz generator for French vocabulary, for adults at levels B1 to C1. "
-        "Write the questions, the choices and the explanations in French. "
+        "Write the questions, the choices and the explanations in French. Never use a long "
+        "dash. "
     ),
 }
 
@@ -48,20 +51,42 @@ def _card_word(row: NoteWord) -> SavedWord:
     return SavedWord(row.word, (english or definition)[:_CARD_TEXT], row.example[:_CARD_TEXT])
 
 
+def _words_block(language: str, rows) -> str:
+    """The words of a note as the assistant and the quiz maker read them, one per line."""
+    lines = []
+    for row in rows:
+        definition, english = row.definition, ""
+        if language == "fr":
+            definition, english = split_english(definition)
+        parts = [row.word]
+        if definition:
+            parts.append(f"definition: {definition}")
+        if english:
+            parts.append(f"English: {english}")
+        if row.example:
+            parts.append(f"example: {row.example}")
+        lines.append("- " + "; ".join(parts))
+    return "\n".join(lines)
+
+
 def _get_or_create_our_notes_topic(language: str = "en") -> Topic:
-    """The shared Topic of a language that holds every lesson built from Our Notes."""
-    topic, _ = Topic.objects.get_or_create(
+    """The shared Topic of a language that holds every lesson built from Our Notes.
+
+    Nothing in the database keeps it single: when two requests made one each at the same
+    moment, the first stands.
+    """
+    topic = (
+        Topic.objects.filter(name_en=OUR_NOTES_TOPIC_NAME, language=language).order_by("id").first()
+    )
+    return topic or Topic.objects.create(
         name_en=OUR_NOTES_TOPIC_NAME,
         language=language,
-        defaults={
-            "name_fr": "Nos notes" if language == "fr" else OUR_NOTES_TOPIC_NAME,
-            "description": "Vocabulary imported from Our Notes.",
-            "icon": "",
-            "order": 9999,
-            "difficulty_level": 1,
-        },
+        name_fr="Nos notes" if language == "fr" else OUR_NOTES_TOPIC_NAME,
+        description="Vocabulary imported from Our Notes.",
+        icon="",
+        order=9999,
+        difficulty_level=1,
     )
-    return topic
 
 
 def _get_or_create_our_notes_lesson() -> Lesson:
@@ -126,16 +151,7 @@ class NoteAskView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        words = list(note.words.all())
-        word_lines = []
-        for w in words:
-            parts = [w.word]
-            if w.definition:
-                parts.append(f"definition: {w.definition}")
-            if w.example:
-                parts.append(f"example: {w.example}")
-            word_lines.append("; ".join(parts))
-        words_block = "\n".join(f"- {line}" for line in word_lines) or "(no words)"
+        words_block = _words_block(note.language, note.words.all()) or "(no words)"
 
         title_line = f"Title: {note.title}\n" if note.title else ""
         system_prompt = (
@@ -254,15 +270,7 @@ class NoteGenerateQuizView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        word_lines = []
-        for w in words:
-            parts = [w.word]
-            if w.definition:
-                parts.append(f"definition: {w.definition}")
-            if w.example:
-                parts.append(f"example: {w.example}")
-            word_lines.append("; ".join(parts))
-        words_block = "\n".join(f"- {line}" for line in word_lines)
+        words_block = _words_block(note.language, words)
 
         system_prompt = (
             f"{_QUIZ_MAKER[note.language]}Generate "
@@ -281,7 +289,9 @@ class NoteGenerateQuizView(APIView):
         )
 
         try:
-            router = create_llm_router("light", "live", check=_is_quiz)
+            router = create_llm_router(
+                "light", "live", check=partial(_is_quiz, language=note.language)
+            )
             llm_response = router.generate(
                 messages=[{"role": "user", "content": user_message}],
                 system_prompt=system_prompt,
@@ -294,7 +304,7 @@ class NoteGenerateQuizView(APIView):
             )
 
         try:
-            questions_data = _parse_quiz_json(llm_response.content)
+            questions_data = _parse_quiz_json(llm_response.content, note.language)
         except ValueError as exc:
             # The reply can echo the learner's note: its length and the error type only.
             logger.error(
@@ -330,7 +340,7 @@ class NoteGenerateQuizView(APIView):
                     type="mcq",
                     prompt=item["prompt"],
                     correct_answer=item["correct_answer"],
-                    wrong_answers=_strings(item.get("wrong_answers")),
+                    wrong_answers=_wrong_answers(item, note.language),
                     explanation=_text(item.get("explanation")),
                     difficulty=1,
                     language=note.language,
@@ -343,20 +353,21 @@ class NoteGenerateQuizView(APIView):
         )
 
 
-def _is_quiz(text: str) -> bool:
+def _is_quiz(text: str, language: str = "en") -> bool:
     """The pool's check on a reply: _parse_quiz_json can read it."""
     try:
-        _parse_quiz_json(text)
+        _parse_quiz_json(text, language)
     except ValueError:
         return False
     return True
 
 
-def _parse_quiz_json(raw: str) -> list[dict]:
+def _parse_quiz_json(raw: str, language: str = "en") -> list[dict]:
     """The MCQ objects in a model reply: a JSON array, read by parse_json_reply.
 
     Items that are not objects with a non-empty prompt and correct answer
-    (strings) are dropped. Raises ValueError (JsonReplyError) when no
+    (strings) are dropped, and in a French quiz those that leave nothing to
+    choose from: no wrong answer. Raises ValueError (JsonReplyError) when no
     question is left.
     """
     questions = [
@@ -365,10 +376,21 @@ def _parse_quiz_json(raw: str) -> list[dict]:
         if isinstance(item, dict)
         and _text(item.get("prompt"))
         and _text(item.get("correct_answer"))
+        and (language != "fr" or _wrong_answers(item, language))
     ]
     if not questions:
         raise JsonReplyError("the reply holds no quiz question")
     return questions
+
+
+def _wrong_answers(item: dict, language: str) -> list[str]:
+    """The wrong answers to save. In a French quiz one that is blank, or the right answer
+    again but for case and final punctuation, is none."""
+    answers = _strings(item.get("wrong_answers"))
+    if language != "fr":
+        return answers
+    right = normalize(item["correct_answer"])
+    return [answer for answer in answers if normalize(answer) not in ("", right)]
 
 
 def _text(value) -> str:

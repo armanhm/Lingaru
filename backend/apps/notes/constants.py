@@ -12,3 +12,12 @@ def course_only(rows, topic: str = ""):
     `topic` is their way to the topic, such as "topic__". English rows all stay.
     """
     return rows.exclude(**{"language": "fr", f"{topic}name_en": OUR_NOTES_TOPIC_NAME})
+
+
+def french_note_id(lesson) -> int | None:
+    """The French note a lesson is the quiz of, or None. Its questions, choices and answers
+    are all in French, unlike those of a lesson."""
+    content = lesson.content
+    if lesson.language != "fr" or not isinstance(content, dict):
+        return None
+    return content.get("note_id")

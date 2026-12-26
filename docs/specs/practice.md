@@ -59,7 +59,7 @@ Base path `/api/practice/`. All endpoints require an authenticated user.
 | | |
 |---|---|
 | Request | `{lesson_id: int}` |
-| 201 | `{session_id: int, questions: [question]}`; question objects per `QuizQuestionSerializer` in `apps/practice/serializers.py`: `id`, `type`, `prompt`, `difficulty`, `source`, `options` (shuffled list for MCQ, else `[]`) and the fields the client quiz UI needs. |
+| 201 | `{session_id: int, note_id: int \| null, questions: [question]}`; `note_id` is the French Our Notes note the quiz was made from, `null` for every other quiz; question objects per `QuizQuestionSerializer` in `apps/practice/serializers.py`: `id`, `type`, `prompt`, `difficulty`, `source`, `options` (shuffled list for MCQ, else `[]`) and the fields the client quiz UI needs. |
 | 400 | `{"lesson_id": ["Lesson not found."]}` or `{"detail": "This lesson has no questions available."}` |
 
 Language scoping: only lessons in the learner's `target_language` (see D-2).

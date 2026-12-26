@@ -50,9 +50,9 @@ class TopicDetailView(generics.RetrieveAPIView):
     permission_classes = (permissions.IsAuthenticated,)
 
     def get_queryset(self):
-        return Topic.objects.filter(language=self.request.user.target_language).prefetch_related(
-            "lessons"
-        )
+        return course_only(
+            Topic.objects.filter(language=self.request.user.target_language)
+        ).prefetch_related("lessons")
 
 
 class RandomVocabularyView(APIView):

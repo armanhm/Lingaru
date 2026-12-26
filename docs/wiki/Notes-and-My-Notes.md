@@ -61,9 +61,11 @@ flowchart LR
 | Add to SRS | `POST /api/notes/<pk>/add-to-srs/`: a French word becomes the learner's own card, or uses the card of a lesson that teaches it (see below). For each English word, gets or creates an EN `Vocabulary` (both `english` and `french` set to the word) under the shared "Our Notes" lesson, then gets or creates the user's `SRSCard`. Returns `{created, existing}`. |
 | Generate quiz | `POST /api/notes/<pk>/generate-quiz/`: the LLM returns a JSON array of 5-10 MCQs. A new `Lesson` in the note's language ("Quiz: Note N", or "Quiz : <titre>") is created under the "Our Notes" topic with one `Question` per item. Returns `{lesson_id, question_count}` (201). |
 
-The start of each prompt depends on the language of the note (`_TUTOR` and `_QUIZ_MAKER` in `views.py`).
+The start of each prompt depends on the language of the note (`_TUTOR` and `_QUIZ_MAKER` in `views.py`). For a French note the AI reads the English meaning apart from the definition, never the stored "(EN : ...)" form.
 
-**Why French words become personal cards.** An English note puts its words in a shared, hidden lesson. The same in French would show the words to everyone: the mini-games, the map, dictation and the word of the day all draw from the French vocabulary table. So `save_words` in `apps/progress/services.py` gives the learner cards of their own (word, English meaning, example). They are new and saved now, so they come first in the day's plan, in the note's order, and feed the same map point as the word would from a lesson. A word the learner saved before, or one a French lesson teaches, gets no second card. Loading the notes makes no cards: only the learner's click does.
+A French note's quiz is all in French. `quiz/start/` names its note (`note_id`), so the quiz page asks the questions as they are, without the pairs and odd-word questions it builds for lessons (those need English answers), and marks them `lang="fr"`. Its lesson page links back to the note.
+
+**Why French words become personal cards.** An English note puts its words in a shared, hidden lesson. The same in French would show the words to everyone: the mini-games, the map, dictation and the word of the day all draw from the French vocabulary table. So `save_words` in `apps/progress/services.py` gives the learner cards of their own (word, English meaning, example). They are new and saved now, so they come first in the day's plan, in the note's order. A review counts for the map point of the whole word or expression, as a lesson's card does: "une boîte" for boîte, "avoir le bras long" for none, because the map has no such point and the learner did not practise bras or long. A word the learner saved before, or one a French lesson teaches, gets no second card. Loading the notes makes no cards: only the learner's click does.
 
 The note's "Add to flashcards" button calls add-to-srs. It is not the word card's "Save to flashcards" on an article or a lesson, which goes through `POST /api/progress/srs/cards/` (see [Progress, SRS and Conjugation](Progress-SRS-and-Conjugation.md)). That path never reuses the hidden Our Notes rows: `apps.progress` imports the two constants from `apps/notes/constants.py` to leave them out. Keep the names there; `notes/views.py` imports them too.
 
@@ -122,7 +124,6 @@ pytest apps/notes apps/my_notes
 
 - The Our Notes list is not paginated.
 - `generate-quiz` creates a new shared Lesson and Questions on every call, so repeated clicks accumulate quiz lessons under "Our Notes".
-- The "Our Notes" topic get-or-create is duplicated between `_get_or_create_our_notes_lesson` and `NoteGenerateQuizView`.
 - For English notes, add-to-srs stores the English word in `Vocabulary.french` too, as a workaround for a FR-centric model.
 - `import_notes` is for English only, and its `--force` is a documented no-op.
 - `Note.language` and `MyNote.language` are `max_length=2`, while other content tables use 8.

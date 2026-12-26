@@ -154,7 +154,7 @@ The post is one transaction: the answer, its XP, the day of practice and the att
 - The states of the word's points are rebuilt from the attempts in order (`replay_points`), as if the answer had come in time.
 - The day of practice is marked by `safe_mark_day` in `apps/gamification/services.py`: `check_streak` for that day, and when later days are already marked, `recount_streak`, the rebuild that the streak command uses, so a day that closes a gap joins the two runs.
 
-A personal card is reviewed the same way. Its attempt's prompt is `french_text` and its expected answer `english_text`; its points come from `points_for_text(word)` (a vocabulary card's from `points_for_vocabulary`).
+A personal card is reviewed the same way. Its attempt's prompt is `french_text` and its expected answer `english_text`; its point is that of the whole word or expression, `points_for_expression(word)`, as a vocabulary card's (`points_for_vocabulary`), and none when the map has no such point. The words inside an expression get nothing. A learner of English's card still uses `points_for_text` on its French side.
 
 ### POST `/api/progress/srs/undo/`
 

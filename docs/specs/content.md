@@ -127,7 +127,7 @@ Not paginated. Language-scoped. The French topic that holds the quizzes made fro
 
 ### GET `/api/content/topics/{id}/`
 
-Language-scoped (404 cross-language).
+Language-scoped (404 cross-language, and for the topic of the French Our Notes quizzes).
 
 ```json
 {"id": 1, "name_fr": "...", "name_en": "...", "description": "...", "icon": "...",

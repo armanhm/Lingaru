@@ -1,5 +1,6 @@
 """Our Notes for learners of French: every action follows the note's language."""
 
+import json
 from datetime import date
 from unittest import mock
 
@@ -8,16 +9,25 @@ from rest_framework.test import APIClient
 
 from apps.content.models import Lesson, Question, Topic, Vocabulary
 from apps.core.map_builder import build_map
-from apps.core.models import MapPoint
+from apps.core.models import Attempt, MapPoint
 from apps.core.sessions.items import bank_questions
 from apps.notes.bank_fr import with_english
 from apps.notes.models import Note, NoteWord
 from apps.progress.daily import day_plan
 from apps.progress.models import SRSCard
+from apps.progress.services import SavedWord, save_words
 from services.llm.base import LLMResponse
 from tests.factories import UserFactory
 
-QUIZ = '[{"prompt": "Que veut dire « bosser » ?", "correct_answer": "travailler"}]'
+QUIZ = json.dumps(
+    [
+        {
+            "prompt": "Que veut dire « bosser » ?",
+            "correct_answer": "travailler",
+            "wrong_answers": ["dormir", "manger", "courir"],
+        }
+    ]
+)
 
 
 @pytest.fixture
@@ -276,3 +286,160 @@ def test_the_english_topic_shows_where_it_did(ai):
     assert [t["name_en"] for t in client.get("/api/content/topics/").json()] == ["Our Notes"]
     assert client.get("/api/practice/quiz/random-lesson/").json()["lesson_id"] == lesson_id
     assert pick_quiz_lesson(None, "en").id == lesson_id
+
+
+@pytest.mark.django_db
+def test_an_english_note_asks_the_ai_exactly_as_before(ai):
+    note = _note(
+        [("call off", "cancel (EN : no)", "", "They called it off."), ("odd", "", "", "")], "en"
+    )
+    client = APIClient()
+    client.force_authenticate(UserFactory(target_language="en"))
+    ai.generate.return_value = _reply(QUIZ)
+
+    client.post(f"/api/notes/{note.id}/ask/", {"question": "Why?"}, format="json")
+    client.post(f"/api/notes/{note.id}/generate-quiz/")
+
+    ask, quiz = (call.kwargs for call in ai.generate.call_args_list)
+    words = "- call off; definition: cancel (EN : no); example: They called it off.\n- odd"
+    assert ask["system_prompt"] == (
+        "You are an English vocabulary tutor helping a learner study a single study note. The "
+        "note contains a list of words, with optional definitions and examples. Answer the "
+        "learner's question using ONLY the words in this note as context. If the question is "
+        "unrelated to the note's words, gently steer back. Keep replies short and clear.\n\n"
+        f"Note number: 3\nTitle: Au travail\nWords in this note:\n{words}"
+    )
+    assert quiz["system_prompt"] == (
+        "You are a quiz generator for English vocabulary. Generate between 5 and 10 "
+        "multiple-choice questions covering the words in the provided note. Each question must "
+        "have exactly 4 choices (one correct, three plausible distractors). Return ONLY a JSON "
+        'array, no prose, no fences. Each item must have the shape: {"prompt": "...", '
+        '"correct_answer": "...", "wrong_answers": ["...", "...", "..."], "explanation": "..."}.'
+    )
+    assert quiz["messages"][0]["content"] == (
+        f"Words from study note #3:\n{words}\n\n"
+        "Produce 5 to 10 multiple-choice questions covering these words."
+    )
+
+
+def test_the_ai_never_sees_how_the_english_meaning_is_stored(client, note, ai):
+    ai.generate.return_value = _reply("Oui.")
+    client.post(f"/api/notes/{note.id}/ask/", {"question": "Et bosser ?"}, format="json")
+    prompt = ai.generate.call_args.kwargs["system_prompt"]
+    assert "(EN :" not in prompt
+    assert (
+        "- bosser; definition: (Familier) Travailler.; English: to work; example: Je bosse tard."
+    ) in prompt
+
+    # An AI that copies what it reads into its questions.
+    def copy(messages, system_prompt):
+        lines = messages[0]["content"].splitlines()
+        copied = [line for line in lines if line.startswith("- ")]
+        return _reply(
+            json.dumps(
+                [
+                    {
+                        "prompt": line,
+                        "correct_answer": line,
+                        "wrong_answers": copied,
+                        "explanation": line,
+                    }
+                    for line in copied
+                ]
+            )
+        )
+
+    ai.generate.side_effect = copy
+    client.post(f"/api/notes/{note.id}/generate-quiz/")
+    assert "(EN :" not in str(ai.generate.call_args)
+    questions = Question.objects.all()
+    assert len(questions) == 3
+    for q in questions:
+        assert "(EN :" not in f"{q.prompt}{q.correct_answer}{q.wrong_answers}{q.explanation}"
+
+
+def test_the_quiz_is_asked_for_without_long_dashes(client, note, ai):
+    ai.generate.return_value = _reply(QUIZ)
+    client.post(f"/api/notes/{note.id}/generate-quiz/")
+    assert "Never use a long dash." in ai.generate.call_args.kwargs["system_prompt"]
+
+
+def _question(wrong, prompt="Que veut dire « bosser » ?"):
+    return {"prompt": prompt, "correct_answer": "travailler", "wrong_answers": wrong}
+
+
+def test_a_question_without_a_real_wrong_answer_is_dropped(client, note, ai):
+    same = ["Travailler.", " ", 3]
+    ai.generate.return_value = _reply(
+        json.dumps([_question([]), _question(same), _question([*same, "dormir"], "Gardée ?")])
+    )
+    response = client.post(f"/api/notes/{note.id}/generate-quiz/")
+    assert response.json()["question_count"] == 1
+    kept = Question.objects.get()
+    assert (kept.prompt, kept.wrong_answers) == ("Gardée ?", ["dormir"])
+
+
+def test_a_quiz_with_no_question_left_is_refused_by_the_check_too(client, note):
+    fake = mock.Mock()
+    fake.generate.return_value = _reply(json.dumps([_question(["travailler"])]))
+    with mock.patch("apps.notes.views.create_llm_router", return_value=fake) as factory:
+        response = client.post(f"/api/notes/{note.id}/generate-quiz/")
+    assert response.status_code == 502
+    assert not Lesson.objects.exists()
+    check = factory.call_args.kwargs["check"]
+    assert check(json.dumps([_question(["travailler"])])) is False
+    assert check(QUIZ) is True
+
+
+def test_two_topics_made_at_the_same_moment_do_not_stop_the_quiz(client, note, ai):
+    first, _ = (
+        Topic.objects.create(
+            name_fr="Nos notes", name_en="Our Notes", language="fr", order=9999, difficulty_level=1
+        )
+        for _ in range(2)
+    )
+    ai.generate.return_value = _reply(QUIZ)
+    response = client.post(f"/api/notes/{note.id}/generate-quiz/")
+    assert response.status_code == 201
+    assert Lesson.objects.get().topic == first
+
+
+def test_the_topic_of_the_quizzes_cannot_be_opened(client, quiz_lesson):
+    assert client.get(f"/api/content/topics/{quiz_lesson.topic_id}/").status_code == 404
+    assert client.get(f"/api/content/lessons/{quiz_lesson.id}/").status_code == 200
+
+
+def _start(client, lesson):
+    return client.post("/api/practice/quiz/start/", {"lesson_id": lesson.id}, format="json").json()
+
+
+def test_a_quiz_says_which_french_note_it_is_from(client, note, quiz_lesson, real_lesson):
+    assert _start(client, quiz_lesson)["note_id"] == note.id
+    Question.objects.create(
+        lesson=real_lesson, type="mcq", prompt="?", correct_answer="a", difficulty=1
+    )
+    assert _start(client, real_lesson)["note_id"] is None
+
+
+@pytest.mark.parametrize("word", ["avoir le bras long", "une boîte", "Bosser"])
+def test_a_card_counts_for_its_whole_word_only(client, learner, word):
+    def point(lemma, rank=500):
+        return MapPoint.objects.create(
+            kind="word", key=f"word:{lemma}", label_fr=lemma, frequency_rank=rank
+        )
+
+    for lemma in ("bras", "long", "avoir", "boîte", "bosser"):
+        point(lemma)
+    save_words(learner, [SavedWord(word, "x", "y")])
+    card = SRSCard.objects.get(user=learner)
+    client.post("/api/progress/srs/review/", {"card_id": card.id, "quality": 4}, format="json")
+
+    keys = [p.key for p in Attempt.objects.get(user=learner).points.all()]
+    assert (
+        keys
+        == {
+            "avoir le bras long": [],
+            "une boîte": ["word:boîte"],
+            "Bosser": ["word:bosser"],
+        }[word]
+    )

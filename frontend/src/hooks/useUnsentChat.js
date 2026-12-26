@@ -20,7 +20,8 @@ const UNSURE = [409, 502, 504];
  * says the first look is over: until then the page opens no chat by itself.
  * `restored` says that words came back this way and are not sent again yet.
  *
- * The page calls `begin(text, chat)` as it sends (no text for a recording),
+ * The page calls `begin(text, chat, level)` as it sends (no text for a
+ * recording; `level` when the tutor's level was chosen, kept with the words),
  * then `answered(sent)` or `failed(sent, err, { here, heard })`; `here` says
  * the words are back in this field, whose changes are then kept too, and
  * `heard` is what a failed recording said. `failed` answers false when the
@@ -99,11 +100,11 @@ export default function useUnsentChat(place, input, { enabled = true, onBack, on
   }, [typed, input]);
 
   const begin = useCallback(
-    (text, chat) => {
-      const sent = { id: null, chat, learner: learnerNow() };
+    (text, chat, level = null) => {
+      const sent = { id: null, chat, level, learner: learnerNow() };
       setRestoredFor(null);
       if (!text) return sent;
-      sent.id = keepUnsent({ id: heldRef.current, place, text, chat });
+      sent.id = keepUnsent({ id: heldRef.current, place, text, chat, level });
       heldRef.current = null;
       return sent;
     },
@@ -113,7 +114,7 @@ export default function useUnsentChat(place, input, { enabled = true, onBack, on
   const failed = useCallback(
     (sent, err, { here, heard = "" }) => {
       if (sent.learner !== learnerNow()) return false;
-      const id = heard ? keepUnsent({ id: heldRef.current, place, text: heard, chat: sent.chat }) : sent.id;
+      const id = heard ? keepUnsent({ id: heldRef.current, place, text: heard, chat: sent.chat, level: sent.level }) : sent.id;
       const status = err.response?.status;
       if (status && !UNSURE.includes(status)) changeUnsent(id, { failed: true });
       if (here && id) heldRef.current = id;

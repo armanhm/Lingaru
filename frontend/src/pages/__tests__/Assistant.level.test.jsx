@@ -411,10 +411,125 @@ describe("the choice and the next message", () => {
     await open(2);
     await user.click(button("Le week-end"));
     await open(3);
-    await levelButton("B1");
+    await levelButton("A2");
     await act(async () => fail(DOWN));
     await levelButton("A2");
     await send(user, "");
     expect(api.sendChatMessage).toHaveBeenLastCalledWith("Bonjour", "conversation", 3, null, { level: "A2" });
+  });
+
+  it("waits in its chat while the learner looks at another", async () => {
+    const user = userEvent.setup();
+    await withPanel(user);
+    await press(user, "Simpler");
+    await closePanel(user);
+    await user.click(button("Au café"));
+    await open(2);
+    await levelButton("C1");
+    await user.click(button("Le week-end"));
+    await open(3);
+    await levelButton("A2");
+    api.sendChatMessage.mockResolvedValue(answer("A2"));
+    await send(user, "Bonjour");
+    expect(api.sendChatMessage).toHaveBeenLastCalledWith("Bonjour", "conversation", 3, null, { level: "A2" });
+  });
+
+  it("is settled by an answer that comes while another chat is shown", async () => {
+    const user = userEvent.setup();
+    let reply;
+    api.sendChatMessage.mockReturnValueOnce(new Promise((resolve) => { reply = resolve; }));
+    await withPanel(user);
+    await press(user, "Simpler");
+    await closePanel(user);
+    await send(user, "Bonjour");
+    await user.click(button("Au café"));
+    await open(2);
+    await act(async () => reply(answer("A2")));
+    await levelButton("C1");
+    api.getConversation.mockResolvedValue({ data: { id: 3, context: null, level: "A2", messages: [{ id: 30, role: "user", content: CHATS[3].said }] } });
+    await user.click(button("Le week-end"));
+    await open(3);
+    await levelButton("A2");
+    await send(user, "Merci");
+    expect(api.sendChatMessage).toHaveBeenLastCalledWith("Merci", "conversation", 3);
+  });
+
+  it("goes with the first message of a new chat, and stays with it", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await open(3);
+    await user.click(screen.getAllByRole("button", { name: en.assistant.newChat })[0]);
+    await user.click(await levelButton("B1"));
+    await press(user, "Simpler");
+    await closePanel(user);
+    let reply;
+    api.sendChatMessage.mockReturnValueOnce(new Promise((resolve) => { reply = resolve; }));
+    await send(user, "Salut");
+    expect(api.sendChatMessage).toHaveBeenLastCalledWith("Salut", "conversation", null, null, { level: "A2" });
+    // Pressed while the first answer is on its way: it waits in the chat that answer names.
+    await user.click(await levelButton("A2"));
+    await press(user, "Simpler");
+    await closePanel(user);
+    await act(async () => reply(answer("A2", 12)));
+    await levelButton("A1");
+    await send(user, "Merci");
+    expect(api.sendChatMessage).toHaveBeenLastCalledWith("Merci", "conversation", 12, null, { level: "A1" });
+    await user.click(screen.getAllByRole("button", { name: en.assistant.newChat })[0]);
+    await levelButton("B1");
+  });
+
+  it.each([
+    ["Harder", "C2"],
+    ["Simpler", "B2"],
+  ])("%s, pressed while the page opens its first chat, is a step from that chat's level", async (name, level) => {
+    const user = userEvent.setup();
+    let show;
+    api.getConversation.mockReturnValueOnce(new Promise((resolve) => { show = resolve; }));
+    renderPage();
+    await user.click(await levelButton("B1"));
+    await press(user, name);
+    await act(async () => show({ data: { id: 3, context: null, level: "C1", messages: [{ id: 30, role: "user", content: CHATS[3].said }] } }));
+    expect(panel()).toHaveAccessibleName(`Claire speaks at ${level}`);
+  });
+
+  it("comes back when the send fails while its chat is being opened again", async () => {
+    const user = userEvent.setup();
+    let fail;
+    let show;
+    api.sendChatMessage.mockReturnValueOnce(new Promise((_, reject) => { fail = reject; }));
+    await withPanel(user);
+    await press(user, "Simpler");
+    await closePanel(user);
+    await send(user, "Bonjour");
+    await user.click(button("Au café"));
+    await open(2);
+    api.getConversation.mockReturnValueOnce(new Promise((resolve) => { show = resolve; }));
+    await user.click(button("Le week-end"));
+    await act(async () => fail(DOWN));
+    await act(async () => show({ data: { id: 3, context: null, level: "", messages: [{ id: 30, role: "user", content: CHATS[3].said }] } }));
+    await levelButton("A2");
+    await send(user, "");
+    expect(api.sendChatMessage).toHaveBeenLastCalledWith("Bonjour", "conversation", 3, null, { level: "A2" });
+  });
+
+  it.each([3, null])("comes back with the words of a failed send when the page opens again (chat %s)", async (chat) => {
+    const user = userEvent.setup();
+    localStorage.setItem("access_token", `x.${btoa(JSON.stringify({ user_id: 7 }))}.x`);
+    if (chat == null) api.getConversations.mockResolvedValue({ data: { results: [] } });
+    const { unmount } = renderPage();
+    if (chat) await open(chat);
+    await user.click(await levelButton("B1"));
+    await press(user, "Simpler");
+    await closePanel(user);
+    api.sendChatMessage.mockRejectedValueOnce(DOWN);
+    await send(user, "Bonjour");
+    await screen.findByRole("alert");
+    unmount();
+    renderPage();
+    await waitFor(() => expect(field()).toHaveValue("Bonjour"));
+    await levelButton("A2");
+    if (chat) await open(chat);
+    await send(user, "");
+    expect(api.sendChatMessage).toHaveBeenLastCalledWith("Bonjour", "conversation", chat, null, { level: "A2" });
   });
 });

@@ -10,7 +10,8 @@ import { tokenOwner } from "./tokenOwner";
  * On this device only (localStorage, so that it outlives the tab), per
  * learner, a day at most (send_once.py remembers as long whether a send was
  * stored), and all of it goes at sign-out, which deleting the account does too.
- * An entry: { id, place, text, chat, at, key, what, failed }. `key` and `what`
+ * An entry: { id, place, text, chat, level, at, key, what, failed }. `level` is
+ * the tutor's level chosen with it, null without a choice. `key` and `what`
  * name the send for the server (api/assistant.js); `failed` says that it is
  * known not to have been stored.
  */
@@ -78,11 +79,11 @@ export function changeUnsent(id, changes) {
 }
 
 /** Keeps a message as it is sent; `id` when it was kept before. Answers its id, or null without text. */
-export function keepUnsent({ id = null, place, text, chat = null }) {
+export function keepUnsent({ id = null, place, text, chat = null, level = null }) {
   sending = null;
   if (!text) return null;
   const before = id && findUnsent(id);
-  const entry = { ...before, id: before?.id ?? newId(), place, text, chat, at: Date.now(), failed: false };
+  const entry = { ...before, id: before?.id ?? newId(), place, text, chat, level, at: Date.now(), failed: false };
   write([...read().filter((other) => other.id !== entry.id), entry]);
   sending = entry.id;
   return entry.id;

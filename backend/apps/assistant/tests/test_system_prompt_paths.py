@@ -20,7 +20,12 @@ from rest_framework.test import APIClient
 
 from apps.agents.models import Agent
 from apps.agents.prompts import BLOCK_FENCE_INSTRUCTION_MARK, LEGACY_BLOCK_INSTRUCTION
-from apps.assistant.level import corrections_section, level_section
+from apps.assistant.level import (
+    KEEP_EXAM_LEVEL,
+    KEEP_OWN_TEXT,
+    corrections_section,
+    level_section,
+)
 from apps.assistant.prompt_parts import AGENTIC_FOOTER, BLOCK_INSTRUCTION, DOCUMENTS_HEADING
 from apps.assistant.system_prompt import compose_system_prompt
 from apps.assistant.tests.tutor_prompt import with_tutor_parts
@@ -32,6 +37,12 @@ from services.stt.base import STTResult
 FOOTER = AGENTIC_FOOTER
 BLOCKS = BLOCK_INSTRUCTION
 RAG_TEXT = '[Excerpt 1 from "Mes notes"]:\nLe subjonctif suit « il faut que ».'
+# What the level part of an agent ends with (#127).
+KEEPS = {
+    "writing-editor": KEEP_OWN_TEXT,
+    "translation-lab": KEEP_OWN_TEXT,
+    "exam-coach": KEEP_EXAM_LEVEL,
+}
 LEARNER = "## LEARNER CONTEXT\n\n**Goals:**\n- Pass the TCF"
 
 
@@ -46,8 +57,8 @@ def _tutor(language, *, shown_under):
     if language != "fr":
         return {}
     return {
-        "level": level_section("B1", own_text=False),
-        "corrections": corrections_section(shown_under=shown_under),
+        "level": level_section("B1"),
+        "corrections": corrections_section(shown_under=shown_under, points=False),
     }
 
 
@@ -218,8 +229,7 @@ def test_every_fr_agent_sends_persona_then_block_instruction_once(make_user, see
     assert len(seeded_agents) == 9
     for agent in seeded_agents:
         prompt = _chat_prompt(user, rag=RAG_TEXT, agent_slug=agent.slug)
-        own_text = agent.slug in ("writing-editor", "translation-lab")
-        persona = with_tutor_parts(agent.system_prompt, own_text=own_text)
+        persona = with_tutor_parts(agent.system_prompt, also=KEEPS.get(agent.slug))
         assert prompt == f"{persona}\n\n{BLOCKS['fr']}", agent.slug
         assert BLOCK_FENCE_INSTRUCTION_MARK not in prompt, agent.slug
         # An agent keeps its own focused brief: no retrieval on agent turns.
@@ -239,8 +249,7 @@ def test_agentic_user_with_an_agent_gets_persona_blocks_footer(make_user, seeded
     user = make_user(language, "agentic")
     for agent in seeded_agents:
         persona = agent.system_prompt_en if language == "en" else agent.system_prompt
-        own_text = agent.slug in ("writing-editor", "translation-lab")
-        persona = with_tutor_parts(persona, language, own_text=own_text)
+        persona = with_tutor_parts(persona, language, also=KEEPS.get(agent.slug))
         prompt = _chat_prompt(user, agent_slug=agent.slug)
         assert prompt == f"{persona}\n\n{BLOCKS[language]}\n\n{FOOTER[language]}", agent.slug
 

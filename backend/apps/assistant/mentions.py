@@ -106,7 +106,7 @@ def _table(verb: str, tense: str, *rows: tuple[str, str]) -> dict:
 # Each one: what to do with the message, then the blocks and an example when it has them.
 _FR = {
     "grammar": (
-        "Explique en français le point de grammaire demandé, avec des exemples concrets.",
+        "Explique le point de grammaire demandé, avec des exemples concrets.",
         _BLOCKS["fr"],
     ),
     "correct": ("Corrige ce texte en français et explique chaque erreur.",),

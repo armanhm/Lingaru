@@ -11,10 +11,13 @@ from django.utils import timezone
 from apps.agents.models import Agent
 from apps.assistant.engine import Picture, Turn, prepare
 from apps.assistant.level import (
+    KEEP_EXAM_LEVEL,
+    KEEP_OWN_TEXT,
+    KEEP_TRANSLATION,
     automatic_level,
     corrections_section,
+    extra_rules,
     level_section,
-    own_text,
     points_section,
     talks,
     turn_level,
@@ -49,14 +52,23 @@ C = (
     "Write natural French, with nuance and the right register. Explain a word only when the "
     "learner asks."
 )
+TRANSLATION = "Keep a translation the task asks for."
 OWN_TEXT = (
     "The text the learner gives you keeps its own level: only your explanations follow this one."
+)
+EXAM = (
+    "Exam questions and marks keep the level of the exam: only your explanations follow this one."
 )
 SHOWN_UNDER = (
     "The app checks the learner's message and shows the corrections under it. Do not repeat "
     "them: answer what the learner said. Explain a mistake, in one sentence, only when it hides "
     "the meaning or is one of the points above. When the learner asks to be corrected, correct "
     "everything."
+)
+SHOWN_UNDER_NO_POINTS = (
+    "The app checks the learner's message and shows the corrections under it. Do not repeat "
+    "them: answer what the learner said. Explain a mistake, in one sentence, only when it hides "
+    "the meaning. When the learner asks to be corrected, correct everything."
 )
 NOTHING_UNDER = (
     "Nothing else corrects this message. You may name one mistake, the one that matters most, "
@@ -75,8 +87,13 @@ SCENES = [mode for mode in SYSTEM_PROMPTS["fr"] if mode.startswith("roleplay_")]
 )
 def test_what_each_level_means(level, text):
     first = FIRST.format(level=level)
-    assert level_section(level, own_text=False) == f"{first} {text}"
-    assert level_section(level, own_text=True) == f"{first} {text} {OWN_TEXT}"
+    assert level_section(level) == f"{first} {text}"
+    extra = (KEEP_TRANSLATION, KEEP_OWN_TEXT)
+    assert level_section(level, extra) == f"{first} {text} {TRANSLATION} {OWN_TEXT}"
+
+
+def test_the_sentences_a_tool_adds_to_the_level():
+    assert (KEEP_TRANSLATION, KEEP_OWN_TEXT, KEEP_EXAM_LEVEL) == (TRANSLATION, OWN_TEXT, EXAM)
 
 
 def test_the_points_are_named():
@@ -89,8 +106,10 @@ def test_the_points_are_named():
 
 
 def test_who_corrects():
-    assert corrections_section(shown_under=True) == SHOWN_UNDER
-    assert corrections_section(shown_under=False) == NOTHING_UNDER
+    assert corrections_section(shown_under=True, points=True) == SHOWN_UNDER
+    assert corrections_section(shown_under=True, points=False) == SHOWN_UNDER_NO_POINTS
+    for points in (True, False):
+        assert corrections_section(shown_under=False, points=points) == NOTHING_UNDER
 
 
 # --- the level -------------------------------------------------------------------
@@ -139,16 +158,21 @@ def agent(slug="coach", mode="conversation"):
     )
 
 
+CORRECTIONS = {
+    SHOWN_UNDER: "shown under",
+    SHOWN_UNDER_NO_POINTS: "shown under, no points",
+    NOTHING_UNDER: "nothing under",
+}
+
+
 def parts_of(prompt):
-    """(level, own text, points, corrections) as the model reads them."""
-    corrections = "shown under" if SHOWN_UNDER in prompt else ""
-    corrections += "nothing under" if NOTHING_UNDER in prompt else ""
-    return (
-        f"{FIRST.format(level='A2')} {A2}" in prompt,
-        OWN_TEXT in prompt,
-        MISSED in prompt,
-        corrections or None,
-    )
+    """(what follows the rule of A2 in the level part, points, corrections)."""
+    paragraphs = prompt.split("\n\n")
+    (level,) = [p for p in paragraphs if p.startswith("The learner's level is")]
+    rule = f"{FIRST.format(level='A2')} {A2}"
+    assert level.startswith(rule)
+    corrections = [CORRECTIONS[p] for p in paragraphs if p in CORRECTIONS]
+    return level.removeprefix(rule).strip(), MISSED in prompt, *(corrections or [None])
 
 
 TALK = {
@@ -163,7 +187,7 @@ LEVEL_ONLY = {
     **{
         f"@{key}": {"mode": mode, "mention": key}
         for key, mode in MENTION_MODES.items()
-        if key not in ("translate", "correct")
+        if key not in ("translate", "correct", "exam")
     },
     "an agent": {"agent": agent()},
     "an agent in Telegram": {"agent": agent(), "cards": False, "knows_learner": False},
@@ -172,6 +196,7 @@ LEVEL_ONLY = {
         "agent": agent("writing-editor", "grammar_correction"),
         "mention": "vocab",
     },
+    "@vocab to the exam coach": {"agent": agent("exam-coach"), "mention": "vocab"},
 }
 OWN = {
     "grammar_correction": {"mode": "grammar_correction"},
@@ -185,6 +210,24 @@ OWN = {
         "cards": False,
         "knows_learner": False,
     },
+    "@correct to the exam coach": {
+        "agent": agent("exam-coach"),
+        "mode": "grammar_correction",
+        "mention": "correct",
+    },
+}
+EXAMS = {
+    "@exam": {"mention": "exam"},
+    "@exam to the editor": {
+        "agent": agent("writing-editor", "grammar_correction"),
+        "mention": "exam",
+    },
+    "the exam coach": {"agent": agent("exam-coach")},
+    "the exam coach in Telegram": {
+        "agent": agent("exam-coach"),
+        "cards": False,
+        "knows_learner": False,
+    },
 }
 
 
@@ -194,32 +237,44 @@ class TestWhoGetsWhat:
     def test_a_checked_message_has_its_corrections_under_it(self, learner, mode):
         asked = turn(learner, mode=mode, checked=True)
         assert talks(asked)
-        assert parts_of(prepare(asked).system_prompt) == (True, False, True, "shown under")
+        assert parts_of(prepare(asked).system_prompt) == ("", True, "shown under")
+
+    def test_no_points_are_named_to_a_learner_who_missed_none(self, learner):
+        LearnerPointState.objects.all().delete()
+        prompt = prepare(turn(learner, checked=True)).system_prompt
+        assert parts_of(prompt) == ("", False, "shown under, no points")
 
     @pytest.mark.parametrize("given", TALK.values(), ids=TALK)
     def test_nothing_shows_under_any_other_talk(self, learner, given):
         asked = turn(learner, **given)
         assert talks(asked)
-        assert parts_of(prepare(asked).system_prompt) == (True, False, True, "nothing under")
+        assert extra_rules(asked) == ()
+        assert parts_of(prepare(asked).system_prompt) == ("", True, "nothing under")
 
     @pytest.mark.parametrize("given", LEVEL_ONLY.values(), ids=LEVEL_ONLY)
     def test_a_tool_has_the_level_alone(self, learner, given):
         asked = turn(learner, **given)
         assert not talks(asked)
-        assert not own_text(asked)
-        assert parts_of(prepare(asked).system_prompt) == (True, False, False, None)
+        assert parts_of(prepare(asked).system_prompt) == (TRANSLATION, False, None)
 
     @pytest.mark.parametrize("given", OWN.values(), ids=OWN)
     def test_the_learners_own_text_keeps_its_level(self, learner, given):
         asked = turn(learner, **given)
         assert not talks(asked)
-        assert own_text(asked)
-        assert parts_of(prepare(asked).system_prompt) == (True, True, False, None)
+        extra = f"{TRANSLATION} {OWN_TEXT}"
+        assert parts_of(prepare(asked).system_prompt) == (extra, False, None)
+
+    @pytest.mark.parametrize("given", EXAMS.values(), ids=EXAMS)
+    def test_an_exam_keeps_its_level(self, learner, given):
+        asked = turn(learner, **given)
+        assert not talks(asked)
+        extra = f"{TRANSLATION} {EXAM}"
+        assert parts_of(prepare(asked).system_prompt) == (extra, False, None)
 
     def test_a_group_does_not_read_what_the_learner_missed(self, learner):
         with patch("apps.assistant.engine.missed_points") as read:
             prompt = prepare(turn(learner, cards=False, knows_learner=False)).system_prompt
-        assert parts_of(prompt) == (True, False, False, "nothing under")
+        assert parts_of(prompt) == ("", False, "nothing under")
         read.assert_not_called()
 
     def test_points_need_no_memory(self, learner, settings):
@@ -235,7 +290,14 @@ class TestWhoGetsWhat:
         }
 
     @pytest.mark.parametrize(
-        "given", [*TALK.values(), *LEVEL_ONLY.values(), *OWN.values(), {"checked": True}]
+        "given",
+        [
+            *TALK.values(),
+            *LEVEL_ONLY.values(),
+            *OWN.values(),
+            *EXAMS.values(),
+            {"checked": True},
+        ],
     )
     def test_a_learner_of_english_gets_none(self, learner, given):
         learner.target_language = "en"
@@ -244,7 +306,13 @@ class TestWhoGetsWhat:
             patch("apps.assistant.engine.missed_points") as points,
         ):
             prompt = prepare(turn(learner, **given)).system_prompt
-        for text in ("The learner's level is", "missed lately", "under it", "Nothing else corr"):
+        for text in (
+            "The learner's level is",
+            "missed lately",
+            "under it",
+            "Nothing else corr",
+            TRANSLATION,
+        ):
             assert text not in prompt
         level.assert_not_called()
         points.assert_not_called()
@@ -263,7 +331,7 @@ class TestWhatCannotBeRead:
     def test_the_points(self, learner, caplog):
         with patch("apps.assistant.engine.missed_points", side_effect=RuntimeError("secret")):
             prompt = prepare(turn(learner)).system_prompt
-        assert parts_of(prompt) == (True, False, False, "nothing under")
+        assert parts_of(prompt) == ("", False, "nothing under")
         assert "RuntimeError" in caplog.text
         assert "secret" not in caplog.text
 
@@ -327,9 +395,8 @@ def test_no_french_prompt_names_a_level_or_corrects(mode):
     assert not re.search(r"\bcorrect", prompt, re.IGNORECASE)
 
 
-def test_the_french_grammar_mention_names_no_level():
+def test_the_french_grammar_mention_names_no_level_and_no_language():
+    """The level part says in which language a rule is explained."""
     section = mention_section("fr", "grammar")
     assert not re.search(r"[ABC][12]", section)
-    assert (
-        "Explique en français le point de grammaire demandé, avec des exemples concrets." in section
-    )
+    assert "Explique le point de grammaire demandé, avec des exemples concrets." in section

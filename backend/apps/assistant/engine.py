@@ -26,7 +26,14 @@ from services.rag.context import retrieve_context_for_query
 
 from .blocks import drop_card_notes, extract_blocks, mix_quizzes
 from .history import ChatHistory, build_history, with_cards
-from .level import corrections_section, level_section, own_text, points_section, talks, turn_level
+from .level import (
+    corrections_section,
+    extra_rules,
+    level_section,
+    points_section,
+    talks,
+    turn_level,
+)
 from .models import Conversation, Message
 from .summary import queue_summary_if_due
 from .system_prompt import compose_system_prompt, prompt_language
@@ -151,10 +158,11 @@ def _level_parts(turn: Turn) -> dict[str, str]:
     if prompt_language(turn.user) != "fr":
         return {}
     level = turn_level(turn.user, turn.conversation)
-    parts = {"level": level_section(level, own_text=own_text(turn))}
+    parts = {"level": level_section(level, extra_rules(turn))}
     if talks(turn):
-        parts["points"] = _points(turn)
-        parts["corrections"] = corrections_section(shown_under=turn.checked)
+        points = _points(turn)
+        parts["points"] = points
+        parts["corrections"] = corrections_section(shown_under=turn.checked, points=bool(points))
     return parts
 
 

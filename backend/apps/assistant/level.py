@@ -3,8 +3,8 @@
 Three parts of the system prompt come from here, for learners of French only:
 
 - the level: on every turn, with the rule of that level. It goes before a level that an agent's
-  stored persona may name. Where the task is the learner's own text (correcting, translating)
-  only the explanations follow it.
+  stored persona may name. A tool adds what the level must not change (``extra_rules``): a
+  translation it is asked for, the learner's own text, an exam's questions.
 - the points: what the learner missed lately, by name.
 - the corrections: whether the app shows them under the message, so that the reply does not
   repeat them, or nothing does.
@@ -57,10 +57,22 @@ LEVEL_RULES = {
     "C2": _NATURAL,
 }
 
-# The tools and the agents whose task is the learner's own text.
-OWN_TEXT_MODE = "grammar_correction"
-OWN_TEXT_MENTIONS = ("correct", "translate")
-OWN_TEXT_AGENTS = ("translation-lab",)
+# What the level does not change in a tool, said after the level's own rule.
+KEEP_TRANSLATION = "Keep a translation the task asks for."
+KEEP_OWN_TEXT = (
+    "The text the learner gives you keeps its own level: only your explanations follow this one."
+)
+KEEP_EXAM_LEVEL = (
+    "Exam questions and marks keep the level of the exam: only your explanations follow this one."
+)
+# Which tools have one of the last two.
+MENTION_RULES = {
+    "correct": KEEP_OWN_TEXT,
+    "translate": KEEP_OWN_TEXT,
+    "exam": KEEP_EXAM_LEVEL,
+}
+AGENT_RULES = {"translation-lab": KEEP_OWN_TEXT, "exam-coach": KEEP_EXAM_LEVEL}
+MODE_RULES = {"grammar_correction": KEEP_OWN_TEXT}
 
 
 # --- the level of a turn -----------------------------------------------------------
@@ -93,30 +105,30 @@ def talks(turn: Turn) -> bool:
     return turn.mode.startswith("roleplay_")
 
 
-def own_text(turn: Turn) -> bool:
-    """Whether the task is the learner's own text. A mention counts before the agent, and the
-    agent before the mode, as in the instructions."""
+def extra_rules(turn: Turn) -> tuple[str, ...]:
+    """The sentences the level part of this turn ends with: none in a talk. A mention counts
+    before the agent, and the agent before the mode, as in the instructions."""
+    if talks(turn):
+        return ()
     if turn.mention:
-        return turn.mention in OWN_TEXT_MENTIONS
-    if turn.agent is not None:
-        return turn.agent.mode == OWN_TEXT_MODE or turn.agent.slug in OWN_TEXT_AGENTS
-    return turn.mode == OWN_TEXT_MODE
+        rule = MENTION_RULES.get(turn.mention)
+    elif turn.agent is not None:
+        rule = AGENT_RULES.get(turn.agent.slug) or MODE_RULES.get(turn.agent.mode)
+    else:
+        rule = MODE_RULES.get(turn.mode)
+    return (KEEP_TRANSLATION, rule) if rule else (KEEP_TRANSLATION,)
 
 
 # --- the texts -------------------------------------------------------------------
 
 
-def level_section(level: str, *, own_text: bool) -> str:
-    text = (
+def level_section(level: str, extra: tuple[str, ...] = ()) -> str:
+    """``extra``: the sentences of ``extra_rules``."""
+    first = (
         f"The learner's level is {level}. This goes before any other level named in these "
-        f"instructions. {LEVEL_RULES[level]}"
+        "instructions."
     )
-    if own_text:
-        text += (
-            " The text the learner gives you keeps its own level: only your explanations "
-            "follow this one."
-        )
-    return text
+    return " ".join((first, LEVEL_RULES[level], *extra))
 
 
 def points_section(labels: list[str]) -> str:
@@ -128,14 +140,16 @@ def points_section(labels: list[str]) -> str:
     )
 
 
-def corrections_section(*, shown_under: bool) -> str:
-    """``shown_under``: the app checks this message and shows its corrections under it."""
+def corrections_section(*, shown_under: bool, points: bool) -> str:
+    """``shown_under``: the app checks this message and shows its corrections under it.
+    ``points``: the points the learner missed are named above."""
     if shown_under:
+        or_a_point = " or is one of the points above" if points else ""
         return (
             "The app checks the learner's message and shows the corrections under it. Do not "
             "repeat them: answer what the learner said. Explain a mistake, in one sentence, "
-            "only when it hides the meaning or is one of the points above. When the learner "
-            "asks to be corrected, correct everything."
+            f"only when it hides the meaning{or_a_point}. When the learner asks to be "
+            "corrected, correct everything."
         )
     return (
         "Nothing else corrects this message. You may name one mistake, the one that matters "

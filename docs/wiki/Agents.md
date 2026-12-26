@@ -112,7 +112,7 @@ Agent prompt selection in chat is covered by `apps/assistant/tests/test_chat_lan
 
 ## Known gaps
 
-- The block instruction for learners of English offers no `vocab_card` and no `expression`, as those cards show their French field first. Their agents give audio, conjugation tables and quizzes only.
+- The block instruction for learners of English offers no `vocab_card` and no `expression`, as those cards show their French field first. Their agents give audio, conjugation tables and quizzes, and in agentic mode buttons and widgets too.
 - Some FR prompts (grammar-coach, exam-coach) describe both the legacy ` ```quiz ` fence and `quiz` blocks.
 - `Conversation.context` (`agent:<slug>`) is read only to keep agent runs out of the chat corrections and to title a session by its first message. The agent is chosen per request from `agent_slug`, not from the conversation.
 - There are no view tests for list, detail and start (only perf and serializer tests).

@@ -1,0 +1,110 @@
+[
+  {
+    "type": "fill_blank",
+    "prompt": "Bien que Léo _____ (connaître, au présent) le quartier, il se perd souvent.",
+    "correct_answer": "connaisse",
+    "explanation": "« Bien que » demande toujours le subjonctif : tu dis « qu'il connaisse ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Elle est partie sans _____ (dire) au revoir.",
+    "correct_answer": "dire",
+    "explanation": "Après « sans », tu laisses le verbe à l'infinitif.",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Mon frère est très bavard, tandis que ma sœur _____ (être, au présent) plutôt timide.",
+    "correct_answer": "est",
+    "explanation": "« Tandis que » oppose deux faits et demande l'indicatif, pas le subjonctif : tu mets « est ».",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis le mot : « _____ Carla ait peu dormi, elle est en pleine forme. »",
+    "options": [
+      "Même si",
+      "Malgré",
+      "Bien que",
+      "Pourtant"
+    ],
+    "correct_answer": "Bien que",
+    "explanation": "« Ait » est au subjonctif : tu mets « bien que ». « Même si » est le piège : il demande l'indicatif, « même si Carla a peu dormi ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Qui que vous _____ (être), respectez le règlement.",
+    "correct_answer": "soyez",
+    "explanation": "« Qui que » (= peu importe qui) demande le subjonctif : tu dis « que vous soyez ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "En _____ de la neige, tous les trains sont partis à l'heure. (= malgré la neige)",
+    "correct_answer": "dépit",
+    "explanation": "Devant un nom, tu peux dire « malgré » ou, plus soutenu, « en dépit de ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis le mot de liaison : « Il gagne bien sa vie ; _____, il n'a jamais d'argent à la fin du mois. »",
+    "options": [
+      "pourtant",
+      "c'est pourquoi",
+      "bien que",
+      "malgré"
+    ],
+    "correct_answer": "pourtant",
+    "explanation": "« Pourtant » relie deux faits qui se contredisent. « Bien que » demanderait un verbe au subjonctif, et « malgré » un nom.",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Quelle phrase est correcte dans un écrit soigné ?",
+    "options": [
+      "Malgré qu'il est âgé, il nage tous les jours.",
+      "Bien qu'il est âgé, il nage tous les jours.",
+      "En dépit qu'il soit âgé, il nage tous les jours.",
+      "Malgré son âge, il nage tous les jours."
+    ],
+    "correct_answer": "Malgré son âge, il nage tous les jours.",
+    "explanation": "« Malgré » se met devant un nom : « son âge ». Avec un verbe, tu dirais « bien qu'il soit âgé », au subjonctif.",
+    "difficulty": 2
+  },
+  {
+    "type": "error_detect",
+    "prompt": "Trouve l'erreur : « Même s'il soit fatigué, mon père joue avec nous. »",
+    "correct_answer": "soit",
+    "explanation": "« Même si » demande l'indicatif : tu dis « même s'il est fatigué ». Le subjonctif irait avec « bien que ».",
+    "difficulty": 2
+  },
+  {
+    "type": "transform",
+    "prompt": "Remplace « mais » : commence la phrase par « Bien que ». « Elle a raison, mais elle s'excuse. »",
+    "correct_answer": "Bien qu'elle ait raison, elle s'excuse.",
+    "explanation": "Après « bien que », tu mets avoir au subjonctif (« ait »), et « que » devient « qu' » devant « elle ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Quand bien même tu me _____ (supplier), je ne changerais pas d'avis.",
+    "correct_answer": "supplierais",
+    "explanation": "« Quand bien même » est suivi du conditionnel : tu écris « supplierais », comme « je ne changerais pas » dans la deuxième partie.",
+    "difficulty": 3
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la bonne forme : « _____ soit la météo, nous partirons samedi. »",
+    "options": [
+      "Quelque",
+      "Quelle que",
+      "Quel que",
+      "Qu'elle que"
+    ],
+    "correct_answer": "Quelle que",
+    "explanation": "Devant « soit », tu écris « quel que » en deux mots, accordé avec le nom : « la météo » est féminin, donc « quelle que ».",
+    "difficulty": 3
+  }
+]

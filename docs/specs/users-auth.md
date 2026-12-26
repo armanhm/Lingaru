@@ -142,5 +142,5 @@ None. No Celery tasks or management commands in this app.
 | D-3 | `ChangePasswordView` error bodies are bare strings, not DRF's list form used by the register endpoint. |
 | D-4 | `UserAdmin` fieldsets omit `target_language`, `mode`, `proficiency_level`, `ui_language`, `preferences`, so staff cannot edit them in the change form. |
 | D-6 | The `ui_language` help text says the learned language is "always French"; stale since `target_language` was added. |
-| D-7 | `LEVEL_CHOICES` and `PROFICIENCY_CHOICES` duplicate the A1-C2 list. |
+| D-7 | Resolved (#117): `PROFICIENCY_CHOICES` is `LEVEL_CHOICES` plus "unsure". |
 | D-8 | `preferences` has no schema; its shape is defined only by the frontend. |

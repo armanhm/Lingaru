@@ -2,7 +2,14 @@ from rest_framework import serializers
 
 from .exam_mode import shown_options
 from .levels import practice_level
-from .models import ExamExercise, ExamResponse, ExamSession
+from .models import (
+    CEFR_CHOICES,
+    MODE_CHOICES,
+    SECTION_CHOICES,
+    ExamExercise,
+    ExamResponse,
+    ExamSession,
+)
 from .training import question_tip
 
 
@@ -70,14 +77,10 @@ class ExerciseDetailSerializer(serializers.ModelSerializer):
 
 
 class SessionStartSerializer(serializers.Serializer):
-    section = serializers.ChoiceField(choices=["CO", "CE", "EE", "EO"])
-    cefr_level = serializers.ChoiceField(
-        choices=["A1", "A2", "B1", "B2", "C1", "C2"], required=False
-    )
-    mode = serializers.ChoiceField(choices=["practice", "mock"], default="practice")
-    kind = serializers.ChoiceField(
-        choices=["practice", "exam_short", "exam_full", "training"], default="practice"
-    )
+    section = serializers.ChoiceField(choices=SECTION_CHOICES)
+    cefr_level = serializers.ChoiceField(choices=CEFR_CHOICES, required=False)
+    mode = serializers.ChoiceField(choices=MODE_CHOICES, default="practice")
+    kind = serializers.ChoiceField(choices=ExamSession.KIND_CHOICES, default="practice")
     # Writing exam of one task only, and writing training.
     task_number = serializers.IntegerField(min_value=1, max_value=3, required=False)
     # Exam only: an untimed exam has no deadline.

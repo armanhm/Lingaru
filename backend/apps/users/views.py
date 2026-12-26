@@ -109,6 +109,10 @@ class MeView(generics.RetrieveUpdateAPIView):
             raise _gone() from None
 
 
+def same_password(user, given) -> bool:
+    return isinstance(given, str) and bool(given) and user.check_password(given)
+
+
 class ChangePasswordView(generics.UpdateAPIView):
     permission_classes = (permissions.IsAuthenticated,)
 
@@ -117,13 +121,12 @@ class ChangePasswordView(generics.UpdateAPIView):
         old_password = request.data.get("old_password")
         new_password = request.data.get("new_password")
 
-        if not user.check_password(old_password):
-            return Response({"old_password": "Wrong password."}, status=400)
+        if not same_password(user, old_password):
+            raise exceptions.ValidationError({"old_password": ["Wrong password."]})
 
-        if len(new_password or "") < 8:
-            return Response(
-                {"new_password": "Password must be at least 8 characters."},
-                status=400,
+        if not isinstance(new_password, str) or len(new_password) < 8:
+            raise exceptions.ValidationError(
+                {"new_password": ["Password must be at least 8 characters."]}
             )
 
         user.set_password(new_password)
@@ -170,7 +173,7 @@ class DeleteAccountView(APIView):
         if user.is_staff or user.is_superuser:
             return self._staff()
         if user.has_usable_password():
-            if not self._same_password(user, request.data.get("password")):
+            if not same_password(user, request.data.get("password")):
                 return Response({"code": "wrong_password"}, status=status.HTTP_400_BAD_REQUEST)
         elif request.data.get("username") != user.username:
             return Response({"code": "wrong_username"}, status=status.HTTP_400_BAD_REQUEST)
@@ -179,10 +182,6 @@ class DeleteAccountView(APIView):
         except StaffAccount:  # made staff in this very moment
             return self._staff()
         return Response(status=status.HTTP_204_NO_CONTENT)
-
-    @staticmethod
-    def _same_password(user, given) -> bool:
-        return isinstance(given, str) and bool(given) and user.check_password(given)
 
     @staticmethod
     def _staff():

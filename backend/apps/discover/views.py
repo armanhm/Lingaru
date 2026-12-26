@@ -8,6 +8,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.core.models import DailySession
+from apps.core.params import text_param
 from apps.core.sessions.builder import session_date
 from apps.core.sessions.selection import learner_level
 from apps.gamification.constants import XPActivity
@@ -169,7 +170,7 @@ class NewsListView(APIView):
         ).filter(models.Q(expires_at__isnull=True) | models.Q(expires_at__gt=now))
         qs = live
 
-        topic = request.query_params.get("topic")
+        topic = text_param(request, "topic")
         if topic:
             qs = qs.filter(topic=topic)
 

@@ -97,7 +97,6 @@ class DocumentChunkListView(generics.ListAPIView):
     permission_classes = (permissions.IsAuthenticated,)
 
     def get_queryset(self):
-        return DocumentChunk.objects.filter(
-            document_id=self.kwargs["document_id"],
-            document__user=self.request.user,
-        )
+        # Through the document: an id no row can have is then an empty list, not an error.
+        document = Document.objects.filter(pk=self.kwargs["document_id"], user=self.request.user)
+        return DocumentChunk.objects.filter(document__in=document)

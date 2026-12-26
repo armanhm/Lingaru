@@ -132,7 +132,7 @@ class MiniGameScoreView(APIView):
 
     def post(self, request):
         game = request.data.get("game", "")
-        if game not in self.VALID_GAMES:
+        if not isinstance(game, str) or game not in self.VALID_GAMES:
             return Response({"detail": "Invalid game."}, status=status.HTTP_400_BAD_REQUEST)
         parsed = mini_games.parse_round(request.data)
         if parsed is None:

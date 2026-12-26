@@ -119,9 +119,16 @@ class GameMistakesSerializer(serializers.Serializer):
         return attrs
 
 
+class LessonResultSerializer(serializers.Serializer):
+    """How the learner did in a lesson they completed; a lesson without questions sends none."""
+
+    score = serializers.IntegerField(min_value=0, max_value=2_147_483_647, default=0)
+    total_questions = serializers.IntegerField(min_value=0, max_value=2_147_483_647, default=0)
+
+
 class MistakeMarkReviewedSerializer(serializers.Serializer):
     mistake_ids = serializers.ListField(
-        child=serializers.IntegerField(),
+        child=serializers.IntegerField(min_value=1, max_value=2**63 - 1),
         min_length=1,
         max_length=100,
     )

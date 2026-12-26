@@ -256,8 +256,6 @@ class TodayFeedbackView(APIView):
     def post(self, request):
         if request.user.target_language != "fr":
             raise NotFound()
-        if not isinstance(request.data, dict):
-            return Response({"detail": "A JSON object is required."}, status=400)
         session_id = request.data.get("session_id")
         if not isinstance(session_id, int) or isinstance(session_id, bool):
             return Response({"detail": "session_id is required."}, status=400)
@@ -301,8 +299,6 @@ class InterestsView(APIView):
         return Response(_interests_payload(request.user))
 
     def post(self, request):
-        if not isinstance(request.data, dict):
-            return Response({"detail": "A JSON object is required."}, status=400)
         if request.data.get("skip") is True:
             skip_interests(request.user)
             return Response(_interests_payload(request.user))
@@ -316,8 +312,6 @@ class InterestsView(APIView):
         return Response(_interests_payload(request.user))
 
     def patch(self, request):
-        if not isinstance(request.data, dict):
-            return Response({"detail": "A JSON object is required."}, status=400)
         topic = request.data.get("topic")
         picked = request.data.get("picked")
         if topic not in TOPICS or not isinstance(picked, bool):
@@ -348,7 +342,7 @@ class ReviewView(FrenchLearnerView):
         return Response(review.due_summary(request.user, timezone.now()))
 
     def post(self, request):
-        mode = request.data.get("mode") if isinstance(request.data, dict) else None
+        mode = request.data.get("mode")
         if mode not in review.MODES:
             return Response({"detail": "mode must be due or weakest."}, status=400)
         try:
@@ -372,7 +366,7 @@ class ReviewAnswerView(FrenchLearnerView):
     """POST /api/core/review/<id>/answer/ {"item_id", "answer"}, checked on the server."""
 
     def post(self, request, review_id):
-        data = request.data if isinstance(request.data, dict) else {}
+        data = request.data
         item_id = data.get("item_id")
         if not isinstance(item_id, str) or "answer" not in data:
             return Response({"detail": "item_id and answer are required."}, status=400)
@@ -398,7 +392,7 @@ class ReviewFeedbackView(FrenchLearnerView):
     """POST /api/core/review/<id>/feedback/ {"item_id", "value"}, "Not useful" and its undo."""
 
     def post(self, request, review_id):
-        data = request.data if isinstance(request.data, dict) else {}
+        data = request.data
         item_id, value = data.get("item_id"), data.get("value")
         if not isinstance(item_id, str) or not isinstance(value, bool):
             return Response(

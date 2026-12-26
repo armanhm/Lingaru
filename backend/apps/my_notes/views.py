@@ -8,9 +8,11 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.core.params import choice_param, text_param
+from apps.users.constants import LANGUAGE_CHOICES
 from services.llm.factory import create_llm_router
 
-from .models import MyNote
+from .models import KIND_CHOICES, MyNote
 from .serializers import MyNoteDetailSerializer, MyNoteListSerializer
 
 logger = logging.getLogger(__name__)
@@ -37,20 +39,22 @@ class MyNoteViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         qs = MyNote.objects.filter(user=self.request.user)
-        q = self.request.query_params.get("q")
+        q = text_param(self.request, "q")
         if q:
             qs = qs.filter(
                 Q(title__icontains=q) | Q(body_markdown__icontains=q) | Q(tags__icontains=q)
             )
-        kind = self.request.query_params.get("kind")
+        kind = choice_param(self.request, "kind", KIND_CHOICES)
         if kind:
             qs = qs.filter(kind=kind)
-        tag = self.request.query_params.get("tag")
+        tag = text_param(self.request, "tag")
         if tag:
             qs = qs.filter(tags__icontains=tag.lower())
         if self.request.query_params.get("favorite") in ("1", "true"):
             qs = qs.filter(is_favorite=True)
-        language = self.request.query_params.get("language")
+        language = choice_param(
+            self.request, "language", [("all", "All languages"), *LANGUAGE_CHOICES]
+        )
         if language and language != "all":
             qs = qs.filter(language=language)
         return qs
@@ -76,7 +80,7 @@ class MyNoteAIActionView(APIView):
     def post(self, request, pk):
         note = get_object_or_404(MyNote, pk=pk, user=request.user)
         action = request.data.get("action")
-        if action not in ALLOWED_AI_ACTIONS:
+        if not isinstance(action, str) or action not in ALLOWED_AI_ACTIONS:
             return Response(
                 {"detail": f"Unknown action: {action}"},
                 status=status.HTTP_400_BAD_REQUEST,

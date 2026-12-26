@@ -6,7 +6,7 @@ from rest_framework.views import APIView
 from apps.content.models import Vocabulary
 from apps.core.attempts import new_ref, safe_record_attempt
 from apps.core.grading import MAX_ANSWER_LENGTH
-from apps.core.params import count_param
+from apps.core.params import choice_param, count_param
 from apps.core.sm2 import PASS_QUALITY
 from apps.core.tagging import (
     points_for_expression,
@@ -23,6 +23,7 @@ from .known_words import known_words
 from .models import LessonCompletion, MistakeEntry, ReviewLog, SRSCard
 from .serializers import (
     GameMistakesSerializer,
+    LessonResultSerializer,
     MistakeEntrySerializer,
     MistakeMarkReviewedSerializer,
     SRSCardSerializer,
@@ -209,7 +210,8 @@ class SRSSavedWordsView(APIView):
                 {"detail": f"Ask about at most {SAVED_WORDS_MAX} words."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        words = [word for word in words if len(word) <= SAVED_WORD_MAX_LENGTH]
+        # No saved word is that long or holds a NUL, which PostgreSQL cannot compare with.
+        words = [w for w in words if len(w) <= SAVED_WORD_MAX_LENGTH and "\x00" not in w]
         return Response({"saved": saved_words(request.user, words)})
 
 
@@ -243,7 +245,7 @@ class MistakeListView(generics.ListAPIView):
         )
 
         # Optional filters
-        mistake_type = self.request.query_params.get("type")
+        mistake_type = choice_param(self.request, "type", MistakeEntry.MISTAKE_TYPE_CHOICES)
         if mistake_type:
             qs = qs.filter(mistake_type=mistake_type)
 
@@ -312,8 +314,10 @@ class LessonCompleteView(APIView):
         except Lesson.DoesNotExist:
             return Response({"detail": "Lesson not found."}, status=status.HTTP_404_NOT_FOUND)
 
-        score = request.data.get("score", 0)
-        total_questions = request.data.get("total_questions", 0)
+        serializer = LessonResultSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        score = serializer.validated_data["score"]
+        total_questions = serializer.validated_data["total_questions"]
 
         xp = 0
         # Completed together with its XP, or not at all: only the first completion earns.

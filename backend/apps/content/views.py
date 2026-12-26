@@ -3,7 +3,7 @@ from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.core.params import count_param
+from apps.core.params import count_param, text_field
 from apps.core.sampling import random_rows
 from apps.notes.constants import course_only
 
@@ -127,10 +127,14 @@ class LessonVideoView(APIView):
                 status=status.HTTP_403_FORBIDDEN,
             )
 
-        youtube_url = request.data.get("youtube_url", "").strip()
+        youtube_url = text_field(request, "youtube_url")
         if not youtube_url:
             return Response(
                 {"detail": "youtube_url is required."}, status=status.HTTP_400_BAD_REQUEST
+            )
+        if len(youtube_url) > VideoLesson._meta.get_field("youtube_url").max_length:
+            return Response(
+                {"detail": "youtube_url is too long."}, status=status.HTTP_400_BAD_REQUEST
             )
 
         # Not scoped to the staff member's own target_language: staff manage the

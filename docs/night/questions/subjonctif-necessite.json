@@ -1,7 +1,7 @@
 [
   {
     "type": "fill_blank",
-    "prompt": "Il est nécessaire que vous _____ (signer) ce document avant lundi.",
+    "prompt": "Il est nécessaire que vous _____ (signer, un mot) ce document avant lundi.",
     "correct_answer": "signiez",
     "explanation": "« Il est nécessaire que » demande le subjonctif : avec « vous », tu écris « signiez », avec un i après le n.",
     "difficulty": 1
@@ -48,7 +48,7 @@
   },
   {
     "type": "fill_blank",
-    "prompt": "Il est indispensable que je _____ (savoir) la date exacte avant ce soir.",
+    "prompt": "Il est indispensable que je _____ (savoir, un mot) la date exacte avant ce soir.",
     "correct_answer": "sache",
     "explanation": "« Il est indispensable que » exprime une nécessité : tu mets le subjonctif de savoir, « que je sache ».",
     "difficulty": 2

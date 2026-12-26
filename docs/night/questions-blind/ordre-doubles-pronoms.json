@@ -35,7 +35,7 @@
  },
  {
   "type": "fill_blank",
-  "prompt": "Tu as mes clés ? Alors rends-_____ tout de suite ! (deux pronoms, avec un trait d'union : les clés, à moi)"
+  "prompt": "Tu as mes clés ? Alors rends-_____ tout de suite ! (deux pronoms, avec un trait d'union entre les deux : les clés, à moi)"
  },
  {
   "type": "mcq",

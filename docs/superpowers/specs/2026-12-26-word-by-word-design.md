@@ -4,7 +4,7 @@
 
 **Why.** The learner looks at three dots until the whole reply is there, up to 20 seconds. The models write a reply piece by piece, but we wait for the last piece before we show the first. The total time stays the same; the learner starts to read much sooner.
 
-**What the learner sees.** They send a message and see the dots. The first words appear, and the text grows to its end. Cards, "from your documents" and the button to listen come when the text is complete. Send is a Stop button while the text grows. When nothing goes wrong, the finished message is the same as today's.
+**What the learner sees.** They send a message and see the dots. The first words appear, and the text grows to its end, with the dots under it until all is there. Cards, "from your documents" and the button to listen come when the text is complete. Send is a Stop button while the text grows. When nothing goes wrong, the finished message is the same as today's.
 
 **Goals.** The first words as soon as a model writes them. A turn is still stored whole, once. No extra AI request when all goes well. No new service to run.
 
@@ -14,21 +14,19 @@
 
 | | Question | Proposal |
 |---|---|---|
-| 1 | A model fails while the learner is reading. What now? | The next model starts a new reply. The half text stays until the first new words replace it. If no model is left: as today, nothing is stored and the learner's words go back to the field. |
-| 2 | A Stop button? | Yes. What was shown is kept as the reply, without cards. |
+| 1 | A model fails while the learner is reading. What now? | The next model starts a new reply. The half text stays until the first new words replace it. If no model is left: as today, nothing is stored and the learner's words go back to the field. If only the cards were missing, the text is kept without them. |
+| 2 | A Stop button? | Yes. The text shown at that moment is kept as the reply, without cards. |
 | 3 | The learner leaves the page in the middle | As today: the reply is finished and stored, and is there when they return. |
-| 4 | Agents' pages too? | Yes, after Ask, with the same code. |
+| 4 | Agents' pages too? | Yes, after Ask. The server part is the same; their page sends in its own way and needs its own change. |
 | 5 | Learners of English too? | Yes: only the way the text appears changes, not what the tutor says. |
 | 6 | Before or after the lookups (#381)? | After. Both change the same function, and that plan is ready. |
-| 7 | Threads in the production server? | Yes, but only when the app goes online for more than a few learners. |
+| 7 | Threads in the production server? | Yes, before the app goes online. Django's own server has them already. |
 
 ## Three ways to do it
 
-1. **The answer to the same request is sent in pieces** (recommended). Django sends one line of JSON for each piece, and the page reads them as they come. It costs a second way through the AI pool, care for repeated messages, and one header for nginx. A reply holds a web worker for as long as today, so three replies at once still fill the three workers.
+1. **The answer to the same request is sent in pieces** (recommended). Django sends one line of JSON for each piece, and the page reads them as they come. It costs a second way through the AI pool, care for repeated messages, and one header for nginx. A reply holds a web worker while it is written, as today, but for up to 40 seconds instead of 20 in the worst case. Three replies at once fill the three workers, as today.
 2. **An async server (ASGI).** One process could hold hundreds of open replies. But the AI pool, the database code and the memory step are all ordinary blocking code: they would move to threads or be rewritten, and the server would change locally and in production. Too much for the number of learners we have.
 3. **A background job writes the reply, and the page asks for news every half second.** It survives a reload and frees the web worker. But it needs Celery and Redis running, and locally Celery runs inside the request. It also adds many small requests and stores half replies.
-
-A "typing" effect on the finished reply is not on the list: the learner would wait even longer.
 
 ## What was tried
 
@@ -39,63 +37,64 @@ No AI service was called. A made-up provider on the same computer spoke the two 
 | Gemini and Gemma (`google-genai` 3.12.0) | yes, `generate_content_stream`. Google's page on Gemma does not mention pieces: check by hand |
 | Groq, Cloudflare, OpenRouter (`httpx` 0.28.1) | yes, `client.stream` with `"stream": true`. Cloudflare's page does not say if it gives the token count |
 | A line that ends too early | both can end **without an error**. Only the finish reason in the last piece says that a reply is complete |
-| Django's own server, gunicorn, Vite's proxy, Chromium | 24 pieces arrived one by one |
-| nginx as configured | all 24 at once, at the end. With the header `X-Accel-Buffering: no`: one by one |
+| Django's own server, gunicorn, Vite's proxy, Chromium | pieces arrive one by one |
+| nginx as configured | all at once, at the end. With the header `X-Accel-Buffering: no`: one by one |
 | A 37-second answer from a sync worker | complete, because each piece calls `heartbeat.beat()` |
 | Leaving after 3 pieces | Django calls `close()` on the answer; the turn was finished and stored there |
 | Four at once with three sync workers | the fourth waited for a free worker. With `--threads 4`, six ran together |
 | axios 1.22 with its `fetch` adapter | reads pieces and keeps our interceptors (token, sign-in) |
 
-The try used the real `prepare` and `store`, a throwaway database and a small view. It is not in the repository.
+The try used the real `prepare` and `store`, a throwaway database and a small view. It is not in the repository. Stop was not tried.
 
-**Found on the way, a bug of today:** `google-genai` now sends through `httpx2`, but `services/llm/gemini.py` catches the errors of `httpx`. So a Gemini timeout counts as an unknown error, and a model that was only cut short by our own deadline is parked for 3 minutes. `services/tts/gemini_provider.py` already catches both. This should be fixed first, on its own.
+**Found on the way, a bug of today:** `google-genai` now sends through `httpx2`, but `services/llm/gemini.py` catches the errors of `httpx`. So a Gemini timeout counts as an unknown error, and a model that only our own deadline cut short is parked for 3 minutes. This should be fixed first, on its own.
 
 ## How it works
 
-**Providers** (`services/llm/base.py`). A new method `stream(messages, system_prompt, *, timeout)` gives pieces of text and returns the usual `LLMResponse` at the end. The basic version calls `generate()` and gives the whole text as one piece, so every provider has it. Gemini and the OpenAI-like one get a real version. It raises `ProviderFailed` when the pieces end without a finish reason or an error comes among them. Without a token count, the pool keeps its estimate.
+**Providers** (`services/llm/base.py`). A new method `stream(messages, system_prompt, *, silence, total, tools=None)` gives pieces of text and returns the usual `LLMResponse` at the end. A provider without its own version gives the whole text as one piece.
 
-**The pool** (`pool.py`). `AIPool.stream(...)` keeps today's order, limits, parking and log rows. Before the first visible words, a failure is silent and the next model is asked, as today. After them, it first gives a `Restart`. Three sends for one message stay the limit.
+- `silence` goes to the HTTP client. `total` goes into Gemini's `X-Server-Timeout`, which would otherwise end a long reply early.
+- A chunk without text (a model that thinks first) gives an empty piece, so that the clock and the sign of life go on.
+- Pieces that end without a finish reason, or an error among them, raise `ProviderFailed`. Without a token count, the pool keeps its estimate.
+
+**The pool** (`pool.py`). `AIPool.stream(...)` keeps today's order, limits, parking and log rows, and at most three sends. When a model fails, the next one is asked. If the failed one had given any text, the pool first says `Restart`; the engine passes that on only when the learner had seen something.
 
 Time needs new rules, because a timeout in both packages means "silent for so long", not "the whole reply":
 
 | Rule | Seconds |
 |---|---|
-| A model may be silent (first words, or between two pieces) | 10 |
-| No new model is asked after | 20, less 3, as today |
-| A reply that is flowing is ended after | 40, counted from the start of the pool's work |
+| A model may be silent, before its first words or between two pieces | 15, or what is left of the 20 when it is asked |
+| The first words must be there, whichever model writes them | 20, as today |
+| A reply that is flowing is ended | 40 |
 
-The pool looks at the clock at each piece. At 40 seconds the reply counts as failed.
+All count from the start of the pool's work. The pool looks at the clock at each piece, empty ones too, and calls `heartbeat.beat()` there and before each send: gunicorn stops a worker that is silent for 30 seconds. A reply ended at 40 seconds counts as failed.
 
-**The engine** (`engine.py`). `send_pieces(prepared)` stands beside `send`. It collects the raw text and gives only what is safe to show. A new function in `blocks.py`, `shown_so_far(raw)`, holds back:
-
-- everything from the first ` ``` ` on (the cards);
-- everything from a `[` followed by `{` on (cards without a fence), and a `[` at the very end;
-- the last line while it starts with `[` (it may be a copied card line);
-- spaces, backticks and long dashes at the very end.
-
-Then it applies `strip_em_dashes` and `drop_card_notes`. A trial version was run letter by letter over 75 replies, most of them from the existing tests: what was shown was always the beginning of the final text. At the end `extract_blocks` reads the whole reply, as today, and `store` is not changed.
+**The engine** (`engine.py`). `send_pieces(prepared)` stands beside `send`. It collects the raw text and gives only what is safe to show. A new function in `blocks.py`, `shown_so_far(raw)`, holds back the cards, with or without their ` ``` ` fence, a last line that starts with `[` (perhaps a copied card line), and spaces, backticks and long dashes at the very end. Then it applies `strip_em_dashes` and `drop_card_notes`. A trial version was run letter by letter over 75 replies, most of them from the existing tests: what was shown was always the beginning of the final text. If a model fails after the cards have begun, the engine asks no other and stores the text. At the end `extract_blocks` reads the whole reply, as today, and `store` is not changed.
 
 **The view** (`views.py`). The page adds `"stream": true` to the same request. The view waits for the first line before it answers, so a refusal (400, 404, 409) or "no model" (503) keeps its status. Then come these lines, as `application/x-ndjson`:
 
 ```
 {"type": "text", "text": "Bonjour ! "}      more text, to add at the end
 {"type": "restart"}                          a new reply begins (decision 1)
-{"type": "done", "reply": "...", "blocks": [...], ...}   stored: all fields of today's answer
+{"type": "done", "reply": "...", "blocks": [...], ...}   stored: all of today's answer
 {"type": "note", "memory_saved": {...}}      a note was saved
 {"type": "failed", "status": 503}            nothing was stored
 ```
 
-- `done` holds the whole text, and the page shows that one. A small difference in the pieces corrects itself.
+- `done` holds the whole text, and the page shows that one.
 - **The memory step** runs after `done`, so it no longer holds back the reply. Its line comes up to 4 seconds later, if there is a note.
 - The answer is an object with `close()`, not a generator: `close()` on a generator that has not started runs nothing. `close()` finishes the reply, stores it, runs the memory step and never raises.
-- **A new badge** is announced in a header today, and headers are gone by then. `done` carries `"new_badges": true` instead.
-- A setting, `CHAT_STREAM`, turns it off without a release. The view then answers whole, and the page understands both.
+- **A new badge** is announced in a header today, and headers are gone by then. The middleware has also stopped listening, so the answer object collects the badges itself while it stores. `done` carries `"new_badges": true` instead.
+- A setting, `CHAT_STREAM`, turns it off without a release: the view then answers whole.
 
-**A message sent twice** (`send_once.py`). Today the key is freed when the view returns. With pieces, the view returns before the turn is stored, so a second send would be answered again. The answer object therefore keeps the key until the turn is stored or has failed. `RUNNING_SECONDS` goes from 60 to 90. A repeated message whose turn is stored gets the ordinary whole answer.
+**A message sent twice** (`send_once.py`). Today the key is freed when the view returns. With pieces, the view returns before the turn is stored, so a second send would be answered again. The answer object therefore keeps the key until the turn is stored or has failed. `RUNNING_SECONDS` goes from 60 to 90.
 
-**Stop.** `POST /api/assistant/sends/<key>/stop/` leaves a mark in the cache for 90 seconds, under the learner's own name. The engine looks for it between pieces, at most every 0.3 seconds, stores what was shown and sends `done`. A closed line cannot mean Stop, because leaving the page looks the same. The button shows only once there are words. If the reply is complete first, the whole reply stays.
+**Stop.** The page freezes the text at once and sends `POST /api/assistant/sends/<key>/stop/`. That leaves a mark in the cache for 90 seconds, under the learner's own name. The engine looks for it between pieces (at most every 0.3 seconds), after a failure and before each send. It stores the last text shown, whichever model wrote it, with that model's provider name and 0 tokens. The log says "answered", and no model is parked. `done` then brings the stored text.
 
-**With the lookups (#381).** There, most first requests go out with tools, and a reply without a call is the answer. So `stream` must take tools too: text is shown, and a call that comes after text starts again with a `Restart`. The names of the lookups can then travel as lines, and the page no longer has to ask for them.
+- A closed line cannot mean Stop, because leaving the page looks the same.
+- The button shows only once there are words, and only in the chat of that reply.
+- A silent model delays the end of a Stop by up to 15 seconds. When all workers are busy, the Stop waits too: one more reason for decision 7.
+
+**With the lookups (#381).** There, most first requests go out with tools, and a reply without a call is the answer. This is why `stream` takes tools. That plan's budget of requests and seconds stays in charge, with the 40 seconds added for a flowing answer. A beginning that looks like a call written as text is held back. The names of the lookups can travel as lines in the typed chat; a "no model" after such a line comes as `failed`.
 
 ## On the page
 
@@ -103,13 +102,13 @@ Then it applies `strip_em_dashes` and `drop_card_notes`. A trial version was run
 - **Screen reader.** The thread is a `log`, which reads out what is added. The growing text is hidden from it (`aria-hidden`, links as plain text), and the "Thinking…" of today stays. At `done` the finished message is read once.
 - **Reduced motion.** The text grows by whole sentences, and nothing slides.
 - **Scrolling.** The thread follows the text until the reply's first line is at the top, then stays, so that the learner reads in peace. If they scroll, it stops following. `done` moves nothing.
-- **Another chat opened meanwhile.** The page reads on in the background and shows nothing, as today (`threadRef`, `readAgain`).
+- **Another chat opened meanwhile.** Ask reads on in the background and shows nothing, as today (`threadRef`, `readAgain`). The field there stays off until the reply is done, also as today, but that can now take 40 seconds.
 
 ## What can go wrong
 
 | Case | What happens |
 |---|---|
-| The line drops | The text stays, with "Connection lost". The page asks `GET sends/<key>/` every 3 seconds, for 90 at most. Stored: the chat is read again. Unknown: the words go back to the field. |
+| The line drops | The text stays, with "Connection lost". The page asks `GET sends/<key>/` every 3 seconds, and the field is off. Stored: the chat is read again. Unknown, or no answer after 90 seconds: the words go back to the field and stay kept on the device, as today. |
 | The worker is stopped (a new release) | The same. Nothing was stored; the key runs out after 90 seconds. |
 | The turn cannot be stored | `failed` with 500: the text goes, the words come back. |
 | Something else in front of nginx collects the pieces | The reply comes whole at the end, as today. |
@@ -119,10 +118,8 @@ Logs keep to the types of errors, never the text.
 
 ## How we know it works
 
-- **Providers:** the made-up server's cases as tests, without a network: complete, silent, stuck in the middle, cut, ended too early, refused.
-- **Pool and engine:** a failure before and after the first words, the three time rules with a test clock, Stop, and `shown_so_far` letter by letter over all replies in the tests.
-- **View:** the order of the lines; leaving early stores one turn; the same key during and after a reply; a new badge; the setting off. The existing tests of the whole answer stay as they are.
-- **Page:** pieces, restart, failure, lost line, Stop, another chat, scrolling, reduced motion; the screen reader's log gets one message. One smoke test in a real browser.
+- **Server tests**, without a network: every case of the made-up provider (complete, thinking first, silent, stuck, cut, ended too early, refused), the three time rules with a test clock, Stop, leaving early, the same key twice, a new badge, the setting off. `shown_so_far` runs letter by letter over all replies in the tests. The tests of the whole answer stay as they are.
+- **Page tests:** restart, failure, lost line, Stop, another chat, scrolling, reduced motion, one message in the screen reader's log. One smoke test in a real browser.
 - **By hand, before the merge:** each chat model once, with and without cards, and a look at the free limits. The time to the first words is written down beside the total time, so that the gain is a number.
 
 ## Order

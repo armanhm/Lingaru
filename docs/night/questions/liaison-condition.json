@@ -42,7 +42,7 @@
   },
   {
     "type": "fill_blank",
-    "prompt": "À supposer que ton père _____ (obtenir) ce prêt, quand pourrait-il acheter la maison ?",
+    "prompt": "À supposer que ton père _____ (obtenir, forme simple) ce prêt, quand pourrait-il acheter la maison ?",
     "correct_answer": "obtienne",
     "explanation": "« À supposer que » pose une hypothèse et demande le subjonctif : tu dis « qu'il obtienne ».",
     "difficulty": 2

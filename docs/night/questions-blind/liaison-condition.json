@@ -27,7 +27,7 @@
  },
  {
   "type": "fill_blank",
-  "prompt": "À supposer que ton père _____ (obtenir) ce prêt, quand pourrait-il acheter la maison ?"
+  "prompt": "À supposer que ton père _____ (obtenir, forme simple) ce prêt, quand pourrait-il acheter la maison ?"
  },
  {
   "type": "fill_blank",

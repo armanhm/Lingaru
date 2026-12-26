@@ -29,7 +29,7 @@
  },
  {
   "type": "fill_blank",
-  "prompt": "C'est une erreur _____ (à + pronom relatif, en deux mots) personne n'a fait attention."
+  "prompt": "C'est une erreur _____ (à + forme de « lequel ») personne n'a fait attention."
  },
  {
   "type": "fill_blank",

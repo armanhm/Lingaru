@@ -41,7 +41,7 @@
   },
   {
     "type": "fill_blank",
-    "prompt": "C'est une erreur _____ (à + pronom relatif, en deux mots) personne n'a fait attention.",
+    "prompt": "C'est une erreur _____ (à + forme de « lequel ») personne n'a fait attention.",
     "correct_answer": "à laquelle",
     "explanation": "Tu dis « faire attention à quelque chose ». « Erreur » est féminin singulier : « à laquelle » ne se contracte pas.",
     "difficulty": 2

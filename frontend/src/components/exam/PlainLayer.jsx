@@ -11,7 +11,7 @@ export function PlainLayer({ section, children }) {
   return (
     <div className="fixed inset-0 z-45 overflow-y-auto bg-exam-frame text-exam-ink">
       <header className="border-b border-exam-line bg-exam-pane px-4 py-3">
-        <h1 className="mx-auto max-w-3xl text-h4 text-exam-ink">
+        <h1 lang="fr" className="mx-auto max-w-3xl text-h4 text-exam-ink">
           {t("examMode.frame.topBar", { section: name })}
         </h1>
       </header>

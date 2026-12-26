@@ -69,7 +69,7 @@ export function ExamFrame({
       <header className="border-b border-exam-line bg-exam-pane px-4 py-2">
         <div className={cx("mx-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-2", width)}>
           <div className="min-w-0 flex-1">
-            <h1 id={titleId} className="text-h4 text-exam-ink">
+            <h1 id={titleId} lang="fr" className="text-h4 text-exam-ink">
               {t("examMode.frame.topBar", { section: t(`examPrep.sections.${section}.name`) })}
             </h1>
             <p className="text-caption text-exam-ink-2">{t("examMode.frame.practice")}</p>

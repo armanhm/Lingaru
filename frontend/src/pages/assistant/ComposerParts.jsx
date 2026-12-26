@@ -17,7 +17,7 @@ export function ImagePreviewBanner({ file, onRemove }) {
 
   return (
     <div className="glass-sheet mb-2 flex items-center gap-2.5 rounded-2xl px-3 py-2 animate-slide-in-down motion-reduce:animate-none">
-      <FileImage file={file} alt="Preview" className="h-12 w-12 rounded-lg object-cover" />
+      <FileImage file={file} alt={t("assistant.composer.preview")} className="h-12 w-12 rounded-lg object-cover" />
       <span className="flex-1 truncate text-small font-medium text-fg">{file.name}</span>
       <button
         type="button"
@@ -50,7 +50,7 @@ export function MentionPopover({ id, open, query, onPick, activeIndex, setActive
         <div className="hidden items-center gap-2 text-eyebrow text-fg-2 sm:flex">
           <span><kbd className="kbd">↑↓</kbd> {t("assistant.composer.navigate")}</span>
           <span><kbd className="kbd">Tab</kbd> {t("assistant.composer.complete")}</span>
-          <span><kbd className="kbd">Esc</kbd> {t("assistant.composer.close")}</span>
+          <span><kbd className="kbd">{t("assistant.composer.escapeKey")}</kbd> {t("assistant.composer.close")}</span>
         </div>
       </div>
       <ul id={id} role="listbox" aria-label={t("assistant.composer.agentsAvailable")} className="max-h-[min(18rem,40dvh)] overflow-y-auto py-1">

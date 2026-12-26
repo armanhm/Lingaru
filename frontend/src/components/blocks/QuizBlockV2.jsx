@@ -1,4 +1,6 @@
 import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { resultKey } from "../../lib/quizResult";
 import { CheckIcon, CloseIcon } from "../icons";
 
 /**
@@ -15,6 +17,9 @@ import { CheckIcon, CloseIcon } from "../icons";
  */
 
 const LETTERS = ["A", "B", "C", "D", "E", "F"];
+
+// The kinds that have a name, in `chat.quiz.kinds`.
+const KINDS = ["mcq", "multi", "true_false", "matching", "short"];
 
 // A matching answer is the index of the pair whose right side was chosen. Two
 // pairs can share a right side ("le"): either one is right, since they look alike.
@@ -126,6 +131,7 @@ function MultiAnswer({ question, answer, onChange, locked }) {
 }
 
 function TrueFalseAnswer({ question, answer, onChange, locked }) {
+  const { t } = useTranslation();
   return (
     <div className="grid grid-cols-2 gap-2">
       {[true, false].map((value) => {
@@ -137,7 +143,7 @@ function TrueFalseAnswer({ question, answer, onChange, locked }) {
           <OptionButton
             key={String(value)}
             letter={value ? <CheckIcon size={14} /> : <CloseIcon size={14} />}
-            label={value ? "Vrai" : "Faux"}
+            label={t(value ? "miniGames.speedRound.true" : "miniGames.speedRound.false")}
             selected={isSelected}
             disabled={locked}
             onClick={() => onChange(value)}
@@ -150,6 +156,7 @@ function TrueFalseAnswer({ question, answer, onChange, locked }) {
 }
 
 function MatchingAnswer({ question, answer, onChange, locked }) {
+  const { t } = useTranslation();
   // answer is { [leftIndex]: rightIndex }
   const choice = answer || {};
   const used = new Set(Object.values(choice));
@@ -189,7 +196,7 @@ function MatchingAnswer({ question, answer, onChange, locked }) {
               }}
               className="flex-1 rounded-lg border border-surface-200 dark:border-surface-700 bg-white dark:bg-surface-900 text-[13px] px-2 py-1.5 focus-ring disabled:opacity-60"
             >
-              <option value="">choisir...</option>
+              <option value="">{t("chat.quiz.choose")}</option>
               {order.map((j) => (
                 <option key={j} value={j} disabled={!locked && used.has(j) && chosen !== j}>
                   {question.pairs[j].right}
@@ -209,6 +216,7 @@ function MatchingAnswer({ question, answer, onChange, locked }) {
 }
 
 function ShortAnswer({ question, answer, onChange, locked }) {
+  const { t } = useTranslation();
   const value = typeof answer === "string" ? answer : "";
   const ok = locked && question.accept.some((a) => a.trim().toLowerCase() === value.trim().toLowerCase());
   return (
@@ -218,8 +226,8 @@ function ShortAnswer({ question, answer, onChange, locked }) {
         value={value}
         disabled={locked}
         onChange={(e) => onChange(e.target.value)}
-        placeholder="Tapez votre réponse…"
-        aria-label="Ta réponse"
+        placeholder={t("practice.quiz.placeholder")}
+        aria-label={t("exercise.feedback.given")}
         className={`w-full rounded-xl border-2 px-3 py-2.5 text-[14px] font-sans bg-white dark:bg-surface-900 transition-colors focus-ring disabled:opacity-90 ${
           locked
             ? ok
@@ -230,7 +238,7 @@ function ShortAnswer({ question, answer, onChange, locked }) {
       />
       {locked && !ok && (
         <p className="mt-1.5 text-[12px] text-success-700 dark:text-success-300">
-          Réponses acceptées : <span className="font-semibold">{question.accept.join(" / ")}</span>
+          {t("chat.quiz.accepted")} <span className="font-semibold">{question.accept.join(" / ")}</span>
         </p>
       )}
     </div>
@@ -277,6 +285,7 @@ function OptionButton({ letter, label, selected, disabled, onClick, tone, checkb
 
 // ── Main ────────────────────────────────────────────────────────
 export default function QuizBlockV2({ block }) {
+  const { t } = useTranslation();
   // Hooks first (rules of hooks). Early-out below uses `questions.length`.
   const questions = useMemo(() => block.questions || [], [block.questions]);
   const [idx, setIdx] = useState(0);
@@ -330,7 +339,7 @@ export default function QuizBlockV2({ block }) {
         <div className={`px-5 py-4 bg-linear-to-br ${toneClasses} text-white`}>
           <div className="flex items-baseline justify-between gap-3">
             <p className="text-[11px] uppercase tracking-[0.14em] font-semibold opacity-90">
-              Quiz terminé
+              {t("chat.quiz.quizDone")}
             </p>
             <p className="text-[11px] font-mono uppercase tracking-[0.14em] opacity-80">
               {score}/{questions.length}
@@ -342,13 +351,7 @@ export default function QuizBlockV2({ block }) {
         </div>
         <div className="px-5 py-3 flex items-center justify-between">
           <p className="text-[11px] text-surface-500 dark:text-surface-400 font-medium">
-            {pct === 100
-              ? "Sans-faute !"
-              : pct >= 80
-              ? "Excellent."
-              : pct >= 50
-              ? "Continue, tu progresses."
-              : "Reprenons à tête reposée."}
+            {t(`chat.quiz.result.${resultKey(pct)}`)}
           </p>
           <button
             onClick={restart}
@@ -357,7 +360,7 @@ export default function QuizBlockV2({ block }) {
             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h5M20 20v-5h-5M5 9a7 7 0 0112-3l3 3M19 15a7 7 0 01-12 3l-3-3" />
             </svg>
-            Recommencer
+            {t("exercise.end.again")}
           </button>
         </div>
       </div>
@@ -373,7 +376,7 @@ export default function QuizBlockV2({ block }) {
       <div className="px-5 py-3 border-b border-surface-100 dark:border-surface-800 bg-white/60 dark:bg-surface-800/60">
         <div className="flex items-baseline justify-between gap-3">
           <p className="text-[11px] uppercase tracking-[0.14em] font-semibold text-primary-600 dark:text-primary-400">
-            Quiz · {kindLabel(q.kind)}
+            {[t("practice.quiz.title"), KINDS.includes(q.kind) && t(`chat.quiz.kinds.${q.kind}`)].filter(Boolean).join(" · ")}
           </p>
           <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-surface-500 dark:text-surface-400">
             {idx + 1} / {total}
@@ -426,7 +429,7 @@ export default function QuizBlockV2({ block }) {
                 correct ? "text-success-700 dark:text-success-300" : "text-danger-700 dark:text-danger-300"
               }`}
             >
-              {correct ? "Correct" : "Pas tout à fait"}
+              {correct ? t("chat.quiz.correct") : t("exercise.feedback.wrong")}
             </p>
             {q.explanation && (
               <p className="text-[12.5px] text-surface-600 dark:text-surface-300 mt-1 leading-snug">
@@ -447,7 +450,7 @@ export default function QuizBlockV2({ block }) {
           <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
           </svg>
-          Précédent
+          {t("chat.quiz.previous")}
         </button>
 
         {!isLocked ? (
@@ -460,14 +463,14 @@ export default function QuizBlockV2({ block }) {
                 : "bg-surface-100 dark:bg-surface-800 text-surface-500 dark:text-surface-400 cursor-not-allowed"
             }`}
           >
-            Vérifier
+            {t("practice.quiz.check")}
           </button>
         ) : (
           <button
             onClick={next}
             className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-[12px] font-bold bg-linear-to-br from-primary-600 to-purple-700 text-white shadow-xs hover:shadow-glow-primary active:scale-95 focus-ring"
           >
-            {idx + 1 >= total ? "Voir le score" : "Suivant"}
+            {idx + 1 >= total ? t("chat.quiz.seeScore") : t("common.next")}
             <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
             </svg>
@@ -494,14 +497,4 @@ function isAnswered(q, answer) {
     default:
       return false;
   }
-}
-
-function kindLabel(kind) {
-  return {
-    mcq: "Choix multiple",
-    multi: "Plusieurs réponses",
-    true_false: "Vrai / faux",
-    matching: "Associer",
-    short: "Réponse courte",
-  }[kind] || "Quiz";
 }

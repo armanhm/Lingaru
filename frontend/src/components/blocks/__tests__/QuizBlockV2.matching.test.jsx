@@ -20,7 +20,7 @@ function answer(...rights) {
     const option = within(select).getAllByRole("option").filter((o) => o.textContent === rights[i] && !o.disabled)[0];
     fireEvent.change(select, { target: { value: option.value } });
   });
-  fireEvent.click(screen.getByRole("button", { name: "Vérifier" }));
+  fireEvent.click(screen.getByRole("button", { name: "Check" }));
 }
 
 describe("the matching question of a chat quiz", () => {
@@ -45,7 +45,7 @@ describe("the matching question of a chat quiz", () => {
   it("is wrong when a row has another pair's answer, and shows the right one", () => {
     show({ pairs: PAIRS, order: [2, 0, 1] });
     answer("the dog", "the cat", "the cow");
-    expect(screen.getByText("Pas tout à fait")).toBeInTheDocument();
+    expect(screen.getByText("Not quite")).toBeInTheDocument();
     expect(screen.getByText("↳ the cat")).toBeInTheDocument();
     expect(screen.getByText("↳ the dog")).toBeInTheDocument();
   });

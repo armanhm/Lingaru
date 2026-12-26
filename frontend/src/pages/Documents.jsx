@@ -7,6 +7,7 @@ import { Button, GLASS_FOCUS, Input, cx } from "../components/ui";
 import { PageState } from "../components/patterns";
 import { LIBRARY_PAGE, LibraryHeader } from "../components/patterns/library";
 import { SETTINGS_FIELD, SettingsGroup, SettingsRow } from "../components/patterns/settings";
+import { serverText } from "../lib/serverText";
 
 // The file field's own button, drawn as a glass control.
 const FILE_INPUT = cx(
@@ -56,7 +57,7 @@ function DocumentCard({ doc, onDelete, showToast }) {
       </div>
 
       {doc.processing_error && (
-        <p className="m-0 text-small text-err [overflow-wrap:anywhere]">{doc.processing_error}</p>
+        <p className="m-0 text-small text-err [overflow-wrap:anywhere]">{serverText(doc.processing_error) || t("documents.processingFailed")}</p>
       )}
 
       <div className="mt-auto flex items-center justify-between gap-3 text-small text-fg-2">
@@ -128,7 +129,7 @@ export default function Documents() {
       if (fileInputRef.current) fileInputRef.current.value = "";
       showToast(t("documents.uploaded"), "success");
     } catch (err) {
-      setError(err.response?.data?.file?.[0] || err.response?.data?.detail || t("documents.uploadFailed"));
+      setError(serverText(err.response?.data?.file) || serverText(err.response?.data?.detail) || t("documents.uploadFailed"));
     } finally {
       setUploading(false);
     }

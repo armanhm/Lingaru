@@ -8,6 +8,7 @@ import { AuthPanel, AuthLink } from "../components/auth/AuthPanel";
 import { AUTH_ERROR_ID, NOTICE_ID } from "../components/auth/authIds";
 import { SettingsRow, SETTINGS_FIELD } from "../components/patterns/settings";
 import { Button, Input } from "../components/ui";
+import { serverText } from "../lib/serverText";
 
 export default function Login() {
   const { t } = useTranslation();
@@ -46,8 +47,8 @@ export default function Login() {
       // page from a proxy.
       const data = err?.response?.data;
       const plain = typeof data === "string" && data.length <= 200 && !data.trimStart().startsWith("<");
-      const msg = (typeof data?.detail === "string" && data.detail)
-        || (plain ? data : null)
+      const msg = serverText(data?.detail)
+        || (plain ? serverText(data) : "")
         || t("auth.invalidCredentials");
       setError(msg);
       setFailures((n) => n + 1);

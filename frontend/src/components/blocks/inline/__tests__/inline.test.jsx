@@ -19,7 +19,6 @@ vi.mock("../../../../api/media", () => media);
 vi.mock("../../../../contexts/AuthContext", () => ({
   useAuth: () => ({ user: { target_language: "fr" } }),
 }));
-vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (k) => k }) }));
 
 import WordScrambleInline from "../WordScrambleInline";
 import MissingLetterInline from "../MissingLetterInline";
@@ -60,7 +59,7 @@ describe("chat game widgets", () => {
         .find((b) => !b.disabled);
       await user.click(tile);
     }
-    expect(await screen.findByText(/Bravo/)).toBeTruthy();
+    expect(await screen.findByText(/Well done/)).toBeTruthy();
   });
 
   it("missing letter inline: the right letter is right", async () => {
@@ -70,8 +69,8 @@ describe("chat game widgets", () => {
     // "pont" with Math.random 0.99: the last letter is blanked
     const input = await screen.findByRole("textbox");
     await user.type(input, "T");
-    await user.click(screen.getByRole("button", { name: "Valider" }));
-    expect(await screen.findByText(/Parfait/)).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Check" }));
+    expect(await screen.findByText(/Well done/)).toBeTruthy();
   });
 
   it("match pairs inline: a pair stays matched", async () => {
@@ -90,31 +89,31 @@ describe("chat game widgets", () => {
     const user = userEvent.setup();
     draw(<MatchPairsInline />);
     await screen.findByRole("button", { name: "la gare" });
-    expect(screen.getByText("0/4 paires")).toBeTruthy();
+    expect(screen.getByText("0/4 pairs")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "la gare" }));
     await user.click(screen.getByRole("button", { name: "station" }));
-    expect(await screen.findByText("1/4 paires")).toBeTruthy();
+    expect(await screen.findByText("1/4 pairs")).toBeTruthy();
   });
 
   it("speed round inline: answering the shown translation is judged", async () => {
     content.list = WORDS;
     const user = userEvent.setup();
     draw(<SpeedRoundInline />);
-    await screen.findByText("La traduction est-elle correcte ?");
+    await screen.findByText("Is this the right translation?");
     // random 0.99: not a wrong translation, so the shown one is the real one
-    await user.click(screen.getByRole("button", { name: "Correct" }));
-    expect(await screen.findByText("Bonne réponse !")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "True" }));
+    expect(await screen.findByText("Right answer!")).toBeTruthy();
   });
 
   it("listening inline: the word without its article is right", async () => {
     content.list = [{ ...WORDS[0], french: "l'école", english: "school" }];
     const user = userEvent.setup();
     draw(<ListeningChallengeInline />);
-    const input = await screen.findByPlaceholderText(/Tape le mot/);
-    await waitFor(() => expect(screen.getByRole("button", { name: "Rejouer" }).disabled).toBe(false));
+    const input = await screen.findByPlaceholderText(/Type the word/);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Replay" }).disabled).toBe(false));
     await user.type(input, "ecole");
-    await user.click(screen.getByRole("button", { name: "Valider" }));
-    expect(await screen.findByText("Parfaitement entendu !")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Check" }));
+    expect(await screen.findByText("You heard it perfectly!")).toBeTruthy();
   });
 
   it("gender snap inline: the right article is right", async () => {
@@ -123,6 +122,6 @@ describe("chat game widgets", () => {
     draw(<GenderSnapInline />);
     await screen.findByText("gare");
     await user.click(screen.getByRole("button", { name: "la" }));
-    expect(await screen.findByText(/Bien joué/)).toBeTruthy();
+    expect(await screen.findByText(/Well done/)).toBeTruthy();
   });
 });

@@ -143,7 +143,7 @@ export function HistoryDrawer({
                   className={cx("px-2.5 py-2", CHOICE, choiceState(active))}
                 >
                   <span className="block truncate text-small font-semibold text-fg">{s.label}</span>
-                  <span className="num block text-caption text-fg-2">{s.level} · {s.minutes} min</span>
+                  <span className="num block text-caption text-fg-2">{s.level} · {t("today.plan.minutes", { count: s.minutes })}</span>
                 </button>
               );
             })}
@@ -236,7 +236,7 @@ export function TuteurDrawer({ open, onClose, mode, onModeChange, scenario, onSc
             </p>
             <div className="mb-3">
               <p className="text-body font-semibold text-fg">{sc.label}</p>
-              <p className="text-caption text-fg-2">{sc.blurb || sc.sub} · {sc.level} · {sc.minutes} min</p>
+              <p className="text-caption text-fg-2">{sc.blurb || sc.sub} · {sc.level} · {t("today.plan.minutes", { count: sc.minutes })}</p>
             </div>
             <div className="grid grid-cols-2 gap-1.5">
               {scenarios.map((s) => {

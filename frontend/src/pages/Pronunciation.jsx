@@ -17,6 +17,7 @@ import {
   EXERCISE_BODY,
   EXERCISE_PAGE,
 } from "../components/patterns/exercise";
+import { serverText } from "../lib/serverText";
 
 /*
  * Pronunciation (/practice/pronunciation), on the Exercise pattern: one
@@ -215,7 +216,7 @@ function Speak() {
             kind="error"
             on="panel"
             id={cardId}
-            message={loadError || t("practice.pronunciation.loadError")}
+            message={serverText(loadError) || t("practice.pronunciation.loadError")}
             onRetry={loadWord}
           />
         </ExerciseCard>
@@ -234,7 +235,7 @@ function Speak() {
   const problem =
     micProblem === "denied" ? t("practice.pronunciation.denied")
     : micProblem === "other" ? t("practice.pronunciation.micError")
-    : checkError !== null ? checkError || t("practice.pronunciation.checkError")
+    : checkError !== null ? serverText(checkError) || t("practice.pronunciation.checkError")
     : null;
 
   return (

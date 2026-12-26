@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
 /**
@@ -9,13 +10,14 @@ import { Link } from "react-router-dom";
  * surrounding chat bubble.
  */
 export default function ActionBlock({ block }) {
+  const { t } = useTranslation();
   const { route, label } = block;
   if (!route || !label) return null;
 
   return (
     <div className="rounded-xl border border-surface-100 dark:border-surface-800 bg-white/60 dark:bg-surface-900/60 p-3 flex items-center justify-between gap-3">
       <p className="text-[12.5px] text-surface-700 dark:text-surface-300 leading-snug">
-        Ouvrir cette section dans l'app.
+        {t("chat.blocks.openSection")}
       </p>
       <Link
         to={route}

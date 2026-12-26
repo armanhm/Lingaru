@@ -6,6 +6,7 @@ import { AuthPanel, AuthLink } from "../components/auth/AuthPanel";
 import { AUTH_ERROR_ID } from "../components/auth/authIds";
 import { SettingsRow, SETTINGS_FIELD } from "../components/patterns/settings";
 import { Button, Input } from "../components/ui";
+import { serverText } from "../lib/serverText";
 
 // The API's field names, for marking the fields a server message is about.
 const API_FIELDS = {
@@ -59,7 +60,7 @@ export default function Register() {
       // plain string, an HTML error page from a proxy) gets the generic line.
       const data = err.response?.data;
       const messages =
-        data && typeof data === "object" ? Object.values(data).flat().filter((m) => typeof m === "string").join(" ") : "";
+        data && typeof data === "object" ? Object.values(data).flat().map(serverText).filter(Boolean).join(" ") : "";
       if (messages) {
         fail(messages, Object.keys(data).map((key) => API_FIELDS[key]).filter(Boolean));
       } else {

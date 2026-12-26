@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import AudioPlayButton from "../AudioPlayButton";
 
 /**
@@ -5,6 +6,7 @@ import AudioPlayButton from "../AudioPlayButton";
  * playable so the user can hear how it's pronounced.
  */
 export default function ConjugationTableBlock({ block }) {
+  const { t } = useTranslation();
   const { verb, tense, rows } = block;
   if (!verb || !tense || !Array.isArray(rows) || rows.length === 0) return null;
 
@@ -13,7 +15,7 @@ export default function ConjugationTableBlock({ block }) {
       <div className="flex items-baseline justify-between gap-2 flex-wrap mb-2.5 pb-2 border-b border-purple-100 dark:border-purple-900/40">
         <div>
           <p className="text-[11px] uppercase tracking-[0.14em] font-semibold text-purple-600 dark:text-purple-400">
-            Conjugaison · {tense}
+            {t("practice.conjugation.title")} · {tense}
           </p>
           <h4 className="font-editorial text-[18px] text-surface-900 dark:text-surface-50">
             {verb}

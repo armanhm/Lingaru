@@ -35,6 +35,7 @@ import {
   SettingsRow,
 } from "../components/patterns/settings";
 import AIResultModal from "../components/notes/AIResultModal";
+import { serverText } from "../lib/serverText";
 
 /*
  * The note editor, at /my-notes/new and /my-notes/:id, on the sky in the
@@ -92,10 +93,10 @@ const wrap = (marker, placeholder) => (sel) => {
   };
 };
 
-const headingAt = (level) => (sel, before) => {
+const headingAt = (level, placeholder) => (sel, before) => {
   const prefix = "#".repeat(level) + " ";
   const needsNewline = before && !before.endsWith("\n");
-  const body = sel || `Heading ${level}`;
+  const body = sel || placeholder;
   const text = (needsNewline ? "\n" : "") + prefix + body;
   return {
     text,
@@ -104,8 +105,8 @@ const headingAt = (level) => (sel, before) => {
   };
 };
 
-const list = (ordered) => (sel, before) => {
-  const lines = (sel || "Item").split("\n");
+const list = (ordered, placeholder) => (sel, before) => {
+  const lines = (sel || placeholder).split("\n");
   const prefixed = lines
     .map((l, i) => (ordered ? `${i + 1}. ${l}` : `- ${l}`))
     .join("\n");
@@ -114,14 +115,14 @@ const list = (ordered) => (sel, before) => {
   return { text, selStart: text.length - prefixed.length, selEnd: text.length };
 };
 
-const link = (sel) => {
-  const label = sel || "link";
+const link = (placeholder) => (sel) => {
+  const label = sel || placeholder;
   const text = `[${label}](url)`;
   return { text, selStart: text.length - 4, selEnd: text.length - 1 };
 };
 
-const quote = (sel, before) => {
-  const lines = (sel || "Quote").split("\n");
+const quote = (placeholder) => (sel, before) => {
+  const lines = (sel || placeholder).split("\n");
   const prefixed = lines.map((l) => `> ${l}`).join("\n");
   const needsNewline = before && !before.endsWith("\n");
   const text = (needsNewline ? "\n" : "") + prefixed;
@@ -204,24 +205,24 @@ function MarkdownToolbar({ textareaRef, value, setValue, noteId, onAIResult, onA
 
   return (
     <div className="mb-2 flex flex-wrap items-center gap-1">
-      <ToolbarButton onClick={() => apply(wrap("**", "bold"))} title={t("myNotes.toolbar.bold")} keys="Meta+B Control+B">
+      <ToolbarButton onClick={() => apply(wrap("**", t("myNotes.sample.bold")))} title={t("myNotes.toolbar.bold")} keys="Meta+B Control+B">
         <span className="font-extrabold">B</span>
       </ToolbarButton>
-      <ToolbarButton onClick={() => apply(wrap("*", "italic"))} title={t("myNotes.toolbar.italic")} keys="Meta+I Control+I">
+      <ToolbarButton onClick={() => apply(wrap("*", t("myNotes.sample.italic")))} title={t("myNotes.toolbar.italic")} keys="Meta+I Control+I">
         <em className="font-serif">I</em>
       </ToolbarButton>
-      <ToolbarButton onClick={() => apply(wrap("~~", "strike"))} title={t("myNotes.toolbar.strike")}>
+      <ToolbarButton onClick={() => apply(wrap("~~", t("myNotes.sample.strike")))} title={t("myNotes.toolbar.strike")}>
         <span className="line-through">S</span>
       </ToolbarButton>
       <span aria-hidden="true" className="mx-1 h-5 w-px bg-line" />
-      <ToolbarButton onClick={() => apply(headingAt(1))} title={t("myNotes.toolbar.h1")}>H1</ToolbarButton>
-      <ToolbarButton onClick={() => apply(headingAt(2))} title={t("myNotes.toolbar.h2")}>H2</ToolbarButton>
-      <ToolbarButton onClick={() => apply(headingAt(3))} title={t("myNotes.toolbar.h3")}>H3</ToolbarButton>
+      <ToolbarButton onClick={() => apply(headingAt(1, t("myNotes.sample.heading", { level: 1 })))} title={t("myNotes.toolbar.h1")}>H1</ToolbarButton>
+      <ToolbarButton onClick={() => apply(headingAt(2, t("myNotes.sample.heading", { level: 2 })))} title={t("myNotes.toolbar.h2")}>H2</ToolbarButton>
+      <ToolbarButton onClick={() => apply(headingAt(3, t("myNotes.sample.heading", { level: 3 })))} title={t("myNotes.toolbar.h3")}>H3</ToolbarButton>
       <span aria-hidden="true" className="mx-1 h-5 w-px bg-line" />
-      <ToolbarButton onClick={() => apply(list(false))} title={t("myNotes.toolbar.bullets")}>•</ToolbarButton>
-      <ToolbarButton onClick={() => apply(list(true))} title={t("myNotes.toolbar.numbered")}>1.</ToolbarButton>
-      <ToolbarButton onClick={() => apply(quote)} title={t("myNotes.toolbar.quote")}>{">"}</ToolbarButton>
-      <ToolbarButton onClick={() => apply(link)} title={t("myNotes.toolbar.link")}>URL</ToolbarButton>
+      <ToolbarButton onClick={() => apply(list(false, t("myNotes.sample.item")))} title={t("myNotes.toolbar.bullets")}>•</ToolbarButton>
+      <ToolbarButton onClick={() => apply(list(true, t("myNotes.sample.item")))} title={t("myNotes.toolbar.numbered")}>1.</ToolbarButton>
+      <ToolbarButton onClick={() => apply(quote(t("myNotes.sample.quote")))} title={t("myNotes.toolbar.quote")}>{">"}</ToolbarButton>
+      <ToolbarButton onClick={() => apply(link(t("myNotes.sample.link")))} title={t("myNotes.toolbar.link")}>URL</ToolbarButton>
 
       <div className="relative ml-auto">
         <button
@@ -561,21 +562,15 @@ function MyNotesEditor({ onCreated }) {
     if (!result.ok) {
       const err = result.error;
       // DRF returns either a single `detail` string or per-field error
-      // arrays (e.g. {title: ["This field is required."]}). Indexing a
-      // string with [0] returns its first character, so guard with
-      // Array.isArray to surface the full error message.
-      const firstOf = (e) => (Array.isArray(e) ? e[0] : e);
+      // arrays (e.g. {title: ["This field is required."]}).
+      const data = err?.response?.data;
       const detail =
-        err?.response?.data?.detail ||
-        firstOf(err?.response?.data?.title) ||
-        firstOf(err?.response?.data?.tags) ||
-        firstOf(err?.response?.data?.body_markdown) ||
-        err?.message ||
-        "Save failed.";
+        [data?.detail, data?.title, data?.tags, data?.body_markdown, err?.message].map(serverText).find(Boolean) ||
+        t("myNotes.edit.saveError");
       if (isMountedRef.current) showToast(detail, "error");
     }
     return result;
-  }, [showToast, getQueue]);
+  }, [showToast, getQueue, t]);
 
   const flushPendingSave = useCallback(async () => {
     if (saveTimerRef.current) {

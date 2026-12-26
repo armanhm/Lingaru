@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
+import { Trans, useTranslation } from "react-i18next";
 import { getRandomVocabulary, normalizeVocabResponse } from "../../../api/content";
 import { generateTTS } from "../../../api/media";
 import InlineRoundWidget from "../InlineRoundWidget";
@@ -11,6 +12,7 @@ import { heardRight } from "../../../lib/games";
  * same as the full page.
  */
 export default function ListeningChallengeInline() {
+  const { t } = useTranslation();
   const [word, setWord] = useState(null);
   const [input, setInput] = useState("");
   const [result, setResult] = useState(null);    // null | 'correct' | 'wrong'
@@ -73,13 +75,13 @@ export default function ListeningChallengeInline() {
 
   return (
     <InlineRoundWidget
-      title="Listening Challenge"
+      title={t("miniGames.names.listening")}
       loading={loading}
       empty={!word && !loading}
-      emptyMessage="Pas encore de mots à écouter."
-      emptyHint="Apprends du vocabulaire pour débloquer l'exercice d'écoute."
+      emptyMessage={t("chat.rounds.listening.empty")}
+      emptyHint={t("chat.rounds.listening.emptyHint")}
       emptyCtaTo="/topics"
-      emptyCtaLabel="Voir les sujets →"
+      emptyCtaLabel={t("chat.rounds.seeTopics")}
       score={result ? { correct: result === "correct" ? 1 : 0, total: 1 } : null}
       onAgain={result ? nextRound : null}
       fullSessionTo="/mini-games/listening-challenge"
@@ -93,7 +95,7 @@ export default function ListeningChallengeInline() {
               disabled={!audioUrl}
               className="inline-flex items-center gap-2 px-4 py-2 rounded-xl mode-grad-bg text-white text-[13px] font-bold shadow-xs active:scale-95 transition-all focus-ring disabled:opacity-40"
             >
-              Rejouer
+              {t("practice.dictation.replay")}
             </button>
           </div>
           {!result ? (
@@ -104,8 +106,8 @@ export default function ListeningChallengeInline() {
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && submit()}
-                placeholder="Tape le mot…"
-                aria-label="Le mot que tu entends"
+                placeholder={t("chat.rounds.listening.placeholder")}
+                aria-label={t("chat.rounds.listening.label")}
                 className="w-full rounded-xl border-2 border-surface-200 dark:border-surface-700 bg-white dark:bg-surface-800 px-3 py-2 text-[14px] text-center focus:border-(--mode-accent) focus:ring-2 focus:ring-(--mode-accent)/30 outline-hidden"
               />
               <div className="flex justify-center">
@@ -115,18 +117,22 @@ export default function ListeningChallengeInline() {
                   disabled={!input.trim()}
                   className="px-4 py-1.5 rounded-lg text-[12px] font-bold mode-grad-bg text-white shadow-xs active:scale-95 transition-all disabled:opacity-40 focus-ring"
                 >
-                  Valider
+                  {t("miniGames.listening.check")}
                 </button>
               </div>
             </>
           ) : (
             <div className="space-y-1.5 text-center">
               <p className={`text-[14px] font-bold ${result === "correct" ? "text-success-700 dark:text-success-300" : "text-danger-700 dark:text-danger-300"}`}>
-                {result === "correct" ? "Parfaitement entendu !" : "Pas tout à fait."}
+                {t(result === "correct" ? "chat.rounds.listening.right" : "chat.rounds.listening.wrong")}
               </p>
               <p className="text-[12px] text-surface-500 dark:text-surface-400">
-                Le mot était <span className="font-bold text-surface-900 dark:text-surface-50">{word.french}</span>
-                {word.english && <>: <span className="italic">{word.english}</span></>}
+                <Trans
+                  i18nKey="chat.rounds.listening.wordWas"
+                  values={{ word: word.french }}
+                  components={{ fr: <span lang="fr" className="font-bold text-surface-900 dark:text-surface-50" /> }}
+                />
+                {word.english && <>: <span lang="en" className="italic">{word.english}</span></>}
               </p>
             </div>
           )}

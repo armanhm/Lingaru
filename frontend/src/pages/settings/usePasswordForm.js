@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import client from "../../api/client";
 import { useToast } from "../../contexts/ToastContext";
+import { serverText } from "../../lib/serverText";
 
 /** The password change of Security. */
 export function usePasswordForm() {
@@ -32,11 +33,11 @@ export function usePasswordForm() {
       setConfirmPassword("");
     } catch (err) {
       const detail =
-        err.response?.data?.old_password ||
-        err.response?.data?.new_password ||
-        err.response?.data?.detail ||
+        serverText(err.response?.data?.old_password) ||
+        serverText(err.response?.data?.new_password) ||
+        serverText(err.response?.data?.detail) ||
         t("settings.security.passwordErrorFallback");
-      setPasswordError(Array.isArray(detail) ? detail[0] : detail);
+      setPasswordError(detail);
     } finally {
       setPasswordSaving(false);
     }

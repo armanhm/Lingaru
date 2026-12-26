@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { Trans, useTranslation } from "react-i18next";
 import { getRandomVocabulary, normalizeVocabResponse } from "../../../api/content";
 import InlineRoundWidget from "../InlineRoundWidget";
 import { shuffle } from "../../../lib/text";
@@ -16,6 +17,7 @@ import { sameWord } from "../../../lib/games";
  */
 
 export default function WordScrambleInline() {
+  const { t } = useTranslation();
   const [word, setWord] = useState(null);          // { french, english, ... } from /content/vocabulary/random/
   const [tiles, setTiles] = useState([]);          // [{ letter, used }]
   const [slots, setSlots] = useState([]);          // tile indices in placement order
@@ -73,13 +75,13 @@ export default function WordScrambleInline() {
 
   return (
     <InlineRoundWidget
-      title="Word Scramble"
+      title={t("miniGames.names.wordScramble")}
       loading={loading}
       empty={!word && !loading}
-      emptyMessage="Pas de mot à mélanger pour le moment."
-      emptyHint="Complète une leçon ou ajoute du vocabulaire pour débloquer ce jeu."
+      emptyMessage={t("chat.rounds.scramble.empty")}
+      emptyHint={t("chat.rounds.scramble.emptyHint")}
       emptyCtaTo="/topics"
-      emptyCtaLabel="Voir les sujets →"
+      emptyCtaLabel={t("chat.rounds.seeTopics")}
       score={phase === "correct" || phase === "wrong" ? { correct: phase === "correct" ? 1 : 0, total: 1 } : null}
       onAgain={phase === "correct" || phase === "wrong" ? nextRound : null}
       fullSessionTo="/mini-games/word-scramble"
@@ -87,9 +89,9 @@ export default function WordScrambleInline() {
       {word && (
         <div className="space-y-3">
           <p className="text-[11px] uppercase tracking-[0.14em] font-semibold text-surface-500 dark:text-surface-400 text-center">
-            Reconstitue le mot français pour :
+            {t("miniGames.wordScramble.prompt")}
           </p>
-          <p className="text-[18px] font-bold text-center text-surface-900 dark:text-surface-50">
+          <p lang="en" className="text-[18px] font-bold text-center text-surface-900 dark:text-surface-50">
             {word.english}
           </p>
 
@@ -112,7 +114,7 @@ export default function WordScrambleInline() {
                   key={j}
                   type="button"
                   onClick={() => removeSlot(j)}
-                  aria-label={filled ? undefined : `Place ${j + 1}, vide`}
+                  aria-label={filled ? undefined : t("miniGames.wordScramble.empty", { place: j + 1, total: wordLen })}
                   disabled={!filled || phase !== "playing"}
                   className={`w-8 h-9 rounded-lg border-2 text-base font-bold flex items-center justify-center transition-all ${colorClass}`}
                 >
@@ -144,12 +146,12 @@ export default function WordScrambleInline() {
           {/* Result message */}
           {phase === "correct" && (
             <p className="text-[12px] text-center font-semibold text-success-700 dark:text-success-300">
-              Bravo ! C'est bien <span className="font-bold">{word.french}</span>.
+              <Trans i18nKey="chat.rounds.wellDone" values={{ word: word.french }} components={{ fr: <span lang="fr" className="font-bold" /> }} />
             </p>
           )}
           {phase === "wrong" && (
             <p className="text-[12px] text-center font-semibold text-danger-700 dark:text-danger-300">
-              Pas tout à fait. La réponse était <span className="font-bold">{word.french}</span>.
+              <Trans i18nKey="chat.rounds.answerWas" values={{ word: word.french }} components={{ fr: <span lang="fr" className="font-bold" /> }} />
             </p>
           )}
         </div>

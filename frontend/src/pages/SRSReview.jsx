@@ -20,6 +20,7 @@ import {
   EXERCISE_BODY,
   EXERCISE_PAGE,
 } from "../components/patterns/exercise";
+import { serverText } from "../lib/serverText";
 
 /*
  * Flashcards (/practice/srs), on the Exercise pattern: today's cards one at a
@@ -228,7 +229,7 @@ export default function SRSReview() {
           kind="error"
           on="panel"
           id={frontId}
-          message={error || t("practice.srs.loadError")}
+          message={serverText(error) || t("practice.srs.loadError")}
           onRetry={() => ask(request.more)}
         />
       </ExerciseCard>

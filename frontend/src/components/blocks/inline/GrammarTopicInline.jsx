@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "../../../contexts/AuthContext";
 import { getGrammarTopic } from "../../../api/grammar";
 import InlineRoundWidget from "../InlineRoundWidget";
@@ -19,18 +20,19 @@ function readExamples(examples, lang, other) {
  * Inline grammar topic card: read-only summary of a grammar concept the
  * agent references (e.g. "le subjonctif présent"). Agent passes
  * config.slug; we fetch the topic and surface title + summary + first
- * couple of examples. Tap "Faire l'exercice →" to start the actual drill.
+ * couple of examples. Tap "Do the exercise →" to start the actual drill.
  *
  * No agent slug → display a hint that the agent needs to be explicit.
  */
 export default function GrammarTopicInline({ config = {} }) {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const [lang, other] = user?.target_language === "en" ? ["en", "fr"] : ["fr", "en"];
   const slug = config.slug || null;
   const [topic, setTopic] = useState(null);
   // The slug whose request has answered: until then the card is loading.
   const [settled, setSettled] = useState(null);
-  const [error, setError] = useState(null);
+  const [failed, setFailed] = useState(false);
   const loading = !!slug && settled !== slug;
 
   useEffect(() => {
@@ -38,7 +40,7 @@ export default function GrammarTopicInline({ config = {} }) {
     let alive = true;
     getGrammarTopic(slug)
       .then((res) => alive && setTopic(res.data))
-      .catch(() => alive && setError("Sujet introuvable."))
+      .catch(() => alive && setFailed(true))
       .finally(() => alive && setSettled(slug));
     return () => { alive = false; };
   }, [slug]);
@@ -48,13 +50,13 @@ export default function GrammarTopicInline({ config = {} }) {
 
   return (
     <InlineRoundWidget
-      title="Grammaire"
+      title={t("chat.rounds.grammar.title")}
       loading={loading}
       empty={empty}
-      emptyMessage={error || "Pose une question plus précise pour que je trouve le bon sujet."}
-      // Read-only: no "Encore" loop, just a deep-link to the drill
+      emptyMessage={t(failed ? "chat.rounds.grammar.notFound" : "chat.rounds.grammar.needTopic")}
+      // Read-only: no "Another one" loop, just a deep-link to the drill
       fullSessionTo={topic ? `/grammar/topics/${topic.slug}` : "/grammar"}
-      fullSessionLabel={topic ? "Faire l'exercice →" : "Ouvrir la grammaire →"}
+      fullSessionLabel={t(topic ? "chat.rounds.grammar.drill" : "chat.rounds.grammar.open")}
     >
       {topic && (
         <div className="space-y-2">

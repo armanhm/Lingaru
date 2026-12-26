@@ -109,7 +109,7 @@ function ReportPage() {
     <div className={LIBRARY_PAGE}>
       <LibraryHeader
         eyebrow={t("shell.places.you")}
-        title={t("report.title")}
+        title={<span lang="fr">{t("report.title")}</span>}
         titleRef={titleRef}
         line={report ? <Heading report={report} /> : ""}
       />

@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
+import { Trans, useTranslation } from "react-i18next";
 import { getRandomVocabulary, normalizeVocabResponse } from "../../../api/content";
 import InlineRoundWidget from "../InlineRoundWidget";
 import { stripArticle } from "../../../lib/text";
@@ -17,6 +18,7 @@ function pickBlankIndex(word) {
 }
 
 export default function MissingLetterInline() {
+  const { t } = useTranslation();
   const [word, setWord] = useState(null);
   const [target, setTarget] = useState("");   // article-stripped form
   const [blankIdx, setBlankIdx] = useState(0);
@@ -65,13 +67,13 @@ export default function MissingLetterInline() {
 
   return (
     <InlineRoundWidget
-      title="Missing Letter"
+      title={t("miniGames.names.missingLetter")}
       loading={loading}
       empty={!word && !loading}
-      emptyMessage="Pas encore de mots à compléter."
-      emptyHint="Apprends quelques mots dans les leçons et reviens jouer."
+      emptyMessage={t("chat.rounds.letter.empty")}
+      emptyHint={t("chat.rounds.letter.emptyHint")}
       emptyCtaTo="/topics"
-      emptyCtaLabel="Voir les sujets →"
+      emptyCtaLabel={t("chat.rounds.seeTopics")}
       score={result ? { correct: result === "correct" ? 1 : 0, total: 1 } : null}
       onAgain={result ? nextRound : null}
       fullSessionTo="/mini-games/missing-letter"
@@ -79,9 +81,9 @@ export default function MissingLetterInline() {
       {word && target && (
         <div className="space-y-3">
           <p className="text-[11px] uppercase tracking-[0.14em] font-semibold text-surface-500 dark:text-surface-400 text-center">
-            Complète le mot ({word.english}) :
+            <Trans i18nKey="chat.rounds.letter.prompt" values={{ english: word.english }} components={{ en: <span lang="en" /> }} />
           </p>
-          <div className="flex items-center justify-center gap-1 font-mono text-[22px] sm:text-[24px] font-extrabold text-surface-900 dark:text-surface-50">
+          <div lang="fr" className="flex items-center justify-center gap-1 font-mono text-[22px] sm:text-[24px] font-extrabold text-surface-900 dark:text-surface-50">
             {target.split("").map((ch, i) => {
               if (i === blankIdx) {
                 return (
@@ -90,7 +92,7 @@ export default function MissingLetterInline() {
                     ref={inputRef}
                     type="text"
                     maxLength={1}
-                    aria-label="La lettre qui manque"
+                    aria-label={t("chat.rounds.letter.label")}
                     value={result ? target[blankIdx] : guess}
                     onChange={(e) => !result && setGuess(e.target.value)}
                     onKeyDown={(e) => e.key === "Enter" && submit()}
@@ -119,19 +121,23 @@ export default function MissingLetterInline() {
                 disabled={!guess}
                 className="px-4 py-1.5 rounded-lg text-[12px] font-bold mode-grad-bg text-white shadow-xs active:scale-95 transition-all disabled:opacity-40 focus-ring"
               >
-                Valider
+                {t("practice.quiz.check")}
               </button>
             </div>
           )}
 
           {result === "correct" && (
             <p className="text-[12px] text-center font-semibold text-success-700 dark:text-success-300">
-              Parfait, c'est bien <span className="font-bold">{target}</span> !
+              <Trans i18nKey="chat.rounds.wellDone" values={{ word: target }} components={{ fr: <span lang="fr" className="font-bold" /> }} />
             </p>
           )}
           {result === "wrong" && (
             <p className="text-[12px] text-center font-semibold text-danger-700 dark:text-danger-300">
-              La bonne lettre était <span className="font-bold uppercase">{target[blankIdx]}</span> → <span className="font-bold">{target}</span>
+              <Trans
+                i18nKey="chat.rounds.letter.wrong"
+                values={{ letter: target[blankIdx], word: target }}
+                components={{ up: <span lang="fr" className="font-bold uppercase" />, fr: <span lang="fr" className="font-bold" /> }}
+              />
             </p>
           )}
         </div>

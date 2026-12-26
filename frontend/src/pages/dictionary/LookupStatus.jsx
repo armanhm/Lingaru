@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { PageState } from "../../components/patterns";
 import { useRetryFocus } from "../../hooks/useRetryFocus";
+import { serverText } from "../../lib/serverText";
 
 /*
  * What a search shows besides a result, as the page's states on the reading
@@ -34,7 +35,7 @@ export function LookupStatus({ status, term, message, loadingText, failedText, o
   // The server refused the request (for example a word that is too long):
   // its message, and no Retry, since the same request would be refused again.
   if (status === "rejected") {
-    return <PageState kind="error" on="panel" message={message || failedText} className="mt-6" />;
+    return <PageState kind="error" on="panel" message={serverText(message) || failedText} className="mt-6" />;
   }
   if (status === "failed") {
     return (

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import client from "../../api/client";
 import { useAuth } from "../../contexts/AuthContext";
 import { useToast } from "../../contexts/ToastContext";
+import { serverText } from "../../lib/serverText";
 
 /** The account form of Profile. */
 export function useProfileForm({ form, saved, edit, markSaved }, targetLanguage) {
@@ -39,9 +40,9 @@ export function useProfileForm({ form, saved, edit, markSaved }, targetLanguage)
         return;
       }
       const detail =
-        err.response?.data?.username?.[0] ||
-        err.response?.data?.email?.[0] ||
-        err.response?.data?.detail ||
+        serverText(err.response?.data?.username) ||
+        serverText(err.response?.data?.email) ||
+        serverText(err.response?.data?.detail) ||
         t("settings.profile.errorFallback");
       showToast(detail, "error");
     } finally {

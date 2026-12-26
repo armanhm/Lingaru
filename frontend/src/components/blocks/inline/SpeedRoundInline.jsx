@@ -1,11 +1,12 @@
 import { useState, useEffect, useCallback } from "react";
+import { Trans, useTranslation } from "react-i18next";
 import { getRandomVocabulary } from "../../../api/content";
 import InlineRoundWidget from "../InlineRoundWidget";
 import { buildSpeedQuestions } from "../../../lib/games";
 
 /**
  * Inline Speed Round (single question variant): show a French word and a
- * proposed English translation. User taps Correct or Wrong.
+ * proposed English translation. User taps True or False.
  *
  * The full-page version chains 12 questions with a global timer; inline
  * we do exactly one so it fits in chat.
@@ -14,6 +15,7 @@ import { buildSpeedQuestions } from "../../../lib/games";
 const WRONG_RATIO = 0.5;   // 50% of inline rounds present a mismatched translation
 
 export default function SpeedRoundInline() {
+  const { t } = useTranslation();
   const [question, setQuestion] = useState(null);   // { french, shownTranslation, isCorrect, real }
   const [picked, setPicked] = useState(null);       // 'yes' | 'no' | null
   const [loading, setLoading] = useState(true);
@@ -56,10 +58,10 @@ export default function SpeedRoundInline() {
 
   return (
     <InlineRoundWidget
-      title="Speed Round"
+      title={t("miniGames.names.speedRound")}
       loading={loading}
       empty={!question && !loading}
-      emptyMessage="Pas assez de vocabulaire pour générer une question."
+      emptyMessage={t("chat.rounds.speed.empty")}
       score={picked ? { correct: correct ? 1 : 0, total: 1 } : null}
       onAgain={picked ? nextRound : null}
       fullSessionTo="/mini-games/speed-round"
@@ -67,14 +69,14 @@ export default function SpeedRoundInline() {
       {question && (
         <div className="space-y-4">
           <p className="text-[11px] uppercase tracking-[0.14em] font-semibold text-surface-500 dark:text-surface-400 text-center">
-            La traduction est-elle correcte ?
+            {t("miniGames.speedRound.prompt")}
           </p>
           <div className="flex items-center justify-center gap-2 flex-wrap">
-            <span className="px-3 py-1.5 rounded-lg bg-surface-100 dark:bg-surface-800 text-[16px] font-bold text-surface-900 dark:text-surface-50">
+            <span lang="fr" className="px-3 py-1.5 rounded-lg bg-surface-100 dark:bg-surface-800 text-[16px] font-bold text-surface-900 dark:text-surface-50">
               {question.french}
             </span>
             <span className="text-surface-500 dark:text-surface-400">=</span>
-            <span className={`px-3 py-1.5 rounded-lg text-[16px] font-bold ${
+            <span lang="en" className={`px-3 py-1.5 rounded-lg text-[16px] font-bold ${
               picked
                 ? question.isCorrect
                   ? "bg-success-100 dark:bg-success-900/40 text-success-800 dark:text-success-200"
@@ -98,7 +100,7 @@ export default function SpeedRoundInline() {
                   : "border-surface-200 dark:border-surface-700 bg-white dark:bg-surface-800 opacity-50"
               }`}
             >
-              Correct
+              {t("miniGames.speedRound.true")}
             </button>
             <button
               type="button"
@@ -112,18 +114,22 @@ export default function SpeedRoundInline() {
                   : "border-surface-200 dark:border-surface-700 bg-white dark:bg-surface-800 opacity-50"
               }`}
             >
-              Faux
+              {t("miniGames.speedRound.false")}
             </button>
           </div>
 
           {picked && !correct && (
             <p className="text-[12px] text-center font-semibold text-danger-700 dark:text-danger-300">
-              La vraie traduction de <span className="font-bold">{question.french}</span> est <span className="font-bold">{question.real}</span>.
+              <Trans
+                i18nKey="chat.rounds.speed.itMeant"
+                values={{ french: question.french, english: question.real }}
+                components={{ fr: <span lang="fr" className="font-bold" />, en: <span lang="en" className="font-bold" /> }}
+              />
             </p>
           )}
           {picked && correct && (
             <p className="text-[12px] text-center font-semibold text-success-700 dark:text-success-300">
-              Bonne réponse !
+              {t("chat.rounds.right")}
             </p>
           )}
         </div>

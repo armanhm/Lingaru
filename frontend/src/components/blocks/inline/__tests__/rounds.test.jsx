@@ -5,7 +5,7 @@ import { MemoryRouter } from "react-router-dom";
 
 /*
  * The chat's widgets from one round to the next: the next round starts clean
- * and shows "Chargement…" while it is asked for. Every API is a stand-in.
+ * and shows "Loading…" while it is asked for. Every API is a stand-in.
  */
 
 const api = vi.hoisted(() => ({
@@ -45,8 +45,8 @@ vi.mock("../../../../api/client", () => ({ default: { get: api.get } }));
 vi.mock("../../../../contexts/AuthContext", () => ({
   useAuth: () => ({ user: { id: 1, target_language: auth.language } }),
 }));
-vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (k) => k }) }));
 
+import en from "../../../../locales/en.json";
 import WordScrambleInline from "../WordScrambleInline";
 import MissingLetterInline from "../MissingLetterInline";
 import MatchPairsInline from "../MatchPairsInline";
@@ -67,7 +67,7 @@ const WORDS = [
 ];
 
 const draw = (ui) => render(<MemoryRouter>{ui}</MemoryRouter>);
-const again = () => screen.getByRole("button", { name: "Encore" });
+const again = () => screen.getByRole("button", { name: "Another one" });
 // The next request never answers until the test lets it.
 function held(fn) {
   let release;
@@ -88,16 +88,16 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-// Answers one round, presses Encore, and sees the loading line and a clean round.
+// Answers one round, presses Another one, and sees the loading line and a clean round.
 async function nextRound({ answer, fetch, data, clean }) {
   const user = userEvent.setup();
   await answer(user);
   const release = held(fetch);
   await user.click(again());
-  expect(screen.getByText("Chargement…")).toBeTruthy();
+  expect(screen.getByText("Loading…")).toBeTruthy();
   release(data);
-  await waitFor(() => expect(screen.queryByText("Chargement…")).toBeNull());
-  expect(screen.queryByRole("button", { name: "Encore" })).toBeNull();
+  await waitFor(() => expect(screen.queryByText("Loading…")).toBeNull());
+  expect(screen.queryByRole("button", { name: "Another one" })).toBeNull();
   await clean();
   expect(fetch).toHaveBeenCalledTimes(2);
 }
@@ -106,26 +106,26 @@ describe("chat widgets: the names of their fields", () => {
   it("missing letter and listening: what to type", async () => {
     api.getRandomVocabulary.mockResolvedValue({ data: [WORDS[1]] });
     const { unmount } = draw(<MissingLetterInline />);
-    expect(await screen.findByRole("textbox", { name: "La lettre qui manque" })).toBeTruthy();
+    expect(await screen.findByRole("textbox", { name: "The missing letter" })).toBeTruthy();
     unmount();
     draw(<ListeningChallengeInline />);
-    expect(await screen.findByRole("textbox", { name: "Le mot que tu entends" })).toBeTruthy();
+    expect(await screen.findByRole("textbox", { name: "The word you hear" })).toBeTruthy();
   });
 
   it("word scramble: an empty place says so", async () => {
     api.getRandomVocabulary.mockResolvedValue({ data: [{ ...WORDS[0], french: "ab" }] });
     const user = userEvent.setup();
     draw(<WordScrambleInline />);
-    expect(await screen.findByRole("button", { name: "Place 1, vide" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Place 2, vide" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Letter 1 of 2, empty" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Letter 2 of 2, empty" })).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "B" }));
-    expect(screen.queryByRole("button", { name: "Place 1, vide" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Letter 1 of 2, empty" })).toBeNull();
   });
 
   it("dictation: what to type", async () => {
     api.startDictation.mockResolvedValue({ data: { audio_clip: { id: 5, audio_url: "/media/d.mp3" } } });
     draw(<DictationInline />);
-    expect(await screen.findByRole("textbox", { name: "Ce que tu entends" })).toBeTruthy();
+    expect(await screen.findByRole("textbox", { name: "The sentence you heard" })).toBeTruthy();
   });
 
   it("conjugation: the verb, the tense and the person", async () => {
@@ -146,12 +146,12 @@ describe("chat widgets: the next round", () => {
         for (const letter of "gare") {
           await user.click(screen.getAllByRole("button", { name: letter.toUpperCase() }).find((b) => !b.disabled));
         }
-        await screen.findByText(/Bravo/);
+        await screen.findByText(/Well done/);
       },
       fetch: api.getRandomVocabulary,
       data,
       clean: () => {
-        expect(screen.queryByText(/Bravo/)).toBeNull();
+        expect(screen.queryByText(/Well done/)).toBeNull();
         expect(screen.getByRole("button", { name: "G" }).disabled).toBe(false);
       },
     });
@@ -164,7 +164,7 @@ describe("chat widgets: the next round", () => {
     await screen.findByText("station");
     await user.click(screen.getByRole("button", { name: "B" }));
     await user.click(screen.getByRole("button", { name: "A" }));
-    expect(await screen.findByText(/Pas tout à fait/)).toBeTruthy();
+    expect(await screen.findByText(/Not quite/)).toBeTruthy();
   });
 
   it("missing letter: an empty field", async () => {
@@ -175,7 +175,7 @@ describe("chat widgets: the next round", () => {
     await nextRound({
       answer: async (user) => {
         await user.type(screen.getByRole("textbox"), "t");
-        await user.click(screen.getByRole("button", { name: "Valider" }));
+        await user.click(screen.getByRole("button", { name: "Check" }));
       },
       fetch: api.getRandomVocabulary,
       data,
@@ -198,7 +198,7 @@ describe("chat widgets: the next round", () => {
       fetch: api.getRandomVocabulary,
       data,
       clean: () => {
-        expect(screen.getByText("0/4 paires")).toBeTruthy();
+        expect(screen.getByText("0/4 pairs")).toBeTruthy();
         expect(screen.getByRole("button", { name: "la gare" }).disabled).toBe(false);
       },
     });
@@ -208,12 +208,12 @@ describe("chat widgets: the next round", () => {
     const data = { data: WORDS };
     api.getRandomVocabulary.mockResolvedValue(data);
     draw(<SpeedRoundInline />);
-    await screen.findByText("La traduction est-elle correcte ?");
+    await screen.findByText("Is this the right translation?");
     await nextRound({
-      answer: (user) => user.click(screen.getByRole("button", { name: "Correct" })),
+      answer: (user) => user.click(screen.getByRole("button", { name: "True" })),
       fetch: api.getRandomVocabulary,
       data,
-      clean: () => expect(screen.queryByText("Bonne réponse !")).toBeNull(),
+      clean: () => expect(screen.queryByText("Right answer!")).toBeNull(),
     });
   });
 
@@ -221,16 +221,16 @@ describe("chat widgets: the next round", () => {
     const data = { data: [WORDS[0]] };
     api.getRandomVocabulary.mockResolvedValue(data);
     draw(<ListeningChallengeInline />);
-    await screen.findByPlaceholderText(/Tape le mot/);
+    await screen.findByPlaceholderText(/Type the word/);
     await nextRound({
       answer: async (user) => {
-        await user.type(screen.getByPlaceholderText(/Tape le mot/), "gare");
-        await user.click(screen.getByRole("button", { name: "Valider" }));
+        await user.type(screen.getByPlaceholderText(/Type the word/), "gare");
+        await user.click(screen.getByRole("button", { name: "Check" }));
       },
       fetch: api.getRandomVocabulary,
       data,
       clean: async () => {
-        expect(screen.getByPlaceholderText(/Tape le mot/).value).toBe("");
+        expect(screen.getByPlaceholderText(/Type the word/).value).toBe("");
         await waitFor(() => expect(api.generateTTS).toHaveBeenCalledTimes(2));
         expect(api.generateTTS).toHaveBeenLastCalledWith("la gare", "fr");
       },
@@ -259,7 +259,7 @@ describe("chat widgets: the next round", () => {
     await nextRound({
       answer: async (user) => {
         await user.type(screen.getByRole("textbox"), "Salut");
-        await user.click(screen.getByRole("button", { name: "Valider" }));
+        await user.click(screen.getByRole("button", { name: "Check" }));
       },
       fetch: api.startDictation,
       data,
@@ -278,7 +278,7 @@ describe("chat widgets: the next round", () => {
     const user = userEvent.setup();
     draw(<ConjugationInline />);
     await user.type(await screen.findByRole("textbox", { name: "avoir, imparfait, j'" }), "a{Enter}");
-    expect(await screen.findByText("Forme correcte : j'avais")).toBeTruthy();
+    expect((await screen.findByText(/The right form/)).textContent).toBe("The right form: j'avais");
     expect(api.checkConjugation).toHaveBeenCalledWith("avoir", "imparfait", "j'", "a");
   });
 
@@ -295,8 +295,8 @@ describe("chat widgets: the next round", () => {
   });
 
   it.each([
-    ["passe_compose", "Conjugue le verbealler au passé composé", "aller, passé composé, vous"],
-    ["imparfait", "Conjugue le verbealler à l'imparfait", "aller, imparfait, vous"],
+    ["passe_compose", "Conjugate the verballer au passé composé", "aller, passé composé, vous"],
+    ["imparfait", "Conjugate the verballer à l'imparfait", "aller, imparfait, vous"],
   ])("conjugation: the sentence names the tense in good French (%s)", async (tense, sentence, field) => {
     api.getConjugationVerbs.mockResolvedValue({ data: {
       verbs: ["aller"], tenses: [tense], labels: {}, tense_labels: { passe_compose: "passé composé" },
@@ -316,12 +316,12 @@ describe("chat widgets: the next round", () => {
     const user = userEvent.setup();
     draw(<ConjugationInline />);
     await user.type(await screen.findByRole("textbox"), "vais{Enter}");
-    expect((await screen.findByRole("alert")).textContent).toBe("practice.conjugation.checkError");
-    expect(screen.queryByText(/Forme correcte|N\/A|0\/1/)).toBeNull();
+    expect((await screen.findByRole("alert")).textContent).toBe(en.practice.conjugation.checkError);
+    expect(screen.queryByText(/The right form|N\/A|0\/1/)).toBeNull();
     expect(screen.getByRole("textbox").value).toBe("vais");
     // The same answer again, or another question.
-    expect(screen.getByRole("button", { name: "Valider" }).disabled).toBe(false);
-    await user.click(screen.getByRole("button", { name: "Autre question" }));
+    expect(screen.getByRole("button", { name: "Check" }).disabled).toBe(false);
+    await user.click(screen.getByRole("button", { name: "Another question" }));
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.getByRole("textbox").value).toBe("");
   });
@@ -334,11 +334,11 @@ describe("chat widgets: the next round", () => {
     await screen.findByText("aller");
     expect(screen.getByText("ils/elles")).toBeTruthy();
     await user.type(screen.getByRole("textbox"), "vont");
-    await user.click(screen.getByRole("button", { name: /Valider|Vérifier/ }));
-    await user.click(await screen.findByRole("button", { name: "Encore" }));
+    await user.click(screen.getByRole("button", { name: "Check" }));
+    await user.click(await screen.findByRole("button", { name: "Another one" }));
     expect(screen.getByRole("textbox").value).toBe("");
     expect(screen.getByRole("textbox").disabled).toBe(false);
-    expect(screen.queryByRole("button", { name: "Encore" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Another one" })).toBeNull();
     expect(api.getConjugationVerbs).toHaveBeenCalledTimes(1);
   });
 
@@ -354,16 +354,16 @@ describe("chat widgets: the next round", () => {
     draw(<FlashcardsInline />);
     await screen.findByText("la gare");
     expect(screen.queryByText("station")).toBeNull();
-    await user.click(screen.getByRole("button", { name: "practice.srs.reveal" }));
+    await user.click(screen.getByRole("button", { name: en.practice.srs.reveal }));
     expect(screen.getByText("station")).toBeTruthy();
-    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["practice.srs.again", "practice.srs.hard", "practice.srs.good"]);
-    await user.click(screen.getByRole("button", { name: "practice.srs.hard" }));
+    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual([en.practice.srs.again, en.practice.srs.hard, en.practice.srs.good]);
+    await user.click(screen.getByRole("button", { name: en.practice.srs.hard }));
     await screen.findByText("le pont");
     expect(screen.queryByText("bridge")).toBeNull();
-    await user.click(screen.getByRole("button", { name: "practice.srs.reveal" }));
+    await user.click(screen.getByRole("button", { name: en.practice.srs.reveal }));
     api.getFlashcards.mockResolvedValue(flashcards());
-    await user.click(screen.getByRole("button", { name: "practice.srs.good" }));
-    expect(await screen.findByText("practice.srs.doneTitle")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: en.practice.srs.good }));
+    expect(await screen.findByText(en.practice.srs.doneTitle)).toBeTruthy();
     const sent = api.submitSRSReview.mock.calls.map(([a]) => [a.cardId, a.rating, a.ref.length > 0]);
     expect(sent).toEqual([[1, "hard", true], [2, "good", true]]);
   });
@@ -371,17 +371,17 @@ describe("chat widgets: the next round", () => {
   it("flashcards: nothing today, and cards that cannot load", async () => {
     api.getFlashcards.mockResolvedValue(flashcards());
     const { unmount } = draw(<FlashcardsInline />);
-    expect(await screen.findByText("practice.srs.emptyTitle")).toBeTruthy();
+    expect(await screen.findByText(en.practice.srs.emptyTitle)).toBeTruthy();
     unmount();
     api.getFlashcards.mockRejectedValue(new Error("down"));
     draw(<FlashcardsInline />);
-    expect(await screen.findByText("practice.srs.loadError")).toBeTruthy();
+    expect(await screen.findByText(en.practice.srs.loadError)).toBeTruthy();
   });
 
   it("grammar topic: loading, then the topic", async () => {
     const release = held(api.getGrammarTopic);
     draw(<GrammarTopicInline config={{ slug: "subjonctif" }} />);
-    expect(screen.getByText("Chargement…")).toBeTruthy();
+    expect(screen.getByText("Loading…")).toBeTruthy();
     release({ data: { slug: "subjonctif", title: "Le subjonctif" } });
     expect(await screen.findByText("Le subjonctif")).toBeTruthy();
   });
@@ -436,13 +436,13 @@ describe("chat widgets: the next round", () => {
     const user = userEvent.setup();
     draw(<DictationInline />);
     await user.type(await screen.findByRole("textbox"), "Le chat dor.");
-    await user.click(screen.getByRole("button", { name: "Valider" }));
+    await user.click(screen.getByRole("button", { name: "Check" }));
     expect(await screen.findByText("82%")).toBeTruthy();
   });
 
   it("grammar topic: without a slug, the hint at once", () => {
     draw(<GrammarTopicInline />);
-    expect(screen.getByText(/Pose une question plus précise/)).toBeTruthy();
+    expect(screen.getByText(/Ask a more precise question/)).toBeTruthy();
     expect(api.getGrammarTopic).not.toHaveBeenCalled();
   });
 
@@ -450,12 +450,12 @@ describe("chat widgets: the next round", () => {
     const release = held(api.get);
     const block = (topic) => <MemoryRouter><FeatureWidgetBlock block={{ widget: "news", config: { topic } }} /></MemoryRouter>;
     const { rerender } = render(block("sports"));
-    expect(screen.getByText("Chargement…")).toBeTruthy();
+    expect(screen.getByText("Loading…")).toBeTruthy();
     release({ data: { results: { articles: [{ id: 1, title: "Du sport" }] } } });
     expect(await screen.findByText("Du sport")).toBeTruthy();
     const next = held(api.get);
     rerender(block("culture"));
-    expect(screen.getByText("Chargement…")).toBeTruthy();
+    expect(screen.getByText("Loading…")).toBeTruthy();
     next({ data: { results: { articles: [{ id: 2, title: "Au musée" }] } } });
     expect(await screen.findByText("Au musée")).toBeTruthy();
   });
@@ -470,7 +470,7 @@ describe("chat widgets: the next round", () => {
     expect(await screen.findByText("Au musée")).toBeTruthy();
     old({ data: { results: { articles: [{ id: 1, title: "Du sport" }] } } });
     await new Promise((resolve) => setTimeout(resolve, 20));
-    expect(screen.queryByText("Chargement…")).toBeNull();
+    expect(screen.queryByText("Loading…")).toBeNull();
     expect(screen.getByText("Au musée")).toBeTruthy();
     expect(screen.queryByText("Du sport")).toBeNull();
   });
@@ -480,8 +480,8 @@ describe("chat widgets: the next round", () => {
     render(<MemoryRouter><FeatureWidgetBlock block={{ widget: "news", title: "Les actus du jour" }} /></MemoryRouter>);
     release({ data: { results: { articles: [{ id: 3, title: "Le mètre", topic: "science", is_magazine: true }] } } });
     expect(await screen.findByText("Le mètre")).toBeTruthy();
-    expect(screen.getByText("Article de fond")).toBeTruthy();
-    expect(screen.getByText(/Écrit par une IA/)).toBeTruthy();
+    expect(screen.getByText("Background")).toBeTruthy();
+    expect(screen.getByText(/Written by an AI/)).toBeTruthy();
     expect(screen.queryByText("Les actus du jour")).toBeNull();
   });
 });

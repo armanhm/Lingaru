@@ -65,12 +65,15 @@ export const getConversation = (id, { before, limit } = {}) => {
     : client.get(`/assistant/conversations/${id}/`);
 };
 
-export const sendImageQuery = (imageFile, question = "", conversationId = null) =>
-  sendWithKey(["picture", imageFile, question, conversationId], (key, signal) => {
+// A picture and a recording say which mode or scene they belong to, as a
+// message does.
+export const sendImageQuery = (imageFile, question = "", conversationId = null, mode = "conversation") =>
+  sendWithKey(["picture", imageFile, question, conversationId, mode], (key, signal) => {
     const formData = new FormData();
     formData.append("image", imageFile);
     if (question) formData.append("question", question);
     if (conversationId) formData.append("conversation_id", conversationId);
+    formData.append("mode", mode);
     formData.append("send_key", key);
 
     return client.post("/assistant/image-query/", formData, {
@@ -79,11 +82,12 @@ export const sendImageQuery = (imageFile, question = "", conversationId = null) 
     });
   });
 
-export const sendVoiceChat = (audioBlob, conversationId = null) =>
-  sendWithKey(["voice", audioBlob, conversationId], (key, signal) => {
+export const sendVoiceChat = (audioBlob, conversationId = null, mode = "conversation") =>
+  sendWithKey(["voice", audioBlob, conversationId, mode], (key, signal) => {
     const formData = new FormData();
     formData.append("audio", audioBlob, audioFileName(audioBlob, "voice"));
     if (conversationId) formData.append("conversation_id", conversationId);
+    formData.append("mode", mode);
     formData.append("send_key", key);
 
     return client.post("/assistant/voice-chat/", formData, {

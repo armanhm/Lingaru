@@ -96,6 +96,31 @@ describe("the key of a send", () => {
     expect(third).not.toBe(first);
   });
 
+  it("sends the mode of a picture and of a recording, plain conversation by default", async () => {
+    const file = new File(["img"], "a.png", { type: "image/png" });
+    const recording = new Blob(["voice"], { type: "audio/webm" });
+    await sendImageQuery(file, "", 3, "roleplay_hotel");
+    await sendVoiceChat(recording, 3, "roleplay_hotel");
+    await sendImageQuery(file);
+    await sendVoiceChat(recording);
+    expect(post.mock.calls.map(([, body]) => body.get("mode")))
+      .toEqual(["roleplay_hotel", "roleplay_hotel", "conversation", "conversation"]);
+  });
+
+  it.each([
+    ["picture", (file, mode) => sendImageQuery(file, "Quoi ?", 3, mode)],
+    ["recording", (file, mode) => sendVoiceChat(file, 3, mode)],
+  ])("of a %s that failed is repeated in the same scene, and new in another", async (_, send) => {
+    const file = new File(["img"], "a.png", { type: "image/png" });
+    post.mockRejectedValue(new Error("Network Error"));
+    await send(file, "roleplay_hotel").catch(() => {});
+    await send(file, "roleplay_hotel").catch(() => {});
+    await send(file, "roleplay_market").catch(() => {});
+    const [first, second, third] = keys();
+    expect(second).toBe(first);
+    expect(third).not.toBe(first);
+  });
+
   it("outlives the page with the words that were kept", async () => {
     localStorage.setItem("access_token", `h.${btoa(JSON.stringify({ user_id: 7 }))}.s`);
     post.mockReturnValueOnce(new Promise(() => {})); // the tab closes before the answer

@@ -197,7 +197,7 @@ describe("Assistant: a reply that fails", () => {
 
     await user.type(field(), "{Enter}");
     expect(await within(log()).findByText("Une boulangerie.")).toBeInTheDocument();
-    expect(api.sendImageQuery).toHaveBeenLastCalledWith(file, "C'est quoi ?", 3);
+    expect(api.sendImageQuery).toHaveBeenLastCalledWith(file, "C'est quoi ?", 3, "conversation");
     expect(screen.queryByText("boulangerie.png")).toBeNull();
   });
 
@@ -410,6 +410,106 @@ describe("Assistant: a reply that fails", () => {
     await waitFor(() => expect(field()).toHaveValue("Je prends du pain."));
     expect(within(log()).getByText("Tout de suite !")).toBeInTheDocument();
     expect(screen.getByRole("alert")).toBeInTheDocument();
+  });
+});
+
+describe("Assistant: the scene of a picture and a voice message", () => {
+  const { stopRecording, voice } = en.assistant.composer;
+  const { sendAgain } = en.assistant.recording;
+  const HOTEL = "/assistant?mode=roleplay&scenario=roleplay_hotel";
+  const HEARD = { data: { transcription: "Une chambre, s'il vous plaît.", ai_response_text: "Bien sûr.", conversation_id: 3 } };
+  const record = async (user) => {
+    await user.click(button(voice));
+    await user.click(await screen.findByRole("button", { name: stopRecording }));
+  };
+  // Another scene, or plain conversation, chosen in the History drawer.
+  async function choose(user, ...names) {
+    await user.click(button(en.assistant.header.conversations));
+    const drawer = screen.getByRole("dialog", { name: en.assistant.drawer.conversationsTitle });
+    for (const name of names) await user.click(within(drawer).getByRole("button", { name }));
+    await user.keyboard("{Escape}");
+  }
+  const toMarket = (user) => choose(user, /Au marché/);
+
+  it.each([[HOTEL, "roleplay_hotel"], ["/assistant", "conversation"]])("both go with the mode of %s", async (entry, mode) => {
+    const user = userEvent.setup();
+    api.sendVoiceChat.mockResolvedValueOnce(HEARD);
+    const { container } = renderPage({ entry });
+    await resumed();
+    const file = await attach(user, container);
+    await user.click(button(en.assistant.composer.send));
+    await within(log()).findByText("Une boulangerie.");
+    expect(api.sendImageQuery).toHaveBeenLastCalledWith(file, "", 3, mode);
+    await record(user);
+    await within(log()).findByText("Bien sûr.");
+    expect(api.sendVoiceChat).toHaveBeenLastCalledWith(expect.any(Blob), 3, mode);
+  });
+
+  it("both go with the scene chosen since the page opened", async () => {
+    const user = userEvent.setup();
+    api.sendVoiceChat.mockResolvedValueOnce(HEARD);
+    const { container } = renderPage({ entry: HOTEL });
+    await resumed();
+    await toMarket(user);
+    await record(user);
+    await within(log()).findByText("Bien sûr.");
+    expect(api.sendVoiceChat).toHaveBeenLastCalledWith(expect.any(Blob), 3, "roleplay_market");
+    const file = await attach(user, container);
+    await user.click(button(en.assistant.composer.send));
+    await within(log()).findByText("Une boulangerie.");
+    expect(api.sendImageQuery).toHaveBeenLastCalledWith(file, "", 3, "roleplay_market");
+  });
+
+  it("a kept recording is sent again with the scene it was spoken in", async () => {
+    const user = userEvent.setup();
+    api.sendVoiceChat.mockRejectedValueOnce(DOWN).mockRejectedValueOnce(DOWN).mockResolvedValueOnce(HEARD);
+    renderPage({ entry: HOTEL });
+    await resumed();
+    await record(user);
+    await screen.findByRole("button", { name: sendAgain });
+    await toMarket(user);
+    await user.click(button(sendAgain));
+    await waitFor(() => expect(api.sendVoiceChat).toHaveBeenCalledTimes(2));
+    // It fails once more, and is still the hotel's.
+    await user.click(await screen.findByRole("button", { name: sendAgain }));
+    await within(log()).findByText("Bien sûr.");
+    expect(api.sendVoiceChat.mock.calls.map((call) => call[2])).toEqual(Array(3).fill("roleplay_hotel"));
+  });
+
+  it("a recording stopped while a message is on its way keeps the scene it was spoken in", async () => {
+    const user = userEvent.setup();
+    let answer;
+    api.sendChatMessage.mockReturnValueOnce(new Promise((resolve) => { answer = resolve; }));
+    api.sendVoiceChat.mockResolvedValueOnce(HEARD);
+    renderPage({ entry: HOTEL });
+    await resumed();
+    await user.type(field(), "Bonjour");
+    await user.click(button(voice));
+    await screen.findByRole("button", { name: stopRecording });
+    await user.click(button(en.assistant.composer.send));
+    await user.click(button(stopRecording));
+    await screen.findByRole("button", { name: sendAgain });
+    await act(async () => answer({ data: { reply: "Voilà.", conversation_id: 3, blocks: [] } }));
+    await toMarket(user);
+    await user.click(button(sendAgain));
+    await within(log()).findByText("Bien sûr.");
+    expect(api.sendVoiceChat).toHaveBeenLastCalledWith(expect.any(Blob), 3, "roleplay_hotel");
+  });
+
+  it("the cards of a picture's answer are shown under it", async () => {
+    const user = userEvent.setup();
+    api.sendImageQuery.mockResolvedValueOnce({
+      data: {
+        ai_response: "Une boulangerie.",
+        conversation_id: 3,
+        blocks: [{ type: "expression", fr: "avoir la pêche", en: "to feel great" }],
+      },
+    });
+    const { container } = renderPage();
+    await resumed();
+    await attach(user, container);
+    await user.click(button(en.assistant.composer.send));
+    expect(await within(log()).findByText("avoir la pêche")).toBeInTheDocument();
   });
 });
 

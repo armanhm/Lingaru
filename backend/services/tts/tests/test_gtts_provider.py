@@ -1,10 +1,12 @@
 import hashlib
 from unittest.mock import MagicMock, patch
 
+import gtts
 import pytest
+import requests
 
 from services.tts.base import BaseTTSProvider, TTSResult
-from services.tts.gtts_provider import GTTSNoAudio, GTTSProvider
+from services.tts.gtts_provider import TIMEOUT_SECONDS, GTTSNoAudio, GTTSProvider
 
 
 def spoken(audio=b"an mp3"):
@@ -43,7 +45,9 @@ class TestGTTSProvider:
         assert result.provider == "gtts"
         assert result.audio_path.startswith("audio/")
         assert result.audio_path.endswith(".mp3")
-        MockGTTS.assert_called_once_with(text="Bonjour", lang="fr", slow=False)
+        MockGTTS.assert_called_once_with(
+            text="Bonjour", lang="fr", slow=False, timeout=TIMEOUT_SECONDS
+        )
         mock_tts_instance.save.assert_called_once()
 
     @patch("services.tts.gtts_provider.gTTS")
@@ -108,4 +112,23 @@ class TestGTTSProvider:
         with pytest.raises(error):
             GTTSProvider().synthesize("Bonjour", language="fr")
 
+        assert list((tmp_path / "audio").iterdir()) == []
+
+    def test_the_limit_reaches_the_request(self, monkeypatch, tmp_path, settings):
+        """The real gTTS, with its network call replaced: a silent Google ends as an error."""
+        settings.MEDIA_ROOT = tmp_path
+        limits = []
+
+        def silent(session, request, **options):
+            limits.append(options["timeout"])
+            raise requests.exceptions.ReadTimeout
+
+        monkeypatch.setattr("services.tts.gtts_provider.gTTS", gtts.gTTS)
+        monkeypatch.setattr(requests.Session, "send", silent)
+
+        with pytest.raises(gtts.gTTSError):
+            GTTSProvider().synthesize("Bonjour", language="fr")
+
+        assert limits == [TIMEOUT_SECONDS]
+        assert 0 < TIMEOUT_SECONDS < 10  # after Gemini's 20 s, within a web request's 30
         assert list((tmp_path / "audio").iterdir()) == []

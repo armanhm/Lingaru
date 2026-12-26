@@ -1,0 +1,110 @@
+[
+  {
+    "type": "fill_blank",
+    "prompt": "Il est nécessaire que vous _____ (signer) ce document avant lundi.",
+    "correct_answer": "signiez",
+    "explanation": "« Il est nécessaire que » demande le subjonctif : avec « vous », tu écris « signiez », avec un i après le n.",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la bonne forme : « Il faut _____ son billet avant de monter dans le train. »",
+    "options": [
+      "d'acheter",
+      "achetez",
+      "acheter",
+      "à acheter"
+    ],
+    "correct_answer": "acheter",
+    "explanation": "La règle vaut pour tout le monde, sans sujet précis : après « il faut », tu mets l'infinitif, sans « de » ni « à ».",
+    "difficulty": 1
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Il est normal que tu _____ (être) un peu stressée avant ton entretien demain.",
+    "correct_answer": "sois",
+    "explanation": "« Il est normal que » donne un jugement : tu mets le subjonctif d'être, « que tu sois ».",
+    "difficulty": 1
+  },
+  {
+    "type": "transform",
+    "prompt": "Remplace « je dois » par « il faut que » : « Je dois rendre les clés demain. »",
+    "correct_answer": "Il faut que je rende les clés demain.",
+    "explanation": "« Il faut que » demande le subjonctif : tu remplaces l'infinitif « rendre » par « que je rende ».",
+    "difficulty": 1
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la bonne forme : « Il est sûr que nous _____ en retard : le film commence dans cinq minutes ! »",
+    "options": [
+      "soyons",
+      "serons",
+      "être",
+      "ayons été"
+    ],
+    "correct_answer": "serons",
+    "explanation": "« Il est sûr que » exprime une certitude : tu mets l'indicatif, ici le futur. « Soyons » est le piège : tu gardes le subjonctif pour la nécessité ou le doute.",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Il est indispensable que je _____ (savoir) la date exacte avant ce soir.",
+    "correct_answer": "sache",
+    "explanation": "« Il est indispensable que » exprime une nécessité : tu mets le subjonctif de savoir, « que je sache ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Il est inutile que vous _____ (prendre) un taxi : le métro est direct.",
+    "correct_answer": "preniez",
+    "explanation": "Après « il est inutile que », tu mets le subjonctif : prendre donne « que vous preniez », avec un seul n.",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la bonne forme : « Il arrive que ce bus n'_____ pas jusqu'au centre. »",
+    "options": [
+      "ira",
+      "allait",
+      "aille",
+      "allant"
+    ],
+    "correct_answer": "aille",
+    "explanation": "« Il arrive que » présente un fait possible, de temps en temps : tu mets le subjonctif, « qu'il aille », et pas le futur « ira ».",
+    "difficulty": 2
+  },
+  {
+    "type": "error_detect",
+    "prompt": "Trouve l'erreur : « Il vaut mieux que nous réservons une table pour samedi. »",
+    "correct_answer": "réservons",
+    "explanation": "« Il vaut mieux que » demande le subjonctif : tu dis « que nous réservions ».",
+    "difficulty": 2
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Il est possible que la mairie ne _____ (répondre) pas avant lundi.",
+    "correct_answer": "réponde",
+    "explanation": "« Il est possible que » exprime une éventualité : tu mets le subjonctif, « qu'elle réponde ».",
+    "difficulty": 2
+  },
+  {
+    "type": "mcq",
+    "prompt": "Choisis la bonne forme : « Il est dommage que vous _____ la visite hier. »",
+    "options": [
+      "avez manqué",
+      "aviez manqué",
+      "manquerez",
+      "ayez manqué"
+    ],
+    "correct_answer": "ayez manqué",
+    "explanation": "« Il est dommage que » demande le subjonctif, et « hier » montre le passé : tu mets le subjonctif passé. « Avez manqué » est à l'indicatif.",
+    "difficulty": 3
+  },
+  {
+    "type": "fill_blank",
+    "prompt": "Il est regrettable que ce musée _____ (recevoir, un mot) si peu de visiteurs.",
+    "correct_answer": "reçoive",
+    "explanation": "« Il est regrettable que » donne un jugement : tu mets le subjonctif, et recevoir donne « qu'il reçoive ».",
+    "difficulty": 3
+  }
+]

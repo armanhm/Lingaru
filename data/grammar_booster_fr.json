@@ -121,9 +121,9 @@
             },
             {
               "type": "error_detect",
-              "prompt": "Trouve l'erreur : « Hier, il a allé au marché. »",
-              "correct_answer": "a",
-              "explanation": "Aller se conjugue avec être, pas avec avoir : tu dis « il est allé au marché ».",
+              "prompt": "Trouve l'erreur : « Hier, j'ai allé au marché. »",
+              "correct_answer": "ai",
+              "explanation": "Aller se conjugue avec être, pas avec avoir : tu dis « je suis allé » ou « je suis allée ».",
               "difficulty": 2
             },
             {

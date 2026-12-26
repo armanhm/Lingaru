@@ -30,8 +30,11 @@ const EXPLANATION =
 const OWN_EXPLANATION =
   "Quelques verbes forment le passé composé avec être.\n\n**Formule :** être au présent + participe passé\n\n" +
   "**Exemples :**\n\n- Je suis allé au marché. (I went to the market.)\n- Elle est née en mai. (She was born in May.)";
-const REASON =
-  "Tu as choisi « ont », l'auxiliaire avoir. **Naître** est un changement d'état : il prend être, comme mourir ou devenir.";
+const REASON = "Tu as pris l'auxiliaire **avoir**. Ici, le verbe dit un changement : il prend **être**.";
+const REASONS = {
+  12: "Tu as écrit « a allé », avec l'auxiliaire **avoir**. Aller est un déplacement : il prend **être**, et « allée » suit Marie.",
+  15: "Tu as accordé avec ta sœur, mais c'est **Paul** qui est venu : le participe suit le sujet.",
+};
 const REPLY =
   "Regarde le sujet : **Marie** est au féminin. Avec être, le participe s'accorde avec elle, comme un adjectif. Et souviens-toi de l'auxiliaire que demandent les verbes de déplacement.";
 
@@ -164,7 +167,7 @@ export function coachServer({ check = false, usedUp = false } = {}) {
       return body(session);
     }],
     ["post", /^\/agents\/coach\/(\d+)\/reason\/$/, ([at], { item_id: item }) => {
-      const reason = usedUp ? null : REASON;
+      const reason = usedUp ? null : (REASONS[item] ?? REASON);
       lastRound(theirs(at)).reasons[item] = reason;
       return { reason };
     }],

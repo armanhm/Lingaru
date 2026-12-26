@@ -36,7 +36,8 @@ import ListenChooseQuestion from "../components/quiz/ListenChooseQuestion";
  * the card; each answer is checked by the server. For a learner of French
  * the browser adds a few questions of its own (quizEnhancer: pairs, the odd
  * word, a sentence to build, a mistake to spot, a word to hear), scored here
- * with no request. The end shows the score, every answer on demand, the next
+ * with no request. The quiz of a French note (the server names the note) is
+ * all in French, so it is asked as sent and marked as French. The end shows the score, every answer on demand, the next
  * lesson and Again, which starts a new quiz in place.
  */
 
@@ -90,6 +91,7 @@ function QuizRound({ onAgain, again }) {
   const [startError, setStartError] = useState(null);   // the server's detail, or "" for our own line
   const [sessionId, setSessionId] = useState(null);
   const [questions, setQuestions] = useState([]);
+  const [lang, setLang] = useState(undefined);           // of the questions and answers, when it is one language
   const [index, setIndex] = useState(0);
   const [text, setText] = useState("");                  // a text question's field
   const [locked, setLocked] = useState(false);           // answered: the answer is on its way or shown
@@ -133,8 +135,11 @@ function QuizRound({ onAgain, again }) {
       .then((res) => {
         if (cancelled) return;
         // The enhancer assumes French prompts with English answers, so a
-        // learner of English gets the questions as the server sent them.
-        const loaded = isEn ? res.data.questions : enhanceQuestions(res.data.questions);
+        // learner of English gets the questions as the server sent them, and
+        // so does the quiz of a French note, whose answers are French.
+        const fromFrenchNote = !isEn && res.data.note_id != null;
+        const loaded = isEn || fromFrenchNote ? res.data.questions : enhanceQuestions(res.data.questions);
+        setLang(fromFrenchNote ? "fr" : undefined);
         setSessionId(res.data.session_id);
         setQuestions(loaded ?? []);
         setLoading(false);
@@ -361,7 +366,7 @@ function QuizRound({ onAgain, again }) {
           }
         >
           {summary.lesson_title && (
-            <p className="m-0 text-small font-medium break-words text-fg-2">{summary.lesson_title}</p>
+            <p lang={lang} className="m-0 text-small font-medium break-words text-fg-2">{summary.lesson_title}</p>
           )}
           {answers.length > 0 && (
             <Expandable
@@ -370,7 +375,7 @@ function QuizRound({ onAgain, again }) {
               moreLabel={t("practice.quiz.showAnswers")}
               className="mt-2"
               listProps={{ "aria-label": t("practice.quiz.answers"), className: "m-0 list-none p-0" }}
-              renderItem={(a, { hidden }) => <AnswerLine key={a.id} answer={a} hidden={hidden} />}
+              renderItem={(a, { hidden }) => <AnswerLine key={a.id} answer={a} lang={lang} hidden={hidden} />}
             />
           )}
         </ExerciseEnd>
@@ -418,7 +423,7 @@ function QuizRound({ onAgain, again }) {
         aria-label={enhanced ? t(ENHANCED_TITLE[question.type]) : undefined}
       >
         {!enhanced && (
-          <h2 id={cardId} className="m-0 text-h3 break-words text-fg">
+          <h2 id={cardId} lang={lang} className="m-0 text-h3 break-words text-fg">
             {question.prompt}
           </h2>
         )}
@@ -523,6 +528,8 @@ function QuizRound({ onAgain, again }) {
               given={feedback.given}
               expected={feedback.expected}
               why={feedback.why}
+              lang={lang}
+              whyLang={lang}
             />
             <div className="mt-6">
               <button type="button" onClick={handleContinue} className={EXERCISE_ACTION.primary}>
@@ -543,6 +550,7 @@ function QuizRound({ onAgain, again }) {
             options={(question.options ?? []).map((option, i) => ({
               key: `${i}-${option}`,
               label: option,
+              lang,
               tone: "neutral",
               onChoose: () => handleAnswer(option),
             }))}
@@ -555,16 +563,16 @@ function QuizRound({ onAgain, again }) {
 
 // One answer at the end: right in the success colour, or struck through with
 // the right one beside it.
-function AnswerLine({ answer, hidden }) {
+function AnswerLine({ answer, lang, hidden }) {
   const { t } = useTranslation();
   return (
     <li hidden={hidden} className="border-t border-(--glass-edge) py-3 first:border-t-0">
       <div className="text-left">
-        <p className="m-0 text-small break-words text-fg-2">{answer.prompt}</p>
+        <p lang={lang} className="m-0 text-small break-words text-fg-2">{answer.prompt}</p>
         {answer.correct ? (
           <p className="m-0 mt-1 text-body font-semibold break-words">
             <span className="sr-only">{t("exercise.feedback.right")} </span>
-            <span className="text-ok">{answer.given ?? answer.expected}</span>
+            <span lang={lang} className="text-ok">{answer.given ?? answer.expected}</span>
           </p>
         ) : (
           <StruckAnswer
@@ -572,6 +580,7 @@ function AnswerLine({ answer, hidden }) {
             right={answer.expected}
             wrongLabel={t("exercise.feedback.given")}
             rightLabel={t("exercise.feedback.expected")}
+            lang={lang}
             className="m-0 mt-1 text-body break-words"
           />
         )}

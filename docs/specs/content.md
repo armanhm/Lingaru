@@ -118,7 +118,7 @@ Base path `/api/content/`. All endpoints require an authenticated user.
 
 ### GET `/api/content/topics/`
 
-Not paginated. Language-scoped.
+Not paginated. Language-scoped. The French topic that holds the quizzes made from Our Notes is left out (`course_only`, [notes](notes.md)).
 
 ```json
 [{"id": 1, "name_fr": "...", "name_en": "...", "description": "...", "icon": "👋",
@@ -127,7 +127,7 @@ Not paginated. Language-scoped.
 
 ### GET `/api/content/topics/{id}/`
 
-Language-scoped (404 cross-language).
+Language-scoped (404 cross-language, and for the topic of the French Our Notes quizzes).
 
 ```json
 {"id": 1, "name_fr": "...", "name_en": "...", "description": "...", "icon": "...",

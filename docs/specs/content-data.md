@@ -23,7 +23,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 | FR-4 | Loaders are idempotent: re-running with an unchanged bank creates no duplicates. Each upserts on the stable key listed in §3. |
 | FR-5 | By default, loaders skip rows that already exist. `--force` overwrites them. Notes always replace. Dictionary rows are never overwritten. `load_exam_tcf_ee` and `load_exam_tcf_bank` always update existing rows in place, matched by `bank_id`; `load_exam_tcf_bank` leaves `is_active` alone and unchecks the rows whose item is gone from its file. `seed_journal_fr` and `load_exam_speaking_writing` always update changed rows in place. |
 | FR-6 | `--reset` (topics, grammar booster) deletes only content belonging to the bank's own taxonomy and language, inside a transaction for grammar. |
-| FR-7 | Every row written by a FR bank loader has `language="fr"`, and `import_notes` writes `language="en"`. |
+| FR-7 | Every row written by a FR bank loader has `language="fr"`, and `import_notes` writes `language="en"` (`load_notes_fr` writes the French notes). |
 | FR-8 | `seed_dictionary_fr` derives `cefr_level` from frequency rank (see [dictionary](dictionary.md)), writes `source="seed"`, and writes failed lemmas to `data/dictionary_seed_failures.log` for `--retry-failed`. |
 
 ## 3. Data model (bank schemas)
@@ -102,6 +102,14 @@ Each topic produces up to 3 lessons, ordered 10, 20, 30:
 ```text
 {notes: [{note_number*, date* (ISO), title|null, words[{word, definition|null, example|null}]}]}
 ```
+
+### `data/notes_fr.json`
+
+```text
+{notes: [{note_number*, title*, words*[{word*, definition*, english*, example*}]}]}
+```
+
+No other key is allowed. 40 notes, 590 words. See [notes](notes.md) for how the English meaning is stored.
 
 ### `data/exam_training_fr.json`
 
@@ -185,6 +193,7 @@ Each topic produces up to 3 lessons, ordered 10, 20, 30:
 | `seed_conjugations_fr` | `DictionaryCache(kind="conjugation", language, key=infinitive)` | `fr` |
 | `import_notes` | `Note(language, note_number)` | `en` |
 | `load_exam_speaking_writing` | `ExamExercise.content.practice_slug` | `fr` |
+| `load_notes_fr` | `Note(language, note_number)`, then the word inside its note | `fr` |
 | `load_exam_tcf_ee` | `ExamExercise.bank_id` (`<set_id>-t<n>`) | `fr` |
 | `load_exam_tcf_bank` | `ExamExercise.bank_id` | `fr` |
 
@@ -199,6 +208,7 @@ Each topic produces up to 3 lessons, ordered 10, 20, 30:
 | `seed_dictionary_fr` | `--path`, `--limit N`, `--dry-run`, `--retry-failed`, `--sleep S` | One LLM call per uncached lemma |
 | `seed_conjugations_fr` | `--path`, `--force`, `--dry-run` | Caches the conjugation tables of `data/conjugations_fr.json`. Cached keys are skipped unless `--force`. No LLM call. |
 | `import_notes` | `--path`, `--force` (no-op) | One transaction. Upserts notes and replaces their words. |
+| `load_notes_fr` | `--path`, `--dry-run` | Loads only when the whole file is valid. One transaction. Updates changed text in place and keeps ids; `is_active` and notes missing from the file are left alone. No LLM call, no cards. |
 | `seed_content` | none | FR starter content. No-op if any `Topic` exists. |
 | `seed_demo_data` | none | FR topics 3-8 and 12 Discover cards. Per-topic skip by `name_fr`. |
 | `seed_extended_content` | none | FR topics 9-20. Per-topic skip. |

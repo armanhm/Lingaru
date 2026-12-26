@@ -17,6 +17,7 @@ from apps.bot.threads import db_sync_to_async
 from apps.content.models import Lesson, Question
 from apps.core.grading import Strictness, answers_match
 from apps.core.sampling import random_row
+from apps.notes.constants import course_only
 from apps.practice.models import QuizAnswer, QuizSession
 
 logger = logging.getLogger(__name__)
@@ -35,7 +36,7 @@ def pick_quiz_lesson(topic_name: str | None, language: str) -> Lesson | None:
     # select_related: the async handler reads lesson.topic.name_en, and a lazy
     # FK load on the event loop raises SynchronousOnlyOperation.
     lessons = (
-        Lesson.objects.filter(language=language)
+        course_only(Lesson.objects.filter(language=language), "topic__")
         .select_related("topic")
         .annotate(question_count=Count("questions"))
         .filter(question_count__gt=0)

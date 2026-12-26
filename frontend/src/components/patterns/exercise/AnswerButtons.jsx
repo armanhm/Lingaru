@@ -17,7 +17,8 @@ const TONES = {
 /*
  * The answers of an exercise: up to four big round glass buttons under the
  * card, each `{ key, label, tone, onChoose }`, tone one of again, hard, good,
- * easy or neutral. Keys 1 to n choose them, and one quiet line says so;
+ * easy or neutral, and optionally `lang`, the label's language when it is
+ * not the interface's. Keys 1 to n choose them, and one quiet line says so;
  * `keysHint` replaces that line when the page has more to say (arrows,
  * swiping). `label` names the group for screen readers. `disabled` holds
  * them while an answer is on its way (the buttons are disabled, so focus
@@ -48,10 +49,11 @@ export function AnswerButtons({ options, label, keysHint, disabled = false, busy
   return (
     <div className="mt-6 flex flex-col items-center gap-3">
       <div role="group" aria-label={label} className="flex flex-wrap justify-center gap-2 sm:gap-3">
-        {options.map(({ key, label: text, tone = "neutral", onChoose }) => (
+        {options.map(({ key, label: text, lang, tone = "neutral", onChoose }) => (
           <button
             key={key}
             type="button"
+            lang={lang}
             disabled={disabled}
             aria-disabled={busy && !disabled ? "true" : undefined}
             onClick={() => {

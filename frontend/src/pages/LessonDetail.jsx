@@ -111,11 +111,11 @@ const NO_ITEMS = [];
 
 // A lesson's title has no language of its own and the French course mixes
 // French and English ones. Known to be French: the titles seed_topics_fr
-// builds, and one that is also the title of the lesson's reading text. Any
-// other stays unmarked.
-function isFrenchTitle({ title, topic, reading_texts: texts }) {
+// builds, one that is also the title of the lesson's reading text, and the
+// quiz of a French note. Any other stays unmarked.
+function isFrenchTitle({ title, topic, content, reading_texts: texts }) {
   const built = ["Vocabulaire", "Expressions clés", "Lecture"].map((kind) => `${kind} : ${topic?.name_fr}`);
-  return built.includes(title) || Boolean(texts?.some((text) => text.title === title));
+  return built.includes(title) || content?.note_id != null || Boolean(texts?.some((text) => text.title === title));
 }
 
 // Each text in the language being learned, with the lesson's vocabulary
@@ -249,7 +249,10 @@ function LessonSheet({ id }) {
   const videoQuestions = (lesson.questions || []).filter((q) => q.source === "video");
   const lang = learnsEnglish ? "en" : "fr";
   const topic = lesson.topic;
-  const back = topic ? { to: `/topics/${topic.id}`, label: <span lang="fr">{topic.name_fr}</span> } : allTopics;
+  // The topic of the French notes' quizzes is in no list: back to the note.
+  const noteId = learnsEnglish ? null : lesson.content?.note_id;
+  const topicBack = topic ? { to: `/topics/${topic.id}`, label: <span lang="fr">{topic.name_fr}</span> } : allTopics;
+  const back = noteId != null ? { to: `/our-notes/${noteId}`, label: t("ourNotes.review.fullNote") } : topicBack;
   const typeKey = TYPE_KEYS[lesson.type];
 
   const lookUp = {

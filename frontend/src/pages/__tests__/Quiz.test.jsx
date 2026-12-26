@@ -403,6 +403,61 @@ describe("Quiz", () => {
     expect(enhanceQuestions).toHaveBeenCalledTimes(1);
   });
 
+  describe("the quiz of a French note", () => {
+    const NOTE_Q = {
+      id: "n1",
+      type: "mcq",
+      source: "llm",
+      prompt: "Que veut dire « bosser » ?",
+      options: ["travailler", "dormir", "manger", "courir"],
+      correct_answer: "travailler",
+    };
+    beforeEach(() => {
+      startQuiz.mockResolvedValue({ data: { session_id: "s1", note_id: 12, questions: [NOTE_Q] } });
+      submitAnswer.mockResolvedValue({
+        data: { is_correct: false, correct_answer: "travailler", explanation: "Mot familier." },
+      });
+      completeQuiz.mockResolvedValue({
+        data: { score: 0, total_questions: 1, lesson_title: "Quiz : Au bureau", xp_earned: 0 },
+      });
+    });
+
+    it("asks the questions as sent: pairs and the odd word need English answers", async () => {
+      open();
+      await screen.findByRole("region", { name: NOTE_Q.prompt });
+      expect(enhanceQuestions).not.toHaveBeenCalled();
+    });
+
+    it("is marked as French: question, choices, result and the answers at the end", async () => {
+      const user = userEvent.setup();
+      open();
+      expect(await screen.findByRole("heading", { name: NOTE_Q.prompt })).toHaveAttribute("lang", "fr");
+      for (const name of NOTE_Q.options) {
+        expect(screen.getByRole("button", { name })).toHaveAttribute("lang", "fr");
+      }
+      await chooseByKey(user, "2");
+      const why = (await screen.findAllByText("Mot familier.")).find((el) => el.tagName === "P");
+      expect(why).toHaveAttribute("lang", "fr");
+      const result = () => within(region());
+      expect(result().getByText("dormir")).toHaveAttribute("lang", "fr");
+      expect(result().getByText("travailler")).toHaveAttribute("lang", "fr");
+
+      await user.click(screen.getByRole("button", { name: en.practice.quiz.continue }));
+      expect(await screen.findByText("Quiz : Au bureau")).toHaveAttribute("lang", "fr");
+      await user.click(screen.getByRole("button", { name: en.practice.quiz.showAnswers }));
+      expect(screen.getByText(NOTE_Q.prompt)).toHaveAttribute("lang", "fr");
+      expect(screen.getByText("dormir")).toHaveAttribute("lang", "fr");
+    });
+  });
+
+  it("a lesson's quiz says nothing about the language of its questions", async () => {
+    const user = userEvent.setup();
+    open();
+    await chooseByKey(user, "2");
+    await screen.findByRole("button", { name: en.practice.quiz.continue });
+    expect(region().querySelector("[lang]")).toBeNull();
+  });
+
   it("speaks French with tu, with the same keys", async () => {
     expect(keys(fr.practice.quiz)).toEqual(keys(en.practice.quiz));
     await i18n.changeLanguage("fr");
